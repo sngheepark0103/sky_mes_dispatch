@@ -1,0 +1,102 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+  <!-- 페이지 헤더 -->
+  <div class="page-header mb-3 border-bottom pb-2">
+    <h2 class="fw-bold">기준정보 - 거래처정보</h2>
+  </div>
+
+   <!-- 🔍 검색 필터 영역 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form id="searchForm" class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">제품번호</label>
+        <input type="text" id="productCode" class="form-control form-control-sm" placeholder="예: ASM001">
+    </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">제품명</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: 조립품 A">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">자재번호</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: MAT101">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">자재명</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: 하우징">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">단위</label>
+        <select class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option>EA</option>
+          <option>SET</option>
+          <option>KG</option>
+        </select>
+      </div>
+      <div class="col-md-2 text-end">
+        <button id="btnSearch" type="button" class="btn btn-primary btn-sm px-4">조회</button>
+        <button type="reset" class="btn btn-secondary btn-sm px-3">초기화</button>
+      </div>
+    </form>
+  </div>
+
+  
+  <!-- DataTable -->
+  <div class="card p-3 shadow-sm">
+  <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+    <thead class="table-light">
+      <tr>
+        <th><input type="checkbox" id="checkAll" /></th>
+        <th>No</th>
+        <th>제품번호</th>
+        <th>제품명</th>
+        <th>자재번호</th>
+        <th>자재명</th>
+        <th>소요수량</th>
+        <th>단위</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% const bomList = [
+        { no: 1, pCode: 'ASM001', pName: '조립품 A', mCode: 'MAT101', mName: '하우징', qty: 1, unit: 'EA' },
+        { no: 2, pCode: 'ASM001', pName: '조립품 A', mCode: 'MAT102', mName: '볼트 M8', qty: 4, unit: 'EA' },
+        { no: 3, pCode: 'ASM002', pName: '조립품 B', mCode: 'MAT201', mName: '커버', qty: 1, unit: 'SET' },
+        { no: 4, pCode: 'ASM002', pName: '조립품 B', mCode: 'MAT202', mName: '패킹', qty: 2, unit: 'EA' },
+        { no: 5, pCode: 'ASM003', pName: '조립품 C', mCode: 'MAT301', mName: 'PCB 기판', qty: 1, unit: 'EA' },
+        { no: 1, pCode: 'ASM001', pName: '조립품 A', mCode: 'MAT101', mName: '하우징', qty: 1, unit: 'EA' },
+        { no: 2, pCode: 'ASM001', pName: '조립품 A', mCode: 'MAT102', mName: '볼트 M8', qty: 4, unit: 'EA' },
+        { no: 3, pCode: 'ASM002', pName: '조립품 B', mCode: 'MAT201', mName: '커버', qty: 1, unit: 'SET' },
+        { no: 4, pCode: 'ASM002', pName: '조립품 B', mCode: 'MAT202', mName: '패킹', qty: 2, unit: 'EA' },
+        { no: 5, pCode: 'ASM003', pName: '조립품 C', mCode: 'MAT301', mName: 'PCB 기판', qty: 1, unit: 'EA' },
+        { no: 1, pCode: 'ASM001', pName: '조립품 A', mCode: 'MAT101', mName: '하우징', qty: 1, unit: 'EA' },
+        { no: 2, pCode: 'ASM001', pName: '조립품 A', mCode: 'MAT102', mName: '볼트 M8', qty: 4, unit: 'EA' },
+        { no: 3, pCode: 'ASM002', pName: '조립품 B', mCode: 'MAT201', mName: '커버', qty: 1, unit: 'SET' },
+        { no: 4, pCode: 'ASM002', pName: '조립품 B', mCode: 'MAT202', mName: '패킹', qty: 2, unit: 'EA' },
+        { no: 5, pCode: 'ASM003', pName: '조립품 C', mCode: 'MAT301', mName: 'PCB 기판', qty: 1, unit: 'EA' },
+        { no: 1, pCode: 'ASM001', pName: '조립품 A', mCode: 'MAT101', mName: '하우징', qty: 1, unit: 'EA' },
+        { no: 2, pCode: 'ASM001', pName: '조립품 A', mCode: 'MAT102', mName: '볼트 M8', qty: 4, unit: 'EA' },
+        { no: 3, pCode: 'ASM002', pName: '조립품 B', mCode: 'MAT201', mName: '커버', qty: 1, unit: 'SET' },
+        { no: 4, pCode: 'ASM002', pName: '조립품 B', mCode: 'MAT202', mName: '패킹', qty: 2, unit: 'EA' },
+        { no: 5, pCode: 'ASM003', pName: '조립품 C', mCode: 'MAT301', mName: 'PCB 기판', qty: 1, unit: 'EA' },
+        { no: 6, pCode: 'ASM003', pName: '조립품 C', mCode: 'MAT302', mName: '커넥터 4핀', qty: 2, unit: 'EA' }
+      ]; %>
+
+      <% bomList.forEach((row) => { %>
+        <tr>
+          <td><input type="checkbox" class="row-check" /></td>
+          <td><%= row.no %></td>
+          <td><%= row.pCode %></td>
+          <td><%= row.pName %></td>
+          <td><%= row.mCode %></td>
+          <td><%= row.mName %></td>
+          <td><%= row.qty %></td>
+          <td><%= row.unit %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+</div>
+<script src="./BOM정보-컨트롤러.js"></script>

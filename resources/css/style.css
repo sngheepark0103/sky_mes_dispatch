@@ -1,0 +1,284 @@
+/* ────────────────────────────────
+ 🌫️ Global
+──────────────────────────────── */
+body {
+  background-color: #e6e8ea;
+  font-family: 'Noto Sans KR', sans-serif;
+  color: #1a1a1a;
+  display: flex;
+}
+
+/* ────────────────────────────────
+ 📁 Sidebar (기존 그대로 유지)
+──────────────────────────────── */
+.sidebar {
+  width: 230px;
+  background-color: #343a40;
+  color: #fff;
+  height: 100vh;
+  position: fixed;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.sidebar h4 {
+  text-align: center;
+  padding: 20px 0;
+  border-bottom: 1px solid #555;
+  font-weight: 600;
+}
+.menu-item {
+  border-bottom: 1px solid #444;
+}
+.menu-link {
+  color: #d1d1d1;
+  text-decoration: none;
+  padding: 12px 20px;
+  display: block;
+  transition: background 0.2s;
+  cursor: pointer;
+}
+.menu-link:hover {
+  background-color: #495057;
+  color: #fff;
+}
+.submenu {
+  background-color: #3d4349;
+  display: none;
+}
+.submenu a {
+  display: block;
+  padding: 10px 35px;
+  color: #ccc;
+  text-decoration: none;
+  border-bottom: 1px solid #444;
+  transition: background 0.2s;
+}
+.submenu a:hover {
+  background-color: #495057;
+}
+.main-content {
+  margin-left: 240px;
+  padding: 20px;
+  width: calc(100% - 240px);
+}
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  border-bottom: 2px solid #b0b3b5;
+  padding-bottom: 8px;
+}
+.card {
+  border: 1px solid #c2c5c7;
+  border-radius: 6px;
+  background-color: #f2f4f5;
+}
+.table th {
+  background-color: #4b5258;
+  color: white;
+  text-align: center;
+}
+.table td {
+  text-align: center;
+  background-color: #fafafa;
+}
+.btn-primary {
+  background-color: #3c4b5a;
+  border: none;
+}
+.btn-danger {
+  background-color: #8a0000;
+  border: none;
+}
+.hidden {
+  display: none;
+}
+.menu-link.active {
+  /* background-color: #007bff; */
+  color: #fff;
+}
+.submenu a.active-sub {
+  background-color: #2f8ef5;
+  color: white !important;
+  border-radius: 4px;
+  padding-left: 50px;
+}
+
+/* ────────────────────────────────
+ 📊 DataTables (Dark Gray 통일)
+──────────────────────────────── */
+
+/* Wrapper */
+.dataTables_wrapper {
+  font-family: 'Noto Sans KR', sans-serif;
+  background-color: #f2f3f4;
+  padding: 10px 0;
+  color: #212529;
+}
+
+/* Header */
+table.dataTable thead th {
+  background-color: #4b5258;   /* 사이드바 계열 */
+  color: #f1f1f1;
+  font-weight: 600;
+  text-align: center;
+  padding: 10px 8px;
+  border-bottom: 2px solid #3a3f44;
+  white-space: nowrap;
+}
+
+/* Body */
+table.dataTable tbody td {
+  text-align: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid #dee2e6;
+  background-color: #ffffff;
+  color: #2d2d2d;
+  vertical-align: middle;
+}
+
+/* 줄 색상 */
+table.dataTable.stripe tbody tr:nth-child(odd) {
+  background-color: #f6f7f8;
+}
+table.dataTable.stripe tbody tr:nth-child(even) {
+  background-color: #ffffff;
+}
+
+/* Hover 효과 */
+table.dataTable tbody tr:hover {
+  background-color: #e9ecef;
+  transition: background-color 0.2s ease;
+}
+
+/* 선택된 행 */
+/* ✅ 선택된 행 (체크 시 배경 + 글자색 동기화) */
+table.dataTable tbody tr.selected,
+table.dataTable tbody tr.selected > td,
+table.dataTable tbody tr.selected:hover > td {
+  background-color: #c5ddf3 !important;  
+  color: #2d2d2d !important;
+}
+
+/* ✅ Hover 시에도 자연스럽게 */
+table.dataTable tbody tr:hover > td {
+  background-color: #ffffff !important;  
+  color: #2d2d2d !important;
+}
+
+
+/* 검색창 */
+.dataTables_filter {
+  float: right;
+  margin-bottom: 10px;
+}
+.dataTables_filter label {
+  font-weight: 500;
+  color: #333;
+}
+
+/* 검색창 */
+.dataTables_filter input {
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-left: 5px;
+  height: 30px;
+  transition: all 0.2s;
+  background-color: #fff;
+}
+
+/* ✅ 포커스 시 사이드바 선택색(#2f8ef5) 적용 */
+.dataTables_filter input:focus {
+  outline: none;
+  border-color: #444;
+  box-shadow: 0 0 4px rgba(47, 142, 245, 0.35);
+  background-color: #f9fbff;
+}
+
+/* 페이지 당 보기 */
+.dataTables_length {
+  float: left;
+  margin-bottom: 10px;
+}
+
+/* 페이지 당 보기 select */
+.dataTables_length select {
+  border-radius: 6px;
+  border: 1px solid #bbb;
+  padding: 3px 6px;
+  margin: 0 5px;
+  height: 30px;
+  background-color: #fff;
+  transition: all 0.2s ease;
+}
+
+/* ✅ select 클릭 시 사이드바 컨셉 반영 */
+.dataTables_length select:focus {
+  border-color: #444;
+  box-shadow: 0 0 4px rgba(47, 142, 245, 0.35);
+  outline: none;
+  background-color: #f9fbff;
+}
+
+.dataTables_length label {
+  font-weight: 500;
+  color: #333;
+}
+
+/* 정보 텍스트 */
+.dataTables_info {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #555;
+}
+
+/* 페이지네이션 */
+.dataTables_paginate {
+  text-align: center;
+  margin-top: 15px;
+}
+.dataTables_paginate .paginate_button {
+  border: 1px solid #ccc !important;
+  border-radius: 5px !important;
+  background: #fff !important;
+  color: #333 !important;
+  margin: 0 2px !important;
+  padding: 4px 10px !important;
+  font-size: 13px;
+}
+.dataTables_paginate .paginate_button.current {
+  background-color: #4b5258 !important; /* 사이드바 톤 */
+  /* border-color: #ffffff !important; */
+  color: #ffffff !important;
+}
+.dataTables_paginate .paginate_button:hover {
+  background-color:  #3d4349 !important;
+  /* border-color: #000000 !important; */
+  color: #000000 !important;
+}
+
+/* 버튼 숨김 */
+.dataTables_wrapper .dt-buttons {
+  display: none !important;
+}
+
+/* 스크롤바 */
+.dataTables_scrollBody {
+  border-bottom: 1px solid #dee2e6;
+}
+
+/* ✅ 모든 DataTables 헤더 정렬 아이콘 제거 */
+table.dataTable thead th.sorting,
+table.dataTable thead th.sorting_asc,
+table.dataTable thead th.sorting_desc {
+  background-image: none !important; /* ▲▼ 화살표 제거 */
+  background-repeat: no-repeat !important;
+  background-position: center right !important;
+  cursor: pointer !important; /* 정렬 기능은 그대로 */
+  padding-right: 12px !important; /* 정렬 아이콘 공간 확보용 */
+}
