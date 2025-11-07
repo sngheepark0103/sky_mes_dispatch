@@ -1,2 +1,75 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+  <!-- 페이지 헤더 -->
+  <div class="page-header mb-3 border-bottom pb-2">
+    <h2 class="fw-bold">기준정보 - 거래처정보</h2>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form id="searchForm" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">거래처코드</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: CUS001">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">거래처명</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: ㈜블루비즈">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">거래유형</label>
+        <select class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option>매출</option>
+          <option>매입</option>
+          <option>외주</option>
+        </select>
+      </div>
+      <div class="col-md-3 text-end">
+        <button type="button" class="btn btn-primary btn-sm px-4">조회</button>
+        <button type="reset" class="btn btn-secondary btn-sm px-3">초기화</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 📋 거래처정보 테이블 -->
+  <div class="card p-3 shadow-sm">
+    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+      <thead class="table-light">
+        <tr>
+          <th><input type="checkbox" id="checkAll" /></th>
+          <th>No</th>
+          <th>거래처코드</th>
+          <th>거래처명</th>
+          <th>거래유형</th>
+          <th>대표자명</th>
+          <th>사업자등록번호</th>
+          <th>주소</th>
+          <th>담당자명</th>
+          <th>연락처</th>
+          <th>이메일</th>
+          <th>등록일</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr>
+            <td><input type="checkbox" class="row-check" /></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
