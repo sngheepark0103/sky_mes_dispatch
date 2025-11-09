@@ -2,28 +2,31 @@
 // ───────────────────────────────────────────────
 // Express + EJS + Static 구성
 // ───────────────────────────────────────────────
-const express = require('express');
-const path = require('path');
+
+import dotenv from "dotenv";
+import express from "express";
+import bodyParser from "body-parser";
+
+import router from "./routes.js";
+
+dotenv.config();
 const app = express();
-const PORT = process.env.PORT || 3200;
+const PORT = process.env.APP_PORT || 3200;
 
 // ── 기본 설정 ─────────────────────────────────────────
-app.use('/resources', express.static(path.join(__dirname, 'resources')));
-app.use('/pages', express.static(path.join(__dirname, 'views/pages')));
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use("/resources", express.static("./resources"));
+app.use("/pages", express.static("./views/pages"));
 
 // EJS 설정
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
+app.set("view engine", "ejs");
+app.set("views", "./views");
 
-// ── 컨트롤러 연결 ─────────────────────────────────────
-const router = require('./controllers/Controller.js');
-app.use('/', router);
+// ── 라우터 연결 ─────────────────────────────────────
+app.use("/", router);
 
 // ── 서버 시작 ─────────────────────────────────────────
 app.listen(PORT, () => {
   console.log(`✅ MES server running at http://localhost:${PORT}`);
 });
-
-

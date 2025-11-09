@@ -2,77 +2,126 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
-  <!-- 페이지 헤더 -->
   <div class="page-header mb-3 border-bottom pb-2">
     <h2 class="fw-bold">기준정보 - 자재정보</h2>
   </div>
 
-  <!-- 🔍 검색 필터 영역 -->
+  <!-- 🔍 검색 필터 영역 (선택) -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" class="row g-2 align-items-end">
+    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/materials">
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">자재코드</label>
-        <input type="text" id="materialCode" class="form-control form-control-sm" placeholder="예: MAT001">
+        <input type="text" name="material_code" class="form-control form-control-sm" placeholder="자재코드">
       </div>
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">자재명</label>
-        <input type="text" id="materialName" class="form-control form-control-sm" placeholder="예: 알루미늄판">
+        <input type="text" name="material_name" class="form-control form-control-sm" placeholder="자재명">
       </div>
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">자재구분</label>
-        <select id="materialType" class="form-select form-select-sm">
+        <select name="material_type" class="form-select form-select-sm">
           <option value="">전체</option>
-          <option>원자재</option>
-          <option>부자재</option>
-          <option>포장재</option>
+          <option value="원자재" <%= material_type==='원자재'?'selected':'' %>>원자재</option>
+          <option value="부자재" <%= material_type==='부자재'?'selected':'' %>>부자재</option>
+          <option value="포장재" <%= material_type==='포장재'?'selected':'' %>>포장재</option>
         </select>
       </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">단위</label>
-        <select id="unit" class="form-select form-select-sm">
-          <option value="">전체</option>
-          <option>EA</option>
-          <option>SET</option>
-          <option>KG</option>
-          <option>M</option>
-        </select>
-      </div>
-      <div class="col-12 text-end mt-2">
-        <button id="btnSearch" type="button" class="btn btn-primary btn-sm px-4">조회</button>
-        <button type="reset" class="btn btn-secondary btn-sm px-3">초기화</button>
+      <div class="col-3 text-end">
+        <button type="submit" class="btn btn-primary btn-sm">조회</button>
       </div>
     </form>
   </div>
 
-  <!-- 📋 자재정보 테이블 -->
+  <!-- 📋 자재정보 테이블 + 인라인 추가/수정 -->
   <div class="card p-3 shadow-sm">
-    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
-      <thead class="table-light">
-        <tr>
-          <th><input type="checkbox" id="checkAll" /></th>
-          <th>No</th>
-          <th>자재코드</th>
-          <th>자재명</th>
-          <th>자재구분</th>
-          <th>단위</th>
-          <th>규격</th>
-          <th>단가</th>
-          <th>등록일</th>
-        </tr>
-      </thead>
-      <tbody>
+    <form action="/materials/batch" method="POST" id="materialsForm">
+      <table class="table table-bordered table-hover align-middle" style="width:100%;">
+        <thead class="table-light">
           <tr>
-            <td><input type="checkbox" class="row-check" /></td>
+            <th><input type="checkbox" id="checkAll" /></th>
+            <th>No</th>
+            <th>자재코드</th>
+            <th>자재명</th>
+            <th>자재구분</th>
+            <th>단위</th>
+            <th>규격</th>
+            <th>단가</th>
+            <th>등록일</th>
+            <th>액션</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% materials.forEach((mat, index) => { %>
+            <tr>
+              <td><input type="checkbox" name="delete_ids[]" value="<%= mat.no %>" class="row-check" /></td>
+              <td><%= mat.no %></td>
+              <td><input type="text" name="material_code_<%= mat.no %>" value="<%= mat.material_code %>" class="form-control form-control-sm"></td>
+              <td><input type="text" name="material_name_<%= mat.no %>" value="<%= mat.material_name %>" class="form-control form-control-sm"></td>
+              <td>
+                <select name="material_type_<%= mat.no %>" class="form-select form-select-sm">
+                  <option value="">선택</option>
+                  <option value="원자재" <%= mat.material_type==='원자재'?'selected':'' %>>원자재</option>
+                  <option value="부자재" <%= mat.material_type==='부자재'?'selected':'' %>>부자재</option>
+                  <option value="포장재" <%= mat.material_type==='포장재'?'selected':'' %>>포장재</option>
+                </select>
+              </td>
+              <td>
+                <select name="unit_<%= mat.no %>" class="form-select form-select-sm">
+                  <option value="">선택</option>
+                  <option value="EA" <%= mat.unit==='EA'?'selected':'' %>>EA</option>
+                  <option value="SET" <%= mat.unit==='SET'?'selected':'' %>>SET</option>
+                  <option value="KG" <%= mat.unit==='KG'?'selected':'' %>>KG</option>
+                  <option value="M" <%= mat.unit==='M'?'selected':'' %>>M</option>
+                </select>
+              </td>
+              <td><input type="text" name="spec_<%= mat.no %>" value="<%= mat.spec %>" class="form-control form-control-sm"></td>
+              <td><input type="number" step="0.01" name="unit_price_<%= mat.no %>" value="<%= mat.unit_price %>" class="form-control form-control-sm"></td>
+              <td><%= mat.created_at.toISOString().slice(0,19).replace('T',' ') %></td>
+              <td>
+                <!-- 수정은 form 전체 제출로 처리 -->
+              </td>
+            </tr>
+          <% }) %>
+
+          <!-- 신규 추가 row -->
+          <tr>
+            <td>신규</td>
             <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
+            <td><input type="text" name="new_material_code" class="form-control form-control-sm"></td>
+            <td><input type="text" name="new_material_name" class="form-control form-control-sm"></td>
+            <td>
+              <select name="new_material_type" class="form-select form-select-sm">
+                <option value="">선택</option>
+                <option value="원자재">원자재</option>
+                <option value="부자재">부자재</option>
+                <option value="포장재">포장재</option>
+              </select>
+            </td>
+            <td>
+              <select name="new_unit" class="form-select form-select-sm">
+                <option value="">선택</option>
+                <option value="EA">EA</option>
+                <option value="SET">SET</option>
+                <option value="KG">KG</option>
+                <option value="M">M</option>
+              </select>
+            </td>
+            <td><input type="text" name="new_spec" class="form-control form-control-sm"></td>
+            <td><input type="number" step="0.01" name="new_unit_price" class="form-control form-control-sm"></td>
+            <td>신규</td>
             <td></td>
           </tr>
-      </tbody>
-    </table>
+        </tbody>
+      </table>
+
+      <div class="mt-2 text-end">
+        <button type="submit" name="action" value="update" class="btn btn-warning btn-sm">수정 저장</button>
+        <button type="submit" name="action" value="delete" class="btn btn-danger btn-sm" onclick="return confirm('삭제하시겠습니까?')">선택 삭제</button>
+        <button type="submit" name="action" value="create" class="btn btn-success btn-sm">신규 추가</button>
+      </div>
+    </form>
   </div>
 </div>
+
+<script>
+  document.getElementById('checkAll').addEventListener('click', function() {
+    document.querySelectorAll('.row-check').forEach(cb => cb.checked = this.checked);
+  });
+</script>
