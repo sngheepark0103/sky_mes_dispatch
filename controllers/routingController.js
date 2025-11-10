@@ -1,33 +1,61 @@
 // controllers/routingController.js
 import pool from "../database/connection.js";
 
-/** 📋 라우팅정보 메인 페이지 */
+/** 📋 라우팅정보 메인 페이지 (검색 조건 반영) */
 export const getAllRoutings = async (req, res) => {
   try {
-    // BOM 목록 조회
-    const [boms] = await pool.query(`
+    const { product_code = "", product_name = "", material_name = "" } = req.query;
+
+    // ✅ WHERE 조건 조립
+    const conditions = [];
+    const params = [];
+
+    if (product_code) {
+      conditions.push("product_code LIKE ?");
+      params.push(`%${product_code}%`);
+    }
+    if (product_name) {
+      conditions.push("product_name LIKE ?");
+      params.push(`%${product_name}%`);
+    }
+    if (material_name) {
+      conditions.push("material_name LIKE ?");
+      params.push(`%${material_name}%`);
+    }
+
+    const whereClause = conditions.length > 0 ? "WHERE " + conditions.join(" AND ") : "";
+
+    // ✅ BOM 목록 조회 (검색 필터 반영)
+    const [boms] = await pool.query(
+      `
       SELECT product_code, product_name, material_code, material_name, quantity, unit, rev, created_at
       FROM bom_info
+      ${whereClause}
       ORDER BY product_code ASC
-    `);
+      `,
+      params
+    );
 
-    // 공정/설비 목록 콤보박스용
+    // ✅ 공정/설비 목록 콤보박스용
     const [processes] = await pool.query(`
       SELECT process_code, process_name
       FROM process_info
       ORDER BY process_code ASC
     `);
+
     const [facilities] = await pool.query(`
       SELECT facility_code, facility_name
       FROM facility_info
       ORDER BY facility_code ASC
     `);
 
+    // ✅ EJS 렌더링 시 검색조건 유지
     res.render("pages/기준정보/라우팅정보", {
       title: "기준정보 - 라우팅정보",
       boms,
       processes,
       facilities,
+      filters: { product_code, product_name, material_name },
     });
   } catch (err) {
     console.error("❌ 라우팅정보 페이지 조회 오류:", err);
@@ -35,7 +63,7 @@ export const getAllRoutings = async (req, res) => {
   }
 };
 
-/** 📦 특정 제품의 라우팅 목록 조회 (seq_no>0만) */
+/** 📦 특정 제품의 라우팅 목록 조회 */
 export const getRoutingsByProduct = async (req, res) => {
   try {
     const { product_code } = req.params;
@@ -60,17 +88,17 @@ export const getRoutingsByProduct = async (req, res) => {
   }
 };
 
-/** 💾 라우팅 저장 (기존삭제 후 재등록) */
+/** 💾 라우팅 저장 (기존 삭제 후 재등록) */
 export const saveRoutingRows = async (req, res) => {
   try {
     const { product_code, routes } = req.body;
     if (!product_code || !Array.isArray(routes) || routes.length === 0)
       return res.json({ success: false, message: "저장할 데이터가 없습니다." });
 
-    // 기존 라우팅 삭제
+    // ✅ 기존 라우팅 삭제
     await pool.query(`DELETE FROM routing_info WHERE product_code = ?`, [product_code]);
 
-    // 신규 삽입
+    // ✅ 신규 삽입
     for (const r of routes) {
       const seqNo = Number(r.seq_no) || 10;
       const processCode = r.process_code || "";

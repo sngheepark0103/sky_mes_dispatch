@@ -6,6 +6,25 @@
     <h2 class="fw-bold">기준정보 - 라우팅정보</h2>
   </div>
 
+  <!-- ✅ 검색 필터 -->
+  <div class="card p-3 shadow-sm mb-4">
+    <form id="searchForm" class="row g-2 align-items-center">
+      <div class="col-md-3">
+        <input type="text" id="searchProductCode" class="form-control form-control-sm" placeholder="제품코드 입력" />
+      </div>
+      <div class="col-md-3">
+        <input type="text" id="searchProductName" class="form-control form-control-sm" placeholder="제품명 입력" />
+      </div>
+      <div class="col-md-3">
+        <input type="text" id="searchMaterialName" class="form-control form-control-sm" placeholder="자재명 입력" />
+      </div>
+      <div class="col-md-3 text-end">
+        <button type="button" id="searchBtn" class="btn btn-sm btn-primary me-2">검색</button>
+        <!-- <button type="button" id="resetBtn" class="btn btn-sm btn-outline-secondary">초기화</button> -->
+      </div>
+    </form>
+  </div>
+
   <!-- ✅ BOM 목록 -->
   <div class="card p-3 shadow-sm mb-4">
     <h6 class="fw-semibold mb-2">BOM 목록</h6>
@@ -47,7 +66,7 @@
       </h6>
       <div>
         <button id="addRouteRowBtn" class="btn btn-outline-primary btn-sm">행 추가</button>
-        <button id="deleteRouteRowBtn" class="btn btn-outline-danger btn-sm ms-2">선택삭제</button> <!-- 🟡 추가 -->
+        <button id="deleteRouteRowBtn" class="btn btn-outline-danger btn-sm ms-2">선택삭제</button>
         <button id="saveRouteBtn" class="btn btn-primary btn-sm ms-2">저장</button>
       </div>
     </div>
@@ -55,7 +74,7 @@
     <table id="routingTable" class="table table-bordered align-middle">
       <thead class="table-light">
         <tr>
-          <th><input type="checkbox" id="checkAllRoute" /></th> <!-- 🟡 전체선택 -->
+          <th><input type="checkbox" id="checkAllRoute" /></th>
           <th>순번</th>
           <th>공정코드 / 공정명</th>
           <th>설비코드 / 설비명</th>
@@ -77,6 +96,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let processList = [];
   let facilityList = [];
+
+  /** 🔍 검색 필터 기능 */
+  const searchBtn = document.getElementById("searchBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const searchProductCode = document.getElementById("searchProductCode");
+  const searchProductName = document.getElementById("searchProductName");
+  const searchMaterialName = document.getElementById("searchMaterialName");
+
+  searchBtn.addEventListener("click", () => {
+    const codeVal = searchProductCode.value.trim().toLowerCase();
+    const nameVal = searchProductName.value.trim().toLowerCase();
+    const materialVal = searchMaterialName.value.trim().toLowerCase();
+
+    document.querySelectorAll("#bomTable tbody tr").forEach(row => {
+      const tds = row.querySelectorAll("td");
+      const productCode = tds[1]?.innerText.toLowerCase() || "";
+      const productName = tds[2]?.innerText.toLowerCase() || "";
+      const materialName = tds[4]?.innerText.toLowerCase() || "";
+
+      const match =
+        (!codeVal || productCode.includes(codeVal)) &&
+        (!nameVal || productName.includes(nameVal)) &&
+        (!materialVal || materialName.includes(materialVal));
+
+      row.style.display = match ? "" : "none";
+    });
+  });
+
+  resetBtn.addEventListener("click", () => {
+    searchProductCode.value = "";
+    searchProductName.value = "";
+    searchMaterialName.value = "";
+    document.querySelectorAll("#bomTable tbody tr").forEach(row => (row.style.display = ""));
+  });
 
   /** 🔹 공정/설비 리스트 로드 */
   const loadDropdowns = async () => {
@@ -101,6 +154,11 @@ document.addEventListener("DOMContentLoaded", () => {
     row.addEventListener("click", async () => {
       currentProduct = row.dataset.product;
       const productName = row.dataset.name;
+
+      // 선택 효과
+      document.querySelectorAll(".bom-row").forEach(r => r.classList.remove("table-active"));
+      row.classList.add("table-active");
+
       routingHeader.textContent = `[ ${currentProduct} / ${productName} ]`;
       routingSection.style.display = "block";
       routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">데이터 불러오는 중...</td></tr>`;
@@ -113,7 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
           routingTableBody.innerHTML = "";
           result.routes.forEach(r => {
             routingTableBody.insertAdjacentHTML("beforeend", `
-              <tr data-id="${r.routing_id}"> <!-- 🟡 routing_id 저장 -->
+              <tr data-id="${r.routing_id}">
                 <td><input type="checkbox" class="row-check-route" /></td>
                 <td>${r.seq_no}</td>
                 <td>${r.process_code} / ${r.process_name}</td>
@@ -155,7 +213,6 @@ document.addEventListener("DOMContentLoaded", () => {
               ${p.process_code} / ${p.process_name}
             </option>`).join("")}
         </select>
-        <div class="text-muted small process-name"></div>
       </td>
       <td>
         <select class="form-select form-select-sm facility-code">
@@ -165,31 +222,27 @@ document.addEventListener("DOMContentLoaded", () => {
               ${f.facility_code} / ${f.facility_name}
             </option>`).join("")}
         </select>
-        <div class="text-muted small facility-name"></div>
       </td>
       <td><input type="number" class="form-control form-control-sm std-time" min="1" step="1" placeholder="분"></td>
     `;
     routingTableBody.appendChild(tr);
   });
 
-  /** 🔹 ✅ 선택삭제 기능 (DB 반영 포함) */
+  /** 🔹 선택삭제 */
   document.getElementById("deleteRouteRowBtn").addEventListener("click", async () => {
     const checked = routingTableBody.querySelectorAll(".row-check-route:checked");
     if (checked.length === 0) return alert("삭제할 항목을 선택하세요.");
 
     if (!confirm("선택한 라우팅 행을 삭제하시겠습니까?")) return;
 
-    // ✅ 선택된 routing_id 수집
     const routingIds = [];
     checked.forEach(chk => {
       const id = chk.closest("tr").dataset.id;
       if (id) routingIds.push(id);
     });
 
-    // ✅ 화면에서 삭제
     checked.forEach(chk => chk.closest("tr").remove());
 
-    // ✅ DB 삭제 요청
     if (routingIds.length > 0) {
       try {
         const res = await fetch("/routings/delete", {
@@ -198,11 +251,7 @@ document.addEventListener("DOMContentLoaded", () => {
           body: JSON.stringify({ routing_ids: routingIds })
         });
         const result = await res.json();
-        if (result.success) {
-          console.log("✅ DB 삭제 완료");
-        } else {
-          alert(result.message || "DB 삭제 실패");
-        }
+        if (!result.success) alert(result.message || "DB 삭제 실패");
       } catch (err) {
         console.error("삭제 요청 오류:", err);
         alert("서버 삭제 요청 실패");
@@ -210,7 +259,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  /** 🔹 전체선택 체크박스 */
+  /** 🔹 전체선택 */
   document.getElementById("checkAllRoute").addEventListener("change", (e) => {
     const isChecked = e.target.checked;
     routingTableBody.querySelectorAll(".row-check-route").forEach(chk => {
@@ -228,9 +277,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const routes = rows.map(r => {
       const seq = parseInt(r.children[1]?.innerText) || 0;
       const processCode = r.querySelector(".process-code")?.value || (r.children[2]?.innerText.split("/")[0] || "").trim();
-      const processName = r.querySelector(".process-name")?.innerText || (r.children[2]?.innerText.split("/")[1] || "").trim();
+      const processName = (r.children[2]?.innerText.split("/")[1] || "").trim();
       const facilityCode = r.querySelector(".facility-code")?.value || (r.children[3]?.innerText.split("/")[0] || "").trim();
-      const facilityName = r.querySelector(".facility-name")?.innerText || (r.children[3]?.innerText.split("/")[1] || "").trim();
+      const facilityName = (r.children[3]?.innerText.split("/")[1] || "").trim();
       const stdTime = r.querySelector(".std-time")?.value || r.children[4]?.innerText || "";
 
       return {
@@ -249,7 +298,6 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ product_code: currentProduct, routes })
       });
-
       const result = await res.json();
       alert(result.success ? "✅ 라우팅 저장 완료" : result.message || "저장 실패");
     } catch (err) {
