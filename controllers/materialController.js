@@ -1,90 +1,146 @@
 import pool from "../database/connection.js";
 
-const defaultRes = { title: "기준정보 - 자재정보@@" };
-
-// 전체 조회 (리스트 페이지)
+/** 📋 목록 조회 + 검색 */
 export const getAllMaterials = async (req, res) => {
   try {
-    const [rows] = await pool.query(
-      "SELECT * FROM material_info ORDER BY no DESC"
-    );
+    const { material_code, material_name, material_type } = req.query;
+
+    let query = "SELECT * FROM material_info WHERE 1=1";
+    const params = [];
+
+    if (material_code && material_code.trim() !== "") {
+      query += " AND material_code LIKE ?";
+      params.push(`%${material_code.trim()}%`);
+    }
+    if (material_name && material_name.trim() !== "") {
+      query += " AND material_name LIKE ?";
+      params.push(`%${material_name.trim()}%`);
+    }
+    if (material_type && material_type.trim() !== "") {
+      query += " AND material_type = ?";
+      params.push(material_type.trim());
+    }
+
+    query += " ORDER BY no DESC";
+    const [rows] = await pool.query(query, params);
+
     res.render("pages/기준정보/자재정보", {
-      ...defaultRes,
+      title: "기준정보 - 자재정보",
       materials: rows,
-      material_type: "전체",
+      filters: { material_code, material_name, material_type },
     });
   } catch (err) {
-    console.error(err);
-    res.send("DB 조회 실패");
+    console.error("❌ 자재정보 조회 오류:", err);
+    res.send("조회 중 오류 발생");
   }
 };
 
-export const batchUpdateMaterials = async (req, res) => {
-  const action = req.body.action;
+/** 🆕 등록 페이지 */
+export const renderMaterialInsert = (req, res) => {
+  res.render("pages/기준정보/자재정보_INS", {
+    title: "기준정보 - 자재등록",
+  });
+};
 
+/** 🆕 등록 처리 */
+export const insertMaterial = async (req, res) => {
   try {
-    if (action === "update") {
-      // 기존 자료 수정
-      const updatePromises = Object.keys(req.body)
-        .filter((key) => key.startsWith("material_code_"))
-        .map((key) => {
-          const no = key.split("_")[2];
-          return pool.query(
-            `UPDATE material_info SET 
-                  material_code=?, material_name=?, material_type=?, unit=?, spec=?, unit_price=? 
-                 WHERE no=?`,
-            [
-              req.body[`material_code_${no}`],
-              req.body[`material_name_${no}`],
-              req.body[`material_type_${no}`],
-              req.body[`unit_${no}`],
-              req.body[`spec_${no}`],
-              req.body[`unit_price_${no}`] || 0,
-              no,
-            ]
-          );
-        });
-      await Promise.all(updatePromises);
-    } else if (action === "delete") {
-      const ids = req.body.delete_ids || [];
-      if (ids.length > 0) {
-        await pool.query("DELETE FROM material_info WHERE no IN (?)", [ids]);
-      }
-    } else if (action === "create") {
-      const {
-        new_material_code,
-        new_material_name,
-        new_material_type,
-        new_unit,
-        new_spec,
-        new_unit_price,
-      } = req.body;
-      if (new_material_code && new_material_name) {
-        await pool.query(
-          `INSERT INTO material_info 
-                (material_code, material_name, material_type, unit, spec, unit_price)
-               VALUES (?, ?, ?, ?, ?, ?)`,
-          [
-            new_material_code,
-            new_material_name,
-            new_material_type,
-            new_unit,
-            new_spec,
-            new_unit_price || 0,
-          ]
-        );
-      }
+    const { material_code, material_name, material_type, unit, spec, unit_price } = req.body;
+
+    if (!material_code || !material_name) {
+      return res.send(`
+        <script>
+          alert('자재코드와 자재명은 필수 입력 항목입니다.');
+          history.back();
+        </script>
+      `);
     }
 
-    // res.redirect("/materials");
+    await pool.query(
+      `INSERT INTO material_info (material_code, material_name, material_type, unit, spec, unit_price)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [material_code, material_name, material_type, unit, spec, unit_price || 0]
+    );
+
     res.send(`
       <script>
-        alert('${action} 완료');
+        alert('등록 완료');
         window.location.href='/materials';
       </script>
     `);
   } catch (err) {
-    console.error(err);
-    res.send("처리 중 오류 발생");
+    console.error("❌ 자재등록 오류:", err);
+    res.send(`
+      <script>
+        alert('등록 중 오류 발생: ${err.message}');
+        history.back();
+      </script>
+    `);
+  }
+};
+
+/** ✏️ 수정 페이지 */
+export const renderMaterialUpdate = async (req, res) => {
+  const { no } = req.params;
+  try {
+    const [rows] = await pool.query("SELECT * FROM material_info WHERE no = ?", [no]);
+    if (rows.length === 0) return res.send("데이터 없음");
+
+    res.render("pages/기준정보/자재정보_UPD", {
+      title: "기준정보 - 자재수정",
+      material: rows[0],
+    });
+  } catch (err) {
+    console.error("❌ 자재 단건 조회 오류:", err);
+    res.send("조회 중 오류 발생");
+  }
+};
+
+/** ✏️ 수정 처리 */
+export const updateMaterial = async (req, res) => {
+  const { no } = req.params;
+  try {
+    const { material_code, material_name, material_type, unit, spec, unit_price } = req.body;
+
+    await pool.query(
+      `UPDATE material_info
+       SET material_code=?, material_name=?, material_type=?, unit=?, spec=?, unit_price=?
+       WHERE no=?`,
+      [material_code, material_name, material_type, unit, spec, unit_price || 0, no]
+    );
+
+    res.send(`
+      <script>
+        alert('수정 완료');
+        window.location.href='/materials';
+      </script>
+    `);
+  } catch (err) {
+    console.error("❌ 자재 수정 오류:", err);
+    res.send(`
+      <script>
+        alert('수정 중 오류 발생: ${err.message}');
+        history.back();
+      </script>
+    `);
+  }
+};
+
+/** 🗑 삭제 */
+export const batchDeleteMaterials = async (req, res) => {
+  try {
+    const ids = req.body.delete_ids || [];
+    if (ids.length > 0) {
+      await pool.query("DELETE FROM material_info WHERE no IN (?)", [ids]);
+    }
+    res.send(`
+      <script>
+        alert('삭제 완료');
+        window.location.href='/materials';
+      </script>
+    `);
+  } catch (err) {
+    console.error("❌ 자재 삭제 오류:", err);
+    res.send("삭제 중 오류 발생");
   }
 };

@@ -1,0 +1,39 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+  <h2 class="fw-bold mb-3">기준정보 - 사용자수정</h2>
+
+  <div class="card p-4 shadow-sm">
+    <form method="POST" action="/users/upd/<%= user.user_id %>" class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">사용자ID</label>
+        <input type="text" name="user_id" value="<%= user.user_id %>" class="form-control form-control-sm" readonly />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">사용자명</label>
+        <input type="text" name="user_name" value="<%= user.user_name %>" class="form-control form-control-sm" required />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">부서명</label>
+        <input type="text" name="department" value="<%= user.department || '' %>" class="form-control form-control-sm" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">직급</label>
+        <input type="text" name="position" value="<%= user.position || '' %>" class="form-control form-control-sm" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">연락처</label>
+        <input type="text" name="phone" value="<%= user.phone || '' %>" class="form-control form-control-sm" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">이메일</label>
+        <input type="email" name="email" value="<%= user.email || '' %>" class="form-control form-control-sm" />
+      </div>
+      <div class="col-12 text-end mt-3">
+        <a href="/users" class="btn btn-secondary btn-sm px-4">목록</a>
+        <button type="submit" class="btn btn-success btn-sm px-3">수정</button>
+      </div>
+    </form>
+  </div>
+</div>

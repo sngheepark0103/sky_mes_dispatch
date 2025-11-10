@@ -2,62 +2,110 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
-  <!-- 페이지 헤더 -->
   <div class="page-header mb-3 border-bottom pb-2">
     <h2 class="fw-bold">기준정보 - 사용자정보</h2>
   </div>
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" class="row g-2 align-items-end">
+    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/users">
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">사용자ID</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: user001">
+        <input type="text" name="user_id" value="<%= filters?.user_id || '' %>" class="form-control form-control-sm" placeholder="예: admin">
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">사용자명</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 홍길동">
+        <input type="text" name="user_name" value="<%= filters?.user_name || '' %>" class="form-control form-control-sm" placeholder="예: 홍길동">
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">부서명</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 생산관리팀">
+        <input type="text" name="department" value="<%= filters?.department || '' %>" class="form-control form-control-sm" placeholder="예: 생산팀">
       </div>
       <div class="col-md-3 text-end">
-        <button type="button" class="btn btn-primary btn-sm px-4">조회</button>
-        <button type="reset" class="btn btn-secondary btn-sm px-3">초기화</button>
+        <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
       </div>
     </form>
   </div>
 
   <!-- 📋 사용자정보 테이블 -->
-  <div class="card p-3 shadow-sm">
-    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
-      <thead class="table-light">
-        <tr>
-          <th><input type="checkbox" id="checkAll" /></th>
-          <th>No</th>
-          <th>사용자ID</th>
-          <th>사용자명</th>
-          <th>부서명</th>
-          <th>직급</th>
-          <th>연락처</th>
-          <th>이메일</th>
-          <th>등록일</th>
-        </tr>
-      </thead>
-      <tbody>
+  <form method="post" action="/users/delete">
+    <div class="card p-3 shadow-sm">
+      <div class="d-flex justify-content-end mb-2">
+        <a href="/users/ins" class="btn btn-success btn-sm px-3">등록</a>
+      </div>
+
+      <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+        <thead class="table-light">
           <tr>
-            <td><input type="checkbox" class="row-check" /></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
+            <th><input type="checkbox" id="checkAll" /></th>
+            <th>No</th>
+            <th>사용자ID</th>
+            <th>사용자명</th>
+            <th>부서명</th>
+            <th>직급</th>
+            <th>연락처</th>
+            <th>이메일</th>
+            <th>등록일</th>
           </tr>
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          <% if (users && users.length > 0) { %>
+            <% users.forEach((u, idx)=>{ %>
+              <tr>
+                <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= u.user_id %>" /></td>
+                <td><%= idx + 1 %></td>
+                <td><%= u.user_id %></td>
+                <td><%= u.user_name %></td>
+                <td><%= u.department || '' %></td>
+                <td><%= u.position || '' %></td>
+                <td><%= u.phone || '' %></td>
+                <td><%= u.email || '' %></td>
+                <td><%= u.created_at ? u.created_at.toISOString().slice(0,10) : '' %></td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr><td colspan="9" class="text-center text-muted">등록된 사용자가 없습니다.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+
+      <div class="text-end mt-2">
+        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
+      </div>
+    </div>
+  </form>
 </div>
+<!-- ✅ 더블클릭 → 수정페이지 이동 + 선택삭제 확인 -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // ✅ 더블클릭 시 수정 페이지로 이동
+  const table = document.querySelector('#datatable');
+  if (table) {
+    table.addEventListener('dblclick', function (e) {
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      const checkbox = tr.querySelector('.row-check');
+      if (checkbox && checkbox.value) {
+        window.location.href = `/users/upd/${checkbox.value}`;
+      }
+    });
+  }
+
+  // ✅ 선택삭제 시 체크 여부 확인
+  const deleteForm = document.querySelector('form[action="/users/delete"]');
+  if (deleteForm) {
+    deleteForm.addEventListener('submit', function (e) {
+      const checked = deleteForm.querySelectorAll('.row-check:checked');
+      if (checked.length === 0) {
+        e.preventDefault();
+        alert('삭제할 항목을 선택해주세요.');
+        return false;
+      }
+      if (!confirm('선택한 사용자를 삭제하시겠습니까?')) {
+        e.preventDefault();
+        return false;
+      }
+    });
+  }
+});
+</script>

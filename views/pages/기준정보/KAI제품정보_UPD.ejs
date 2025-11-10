@@ -1,0 +1,31 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+  <h2 class="fw-bold mb-3">기준정보 - KAI제품수정</h2>
+
+  <div class="card p-4 shadow-sm">
+    <form method="POST" action="/kai-products/upd/<%= product.product_id %>" class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">부품번호 (PART NO)</label>
+        <input type="text" name="part_no" value="<%= product.part_no %>" class="form-control form-control-sm" required />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">품명</label>
+        <input type="text" name="product_name" value="<%= product.product_name %>" class="form-control form-control-sm" required />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">사업명</label>
+        <input type="text" name="project_name" value="<%= product.project_name || '' %>" class="form-control form-control-sm" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">고객사</label>
+        <input type="text" name="customer_name" value="<%= product.customer_name || '' %>" class="form-control form-control-sm" />
+      </div>
+      <div class="col-12 text-end mt-3">
+        <a href="/kai-products" class="btn btn-secondary btn-sm px-4">목록</a>
+        <button type="submit" class="btn btn-success btn-sm px-3">수정</button>
+      </div>
+    </form>
+  </div>
+</div>

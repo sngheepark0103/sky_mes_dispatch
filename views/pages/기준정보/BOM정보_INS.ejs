@@ -1,0 +1,98 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+  <!-- 페이지 헤더 -->
+  <div class="page-header mb-3 border-bottom pb-2 d-flex justify-content-between align-items-center">
+    <h2 class="fw-bold">기준정보 - BOM 등록</h2>
+  </div>
+
+  <!-- 📋 BOM 등록 폼 -->
+  <form method="POST" action="/boms/ins" class="card p-4 shadow-sm">
+    <div class="row g-3">
+
+      <!-- ✅ 제품코드 선택 -->
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">제품코드</label>
+        <select name="product_code" id="productSelect" class="form-select form-select-sm" required>
+          <option value="">제품코드 선택</option>
+          <% if (products && products.length > 0) { %>
+            <% products.forEach(p => { %>
+              <option value="<%= p.code %>" data-name="<%= p.name %>">
+                <%= p.code %> - <%= p.name %>
+              </option>
+            <% }) %>
+          <% } %>
+        </select>
+        <!-- 숨김: 선택된 제품명 -->
+        <input type="hidden" name="product_name" id="productName" />
+      </div>
+
+      <!-- ✅ 자재코드 선택 -->
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">자재코드</label>
+        <select name="material_code" id="materialSelect" class="form-select form-select-sm" required>
+          <option value="">자재코드 선택</option>
+          <% if (materials && materials.length > 0) { %>
+            <% materials.forEach(m => { %>
+              <option value="<%= m.code %>" data-name="<%= m.name %>">
+                <%= m.code %> - <%= m.name %>
+              </option>
+            <% }) %>
+          <% } %>
+        </select>
+        <!-- 숨김: 선택된 자재명 -->
+        <input type="hidden" name="material_name" id="materialName" />
+      </div>
+
+      <!-- ✅ 수량 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">소요수량</label>
+        <input type="number" name="quantity" class="form-control form-control-sm" step="0.01" value="1" required />
+      </div>
+
+      <!-- ✅ 단위 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">단위</label>
+        <input type="text" name="unit" class="form-control form-control-sm" value="EA" required />
+      </div>
+
+      <!-- ✅ REV -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">REV</label>
+        <input type="text" name="rev" class="form-control form-control-sm" value="R1" required />
+      </div>
+    </div>
+
+    <div class="text-end mt-4">
+      <a href="/boms" class="btn btn-secondary btn-sm px-3">목록</a>
+      <button type="submit" class="btn btn-success btn-sm px-3">등록</button>
+    </div>
+  </form>
+</div>
+
+<!-- ✅ 선택 시 이름 자동 세팅 스크립트 -->
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const productSel = document.getElementById('productSelect');
+  const materialSel = document.getElementById('materialSelect');
+  const prodName = document.getElementById('productName');
+  const matName = document.getElementById('materialName');
+
+  // 초기값 설정
+  if (productSel.selectedOptions.length > 0) {
+    prodName.value = productSel.selectedOptions[0].dataset.name || '';
+  }
+  if (materialSel.selectedOptions.length > 0) {
+    matName.value = materialSel.selectedOptions[0].dataset.name || '';
+  }
+
+  // 선택 변경 시 자동 세팅
+  productSel.addEventListener('change', (e) => {
+    prodName.value = e.target.selectedOptions[0].dataset.name || '';
+  });
+  materialSel.addEventListener('change', (e) => {
+    matName.value = e.target.selectedOptions[0].dataset.name || '';
+  });
+});
+</script>

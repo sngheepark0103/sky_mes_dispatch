@@ -1,0 +1,44 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+  <h2 class="fw-bold mb-3">기준정보 - 자재수정</h2>
+
+  <div class="card p-4 shadow-sm">
+    <form method="POST" action="/materials/upd/<%= material.no %>" class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">자재코드</label>
+        <input type="text" name="material_code" value="<%= material.material_code %>" class="form-control form-control-sm" required />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">자재명</label>
+        <input type="text" name="material_name" value="<%= material.material_name %>" class="form-control form-control-sm" required />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">자재구분</label>
+        <select name="material_type" class="form-select form-select-sm">
+          <option value="">선택</option>
+          <option <%= material.material_type==='원자재'?'selected':'' %>>원자재</option>
+          <option <%= material.material_type==='부자재'?'selected':'' %>>부자재</option>
+          <option <%= material.material_type==='포장재'?'selected':'' %>>포장재</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">단위</label>
+        <input type="text" name="unit" value="<%= material.unit %>" class="form-control form-control-sm" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">규격</label>
+        <input type="text" name="spec" value="<%= material.spec %>" class="form-control form-control-sm" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">단가</label>
+        <input type="number" step="0.01" name="unit_price" value="<%= material.unit_price %>" class="form-control form-control-sm" />
+      </div>
+      <div class="col-12 text-end mt-3">
+        <a href="/materials" class="btn btn-secondary btn-sm px-4">목록</a>
+        <button type="submit" class="btn btn-success btn-sm px-3">수정</button>
+      </div>
+    </form>
+  </div>
+</div>

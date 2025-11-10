@@ -1,21 +1,179 @@
 import express from "express";
+const router = express.Router();
+
+
+
+/* 기준정보 - 자재정보*/
 import {
   getAllMaterials,
-  batchUpdateMaterials,
+  renderMaterialInsert,
+  insertMaterial,
+  renderMaterialUpdate,
+  updateMaterial,
+  batchDeleteMaterials,
 } from "./controllers/materialController.js";
-import path from "path";
 
-const router = express.Router();
+router.get("/materials", getAllMaterials);
+router.get("/materials/ins", renderMaterialInsert);
+router.post("/materials/ins", insertMaterial);
+router.get("/materials/upd/:no", renderMaterialUpdate);
+router.post("/materials/upd/:no", updateMaterial);
+router.post("/materials/delete", batchDeleteMaterials);
+
+
+// 기준정보 - 제품정보
+import {
+  getAllProducts,
+  batchDeleteProducts,
+  renderProductInsert,
+  insertProduct,
+  renderProductUpdate,
+  updateProduct,
+} from "./controllers/productController.js";
+
+router.get("/products", getAllProducts);
+router.post("/products/delete", batchDeleteProducts);
+router.get("/products/ins", renderProductInsert);
+router.post("/products/ins", insertProduct);
+router.get("/products/upd/:product_id", renderProductUpdate);
+router.post("/products/upd/:product_id", updateProduct);
+
+
+// 기준정보 - KAI제품정보
+import {
+  getAllKaiProducts,
+  renderKaiProductInsert,
+  insertKaiProduct,
+  renderKaiProductUpdate,
+  updateKaiProduct,
+  batchDeleteKaiProducts,
+} from "./controllers/kaiProductController.js";
+
+router.get("/kai-products", getAllKaiProducts);
+router.get("/kai-products/ins", renderKaiProductInsert);
+router.post("/kai-products/ins", insertKaiProduct);
+router.get("/kai-products/upd/:product_id", renderKaiProductUpdate);
+router.post("/kai-products/upd/:product_id", updateKaiProduct);
+router.post("/kai-products/delete", batchDeleteKaiProducts);
+
+// 기준정보 - 공정정보
+import {
+  getAllProcesses,
+  renderProcessInsert,
+  insertProcess,
+  renderProcessUpdate,
+  updateProcess,
+  batchDeleteProcesses,
+} from "./controllers/processController.js";
+
+router.get("/processes", getAllProcesses);
+router.get("/processes/ins", renderProcessInsert);
+router.post("/processes/ins", insertProcess);
+router.get("/processes/upd/:no", renderProcessUpdate);
+router.post("/processes/upd/:no", updateProcess);
+router.post("/processes/delete", batchDeleteProcesses);
+
+// 기준정보 - 설비정보
+import {
+  getAllFacilities,
+  renderFacilityInsert,
+  insertFacility,
+  renderFacilityUpdate,
+  updateFacility,
+  batchDeleteFacilities,
+} from "./controllers/facilityController.js";
+
+router.get("/facilities", getAllFacilities);
+router.get("/facilities/ins", renderFacilityInsert);
+router.post("/facilities/ins", insertFacility);
+router.get("/facilities/upd/:facility_id", renderFacilityUpdate);
+router.post("/facilities/upd/:facility_id", updateFacility);
+router.post("/facilities/delete", batchDeleteFacilities);
+
+// 기준정보 - 사용자정보
+
+import {
+  getAllUsers,
+  renderUserInsert,
+  insertUser,
+  renderUserUpdate,
+  updateUser,
+  batchDeleteUsers,
+} from "./controllers/userController.js";
+
+router.get("/users", getAllUsers);
+router.get("/users/ins", renderUserInsert);
+router.post("/users/ins", insertUser);
+router.get("/users/upd/:user_id", renderUserUpdate);
+router.post("/users/upd/:user_id", updateUser);
+router.post("/users/delete", batchDeleteUsers);
+
+// 기준정보 - 거래처정보
+
+import {
+  getAllCustomers,
+  renderCustomerInsert,
+  insertCustomer,
+  renderCustomerUpdate,
+  updateCustomer,
+  batchDeleteCustomers,
+} from "./controllers/customerController.js";
+
+router.get("/customers", getAllCustomers);
+router.get("/customers/ins", renderCustomerInsert);
+router.post("/customers/ins", insertCustomer);
+router.get("/customers/upd/:customer_id", renderCustomerUpdate);
+router.post("/customers/upd/:customer_id", updateCustomer);
+router.post("/customers/delete", batchDeleteCustomers);
+
+/* ────────────────────────────────
+   🧾 기준정보 - BOM정보
+──────────────────────────────── */
+import {
+  getAllBoms,
+  renderBomInsert,
+  insertBom,
+  deleteBom,
+  saveBomRevs,
+  getBomRevs,
+  deleteBomRevs,
+} from "./controllers/bomController.js";
+
+router.get("/boms", getAllBoms);
+router.get("/boms/ins", renderBomInsert);
+router.post("/boms/ins", insertBom);
+router.post("/boms/delete", deleteBom);
+router.post("/boms/rev-save", saveBomRevs);
+router.get("/boms/rev/:product_code", getBomRevs);
+router.post("/boms/rev-delete", deleteBomRevs);
+
+/* ────────────────────────────────
+   ⚙ 기준정보 - 라우팅정보
+──────────────────────────────── */
+import {
+  getAllRoutings,
+  getRoutingsByProduct,
+  saveRoutingRows,
+  deleteRoutingRows,
+  getProcessList,
+  getFacilityList,
+} from "./controllers/routingController.js";
+
+router.get("/routings", getAllRoutings);
+router.get("/routings/:product_code", getRoutingsByProduct);
+router.post("/routings/save", saveRoutingRows);
+router.post("/routings/delete", deleteRoutingRows);
+
+// 콤보박스용 AJAX 라우트
+router.get("/processes/list", getProcessList);
+router.get("/facilities/list", getFacilityList);
+
+
+
 
 router.get("/", (req, res) => {
   res.redirect("/pages/로그인/로그인");
 });
-
-/**
- * 기준정보 - 자재정보
- */
-router.get("/materials", getAllMaterials);
-router.post("/materials/batch", batchUpdateMaterials);
 
 router.get("/pages/:category/:page", (req, res) => {
   const { category, page } = req.params;
