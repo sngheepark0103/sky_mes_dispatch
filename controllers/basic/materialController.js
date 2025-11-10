@@ -1,4 +1,5 @@
 import pool from "../../database/connection.js";
+import { logError } from "../../utils/errorLogger.js";
 
 /** 📋 목록 조회 + 검색 */
 export const getAllMaterials = async (req, res) => {
@@ -30,8 +31,20 @@ export const getAllMaterials = async (req, res) => {
       filters: { material_code, material_name, material_type },
     });
   } catch (err) {
-    console.error("❌ 자재정보 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "자재 목록 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.query,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
+      <script>
+        alert('자재 목록 조회 중 오류가 발생했습니다.');
+        history.back();
+      </script>
+    `);
   }
 };
 
@@ -62,20 +75,17 @@ export const insertMaterial = async (req, res) => {
       [material_code, material_name, material_type, unit, spec, unit_price || 0]
     );
 
-    res.send(`
-      <script>
-        alert('등록 완료');
-        window.location.href='/materials';
-      </script>
-    `);
+    res.send(`<script>alert('등록 완료'); window.location.href='/materials';</script>`);
   } catch (err) {
-    console.error("❌ 자재등록 오류:", err);
-    res.send(`
-      <script>
-        alert('등록 중 오류 발생: ${err.message}');
-        history.back();
-      </script>
-    `);
+    await logError({
+      message: "자재 등록 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('자재 등록 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -91,8 +101,15 @@ export const renderMaterialUpdate = async (req, res) => {
       material: rows[0],
     });
   } catch (err) {
-    console.error("❌ 자재 단건 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "자재 단건 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.params,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('자재 조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -109,20 +126,17 @@ export const updateMaterial = async (req, res) => {
       [material_code, material_name, material_type, unit, spec, unit_price || 0, no]
     );
 
-    res.send(`
-      <script>
-        alert('수정 완료');
-        window.location.href='/materials';
-      </script>
-    `);
+    res.send(`<script>alert('수정 완료'); window.location.href='/materials';</script>`);
   } catch (err) {
-    console.error("❌ 자재 수정 오류:", err);
-    res.send(`
-      <script>
-        alert('수정 중 오류 발생: ${err.message}');
-        history.back();
-      </script>
-    `);
+    await logError({
+      message: "자재 수정 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('자재 수정 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -133,14 +147,16 @@ export const batchDeleteMaterials = async (req, res) => {
     if (ids.length > 0) {
       await pool.query("DELETE FROM material_info WHERE no IN (?)", [ids]);
     }
-    res.send(`
-      <script>
-        alert('삭제 완료');
-        window.location.href='/materials';
-      </script>
-    `);
+    res.send(`<script>alert('삭제 완료'); window.location.href='/materials';</script>`);
   } catch (err) {
-    console.error("❌ 자재 삭제 오류:", err);
-    res.send("삭제 중 오류 발생");
+    await logError({
+      message: "자재 삭제 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('자재 삭제 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };

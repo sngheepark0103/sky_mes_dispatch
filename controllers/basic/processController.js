@@ -1,4 +1,5 @@
 import pool from "../../database/connection.js";
+import { logError } from "../../utils/errorLogger.js";
 
 /** 📋 목록 조회 + 검색 */
 export const getAllProcesses = async (req, res) => {
@@ -30,8 +31,15 @@ export const getAllProcesses = async (req, res) => {
       filters: { process_code, process_name, work_center },
     });
   } catch (err) {
-    console.error("❌ 공정정보 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "공정 목록 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.query,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('공정 목록 조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -69,13 +77,15 @@ export const insertProcess = async (req, res) => {
       </script>
     `);
   } catch (err) {
-    console.error("❌ 공정등록 오류:", err);
-    res.send(`
-      <script>
-        alert('등록 중 오류 발생: ${err.message}');
-        history.back();
-      </script>
-    `);
+    await logError({
+      message: "공정 등록 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('공정 등록 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -91,8 +101,15 @@ export const renderProcessUpdate = async (req, res) => {
       process: rows[0],
     });
   } catch (err) {
-    console.error("❌ 공정 단건 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "공정 단건 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.params,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('공정 조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -116,13 +133,15 @@ export const updateProcess = async (req, res) => {
       </script>
     `);
   } catch (err) {
-    console.error("❌ 공정 수정 오류:", err);
-    res.send(`
-      <script>
-        alert('수정 중 오류 발생: ${err.message}');
-        history.back();
-      </script>
-    `);
+    await logError({
+      message: "공정 수정 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('공정 수정 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -133,14 +152,16 @@ export const batchDeleteProcesses = async (req, res) => {
     if (ids.length > 0) {
       await pool.query("DELETE FROM process_info WHERE no IN (?)", [ids]);
     }
-    res.send(`
-      <script>
-        alert('삭제 완료');
-        window.location.href='/processes';
-      </script>
-    `);
+    res.send(`<script>alert('삭제 완료'); window.location.href='/processes';</script>`);
   } catch (err) {
-    console.error("❌ 공정 삭제 오류:", err);
-    res.send("삭제 중 오류 발생");
+    await logError({
+      message: "공정 삭제 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('공정 삭제 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };

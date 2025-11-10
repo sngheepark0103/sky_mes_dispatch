@@ -1,4 +1,5 @@
 import pool from "../../database/connection.js";
+import { logError } from "../../utils/errorLogger.js";
 
 /** 📋 BOM 목록 + 검색 */
 export const getAllBoms = async (req, res) => {
@@ -26,8 +27,20 @@ export const getAllBoms = async (req, res) => {
       filters: { product_code, product_name },
     });
   } catch (err) {
-    console.error("❌ BOM 목록 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "BOM 목록 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.query,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
+      <script>
+        alert('BOM 목록 조회 중 오류가 발생했습니다.');
+        history.back();
+      </script>
+    `);
   }
 };
 
@@ -48,11 +61,21 @@ export const renderBomInsert = async (req, res) => {
       materials,
     });
   } catch (err) {
-    console.error("❌ BOM 등록페이지 조회 오류:", err);
-    res.send("등록 페이지 로딩 중 오류 발생");
+    await logError({
+      message: "BOM 등록페이지 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
+      <script>
+        alert('BOM 등록 페이지 로딩 중 오류가 발생했습니다.');
+        history.back();
+      </script>
+    `);
   }
 };
-
 
 /** 🆕 등록 처리 */
 export const insertBom = async (req, res) => {
@@ -60,10 +83,7 @@ export const insertBom = async (req, res) => {
     const { product_code, product_name, material_code, material_name, quantity, unit, rev } = req.body;
 
     // ✅ 중복검사
-    const [exist] = await pool.query(
-      `SELECT COUNT(*) AS cnt FROM bom_info WHERE product_code = ?`,
-      [product_code]
-    );
+    const [exist] = await pool.query(`SELECT COUNT(*) AS cnt FROM bom_info WHERE product_code = ?`, [product_code]);
 
     if (exist[0].cnt > 0) {
       return res.send(`
@@ -88,10 +108,16 @@ export const insertBom = async (req, res) => {
         window.location.href='/boms';
       </script>
     `);
-
   } catch (err) {
-    console.error("❌ BOM 등록 오류:", err);
-    res.status(500).send(`
+    await logError({
+      message: "BOM 등록 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
       <script>
         alert('BOM 등록 중 오류가 발생했습니다.');
         history.back();
@@ -100,11 +126,9 @@ export const insertBom = async (req, res) => {
   }
 };
 
-
-
 /** 🗑 선택 삭제 */
 export const deleteBom = async (req, res) => {
-   try {
+  try {
     const ids = req.body.delete_ids;
     if (!ids || ids.length === 0) {
       return res.redirect("/boms");
@@ -114,26 +138,19 @@ export const deleteBom = async (req, res) => {
     const idArray = Array.isArray(ids) ? ids : [ids];
 
     for (const bomId of idArray) {
-      // 1. 제품코드 조회
-      const [[bom]] = await pool.query(
-        `SELECT product_code FROM bom_info WHERE bom_id = ?`,
-        [bomId]
-      );
+      // 1. 제품코드조회
+      const [[bom]] = await pool.query(`SELECT product_code FROM bom_info WHERE bom_id = ?`, [bomId]);
       if (!bom) continue;
 
       // 2. REV 존재 여부 확인
-      const [revs] = await pool.query(
-        `SELECT COUNT(*) AS cnt FROM bom_rev_info WHERE product_code = ?`,
-        [bom.product_code]
-      );
+      const [revs] = await pool.query(`SELECT COUNT(*) AS cnt FROM bom_rev_info WHERE product_code = ?`, [
+        bom.product_code,
+      ]);
 
       if (revs[0].cnt > 0) {
-        // console.warn(`⚠️ REV 이력이 존재하여 삭제 불가: ${bom.product_code}`);
         // 메시지 전달용 (query string)
         return res.redirect(
-          `/boms?errorMsg=${encodeURIComponent(
-            `${bom.product_code} 제품은 REV 이력이 존재하여 삭제할 수 없습니다.`
-          )}`
+          `/boms?errorMsg=${encodeURIComponent(`${bom.product_code} 제품은 REV 이력이 존재하여 삭제할 수 없습니다.`)}`
         );
       }
 
@@ -143,8 +160,20 @@ export const deleteBom = async (req, res) => {
 
     res.redirect("/boms");
   } catch (err) {
-    console.error("❌ BOM 삭제 오류:", err);
-    res.status(500).send("BOM 삭제 중 오류 발생");
+    await logError({
+      message: "BOM 삭제 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
+      <script>
+        alert('BOM 삭제 중 오류가 발생했습니다.');
+        history.back();
+      </script>
+    `);
   }
 };
 
@@ -164,7 +193,7 @@ export const saveBomRevs = async (req, res) => {
       // ✅ 등록자: NULL 고정
       // ✅ 날짜: 오늘 날짜
       const today = new Date().toISOString().slice(0, 10);
-      const rev_user = 'null'; // 🔥 강제 NULL 처리
+      const rev_user = "null"; // 🔥 강제 NULL 처리
 
       await pool.query(
         `
@@ -178,7 +207,14 @@ export const saveBomRevs = async (req, res) => {
 
     res.json({ success: true, message: "REV 저장 완료" });
   } catch (err) {
-    console.error("❌ REV 저장 오류:", err);
+    await logError({
+      message: "REV 저장 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
     res.status(500).json({ success: false, message: "REV 저장 중 오류 발생" });
   }
 };
@@ -194,21 +230,21 @@ export const deleteBomRevs = async (req, res) => {
     const idList = Array.isArray(rev_ids) ? rev_ids : [rev_ids];
     const placeholders = idList.map(() => "?").join(",");
 
-    await pool.query(
-      `DELETE FROM bom_rev_info WHERE rev_id IN (${placeholders})`,
-      idList
-    );
+    await pool.query(`DELETE FROM bom_rev_info WHERE rev_id IN (${placeholders})`, idList);
 
     res.json({ success: true });
   } catch (err) {
-    console.error("❌ REV 삭제 오류:", err);
+    await logError({
+      message: "REV 삭제 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
     res.status(500).json({ success: false, message: "REV 삭제 중 오류 발생" });
   }
 };
-
-
-
-
 
 // 📋 특정 제품의 REV 이력 조회
 export const getBomRevs = async (req, res) => {
@@ -225,8 +261,14 @@ export const getBomRevs = async (req, res) => {
 
     res.json({ success: true, revs: rows });
   } catch (err) {
-    console.error("❌ REV 조회 오류:", err);
+    await logError({
+      message: "REV 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.params,
+      stack: err?.stack,
+    });
     res.status(500).json({ success: false, message: "REV 조회 중 오류 발생" });
   }
 };
-

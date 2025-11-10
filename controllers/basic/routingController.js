@@ -1,5 +1,6 @@
 // controllers/routingController.js
 import pool from "../../database/connection.js";
+import { logError } from "../../utils/errorLogger.js";
 
 /** 📋 라우팅정보 메인 페이지 (검색 조건 반영) */
 export const getAllRoutings = async (req, res) => {
@@ -50,7 +51,7 @@ export const getAllRoutings = async (req, res) => {
     `);
 
     // ✅ EJS 렌더링 시 검색조건 유지
-    res.render("pages/기준정보/라우팅정보", {
+    return res.render("pages/기준정보/라우팅정보", {
       title: "기준정보 - 라우팅정보",
       boms,
       processes,
@@ -58,8 +59,20 @@ export const getAllRoutings = async (req, res) => {
       filters: { product_code, product_name, material_name },
     });
   } catch (err) {
-    console.error("❌ 라우팅정보 페이지 조회 오류:", err);
-    res.status(500).send("라우팅정보 페이지 로딩 중 오류 발생");
+    await logError({
+      message: "라우팅정보 페이지 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req, // req 객체 전달하여 정확한 IP 추출
+      queryText: req?.query,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
+      <script>
+        alert('라우팅정보 페이지 로딩 중 오류가 발생했습니다.');
+        history.back();
+      </script>
+    `);
   }
 };
 
@@ -67,8 +80,7 @@ export const getAllRoutings = async (req, res) => {
 export const getRoutingsByProduct = async (req, res) => {
   try {
     const { product_code } = req.params;
-    if (!product_code)
-      return res.json({ success: false, message: "제품코드 누락" });
+    if (!product_code) return res.json({ success: false, message: "제품코드 누락" });
 
     const [rows] = await pool.query(
       `
@@ -81,10 +93,17 @@ export const getRoutingsByProduct = async (req, res) => {
       [product_code]
     );
 
-    res.json({ success: true, routes: rows });
+    return res.json({ success: true, routes: rows });
   } catch (err) {
-    console.error("❌ 라우팅 조회 오류:", err);
-    res.status(500).json({ success: false, message: "라우팅 조회 중 오류 발생" });
+    await logError({
+      message: "라우팅 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req,
+      queryText: req?.params,
+      stack: err?.stack,
+    });
+    return res.status(500).json({ success: false, message: "라우팅 조회 중 오류 발생" });
   }
 };
 
@@ -117,10 +136,17 @@ export const saveRoutingRows = async (req, res) => {
       );
     }
 
-    res.json({ success: true, message: "라우팅 저장 완료" });
+    return res.json({ success: true, message: "라우팅 저장 완료" });
   } catch (err) {
-    console.error("❌ 라우팅 저장 오류:", err);
-    res.status(500).json({ success: false, message: "라우팅 저장 중 오류 발생" });
+    await logError({
+      message: "라우팅 저장 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).json({ success: false, message: "라우팅 저장 중 오류 발생" });
   }
 };
 
@@ -134,15 +160,19 @@ export const deleteRoutingRows = async (req, res) => {
     const idList = Array.isArray(routing_ids) ? routing_ids : [routing_ids];
     const placeholders = idList.map(() => "?").join(",");
 
-    await pool.query(
-      `DELETE FROM routing_info WHERE routing_id IN (${placeholders})`,
-      idList
-    );
+    await pool.query(`DELETE FROM routing_info WHERE routing_id IN (${placeholders})`, idList);
 
-    res.json({ success: true, message: "라우팅 삭제 완료" });
+    return res.json({ success: true, message: "라우팅 삭제 완료" });
   } catch (err) {
-    console.error("❌ 라우팅 삭제 오류:", err);
-    res.status(500).json({ success: false, message: "라우팅 삭제 중 오류 발생" });
+    await logError({
+      message: "라우팅 삭제 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).json({ success: false, message: "라우팅 삭제 중 오류 발생" });
   }
 };
 
@@ -154,10 +184,17 @@ export const getProcessList = async (req, res) => {
       FROM process_info
       ORDER BY process_code ASC
     `);
-    res.json({ processes: rows });
+    return res.json({ processes: rows });
   } catch (err) {
-    console.error("❌ 공정목록 조회 오류:", err);
-    res.status(500).json({ processes: [] });
+    await logError({
+      message: "공정목록 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req,
+      queryText: req?.query,
+      stack: err?.stack,
+    });
+    return res.status(500).json({ processes: [] });
   }
 };
 
@@ -169,9 +206,16 @@ export const getFacilityList = async (req, res) => {
       FROM facility_info
       ORDER BY facility_code ASC
     `);
-    res.json({ facilities: rows });
+    return res.json({ facilities: rows });
   } catch (err) {
-    console.error("❌ 설비목록 조회 오류:", err);
-    res.status(500).json({ facilities: [] });
+    await logError({
+      message: "설비목록 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req,
+      queryText: req?.query,
+      stack: err?.stack,
+    });
+    return res.status(500).json({ facilities: [] });
   }
 };

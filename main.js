@@ -8,6 +8,7 @@ import express from "express";
 import bodyParser from "body-parser";
 
 import router from "./routes.js";
+import { expressHandler } from "./utils/errorLogger.js";
 
 dotenv.config();
 const app = express();
@@ -25,6 +26,9 @@ app.set("views", "./views");
 
 // ── 라우터 연결 ─────────────────────────────────────
 app.use("/", router);
+
+// 글로벌에러 로깅 미들웨어
+app.use(expressHandler);
 
 // ── 서버 시작 ─────────────────────────────────────────
 app.listen(PORT, () => {

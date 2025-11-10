@@ -1,4 +1,5 @@
 import pool from "../../database/connection.js";
+import { logError } from "../../utils/errorLogger.js";
 
 /** 📋 목록 조회 + 검색 */
 export const getAllCustomers = async (req, res) => {
@@ -34,8 +35,20 @@ export const getAllCustomers = async (req, res) => {
       filters: { customer_code, customer_name, customer_type, manager_name },
     });
   } catch (err) {
-    console.error("❌ 거래처정보 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "거래처정보 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.query,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
+      <script>
+        alert('거래처정보 조회 중 오류가 발생했습니다.');
+        history.back();
+      </script>
+    `);
   }
 };
 
@@ -49,17 +62,8 @@ export const renderCustomerInsert = (req, res) => {
 /** 🆕 등록 처리 */
 export const insertCustomer = async (req, res) => {
   try {
-    const {
-      customer_code,
-      customer_name,
-      customer_type,
-      ceo_name,
-      biz_reg_no,
-      address,
-      manager_name,
-      phone,
-      email,
-    } = req.body;
+    const { customer_code, customer_name, customer_type, ceo_name, biz_reg_no, address, manager_name, phone, email } =
+      req.body;
 
     if (!customer_code || !customer_name) {
       return res.send(`
@@ -84,10 +88,17 @@ export const insertCustomer = async (req, res) => {
       </script>
     `);
   } catch (err) {
-    console.error("❌ 거래처 등록 오류:", err);
-    res.send(`
+    await logError({
+      message: "거래처 등록 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
       <script>
-        alert('등록 중 오류 발생: ${err.message}');
+        alert('거래처 등록 중 오류가 발생했습니다.');
         history.back();
       </script>
     `);
@@ -106,8 +117,20 @@ export const renderCustomerUpdate = async (req, res) => {
       customer: rows[0],
     });
   } catch (err) {
-    console.error("❌ 거래처 단건 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "거래처 단건 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.params,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
+      <script>
+        alert('거래처 조회 중 오류가 발생했습니다.');
+        history.back();
+      </script>
+    `);
   }
 };
 
@@ -115,17 +138,8 @@ export const renderCustomerUpdate = async (req, res) => {
 export const updateCustomer = async (req, res) => {
   const { customer_id } = req.params;
   try {
-    const {
-      customer_code,
-      customer_name,
-      customer_type,
-      ceo_name,
-      biz_reg_no,
-      address,
-      manager_name,
-      phone,
-      email,
-    } = req.body;
+    const { customer_code, customer_name, customer_type, ceo_name, biz_reg_no, address, manager_name, phone, email } =
+      req.body;
 
     await pool.query(
       `UPDATE customer_info
@@ -152,10 +166,17 @@ export const updateCustomer = async (req, res) => {
       </script>
     `);
   } catch (err) {
-    console.error("❌ 거래처 수정 오류:", err);
-    res.send(`
+    await logError({
+      message: "거래처 수정 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
       <script>
-        alert('수정 중 오류 발생: ${err.message}');
+        alert('거래처 수정 중 오류가 발생했습니다.');
         history.back();
       </script>
     `);
@@ -176,7 +197,19 @@ export const batchDeleteCustomers = async (req, res) => {
       </script>
     `);
   } catch (err) {
-    console.error("❌ 거래처 삭제 오류:", err);
-    res.send("삭제 중 오류 발생");
+    await logError({
+      message: "거래처 삭제 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`
+      <script>
+        alert('거래처 삭제 중 오류가 발생했습니다.');
+        history.back();
+      </script>
+    `);
   }
 };

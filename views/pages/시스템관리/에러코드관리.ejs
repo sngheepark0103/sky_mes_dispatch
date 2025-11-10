@@ -46,24 +46,23 @@
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td>1</td>
-          <td>데이터베이스 연결 실패</td>
-          <td>/pages/기준정보/제품정보</td>
-          <td>관리자</td>
-          <td>192.168.0.5</td>
-          <td>2025-11-10 09:12:44</td>
-          <td><code>SELECT * FROM product_info WHERE id = NULL</code></td>
-        </tr>
-        <tr>
-          <td>2</td>
-          <td>공정코드 누락 오류</td>
-          <td>/pages/기준정보/라우팅정보</td>
-          <td>홍길동</td>
-          <td>192.168.0.22</td>
-          <td>2025-11-09 14:45:20</td>
-          <td><code>INSERT INTO routing_process (...) VALUES (...)</code></td>
-        </tr>
+        <% if (errorLogs && errorLogs.length > 0) { %>
+          <% errorLogs.forEach(function(row, idx) { %>
+            <tr>
+              <td class="text-center"><%= idx + 1 %></td>
+              <td><%= row.error_message %></td>
+              <td><%= row.url_path || '-' %></td>
+              <td><%= row.user_name || '-' %></td>
+              <td><%= row.ip_address || '-' %></td>
+              <td class="text-center"><%= row.occurred_at_fmt || row.occurred_at %></td>
+              <td><code><%= row.query_text ? row.query_text : '' %></code></td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="7" class="text-center">조회된 로그가 없습니다.</td>
+          </tr>
+        <% } %>
       </tbody>
     </table>
   </div>

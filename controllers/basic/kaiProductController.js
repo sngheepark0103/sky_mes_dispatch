@@ -1,4 +1,5 @@
 import pool from "../../database/connection.js";
+import { logError } from "../../utils/errorLogger.js";
 
 /** 📋 목록 조회 + 검색 */
 export const getAllKaiProducts = async (req, res) => {
@@ -33,19 +34,24 @@ export const getAllKaiProducts = async (req, res) => {
       title: "기준정보 - KAI제품정보",
       products: rows,
       filters: {
-        part_no: part_no || '',
-        product_name: product_name || '',
-        project_name: project_name || '',
-        customer_name: customer_name || ''
-      }
+        part_no: part_no || "",
+        product_name: product_name || "",
+        project_name: project_name || "",
+        customer_name: customer_name || "",
+      },
     });
   } catch (err) {
-    console.error("❌ KAI제품정보 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "KAI 제품목록 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.query,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('KAI 제품목록 조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
-
-
 
 /** 🆕 등록 페이지 */
 export const renderKaiProductInsert = (req, res) => {
@@ -81,13 +87,15 @@ export const insertKaiProduct = async (req, res) => {
       </script>
     `);
   } catch (err) {
-    console.error("❌ KAI제품등록 오류:", err);
-    res.send(`
-      <script>
-        alert('등록 중 오류 발생: ${err.message}');
-        history.back();
-      </script>
-    `);
+    await logError({
+      message: "KAI 제품 등록 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('KAI 제품 등록 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -95,10 +103,7 @@ export const insertKaiProduct = async (req, res) => {
 export const renderKaiProductUpdate = async (req, res) => {
   const { product_id } = req.params;
   try {
-    const [rows] = await pool.query(
-      "SELECT * FROM kai_product_info WHERE product_id = ?",
-      [product_id]
-    );
+    const [rows] = await pool.query("SELECT * FROM kai_product_info WHERE product_id = ?", [product_id]);
     if (rows.length === 0) return res.send("데이터 없음");
 
     res.render("pages/기준정보/KAI제품정보_UPD", {
@@ -106,8 +111,15 @@ export const renderKaiProductUpdate = async (req, res) => {
       product: rows[0],
     });
   } catch (err) {
-    console.error("❌ KAI제품 단건 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "KAI 제품 단건 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.params,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('KAI 제품 조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -131,13 +143,15 @@ export const updateKaiProduct = async (req, res) => {
       </script>
     `);
   } catch (err) {
-    console.error("❌ KAI제품 수정 오류:", err);
-    res.send(`
-      <script>
-        alert('수정 중 오류 발생: ${err.message}');
-        history.back();
-      </script>
-    `);
+    await logError({
+      message: "KAI 제품 수정 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('KAI 제품 수정 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -148,14 +162,16 @@ export const batchDeleteKaiProducts = async (req, res) => {
     if (ids.length > 0) {
       await pool.query("DELETE FROM kai_product_info WHERE product_id IN (?)", [ids]);
     }
-    res.send(`
-      <script>
-        alert('삭제 완료');
-        window.location.href='/kai-products';
-      </script>
-    `);
+    res.send(`<script>alert('삭제 완료'); window.location.href='/kai-products';</script>`);
   } catch (err) {
-    console.error("❌ KAI제품 삭제 오류:", err);
-    res.send("삭제 중 오류 발생");
+    await logError({
+      message: "KAI 제품 삭제 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('KAI 제품 삭제 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };

@@ -1,4 +1,5 @@
 import pool from "../../database/connection.js";
+import { logError } from "../../utils/errorLogger.js";
 
 /** 📋 목록 조회 + 검색 기능 (쿼리 로그 포함) */
 export const getAllProducts = async (req, res) => {
@@ -35,30 +36,37 @@ export const getAllProducts = async (req, res) => {
       filters: { part_no, product_name, project_name, customer_name },
     });
   } catch (err) {
-    console.error("❌ 제품정보 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "제품 목록 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.query,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('제품 목록 조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
-
 
 /** 🗑 삭제 */
 export const batchDeleteProducts = async (req, res) => {
   try {
     const ids = req.body.delete_ids || [];
-    
-    
+
     if (ids.length > 0) {
       await pool.query("DELETE FROM product_info WHERE product_id IN (?)", [ids]);
     }
-    res.send(`
-      <script>
-        alert('삭제 완료');
-        window.location.href='/products';
-      </script>
-    `);
+    res.send(`<script>alert('삭제 완료'); window.location.href='/products';</script>`);
   } catch (err) {
-    console.error("❌ 제품정보 삭제 오류:", err);
-    res.send("삭제 중 오류 발생");
+    await logError({
+      message: "제품 삭제 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('제품 삭제 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -75,12 +83,7 @@ export const insertProduct = async (req, res) => {
     const { part_no, product_name, project_name, customer_name } = req.body;
 
     if (!part_no || !product_name) {
-      return res.send(`
-        <script>
-          alert('부품번호와 품명은 필수 입력 항목입니다.');
-          history.back();
-        </script>
-      `);
+      return res.send(`<script>alert('부품번호와 품명은 필수 입력 항목입니다.'); history.back();</script>`);
     }
 
     await pool.query(
@@ -89,20 +92,17 @@ export const insertProduct = async (req, res) => {
       [part_no, product_name, project_name, customer_name]
     );
 
-    res.send(`
-      <script>
-        alert('등록 완료');
-        window.location.href='/products';
-      </script>
-    `);
+    res.send(`<script>alert('등록 완료'); window.location.href='/products';</script>`);
   } catch (err) {
-    console.error("❌ 제품등록 오류:", err);
-    res.send(`
-      <script>
-        alert('등록 중 오류 발생: ${err.message}');
-        history.back();
-      </script>
-    `);
+    await logError({
+      message: "제품 등록 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('제품 등록 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -110,10 +110,7 @@ export const insertProduct = async (req, res) => {
 export const renderProductUpdate = async (req, res) => {
   const { product_id } = req.params;
   try {
-    const [rows] = await pool.query(
-      "SELECT * FROM product_info WHERE product_id = ?",
-      [product_id]
-    );
+    const [rows] = await pool.query("SELECT * FROM product_info WHERE product_id = ?", [product_id]);
     if (rows.length === 0) return res.send("데이터 없음");
 
     res.render("pages/기준정보/제품정보_UPD", {
@@ -121,8 +118,15 @@ export const renderProductUpdate = async (req, res) => {
       product: rows[0],
     });
   } catch (err) {
-    console.error("❌ 제품정보 단건 조회 오류:", err);
-    res.send("조회 중 오류 발생");
+    await logError({
+      message: "제품 단건 조회 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.params,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('제품 조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -138,20 +142,16 @@ export const updateProduct = async (req, res) => {
        WHERE product_id=?`,
       [part_no, product_name, project_name, customer_name, product_id]
     );
-
-    res.send(`
-      <script>
-        alert('수정 완료');
-        window.location.href='/products';
-      </script>
-    `);
+    res.send(`<script>alert('수정 완료'); window.location.href='/products';</script>`);
   } catch (err) {
-    console.error("❌ 제품정보 수정 오류:", err);
-    res.send(`
-      <script>
-        alert('수정 중 오류 발생: ${err.message}');
-        history.back();
-      </script>
-    `);
+    await logError({
+      message: "제품 수정 오류: " + (err?.message ?? String(err)),
+      url: req?.originalUrl,
+      userName: req?.user ? req.user.name || req.user.username : null,
+      ip: req?.ip,
+      queryText: req?.body,
+      stack: err?.stack,
+    });
+    return res.status(500).send(`<script>alert('제품 수정 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };

@@ -2,8 +2,6 @@ import express from "express";
 import path from "path";
 const router = express.Router();
 
-
-
 /* 기준정보 - 자재정보*/
 import {
   getAllMaterials,
@@ -21,7 +19,6 @@ router.get("/materials/upd/:no", renderMaterialUpdate);
 router.post("/materials/upd/:no", updateMaterial);
 router.post("/materials/delete", batchDeleteMaterials);
 
-
 // 기준정보 - 제품정보
 import {
   getAllProducts,
@@ -38,7 +35,6 @@ router.get("/products/ins", renderProductInsert);
 router.post("/products/ins", insertProduct);
 router.get("/products/upd/:product_id", renderProductUpdate);
 router.post("/products/upd/:product_id", updateProduct);
-
 
 // 기준정보 - KAI제품정보
 import {
@@ -169,8 +165,9 @@ router.post("/routings/delete", deleteRoutingRows);
 router.get("/processes/list", getProcessList);
 router.get("/facilities/list", getFacilityList);
 
-
-
+// 시스템 관리 - 에러 로그
+import { renderErrorLogPage } from "./controllers/system/errorController.js";
+router.get("/system/error-logs", renderErrorLogPage);
 
 router.get("/", (req, res) => {
   res.redirect("/pages/로그인/로그인");
