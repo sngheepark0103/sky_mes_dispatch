@@ -1,0 +1,51 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4 d-flex justify-content-center">
+  <div class="w-100" style="max-width: 1000px;">
+    <div class="page-header mb-4 border-bottom pb-2 d-flex align-items-center justify-content-between">
+      <h2 class="fw-bold mb-0"><i class="fas fa-edit text-primary me-2"></i>영업관리 - KAI수주 수정</h2>
+      <a href="/pages/영업관리/KAI수주" class="btn btn-outline-secondary btn-sm"><i class="fas fa-list me-1"></i> 목록보기</a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+      <div class="card-body p-4">
+        <form>
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label fw-semibold">Order NO</label><input type="text" class="form-control form-control-sm" readonly /></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">제품번호</label><input type="text" class="form-control form-control-sm" /></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">제품명</label><input type="text" class="form-control form-control-sm" /></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">거래처명</label><input type="text" class="form-control form-control-sm" /></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">담당자</label><input type="text" class="form-control form-control-sm" /></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">진행상태</label>
+              <select class="form-select form-select-sm">
+                <option value="">선택</option><option value="대기">대기</option><option value="진행중">진행중</option><option value="완료">완료</option>
+              </select>
+            </div>
+            <div class="col-md-6"><label class="form-label fw-semibold">수주일자</label><input type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">납기일자</label><input type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">수량</label><input type="number" class="form-control form-control-sm text-end" /></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">단가</label><input type="number" class="form-control form-control-sm text-end" /></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">금액</label><input type="number" class="form-control form-control-sm text-end bg-light" readonly /></div>
+          </div>
+
+          <div class="text-end mt-4">
+            <a href="/pages/영업관리/KAI수주" class="btn btn-outline-secondary btn-sm px-4"><i class="fas fa-undo me-1"></i> 목록</a>
+            <button type="submit" class="btn btn-success btn-sm px-4"><i class="fas fa-save me-1"></i> 수정</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const qty = document.querySelectorAll('input[type="number"]')[0];
+  const price = document.querySelectorAll('input[type="number"]')[1];
+  const total = document.querySelectorAll('input[type="number"]')[2];
+  const calc = () => total.value = (qty.value * price.value || 0).toLocaleString();
+  qty.addEventListener("input", calc);
+  price.addEventListener("input", calc);
+});
+</script>

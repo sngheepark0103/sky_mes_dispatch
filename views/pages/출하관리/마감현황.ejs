@@ -1,0 +1,111 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+  <div class="page-header mb-3 border-bottom pb-2">
+    <h2 class="fw-bold">출하관리 - 마감현황</h2>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form class="row g-2 align-items-end">
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">Order No</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: ORD2025-001" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">제품명</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: 감속기" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">거래처명</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: 현대자동차" />
+      </div>
+    <div class="col-md-3">
+  <label class="form-label fw-semibold mb-1">출하일자</label>
+  <div class="d-flex align-items-center">
+    <input type="date" class="form-control form-control-sm me-2" style="width: 45%;" />
+    <span class="me-2">~</span>
+    <input type="date" class="form-control form-control-sm" style="width: 45%;" />
+  </div>
+</div>
+
+      <div class="col-md-3 text-end">
+        <button type="button" class="btn btn-primary btn-sm px-4">조회</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 📋 마감현황 테이블 -->
+  <div class="card p-3 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="fw-bold mb-0">마감현황 목록</h6>
+    </div>
+
+    <table id="closeTable" class="table table-bordered table-hover align-middle datatable nowrap">
+      <thead class="table-light text-center">
+        <tr>
+          <th>Order No</th>
+          <th>제품명</th>
+          <th>거래처명</th>
+          <th>출하수량</th>
+          <th>단가(₩)</th>
+          <th>총금액(₩)</th>
+          <th>출하일자</th>
+          <th>작업자</th>
+          <th>계산서번호</th>
+          <th>마감여부</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ORD2025-001</td>
+          <td>감속기</td>
+          <td>현대자동차</td>
+          <td class="text-end">10</td>
+          <td class="text-end">200,000</td>
+          <td class="text-end">2,000,000</td>
+          <td>2025-11-10</td>
+          <td>홍길동</td>
+          <td>INV-001</td>
+          <td><span class="badge bg-dark">Y</span></td>
+        </tr>
+        <tr>
+          <td>ORD2025-002</td>
+          <td>기어박스</td>
+          <td>기아</td>
+          <td class="text-end">5</td>
+          <td class="text-end">350,000</td>
+          <td class="text-end">1,750,000</td>
+          <td>2025-11-11</td>
+          <td>이철수</td>
+          <td>INV-002</td>
+          <td><span class="badge bg-dark">Y</span></td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="5" class="text-end fw-bold">총합계금액(₩)</td>
+          <td id="totalSum" class="text-end fw-bold">0</td>
+          <td colspan="4"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const table = document.getElementById("closeTable");
+  const rows = table.querySelectorAll("tbody tr");
+  let total = 0;
+
+  rows.forEach(row => {
+    const cell = row.cells[5]; // 총금액(₩)
+    const value = parseInt(cell.textContent.replace(/,/g, "")) || 0;
+    total += value;
+  });
+
+  document.getElementById("totalSum").textContent = total.toLocaleString();
+});
+</script>

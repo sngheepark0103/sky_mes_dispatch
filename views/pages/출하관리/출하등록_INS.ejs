@@ -1,0 +1,66 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4 d-flex justify-content-center">
+  <div class="w-100" style="max-width: 900px;">
+    <div class="page-header mb-4 border-bottom pb-2 d-flex align-items-center justify-content-between">
+      <h2 class="fw-bold mb-0">
+        <i class="fas fa-truck text-success me-2"></i>출하등록 - 신규등록
+      </h2>
+      <a href="/pages/영업관리/출하등록" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-list me-1"></i> 목록보기
+      </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+      <div class="card-body p-4">
+        <form>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Order No</label>
+              <input type="text" class="form-control form-control-sm" placeholder="예: ORD2025-001" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">제품명</label>
+              <input type="text" class="form-control form-control-sm" placeholder="예: 감속기" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">거래처명</label>
+              <input type="text" class="form-control form-control-sm" placeholder="예: 현대자동차" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">생산공정</label>
+              <input type="text" class="form-control form-control-sm" placeholder="예: 조립" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">작업자</label>
+              <input type="text" class="form-control form-control-sm" placeholder="예: 홍길동" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">진행상태</label>
+              <select class="form-select form-select-sm">
+                <option value="">선택</option>
+                <option value="대기">대기</option>
+                <option value="진행중">진행중</option>
+                <option value="완료">완료</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">등록일</label>
+              <input type="date" class="form-control form-control-sm" />
+            </div>
+          </div>
+
+          <div class="text-end mt-4">
+            <a href="/pages/영업관리/출하등록" class="btn btn-outline-secondary btn-sm px-4">
+              <i class="fas fa-undo me-1"></i> 목록
+            </a>
+            <button type="submit" class="btn btn-success btn-sm px-4">
+              <i class="fas fa-save me-1"></i> 등록
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

@@ -282,3 +282,5 @@ table.dataTable thead th.sorting_desc {
   cursor: pointer !important; /* 정렬 기능은 그대로 */
   padding-right: 12px !important; /* 정렬 아이콘 공간 확보용 */
 }
+
+/* 로그인 페이지 디자인 */

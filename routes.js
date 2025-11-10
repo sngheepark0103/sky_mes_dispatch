@@ -12,7 +12,7 @@ import {
   renderMaterialUpdate,
   updateMaterial,
   batchDeleteMaterials,
-} from "./controllers/materialController.js";
+} from "./controllers/basic/materialController.js";
 
 router.get("/materials", getAllMaterials);
 router.get("/materials/ins", renderMaterialInsert);
@@ -30,7 +30,7 @@ import {
   insertProduct,
   renderProductUpdate,
   updateProduct,
-} from "./controllers/productController.js";
+} from "./controllers/basic/productController.js";
 
 router.get("/products", getAllProducts);
 router.post("/products/delete", batchDeleteProducts);
@@ -48,7 +48,7 @@ import {
   renderKaiProductUpdate,
   updateKaiProduct,
   batchDeleteKaiProducts,
-} from "./controllers/kaiProductController.js";
+} from "./controllers/basic/kaiProductController.js";
 
 router.get("/kai-products", getAllKaiProducts);
 router.get("/kai-products/ins", renderKaiProductInsert);
@@ -65,7 +65,7 @@ import {
   renderProcessUpdate,
   updateProcess,
   batchDeleteProcesses,
-} from "./controllers/processController.js";
+} from "./controllers/basic/processController.js";
 
 router.get("/processes", getAllProcesses);
 router.get("/processes/ins", renderProcessInsert);
@@ -82,7 +82,7 @@ import {
   renderFacilityUpdate,
   updateFacility,
   batchDeleteFacilities,
-} from "./controllers/facilityController.js";
+} from "./controllers/basic/facilityController.js";
 
 router.get("/facilities", getAllFacilities);
 router.get("/facilities/ins", renderFacilityInsert);
@@ -100,7 +100,7 @@ import {
   renderUserUpdate,
   updateUser,
   batchDeleteUsers,
-} from "./controllers/userController.js";
+} from "./controllers/basic/userController.js";
 
 router.get("/users", getAllUsers);
 router.get("/users/ins", renderUserInsert);
@@ -118,7 +118,7 @@ import {
   renderCustomerUpdate,
   updateCustomer,
   batchDeleteCustomers,
-} from "./controllers/customerController.js";
+} from "./controllers/basic/customerController.js";
 
 router.get("/customers", getAllCustomers);
 router.get("/customers/ins", renderCustomerInsert);
@@ -138,7 +138,7 @@ import {
   saveBomRevs,
   getBomRevs,
   deleteBomRevs,
-} from "./controllers/bomController.js";
+} from "./controllers/basic/bomController.js";
 
 router.get("/boms", getAllBoms);
 router.get("/boms/ins", renderBomInsert);
@@ -158,7 +158,7 @@ import {
   deleteRoutingRows,
   getProcessList,
   getFacilityList,
-} from "./controllers/routingController.js";
+} from "./controllers/basic/routingController.js";
 
 router.get("/routings", getAllRoutings);
 router.get("/routings/:product_code", getRoutingsByProduct);
