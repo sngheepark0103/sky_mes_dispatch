@@ -243,7 +243,7 @@ table.dataTable tbody tr:hover {
 table.dataTable tbody tr.selected,
 table.dataTable tbody tr.selected > td,
 table.dataTable tbody tr.selected:hover > td {
-  background-color: #d9e3ec !important;
+  background-color: #87bff0 !important;
   color: #2d2d2d !important;
 }
 
