@@ -2,12 +2,20 @@
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 
+/* ────────────────────────────────
+ 📦 전역 테이블명 상수
+──────────────────────────────── */
+const TB_BOM = "tb_bom_info";
+const TB_ROUTING = "tb_routing_info";
+const TB_PROCESS = "tb_process_info";
+const TB_FACILITY = "tb_facility_info";
+
 /** 📋 라우팅정보 메인 페이지 (검색 조건 반영) */
 export const getAllRoutings = async (req, res) => {
   try {
     const { product_code = "", product_name = "", material_name = "" } = req.query;
 
-    // ✅ WHERE 조건 조립
+    // ✅ WHERE 조건 구성
     const conditions = [];
     const params = [];
 
@@ -30,7 +38,7 @@ export const getAllRoutings = async (req, res) => {
     const [boms] = await pool.query(
       `
       SELECT product_code, product_name, material_code, material_name, quantity, unit, rev, created_at
-      FROM bom_info
+      FROM ${TB_BOM}
       ${whereClause}
       ORDER BY product_code ASC
       `,
@@ -40,17 +48,17 @@ export const getAllRoutings = async (req, res) => {
     // ✅ 공정/설비 목록 콤보박스용
     const [processes] = await pool.query(`
       SELECT process_code, process_name
-      FROM process_info
+      FROM ${TB_PROCESS}
       ORDER BY process_code ASC
     `);
 
     const [facilities] = await pool.query(`
       SELECT facility_code, facility_name
-      FROM facility_info
+      FROM ${TB_FACILITY}
       ORDER BY facility_code ASC
     `);
 
-    // ✅ EJS 렌더링 시 검색조건 유지
+    // ✅ 페이지 렌더링
     return res.render("pages/기준정보/라우팅정보", {
       title: "기준정보 - 라우팅정보",
       boms,
@@ -61,11 +69,11 @@ export const getAllRoutings = async (req, res) => {
   } catch (err) {
     await logError({
       message: "라우팅정보 페이지 조회 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req, // req 객체 전달하여 정확한 IP 추출
-      queryText: req?.query,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.query,
+      stack: err.stack,
     });
     return res.status(500).send(`
       <script>
@@ -85,7 +93,7 @@ export const getRoutingsByProduct = async (req, res) => {
     const [rows] = await pool.query(
       `
       SELECT routing_id, seq_no, process_code, process_name, facility_code, facility_name, std_time
-      FROM routing_info
+      FROM ${TB_ROUTING}
       WHERE product_code = ?
         AND seq_no > 0
       ORDER BY seq_no ASC
@@ -97,11 +105,11 @@ export const getRoutingsByProduct = async (req, res) => {
   } catch (err) {
     await logError({
       message: "라우팅 조회 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req,
-      queryText: req?.params,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.params,
+      stack: err.stack,
     });
     return res.status(500).json({ success: false, message: "라우팅 조회 중 오류 발생" });
   }
@@ -115,9 +123,9 @@ export const saveRoutingRows = async (req, res) => {
       return res.json({ success: false, message: "저장할 데이터가 없습니다." });
 
     // ✅ 기존 라우팅 삭제
-    await pool.query(`DELETE FROM routing_info WHERE product_code = ?`, [product_code]);
+    await pool.query(`DELETE FROM ${TB_ROUTING} WHERE product_code = ?`, [product_code]);
 
-    // ✅ 신규 삽입
+    // ✅ 신규 등록
     for (const r of routes) {
       const seqNo = Number(r.seq_no) || 10;
       const processCode = r.process_code || "";
@@ -128,7 +136,7 @@ export const saveRoutingRows = async (req, res) => {
 
       await pool.query(
         `
-        INSERT INTO routing_info
+        INSERT INTO ${TB_ROUTING}
           (product_code, seq_no, process_code, process_name, facility_code, facility_name, std_time)
         VALUES (?, ?, ?, ?, ?, ?, ?)
         `,
@@ -136,21 +144,21 @@ export const saveRoutingRows = async (req, res) => {
       );
     }
 
-    return res.json({ success: true, message: "라우팅 저장 완료" });
+    return res.json({ success: true, message: "✅ 라우팅 저장 완료" });
   } catch (err) {
     await logError({
       message: "라우팅 저장 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req,
-      queryText: req?.body,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.body,
+      stack: err.stack,
     });
     return res.status(500).json({ success: false, message: "라우팅 저장 중 오류 발생" });
   }
 };
 
-/** 🗑 라우팅 선택삭제 (routing_id 기반) */
+/** 🗑 라우팅 선택삭제 */
 export const deleteRoutingRows = async (req, res) => {
   try {
     const { routing_ids } = req.body;
@@ -160,61 +168,61 @@ export const deleteRoutingRows = async (req, res) => {
     const idList = Array.isArray(routing_ids) ? routing_ids : [routing_ids];
     const placeholders = idList.map(() => "?").join(",");
 
-    await pool.query(`DELETE FROM routing_info WHERE routing_id IN (${placeholders})`, idList);
+    await pool.query(`DELETE FROM ${TB_ROUTING} WHERE routing_id IN (${placeholders})`, idList);
 
-    return res.json({ success: true, message: "라우팅 삭제 완료" });
+    return res.json({ success: true, message: "🗑️ 라우팅 삭제 완료" });
   } catch (err) {
     await logError({
       message: "라우팅 삭제 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req,
-      queryText: req?.body,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.body,
+      stack: err.stack,
     });
     return res.status(500).json({ success: false, message: "라우팅 삭제 중 오류 발생" });
   }
 };
 
-/** ⚙ 공정목록 조회 (콤보박스용 AJAX) */
+/** ⚙ 공정목록 조회 (AJAX 콤보박스용) */
 export const getProcessList = async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT process_code, process_name
-      FROM process_info
+      FROM ${TB_PROCESS}
       ORDER BY process_code ASC
     `);
     return res.json({ processes: rows });
   } catch (err) {
     await logError({
       message: "공정목록 조회 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req,
-      queryText: req?.query,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.query,
+      stack: err.stack,
     });
     return res.status(500).json({ processes: [] });
   }
 };
 
-/** ⚙ 설비목록 조회 (콤보박스용 AJAX) */
+/** ⚙ 설비목록 조회 (AJAX 콤보박스용) */
 export const getFacilityList = async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT facility_code, facility_name
-      FROM facility_info
+      FROM ${TB_FACILITY}
       ORDER BY facility_code ASC
     `);
     return res.json({ facilities: rows });
   } catch (err) {
     await logError({
       message: "설비목록 조회 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req,
-      queryText: req?.query,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.query,
+      stack: err.stack,
     });
     return res.status(500).json({ facilities: [] });
   }

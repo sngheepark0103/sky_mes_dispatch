@@ -1,27 +1,32 @@
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 
+/* ────────────────────────────────
+ 📦 전역 테이블명 상수
+──────────────────────────────── */
+const TB_USER = "tb_user_info";
+
 /** 📋 목록 조회 + 검색 */
 export const getAllUsers = async (req, res) => {
   try {
     const { user_id, user_name, department, position } = req.query;
 
-    let query = "SELECT * FROM user_info WHERE 1=1";
+    let query = `SELECT * FROM ${TB_USER} WHERE 1=1`;
     const params = [];
 
-    if (user_id && user_id.trim() !== "") {
+    if (user_id?.trim()) {
       query += " AND user_id LIKE ?";
       params.push(`%${user_id.trim()}%`);
     }
-    if (user_name && user_name.trim() !== "") {
+    if (user_name?.trim()) {
       query += " AND user_name LIKE ?";
       params.push(`%${user_name.trim()}%`);
     }
-    if (department && department.trim() !== "") {
+    if (department?.trim()) {
       query += " AND department LIKE ?";
       params.push(`%${department.trim()}%`);
     }
-    if (position && position.trim() !== "") {
+    if (position?.trim()) {
       query += " AND position LIKE ?";
       params.push(`%${position.trim()}%`);
     }
@@ -37,13 +42,13 @@ export const getAllUsers = async (req, res) => {
   } catch (err) {
     await logError({
       message: "사용자 목록 조회 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req?.ip,
-      queryText: req?.query,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.query,
+      stack: err.stack,
     });
-    return res.status(500).send(`<script>alert('사용자 목록 조회 중 오류가 발생했습니다.'); history.back();</script>`);
+    res.status(500).send(`<script>alert('사용자 목록 조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -69,27 +74,30 @@ export const insertUser = async (req, res) => {
     }
 
     await pool.query(
-      `INSERT INTO user_info (user_id, user_name, department, position, phone, email)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `
+      INSERT INTO ${TB_USER} 
+        (user_id, user_name, department, position, phone, email, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, NOW())
+      `,
       [user_id, user_name, department, position, phone, email]
     );
 
     res.send(`
       <script>
-        alert('등록 완료');
+        alert('✅ 사용자 등록 완료');
         window.location.href='/users';
       </script>
     `);
   } catch (err) {
     await logError({
       message: "사용자 등록 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req?.ip,
-      queryText: req?.body,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.body,
+      stack: err.stack,
     });
-    return res.status(500).send(`<script>alert('사용자 등록 중 오류가 발생했습니다.'); history.back();</script>`);
+    res.status(500).send(`<script>alert('사용자 등록 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -97,19 +105,24 @@ export const insertUser = async (req, res) => {
 export const renderUserUpdate = async (req, res) => {
   try {
     const { user_id } = req.params;
-    const [rows] = await pool.query("SELECT * FROM user_info WHERE user_id = ?", [user_id]);
-    if (rows.length === 0) return res.status(404).send("데이터 없음");
-    res.render("pages/기준정보/사용자정보_UPD", { title: "기준정보 - 사용자수정", user: rows[0] });
+    const [rows] = await pool.query(`SELECT * FROM ${TB_USER} WHERE user_id = ?`, [user_id]);
+    if (rows.length === 0)
+      return res.status(404).send(`<script>alert('해당 사용자를 찾을 수 없습니다.'); history.back();</script>`);
+
+    res.render("pages/기준정보/사용자정보_UPD", {
+      title: "기준정보 - 사용자수정",
+      user: rows[0],
+    });
   } catch (err) {
     await logError({
       message: "사용자 단건 조회 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req?.ip,
-      queryText: req?.params,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.params,
+      stack: err.stack,
     });
-    return res.status(500).send(`<script>alert('사용자 조회 중 오류가 발생했습니다.'); history.back();</script>`);
+    res.status(500).send(`<script>alert('사용자 조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -120,28 +133,30 @@ export const updateUser = async (req, res) => {
     const { user_name, department, position, phone, email } = req.body;
 
     await pool.query(
-      `UPDATE user_info
-       SET user_name=?, department=?, position=?, phone=?, email=?
-       WHERE user_id=?`,
+      `
+      UPDATE ${TB_USER}
+      SET user_name=?, department=?, position=?, phone=?, email=?
+      WHERE user_id=?
+      `,
       [user_name, department, position, phone, email, user_id]
     );
 
     res.send(`
       <script>
-        alert('수정 완료');
+        alert('✅ 수정 완료');
         window.location.href='/users';
       </script>
     `);
   } catch (err) {
     await logError({
       message: "사용자 수정 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req?.ip,
-      queryText: req?.body,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.body,
+      stack: err.stack,
     });
-    return res.status(500).send(`<script>alert('사용자 수정 중 오류가 발생했습니다.'); history.back();</script>`);
+    res.status(500).send(`<script>alert('사용자 수정 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
@@ -149,19 +164,27 @@ export const updateUser = async (req, res) => {
 export const batchDeleteUsers = async (req, res) => {
   try {
     const ids = req.body.delete_ids || [];
-    if (ids.length > 0) {
-      await pool.query("DELETE FROM user_info WHERE user_id IN (?)", [ids]);
+    const idArray = Array.isArray(ids) ? ids : [ids];
+
+    if (idArray.length > 0) {
+      await pool.query(`DELETE FROM ${TB_USER} WHERE user_id IN (?)`, [idArray]);
     }
-    res.send(`<script>alert('삭제 완료'); window.location.href='/users';</script>`);
+
+    res.send(`
+      <script>
+        alert('🗑️ 선택된 사용자가 삭제되었습니다.');
+        window.location.href='/users';
+      </script>
+    `);
   } catch (err) {
     await logError({
       message: "사용자 삭제 오류: " + (err?.message ?? String(err)),
-      url: req?.originalUrl,
-      userName: req?.user ? req.user.name || req.user.username : null,
-      ip: req?.ip,
-      queryText: req?.body,
-      stack: err?.stack,
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: req.body,
+      stack: err.stack,
     });
-    return res.status(500).send(`<script>alert('사용자 삭제 중 오류가 발생했습니다.'); history.back();</script>`);
+    res.status(500).send(`<script>alert('사용자 삭제 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
