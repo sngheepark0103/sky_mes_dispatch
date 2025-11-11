@@ -2,8 +2,14 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
-  <div class="page-header mb-3 border-bottom pb-2">
-    <h2 class="fw-bold">생산관리 - 가공생산지시</h2>
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-gear-wide-connected fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">생산관리 - 가공생산지시</h2>
+    </div>
+    <small class="text-secondary fw-semibold">생산관리 ＞ 가공생산지시</small>
   </div>
 
   <!-- 🔍 검색 필터 -->
@@ -21,8 +27,6 @@
         <label class="form-label fw-semibold mb-1">제품명</label>
         <input type="text" id="searchProductName" class="form-control form-control-sm" placeholder="예: 기어하우징" />
       </div>
-
-      <!-- 📅 지시일 / 납기일 선택 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">날짜구분</label>
         <select id="searchDateType" class="form-select form-select-sm">
@@ -30,18 +34,18 @@
           <option value="end">납기일</option>
         </select>
       </div>
-
       <div class="col-md-4">
         <label class="form-label fw-semibold mb-1">기간</label>
         <div class="d-flex align-items-center">
-          <input type="date" id="dateFrom" class="form-control form-control-sm me-2" style="width: 48%;" />
+          <input type="date" id="dateFrom" class="form-control form-control-sm me-2" style="width:48%;" />
           <span class="me-2">~</span>
-          <input type="date" id="dateTo" class="form-control form-control-sm" style="width: 48%;" />
+          <input type="date" id="dateTo" class="form-control form-control-sm" style="width:48%;" />
         </div>
       </div>
-
-      <div class="col-md-12 text-end mt-2">
-        <button type="button" id="btnSearch" class="btn btn-primary btn-sm px-4">조회</button>
+      <div class="col-12 text-end mt-2">
+        <button type="button" id="btnSearch" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
       </div>
     </form>
   </div>
@@ -50,7 +54,9 @@
   <div class="card p-3 shadow-sm">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h6 class="fw-bold mb-0">가공생산지시 목록</h6>
-      <button class="btn btn-primary btn-sm" id="addPlanBtn">+ 생산지시 등록</button>
+      <button class="btn btn-success btn-sm px-3" id="addPlanBtn">
+        <i class="bi bi-plus-lg me-1"></i> 생산지시 등록
+      </button>
     </div>
 
     <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap">
@@ -75,11 +81,11 @@
           <td>P-001</td>
           <td>ORD-20251111-001</td>
           <td>기어하우징</td>
-          <td class="text-end">1000</td>
+          <td class="text-end">1,000</td>
           <td>2025-11-12</td>
           <td>2025-11-15</td>
           <td><span class="badge bg-warning text-dark">대기</span></td>
-          <td><button class="btn btn-outline-primary btn-sm">열기</button></td>
+          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
         </tr>
         <tr data-status="progress">
           <td><input type="checkbox" class="row-check" /></td>
@@ -91,7 +97,7 @@
           <td>2025-11-09</td>
           <td>2025-11-13</td>
           <td><span class="badge bg-primary">진행중</span></td>
-          <td><button class="btn btn-outline-primary btn-sm">열기</button></td>
+          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
         </tr>
         <tr data-status="done">
           <td><input type="checkbox" class="row-check" /></td>
@@ -103,7 +109,7 @@
           <td>2025-11-07</td>
           <td>2025-11-11</td>
           <td><span class="badge bg-success">완료</span></td>
-          <td><button class="btn btn-outline-primary btn-sm">열기</button></td>
+          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
         </tr>
       </tbody>
     </table>
@@ -112,51 +118,56 @@
 
 <!-- ✅ 생산지시 등록 모달 -->
 <div class="modal fade" id="planModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header bg-dark text-white">
-        <h6 class="modal-title">가공생산지시 등록</h6>
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-primary text-white">
+        <h6 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>가공생산지시 등록</h6>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
         <div class="row g-3">
           <div class="col-md-6">
-            <label class="form-label fw-bold">Part No</label>
-            <input type="text" id="partNo" class="form-control" placeholder="예: P-001" />
+            <label class="form-label fw-semibold">Part No</label>
+            <input type="text" id="partNo" class="form-control form-control-sm" placeholder="예: P-001" />
           </div>
           <div class="col-md-6">
-            <label class="form-label fw-bold">제품명</label>
-            <input type="text" id="productName" class="form-control" placeholder="예: 기어하우징" />
+            <label class="form-label fw-semibold">제품명</label>
+            <input type="text" id="productName" class="form-control form-control-sm" placeholder="예: 기어하우징" />
           </div>
           <div class="col-md-6">
-            <label class="form-label fw-bold">Order No</label>
-            <input type="text" id="orderNo" class="form-control" placeholder="예: ORD-20251111-001" />
+            <label class="form-label fw-semibold">Order No</label>
+            <input type="text" id="orderNo" class="form-control form-control-sm" placeholder="예: ORD-20251111-001" />
           </div>
           <div class="col-md-6">
-            <label class="form-label fw-bold">수주수량</label>
-            <input type="number" id="orderQty" class="form-control" placeholder="예: 1000" />
+            <label class="form-label fw-semibold">수주수량</label>
+            <input type="number" id="orderQty" class="form-control form-control-sm" placeholder="예: 1000" />
           </div>
           <div class="col-md-6">
-            <label class="form-label fw-bold">지시일</label>
-            <input type="date" id="instructionDate" class="form-control" />
+            <label class="form-label fw-semibold">지시일</label>
+            <input type="date" id="instructionDate" class="form-control form-control-sm" />
           </div>
           <div class="col-md-6">
-            <label class="form-label fw-bold">납기일</label>
-            <input type="date" id="dueDate" class="form-control" />
+            <label class="form-label fw-semibold">납기일</label>
+            <input type="date" id="dueDate" class="form-control form-control-sm" />
           </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
-        <button class="btn btn-primary" id="savePlanBtn">등록</button>
+        <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+          <i class="bi bi-x-circle me-1"></i> 취소
+        </button>
+        <button class="btn btn-primary btn-sm px-3" id="savePlanBtn">
+          <i class="bi bi-save me-1"></i> 등록
+        </button>
       </div>
     </div>
   </div>
 </div>
 
 <script>
- 
-
-  /** ➕ 모달 열기 */
-  $("#addPlanBtn").on("click", () => $("#planModal").modal("show"));
+  // ✅ 모달 열기
+  document.getElementById("addPlanBtn").addEventListener("click", () => {
+    const modal = new bootstrap.Modal(document.getElementById("planModal"));
+    modal.show();
+  });
 </script>

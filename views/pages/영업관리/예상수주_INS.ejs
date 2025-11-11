@@ -2,29 +2,65 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4 d-flex justify-content-center">
-  <div class="w-100" style="max-width: 900px;">
-    <div class="page-header mb-4 border-bottom pb-2 d-flex align-items-center justify-content-between">
-      <h2 class="fw-bold mb-0"><i class="fas fa-clipboard-list text-success me-2"></i>영업관리 - 예상수주 등록</h2>
-      <a href="/pages/영업관리/예상수주" class="btn btn-outline-secondary btn-sm"><i class="fas fa-list me-1"></i> 목록보기</a>
+  <div class="w-100" style="max-width:1000px;">
+
+    <!-- 📘 페이지 헤더 -->
+    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-bar-chart-line fs-4 text-primary"></i>
+        <h2 class="fw-bold mb-0 text-dark">영업관리 - 예상수주 등록</h2>
+      </div>
+      <a href="/pages/영업관리/예상수주" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-list-ul me-1"></i> 목록보기
+      </a>
     </div>
 
+    <!-- 📋 등록 폼 -->
     <div class="card shadow-sm border-0">
       <div class="card-body p-4">
         <form>
           <div class="row g-3">
-            <div class="col-md-6"><label class="form-label fw-semibold">Order No</label><input type="text" class="form-control form-control-sm" placeholder="예: EST-001" required /></div>
-            <div class="col-md-6"><label class="form-label fw-semibold">제품명</label><input type="text" class="form-control form-control-sm" placeholder="예: 기어세트" /></div>
-            <div class="col-md-6"><label class="form-label fw-semibold">거래처명</label><input type="text" class="form-control form-control-sm" placeholder="예: 대성기공" /></div>
-            <div class="col-md-6"><label class="form-label fw-semibold">영업담당자</label><input type="text" class="form-control form-control-sm" placeholder="예: 박소연" /></div>
-            <div class="col-md-6"><label class="form-label fw-semibold">수량</label><input type="number" class="form-control form-control-sm text-end" placeholder="예: 10" /></div>
-            <div class="col-md-6"><label class="form-label fw-semibold">단가(₩)</label><input type="number" class="form-control form-control-sm text-end" placeholder="예: 45000" /></div>
-            <div class="col-md-6"><label class="form-label fw-semibold">총금액(₩)</label><input type="number" class="form-control form-control-sm text-end bg-light" readonly placeholder="자동계산" /></div>
-            <div class="col-md-6"><label class="form-label fw-semibold">예상납기</label><input type="date" class="form-control form-control-sm" /></div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Order No</label>
+              <input type="text" class="form-control form-control-sm" placeholder="예: EST-001" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">제품명</label>
+              <input type="text" class="form-control form-control-sm" placeholder="예: 기어세트" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">거래처명</label>
+              <input type="text" class="form-control form-control-sm" placeholder="예: 대성기공" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">영업담당자</label>
+              <input type="text" class="form-control form-control-sm" placeholder="예: 박소연" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">수량</label>
+              <input type="number" class="form-control form-control-sm text-end" placeholder="예: 10" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">단가(₩)</label>
+              <input type="number" class="form-control form-control-sm text-end" placeholder="예: 45000" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">총금액(₩)</label>
+              <input type="text" class="form-control form-control-sm text-end bg-light" readonly placeholder="자동계산" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">예상납기</label>
+              <input type="date" class="form-control form-control-sm" />
+            </div>
           </div>
 
           <div class="text-end mt-4">
-            <a href="/pages/영업관리/예상수주" class="btn btn-outline-secondary btn-sm px-4"><i class="fas fa-undo me-1"></i> 목록</a>
-            <button type="submit" class="btn btn-success btn-sm px-4"><i class="fas fa-save me-1"></i> 등록</button>
+            <a href="/pages/영업관리/예상수주" class="btn btn-outline-secondary btn-sm px-4">
+              <i class="bi bi-arrow-counterclockwise me-1"></i> 목록
+            </a>
+            <button type="submit" class="btn btn-success btn-sm px-4">
+              <i class="bi bi-check-circle me-1"></i> 등록
+            </button>
           </div>
         </form>
       </div>
@@ -37,7 +73,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const qty = document.querySelector('[placeholder="예: 10"]');
   const price = document.querySelector('[placeholder="예: 45000"]');
   const total = document.querySelector('[placeholder="자동계산"]');
-  const calc = () => total.value = (qty.value * price.value || 0).toLocaleString();
+  const calc = () => total.value = (qty.value && price.value)
+    ? (qty.value * price.value).toLocaleString()
+    : '';
   qty.addEventListener("input", calc);
   price.addEventListener("input", calc);
 });

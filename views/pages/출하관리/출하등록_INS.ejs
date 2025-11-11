@@ -2,16 +2,20 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4 d-flex justify-content-center">
-  <div class="w-100" style="max-width: 900px;">
-    <div class="page-header mb-4 border-bottom pb-2 d-flex align-items-center justify-content-between">
-      <h2 class="fw-bold mb-0">
-        <i class="fas fa-truck text-success me-2"></i>출하등록 - 신규등록
-      </h2>
-      <a href="/pages/영업관리/출하등록" class="btn btn-outline-secondary btn-sm">
-        <i class="fas fa-list me-1"></i> 목록보기
+  <div class="w-100" style="max-width:1000px;">
+
+    <!-- 📘 페이지 헤더 -->
+    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-truck-front fs-4 text-success"></i>
+        <h2 class="fw-bold mb-0 text-dark">출하관리 - 출하등록 (신규등록)</h2>
+      </div>
+      <a href="/pages/출하관리/출하등록" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-list-ul me-1"></i> 목록보기
       </a>
     </div>
 
+    <!-- 🧾 신규 등록 폼 -->
     <div class="card shadow-sm border-0">
       <div class="card-body p-4">
         <form>
@@ -51,12 +55,13 @@
             </div>
           </div>
 
+          <!-- ✅ 버튼 -->
           <div class="text-end mt-4">
-            <a href="/pages/영업관리/출하등록" class="btn btn-outline-secondary btn-sm px-4">
-              <i class="fas fa-undo me-1"></i> 목록
+            <a href="/pages/출하관리/출하등록" class="btn btn-outline-secondary btn-sm px-4">
+              <i class="bi bi-arrow-counterclockwise me-1"></i> 목록
             </a>
             <button type="submit" class="btn btn-success btn-sm px-4">
-              <i class="fas fa-save me-1"></i> 등록
+              <i class="bi bi-save me-1"></i> 등록
             </button>
           </div>
         </form>

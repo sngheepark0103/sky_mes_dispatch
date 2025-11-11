@@ -2,8 +2,13 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
-  <div class="page-header mb-3 border-bottom pb-2">
-    <h2 class="fw-bold">기준정보 - 거래처정보</h2>
+  <!-- 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-box-seam fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">거래처정보</h2>
+    </div>
+    <small class="text-secondary fw-semibold">기준정보 ＞ 거래처정보</small>
   </div>
 
   <!-- 🔍 검색 필터 -->
@@ -30,8 +35,9 @@
   <!-- 📋 거래처정보 테이블 -->
   <form method="post" action="/customers/delete">
     <div class="card p-3 shadow-sm">
-      <div class="d-flex justify-content-end mb-2">
+      <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
         <a href="/customers/ins" class="btn btn-success btn-sm px-3">등록</a>
+        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
       </div>
 
       <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
@@ -68,10 +74,6 @@
           <% } %>
         </tbody>
       </table>
-
-      <div class="text-end mt-2">
-        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
-      </div>
     </div>
   </form>
 </div>

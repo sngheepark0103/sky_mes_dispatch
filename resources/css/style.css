@@ -301,3 +301,9 @@ table.dataTable thead th.sorting_desc {
 .border-bottom-subtle {
   border-bottom: 2px solid #b0b3b5 !important;
 }
+
+div.dataTables_wrapper div.dataTables_paginate {
+    text-align: center !important;
+    float: none !important;
+    margin-top: 10px;
+  }

@@ -2,9 +2,15 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
-  <div class="page-header mb-3 border-bottom pb-2">
-    <h2 class="fw-bold">영업관리 - KAI수주</h2>
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-clipboard-data fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">영업관리 - KAI수주</h2>
+    </div>
+    <small class="text-secondary fw-semibold">영업관리 ＞ KAI수주</small>
   </div>
+
 
     <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
@@ -68,9 +74,14 @@
   <!-- 📋 KAI수주 목록 -->
   <div class="card p-3 shadow-sm">
 
-    <!-- ✅ 상단 버튼 -->
-    <div class="d-flex justify-content-end mb-2">
-      <button id="addKaiOrderBtn" type="button" class="btn btn-success btn-sm px-3">등록</button>
+    <!-- ✅ 등록 / 삭제 버튼 (우측 정렬) -->
+    <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
+       <button id="deleteOrderBtn" type="button" class="btn btn-outline-danger btn-sm px-3">
+        <i class="bi bi-trash3 me-1"></i> 선택삭제
+      </button>
+      <button id="addOrderBtn" type="button" class="btn btn-success btn-sm px-3">
+        <i class="bi bi-plus-lg me-1"></i> 등록
+      </button>
     </div>
 
     <table id="kaiOrderTable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
@@ -107,11 +118,6 @@
         </tr>
       </tbody>
     </table>
-
-    <!-- 📌 하단 버튼 -->
-    <div class="text-end mt-2">
-      <button id="deleteKaiOrderBtn" type="button" class="btn btn-danger btn-sm me-2">선택삭제</button>
-    </div>
   </div>
 </div>
 

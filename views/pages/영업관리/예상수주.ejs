@@ -2,8 +2,13 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
-  <div class="page-header mb-3 border-bottom pb-2">
-    <h2 class="fw-bold">영업관리 - 예상수주</h2>
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-bar-chart-line fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">영업관리 - 예상수주</h2>
+    </div>
+    <small class="text-secondary fw-semibold">영업관리 ＞ 예상수주</small>
   </div>
 
   <!-- 🔍 검색 필터 -->
@@ -18,13 +23,13 @@
         </select>
       </div>
       <div class="col-md-2">
-        <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력">
+        <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력" />
       </div>
       <div class="col-md-6 d-flex align-items-center">
         <label class="me-2 fw-bold">예상납기:</label>
-        <input type="date" id="dateStart" class="form-control form-control-sm me-2" style="width:40%;">
+        <input type="date" id="dateStart" class="form-control form-control-sm me-2" style="width:40%" />
         <span class="me-2">~</span>
-        <input type="date" id="dateEnd" class="form-control form-control-sm" style="width:40%;">
+        <input type="date" id="dateEnd" class="form-control form-control-sm" style="width:40%" />
       </div>
       <div class="col-md-2 text-end">
         <button type="button" class="btn btn-primary btn-sm px-4" id="searchBtn">조회</button>
@@ -36,12 +41,20 @@
   <div class="card p-3 shadow-sm">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <h6 class="fw-bold mb-0">예상수주 목록</h6>
-      <button class="btn btn-success btn-sm" id="addOrderBtn">+ 예상수주 등록</button>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-danger btn-sm" id="deleteSelectedBtn">
+          <i class="bi bi-trash3 me-1"></i> 선택삭제
+        </button>
+        <button class="btn btn-success btn-sm" id="addOrderBtn">
+          <i class="bi bi-plus-lg me-1"></i> 예상수주 등록
+        </button>
+      </div>
     </div>
 
     <table id="orderTable" class="table table-bordered table-hover align-middle datatable nowrap">
       <thead class="table-light text-center">
         <tr>
+          <th style="width:35px;"><input type="checkbox" id="checkAll" /></th>
           <th>Order No</th>
           <th>제품명</th>
           <th>거래처명</th>
@@ -54,11 +67,11 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td colspan="9" class="text-center text-muted">예상 수주 데이터가 없습니다.</td></tr>
+        <tr><td colspan="10" class="text-center text-muted">예상 수주 데이터가 없습니다.</td></tr>
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="5" class="text-end">총합계금액(₩)</td>
+          <td colspan="6" class="text-end">총합계금액(₩)</td>
           <td id="totalSum" class="text-end">0</td>
           <td colspan="3"></td>
         </tr>
@@ -74,12 +87,14 @@ document.addEventListener("DOMContentLoaded", () => {
     { id: "EST-002", product: "볼트세트", client: "한빛테크", qty: 20, price: 12000, due: "2025-11-18", salesman: "박소연", date: "2025-11-06" }
   ];
 
+  const tbody = document.querySelector("#orderTable tbody");
+  const totalSumEl = document.querySelector("#totalSum");
+
   const renderOrders = (data) => {
-    const tbody = document.querySelector("#orderTable tbody");
     tbody.innerHTML = "";
     if (data.length === 0) {
-      tbody.innerHTML = "<tr><td colspan='9' class='text-center text-muted'>예상 수주 데이터가 없습니다.</td></tr>";
-      document.querySelector("#totalSum").textContent = 0;
+      tbody.innerHTML = "<tr><td colspan='10' class='text-center text-muted'>예상 수주 데이터가 없습니다.</td></tr>";
+      totalSumEl.textContent = 0;
       return;
     }
 
@@ -88,7 +103,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const total = d.qty * d.price;
       totalSum += total;
       tbody.insertAdjacentHTML("beforeend", `
-        <tr class="order-row" data-id="${d.id}">
+        <tr data-id="${d.id}">
+          <td class="text-center"><input type="checkbox" class="row-check" /></td>
           <td>${d.id}</td>
           <td>${d.product}</td>
           <td>${d.client}</td>
@@ -101,15 +117,17 @@ document.addEventListener("DOMContentLoaded", () => {
         </tr>
       `);
     });
-    document.querySelector("#totalSum").textContent = totalSum.toLocaleString();
+    totalSumEl.textContent = totalSum.toLocaleString();
   };
 
   renderOrders(orderData);
 
+  // ✅ 등록 버튼 클릭 시 이동
   document.querySelector("#addOrderBtn").addEventListener("click", () => {
     window.location.href = "/pages/영업관리/예상수주_INS";
   });
 
+  // ✅ 검색 기능
   document.querySelector("#searchBtn").addEventListener("click", () => {
     const type = document.querySelector("#filterType").value;
     const keyword = document.querySelector("#filterKeyword").value.trim().toLowerCase();
@@ -125,10 +143,29 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ✅ 더블클릭 시 수정 페이지 이동
-  document.querySelector("#orderTable").addEventListener("dblclick", (e) => {
+  tbody.addEventListener("dblclick", (e) => {
     const tr = e.target.closest("tr");
     if (!tr || !tr.dataset.id) return;
     window.location.href = "/pages/영업관리/예상수주_UPD";
+  });
+
+  // ✅ 전체 선택 / 해제
+  const checkAll = document.getElementById("checkAll");
+  checkAll.addEventListener("change", () => {
+    document.querySelectorAll(".row-check").forEach(chk => chk.checked = checkAll.checked);
+  });
+
+  // ✅ 선택삭제 버튼 클릭
+  document.getElementById("deleteSelectedBtn").addEventListener("click", () => {
+    const selected = [...document.querySelectorAll(".row-check:checked")];
+    if (selected.length === 0) {
+      alert("삭제할 항목을 선택하세요.");
+      return;
+    }
+    if (!confirm(`선택된 ${selected.length}건을 삭제하시겠습니까?`)) return;
+
+    selected.forEach(chk => chk.closest("tr").remove());
+    alert("선택된 항목이 삭제되었습니다.");
   });
 });
 </script>
