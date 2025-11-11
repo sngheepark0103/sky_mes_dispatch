@@ -88,7 +88,6 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-  const bomRows = document.querySelectorAll(".bom-row");
   const routingSection = document.getElementById("routingSection");
   const routingHeader = document.getElementById("routingHeader");
   const routingTableBody = document.querySelector("#routingTable tbody");
@@ -124,12 +123,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  resetBtn.addEventListener("click", () => {
-    searchProductCode.value = "";
-    searchProductName.value = "";
-    searchMaterialName.value = "";
-    document.querySelectorAll("#bomTable tbody tr").forEach(row => (row.style.display = ""));
-  });
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      searchProductCode.value = "";
+      searchProductName.value = "";
+      searchMaterialName.value = "";
+      document.querySelectorAll("#bomTable tbody tr").forEach(row => (row.style.display = ""));
+    });
+  }
 
   /** 🔹 공정/설비 리스트 로드 */
   const loadDropdowns = async () => {
@@ -149,45 +150,47 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   loadDropdowns();
 
-  /** 🔹 BOM 클릭 시 라우팅 조회 */
-  bomRows.forEach(row => {
-    row.addEventListener("click", async () => {
-      currentProduct = row.dataset.product;
-      const productName = row.dataset.name;
+  /** ✅ BOM 테이블 클릭 이벤트 (동적 바인딩) */
+  document.getElementById("bomTable").addEventListener("click", async (e) => {
+    const row = e.target.closest(".bom-row");
+    if (!row) return;
 
-      // 선택 효과
-      document.querySelectorAll(".bom-row").forEach(r => r.classList.remove("table-active"));
-      row.classList.add("table-active");
+    currentProduct = row.dataset.product;
+    const productName = row.dataset.name;
 
-      routingHeader.textContent = `[ ${currentProduct} / ${productName} ]`;
-      routingSection.style.display = "block";
-      routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">데이터 불러오는 중...</td></tr>`;
+    // 선택 강조
+    document.querySelectorAll(".bom-row").forEach(r => r.classList.remove("table-active"));
+    row.classList.add("table-active");
 
-      try {
-        const res = await fetch(`/routings/${currentProduct}`);
-        const result = await res.json();
+    // 하단 그리드 표시
+    routingHeader.textContent = `[ ${currentProduct} / ${productName} ]`;
+    routingSection.style.display = "block";
+    routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">데이터 불러오는 중...</td></tr>`;
 
-        if (result.success && result.routes.length > 0) {
-          routingTableBody.innerHTML = "";
-          result.routes.forEach(r => {
-            routingTableBody.insertAdjacentHTML("beforeend", `
-              <tr data-id="${r.routing_id}">
-                <td><input type="checkbox" class="row-check-route" /></td>
-                <td>${r.seq_no}</td>
-                <td>${r.process_code} / ${r.process_name}</td>
-                <td>${r.facility_code || ""} / ${r.facility_name || ""}</td>
-                <td>${r.std_time}</td>
-              </tr>
-            `);
-          });
-        } else {
-          routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">라우팅정보가 없습니다.</td></tr>`;
-        }
-      } catch (err) {
-        console.error("라우팅 불러오기 오류:", err);
-        routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">데이터 조회 실패</td></tr>`;
+    try {
+      const res = await fetch(`/routings/${currentProduct}`);
+      const result = await res.json();
+
+      if (result.success && result.routes.length > 0) {
+        routingTableBody.innerHTML = "";
+        result.routes.forEach(r => {
+          routingTableBody.insertAdjacentHTML("beforeend", `
+            <tr data-id="${r.routing_id}">
+              <td><input type="checkbox" class="row-check-route" /></td>
+              <td>${r.seq_no}</td>
+              <td>${r.process_code} / ${r.process_name}</td>
+              <td>${r.facility_code || ""} / ${r.facility_name || ""}</td>
+              <td>${r.std_time}</td>
+            </tr>
+          `);
+        });
+      } else {
+        routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">라우팅정보가 없습니다.</td></tr>`;
       }
-    });
+    } catch (err) {
+      console.error("라우팅 불러오기 오류:", err);
+      routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">데이터 조회 실패</td></tr>`;
+    }
   });
 
   /** 🔹 행 추가 */
