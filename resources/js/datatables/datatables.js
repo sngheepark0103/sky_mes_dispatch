@@ -6,11 +6,12 @@ $(document).ready(function () {
     if (!$.fn.DataTable.isDataTable(this)) {
       const table = $table.DataTable({
         paging: true,
-        searching: true,
+        searching: false,
         ordering: true,
         colReorder: true,
         fixedHeader: true,
         info: true,
+        lengthChange: false,    // 🔹 "10개씩 보기" 숨김
         responsive: true,
         language: {
           search: '검색:',
@@ -37,7 +38,9 @@ $(document).ready(function () {
 
         // ✅ 페이지 한정: 단일 선택 모드
         if (window.location.pathname.includes('/boms')||
-            window.location.pathname.includes('/routings')) {
+            window.location.pathname.includes('/routings')||
+            window.location.pathname.includes('/machining-plans')
+          ) {
           // 기존 선택 전부 해제
           $table.find('tbody tr').removeClass('selected');
           $table.find('tbody input.row-check').prop('checked', false);

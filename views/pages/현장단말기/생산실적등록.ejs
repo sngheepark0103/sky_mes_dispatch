@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AINS SKY MES - 작업자 실적등록</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <style>
+    body { background-color: #eef1f3; font-family: 'Noto Sans KR', sans-serif; }
+    .container { max-width: 1150px; margin-top: 30px; }
+    .card { border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .btn-action { width: 120px; }
+    .table th { background-color: #4b5258; color: #fff; text-align: center; }
+    .table td { text-align: center; vertical-align: middle; background-color: #fafafa; }
+    .status-badge { padding: 5px 10px; border-radius: 6px; color: #fff; font-size: 0.85rem; }
+    .status-wait { background-color: #6c757d; }
+    .status-run { background-color: #007bff; }
+    .status-end { background-color: #28a745; }
+    .highlight-row { background-color: #d5d8db !important; font-weight: bold; }
+    .filter-select { width: 130px; }
+    .filter-date { width: 150px; }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="card p-4 mb-4">
+      <!-- 상단 -->
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold">작업자 실적등록</h4>
+        <div>
+          <label class="fw-bold me-2">작업자</label>
+          <select id="workerSelect" class="form-select form-select-sm d-inline-block" style="width:150px;">
+            <option value="">선택</option>
+            <option>김철수</option>
+            <option>박영희</option>
+            <option>이민호</option>
+            <option>정은주</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- QR 입력 -->
+      <div class="mb-3">
+        <label class="form-label fw-bold">QR코드 스캔</label>
+        <input type="text" id="qrInput" class="form-control" value="PROC-40" placeholder="공정 QR을 스캔하세요." />
+      </div>
+
+      <!-- 공정정보 -->
+      <div id="processInfo" class="card p-3 mb-3">
+        <h6 class="fw-bold mb-2">공정정보</h6>
+        <div class="row">
+          <div class="col-md-4"><strong>공정명:</strong> <span id="procName">도장</span></div>
+          <div class="col-md-4"><strong>설비:</strong> <span id="facilityName">도장부스-2</span></div>
+          <div class="col-md-4"><strong>제품코드:</strong> <span id="productCode">KAI-2025-047</span></div>
+        </div>
+      </div>
+
+      <!-- 버튼 -->
+      <div class="d-flex gap-2 justify-content-center mb-3">
+        <button class="btn btn-success btn-action">작업 시작</button>
+        <button class="btn btn-primary btn-action">작업 종료</button>
+        <button class="btn btn-warning btn-action" id="btnPause">일시중지</button>
+        <button class="btn btn-danger btn-action" id="btnNg">불량등록</button>
+      </div>
+
+      <!-- 작업 실적정보 -->
+      <div class="card p-3 mb-3">
+        <h6 class="fw-bold mb-2">작업 실적정보</h6>
+        <table class="table table-bordered align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Part No</th>
+              <th>Order No</th>
+              <th>제품명</th>
+              <th>공정번호</th>
+              <th>공정명</th>
+              <th>상태</th>
+              <th>시작시간</th>
+              <th>종료시간</th>
+              <th>완료수량</th>
+              <th>불량수량</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>KAI-2025-041</td><td>ORD-AINSSKY-001</td><td>윙브래킷</td><td>10</td><td>절단</td><td><span class="status-badge status-end">완료</span></td><td>07:40</td><td>08:05</td><td>80</td><td>0</td></tr>
+            <tr><td>KAI-2025-041</td><td>ORD-AINSSKY-001</td><td>윙브래킷</td><td>20</td><td>가공</td><td><span class="status-badge status-end">완료</span></td><td>08:15</td><td>09:00</td><td>80</td><td>1</td></tr>
+            <tr><td>KAI-2025-041</td><td>ORD-AINSSKY-001</td><td>윙브래킷</td><td>30</td><td>조립</td><td><span class="status-badge status-end">완료</span></td><td>09:10</td><td>10:00</td><td>80</td><td>0</td></tr>
+            <tr class="highlight-row"><td>KAI-2025-041</td><td>ORD-AINSSKY-001</td><td>윙브래킷</td><td>40</td><td>도장</td><td><span class="status-badge status-run">작업중</span></td><td>10:10</td><td>-</td><td>0</td><td>0</td></tr>
+            <tr><td>KAI-2025-041</td><td>ORD-AINSSKY-001</td><td>윙브래킷</td><td>50</td><td>검사</td><td><span class="status-badge status-wait">대기</span></td><td>-</td><td>-</td><td>0</td><td>0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 작업 예상 현황 -->
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0">작업 예상 현황</h6>
+          <div class="d-flex gap-2 align-items-center">
+            <select id="dateType" class="form-select form-select-sm filter-select">
+              <option value="order">지시일</option>
+              <option value="due">납기일</option>
+            </select>
+            <input type="date" class="form-control form-control-sm filter-date" />
+            <span class="fw-bold">~</span>
+            <input type="date" class="form-control form-control-sm filter-date" />
+            <select class="form-select form-select-sm filter-select">
+              <option>공정 전체</option>
+              <option>절단</option><option>가공</option><option>조립</option><option>도장</option><option>검사</option>
+            </select>
+            <button class="btn btn-secondary btn-sm">조회</button>
+          </div>
+        </div>
+
+        <table class="table table-bordered align-middle">
+          <thead>
+            <tr>
+              <th>Part No</th>
+              <th>Order No</th>
+              <th>제품명</th>
+              <th>공정번호</th>
+              <th>공정명</th>
+              <th>상태</th>
+              <th>계획수량</th>
+              <th>지시일</th>
+              <th>납기일</th>
+              <th>설비</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>KAI-2025-046</td><td>ORD-AINSSKY-002</td><td>엔진마운트</td><td>10</td><td>절단</td><td><span class="status-badge status-end">완료</span></td><td>50</td><td>2025-11-08</td><td>2025-11-12</td><td>절단기-01</td></tr>
+            <tr><td>KAI-2025-047</td><td>ORD-AINSSKY-003</td><td>플랩힌지</td><td>20</td><td>가공</td><td><span class="status-badge status-run">작업중</span></td><td>70</td><td>2025-11-09</td><td>2025-11-13</td><td>CNC-05</td></tr>
+            <tr><td>KAI-2025-048</td><td>ORD-AINSSKY-004</td><td>랜딩기어암</td><td>30</td><td>조립</td><td><span class="status-badge status-wait">대기</span></td><td>40</td><td>2025-11-10</td><td>2025-11-15</td><td>조립라인-2</td></tr>
+            <tr><td>KAI-2025-049</td><td>ORD-AINSSKY-005</td><td>서포트브래킷</td><td>40</td><td>도장</td><td><span class="status-badge status-wait">대기</span></td><td>60</td><td>2025-11-11</td><td>2025-11-16</td><td>도장부스-3</td></tr>
+            <tr><td>KAI-2025-050</td><td>ORD-AINSSKY-006</td><td>엔진커버링</td><td>50</td><td>검사</td><td><span class="status-badge status-wait">대기</span></td><td>90</td><td>2025-11-12</td><td>2025-11-17</td><td>3D검사기-2</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🟡 일시중지 팝업 -->
+  <div class="modal fade" id="pauseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-warning">
+          <h6 class="modal-title fw-bold">일시중지 사유 선택</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <select id="pauseReason" class="form-select">
+            <option value="">사유 선택</option>
+            <option>설비 점검</option>
+            <option>도료 부족</option>
+            <option>작업자 교대</option>
+            <option>자재 지연</option>
+            <option>기타</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+          <button class="btn btn-warning" id="savePause">등록</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔴 불량등록 팝업 -->
+  <div class="modal fade" id="ngModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h6 class="modal-title fw-bold">불량등록</h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-bold">불량수량</label>
+            <input type="number" id="ngQty" class="form-control" placeholder="0" />
+          </div>
+          <div>
+            <label class="form-label fw-bold">불량사유</label>
+            <select id="ngReason" class="form-select">
+              <option value="">사유 선택</option>
+              <option>치수 불량</option>
+              <option>도장 들뜸</option>
+              <option>용접 불량</option>
+              <option>조립 오차</option>
+              <option>표면 손상</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">취소</button>
+          <button class="btn btn-danger" id="saveNg">등록</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 팝업 열기
+    $("#btnPause").on("click", () => $("#pauseModal").modal("show"));
+    $("#btnNg").on("click", () => $("#ngModal").modal("show"));
+
+    // 일시중지 등록
+    $("#savePause").on("click", function() {
+      const reason = $("#pauseReason").val();
+      if (!reason) return alert("일시중지 사유를 선택하세요.");
+      alert("일시중지 등록됨: " + reason);
+      $("#pauseModal").modal("hide");
+      $("#pauseReason").val("");
+    });
+
+    // 불량 등록
+    $("#saveNg").on("click", function() {
+      const qty = $("#ngQty").val();
+      const reason = $("#ngReason").val();
+      if (!qty || !reason) return alert("불량수량과 사유를 모두 선택하세요.");
+      alert(`불량 ${qty}개 등록됨\n사유: ${reason}`);
+      $("#ngModal").modal("hide");
+      $("#ngQty").val(""); $("#ngReason").val("");
+    });
+
+    // 작업 시작
+$(".btn-success").on("click", function() {
+  const qrValue = $("#qrInput").val().trim();
+  if (!qrValue) {
+    alert("⚠️ 공정 바코드를 스캔하세요.");
+    $("#qrInput").focus();
+    return;
+  }
+  alert("✅ 작업 시작: " + qrValue);
+});
+
+// 작업 종료
+$(".btn-primary").on("click", function() {
+  const qrValue = $("#qrInput").val().trim();
+  if (!qrValue) {
+    alert("⚠️ 공정 바코드를 스캔하세요.");
+    $("#qrInput").focus();
+    return;
+  }
+  alert("🔵 작업 종료: " + qrValue);
+});
+
+
+
+  </script>
+</body>
+</html>

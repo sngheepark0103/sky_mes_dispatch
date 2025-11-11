@@ -1,6 +1,29 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
+<style>
+  /* ✅ 전체 테이블 셀 기본 줄바꿈 허용 */
+  #errorLogTable td {
+    white-space: normal !important;
+    word-break: break-all !important;
+  }
+
+  /* ✅ URL 셀(3번째 컬럼)만 강제 줄바꿈 */
+  #errorLogTable td:nth-child(3) {
+    max-width: 250px; /* 필요시 폭 제한 */
+    white-space: normal !important;
+    word-break: break-all !important;
+    overflow-wrap: break-word;
+  }
+
+  /* ✅ 코드 영역도 줄바꿈 허용 */
+  #errorLogTable code {
+    white-space: pre-wrap !important;
+    word-break: break-all !important;
+  }
+</style>
+
+
 <div class="main-content p-4">
   <div class="page-header mb-3 border-bottom pb-2">
     <h2 class="fw-bold">시스템관리 - 에러코드관리</h2>
@@ -37,11 +60,11 @@
       <thead class="table-light text-center">
         <tr>
           <th>No</th>
-          <th>에러메세지</th>
-          <th>발생 URL 경로</th>
+          <th style="width: 15%;">에러메세지</th>
+          <th style="width: 15%;">발생 URL 경로</th>
           <th>작업자</th>
           <th>IP주소</th>
-          <th>발생일시</th>
+          <th style="width: 18%;">발생일시</th>
           <th>쿼리</th>
         </tr>
       </thead>

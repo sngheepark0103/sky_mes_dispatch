@@ -134,7 +134,7 @@ table.dataTable thead th {
 /* Body */
 table.dataTable tbody td {
   text-align: center;
-  padding: 8px 10px;
+  padding: 4px 10px;
   border-bottom: 1px solid #dee2e6;
   background-color: #ffffff;
   color: #2d2d2d;
@@ -283,4 +283,21 @@ table.dataTable thead th.sorting_desc {
   padding-right: 12px !important; /* 정렬 아이콘 공간 확보용 */
 }
 
-/* 로그인 페이지 디자인 */
+/* ────────────────────────────────
+ 🌈 Common Border Colors
+──────────────────────────────── */
+
+/* 회색 라인 공통 (page-header 등에서 사용) */
+.border-primary-subtle {
+  border-color: #b0b3b5 !important;  /* 부드러운 회색 라인 */
+}
+
+/* 좀 더 진한 구분선이 필요할 때 */
+.border-primary-strong {
+  border-color: #7a7d80 !important;
+}
+
+/* 하단 라인만 줄 때 편한 헬퍼 */
+.border-bottom-subtle {
+  border-bottom: 2px solid #b0b3b5 !important;
+}

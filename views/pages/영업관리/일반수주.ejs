@@ -9,23 +9,62 @@
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
     <form class="row g-2 align-items-end">
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">Order NO</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: ORD2025-001">
+      <!-- 🔹 검색조건 콤보박스 -->
+      <div class="col-md-2">
+        <select id="filterType" class="form-select form-select-sm">
+          <option value="id">Order No</option>
+          <option value="product">제품명</option>
+          <option value="client">거래처명</option>
+          <option value="salesman">영업담당자</option>
+        </select>
       </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">제품명</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 기어박스">
+
+      <!-- 🔹 검색어 입력 -->
+      <div class="col-md-2">
+        <input
+          type="text"
+          id="filterKeyword"
+          class="form-control form-control-sm"
+          placeholder="검색어 입력"
+        />
       </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">거래처명</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 현대자동차">
+
+      <!-- 🔹 날짜구분 (수주일 / 납기일) -->
+      <div class="col-md-2">
+        <select id="filterDateType" class="form-select form-select-sm">
+          <option value="order">전체</option>
+          <option value="order">수주일</option>
+          <option value="delivery">납기일</option>
+        </select>
       </div>
-      <div class="col-md-3 text-end">
-        <button type="button" class="btn btn-primary btn-sm px-4">조회</button>
+
+      <!-- 🔹 기간 (날짜 ~ 날짜) -->
+      <div class="col-md-4 d-flex align-items-center">
+        <label class="me-2 fw-bold">기간:</label>
+        <input
+          type="date"
+          id="dateStart"
+          class="form-control form-control-sm me-2"
+          style="width:40%;"
+        />
+        <span class="me-2">~</span>
+        <input
+          type="date"
+          id="dateEnd"
+          class="form-control form-control-sm"
+          style="width:40%;"
+        />
+      </div>
+
+      <!-- 🔹 조회 버튼 -->
+      <div class="col-md-2 text-end">
+        <button type="button" class="btn btn-primary btn-sm px-4" id="searchBtn">
+          조회
+        </button>
       </div>
     </form>
-  </div>
+    </div>
+
 
   <!-- 📋 수주등록 테이블 -->
   <div class="card p-3 shadow-sm">

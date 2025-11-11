@@ -38,8 +38,9 @@
   <form method="POST" action="/kai-products/delete">
     <div class="card p-3 shadow-sm">
       <!-- 등록 버튼 오른쪽 정렬 -->
-      <div class="d-flex justify-content-end mb-2">
+      <div class="d-flex justify-content-start align-items-center mb-2 gap-2">
         <a href="/kai-products/ins" class="btn btn-success btn-sm px-3">등록</a>
+        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
       </div>
 
       <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
@@ -73,10 +74,6 @@
           <% } %>
         </tbody>
       </table>
-
-      <div class="text-end mt-2">
-        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
-      </div>
     </div>
   </form>
 </div>

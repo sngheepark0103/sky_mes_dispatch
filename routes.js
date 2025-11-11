@@ -179,4 +179,23 @@ router.get("/pages/:category/:page", (req, res) => {
   res.render(viewPath, { title: `${category} - ${page}` });
 });
 
+
+/* ────────────────────────────────
+   가공생산관리 > 가공생산지시 프론트 미리보기
+──────────────────────────────── */
+router.get("/machining-plans", (req, res) => {
+  res.render("pages/가공생산관리/가공생산지시", {
+    title: "생산관리 - 가공생산지시",
+  });
+});
+
+/* ────────────────────────────────
+   현장단말기 > 생산실적등록 프론트 미리보기
+──────────────────────────────── */
+router.get("/performance", (req, res) => {
+  res.render("pages/현장단말기/생산실적등록", {
+    title: "현장단말기 - 생산실적등록",
+  });
+});
+
 export default router;
