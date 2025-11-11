@@ -1,6 +1,12 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
+<style>
+  html, body {
+  height: 1500px;
+}
+
+</style>
 <div class="main-content p-4">
   <!-- 페이지 헤더 -->
   <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
@@ -119,6 +125,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // ✅ 행 클릭 시 REV 테이블 열고 데이터 불러오기
   bomRows.forEach((row) => {
     row.addEventListener("click", async () => {
+      // ✅ 자동 스크롤 (화면의 절반 높이만큼 부드럽게 내림)
+      setTimeout(() => {
+        const targetY = window.scrollY + window.innerHeight / 4;
+        window.scrollTo({ top: targetY, behavior: "smooth" });
+      }, 200);
       currentProduct = row.dataset.product;
       const productName = row.dataset.name || "";
       revSection.style.display = "block";

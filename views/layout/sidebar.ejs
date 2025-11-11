@@ -1,6 +1,9 @@
-<div class="sidebar">
-  <h4>MES 시스템</h4>
+<style>
+</style>
+  <button id="sidebarToggle" class="hamburger-btn">&#9776;</button>
 
+<div class="sidebar">
+  <h4>MES</h4>
   <!-- 1. 기준정보 -->
   <div class="menu-item">
     <div class="menu-link">기준정보 <span class="arrow">▸</span></div>
@@ -135,3 +138,16 @@
 
 <!-- Sidebar toggle script -->
 <script src="/resources/js/common.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const sidebar = document.querySelector(".sidebar");
+  const toggleBtn = document.getElementById("sidebarToggle");
+
+  if (toggleBtn && sidebar) {
+    toggleBtn.addEventListener("click", () => {
+      sidebar.classList.toggle("hidden");
+    });
+  }
+});
+</script>

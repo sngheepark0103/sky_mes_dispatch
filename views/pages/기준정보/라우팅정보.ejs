@@ -1,6 +1,11 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
+<style>
+html, body {
+  height: 1500px;
+}
 
+</style>
 <div class="main-content p-4">
   <!-- 페이지 헤더 -->
   <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
@@ -157,6 +162,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /** ✅ BOM 테이블 클릭 이벤트 (동적 바인딩) */
   document.getElementById("bomTable").addEventListener("click", async (e) => {
+    // ✅ 자동 스크롤 (화면의 절반 높이만큼 부드럽게 내림)
+    setTimeout(() => {
+      const targetY = window.scrollY + window.innerHeight / 4;
+      window.scrollTo({ top: targetY, behavior: "smooth" });
+    }, 200);
+
     const row = e.target.closest(".bom-row");
     if (!row) return;
 
@@ -314,4 +325,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+
+
+
+
 </script>
