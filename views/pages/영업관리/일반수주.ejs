@@ -5,7 +5,7 @@
   <!-- 📘 페이지 헤더 -->
   <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
     <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-clipboard-data fs-4 text-primary"></i>
+      <i class="bi bi-bar-chart-line fs-4 text-primary"></i>
       <h2 class="fw-bold mb-0 text-dark">영업관리 - 일반수주</h2>
     </div>
     <small class="text-secondary fw-semibold">영업관리 ＞ 일반수주</small>
@@ -15,6 +15,7 @@
   <div class="card p-3 mb-3 shadow-sm">
     <form class="row g-2 align-items-end">
       <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
           <option value="id">Order No</option>
           <option value="product">제품명</option>
@@ -22,111 +23,173 @@
           <option value="salesman">영업담당자</option>
         </select>
       </div>
+
       <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
         <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력" />
       </div>
+
       <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
         <select id="filterDateType" class="form-select form-select-sm">
           <option value="all">전체</option>
           <option value="order">수주일</option>
           <option value="delivery">납기일</option>
         </select>
       </div>
-      <div class="col-md-4 d-flex align-items-center">
-        <label class="me-2 fw-bold">기간:</label>
-        <input type="date" id="dateStart" class="form-control form-control-sm me-2" style="width:40%;" />
-        <span class="me-2">~</span>
-        <input type="date" id="dateEnd" class="form-control form-control-sm" style="width:40%;" />
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold mb-1">기간선택</label>
+        <div class="d-flex align-items-center">
+          <input type="date" id="dateStart" class="form-control form-control-sm me-2" style="width:45%;" />
+          <span class="me-2">~</span>
+          <input type="date" id="dateEnd" class="form-control form-control-sm" style="width:45%;" />
+        </div>
       </div>
+
       <div class="col-md-2 text-end">
-        <button type="button" class="btn btn-primary btn-sm px-4" id="searchBtn">조회</button>
+        <button type="button" class="btn btn-primary btn-sm px-4" id="searchBtn">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
       </div>
     </form>
   </div>
 
   <!-- 📋 일반수주 목록 -->
   <div class="card p-3 shadow-sm">
-
-    <!-- ✅ 등록 / 삭제 버튼 (우측 정렬) -->
-    <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
-       <button id="deleteOrderBtn" type="button" class="btn btn-outline-danger btn-sm px-3">
-        <i class="bi bi-trash3 me-1"></i> 선택삭제
-      </button>
-      <button id="addOrderBtn" type="button" class="btn btn-success btn-sm px-3">
-        <i class="bi bi-plus-lg me-1"></i> 등록
-      </button>
-     
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="fw-bold mb-0">일반수주 목록</h6>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-danger btn-sm" id="deleteSelectedBtn">
+          <i class="bi bi-trash3 me-1"></i> 선택삭제
+        </button>
+        <button class="btn btn-success btn-sm" id="addOrderBtn">
+          <i class="bi bi-plus-lg me-1"></i> 일반수주 등록
+        </button>
+      </div>
     </div>
 
-    <table id="orderTable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+    <table id="orderTable" class="table table-bordered table-hover align-middle datatable nowrap">
       <thead class="table-light text-center">
         <tr>
           <th style="width:35px;"><input type="checkbox" id="checkAll" /></th>
           <th>Order No</th>
-          <th>제품번호</th>
           <th>제품명</th>
           <th>거래처명</th>
-          <th>담당자</th>
-          <th>수주일자</th>
-          <th>납기일자</th>
           <th>수량</th>
           <th>단가(₩)</th>
-          <th>금액(₩)</th>
-          <th>진행상태</th>
+          <th>총금액(₩)</th>
+          <th>수주일</th>
+          <th>납기일</th>
+          <th>영업담당자</th>
+          <th>등록일</th>
         </tr>
       </thead>
       <tbody>
-        <tr data-order-no="ORD2025-001">
-          <td class="text-center"><input type="checkbox" class="row-check" name="delete_ids" /></td>
-          <td>ORD2025-001</td>
-          <td>P1001</td>
-          <td>감속기</td>
-          <td>현대자동차</td>
-          <td>홍길동</td>
-          <td>2025-11-10</td>
-          <td>2025-11-30</td>
-          <td class="text-end">10</td>
-          <td class="text-end">200,000</td>
-          <td class="text-end">2,000,000</td>
-          <td><span class="badge bg-success">진행중</span></td>
-        </tr>
+        <tr><td colspan="11" class="text-center text-muted">일반 수주 데이터가 없습니다.</td></tr>
       </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="6" class="text-end fw-bold">총합계금액(₩)</td>
+          <td id="totalSum" class="text-end fw-bold text-primary">0</td>
+          <td colspan="4"></td>
+        </tr>
+      </tfoot>
     </table>
   </div>
 </div>
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-  const table = document.getElementById("orderTable");
-  const addBtn = document.getElementById("addOrderBtn");
-  const deleteBtn = document.getElementById("deleteOrderBtn");
+  // ✅ 더미 데이터 (수주일 + 납기일 추가)
+  const orderData = [
+    { id: "EST-001", product: "기어세트", client: "대성기공", qty: 10, price: 45000, order_date: "2025-11-03", delivery_date: "2025-11-15", salesman: "이성민", date: "2025-11-05" },
+    { id: "EST-002", product: "볼트세트", client: "한빛테크", qty: 20, price: 12000, order_date: "2025-11-05", delivery_date: "2025-11-18", salesman: "박소연", date: "2025-11-06" }
+  ];
 
-  /** ✅ 행 더블클릭 → 일반수주 수정 페이지 이동 */
-  table.addEventListener("dblclick", () => {
-    window.location.href = `/pages/영업관리/일반수주_UPD`;
-  });
+  const tbody = document.querySelector("#orderTable tbody");
+  const totalSumEl = document.querySelector("#totalSum");
 
-  /** ✅ 등록 버튼 클릭 → 등록 페이지 이동 */
-  addBtn.addEventListener("click", () => {
-    window.location.href = `/pages/영업관리/일반수주_INS`;
-  });
-
-  /** ✅ 전체 선택 */
-  document.getElementById("checkAll").addEventListener("change", (e) => {
-    const checked = e.target.checked;
-    document.querySelectorAll(".row-check").forEach(chk => chk.checked = checked);
-  });
-
-  /** ✅ 선택삭제 */
-  deleteBtn.addEventListener("click", () => {
-    const checked = document.querySelectorAll(".row-check:checked");
-    if (checked.length === 0) {
-      alert("삭제할 항목을 선택하세요.");
+  const renderOrders = (data) => {
+    tbody.innerHTML = "";
+    if (data.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='11' class='text-center text-muted'>일반 수주 데이터가 없습니다.</td></tr>";
+      totalSumEl.textContent = "0";
       return;
     }
-    if (!confirm("선택한 데이터를 삭제하시겠습니까?")) return;
-    checked.forEach(chk => chk.closest("tr").remove());
-    alert("선택한 데이터가 삭제되었습니다.");
+
+    let totalSum = 0;
+    data.forEach((d) => {
+      const total = d.qty * d.price;
+      totalSum += total;
+      tbody.insertAdjacentHTML("beforeend", `
+        <tr data-id="${d.id}">
+          <td class="text-center"><input type="checkbox" class="row-check" /></td>
+          <td>${d.id}</td>
+          <td>${d.product}</td>
+          <td>${d.client}</td>
+          <td class="text-end">${d.qty}</td>
+          <td class="text-end">${d.price.toLocaleString()}</td>
+          <td class="text-end">${total.toLocaleString()}</td>
+          <td>${d.order_date}</td>
+          <td>${d.delivery_date}</td>
+          <td>${d.salesman}</td>
+          <td>${d.date}</td>
+        </tr>
+      `);
+    });
+    totalSumEl.textContent = totalSum.toLocaleString();
+  };
+
+  renderOrders(orderData);
+
+  // ✅ 등록 버튼 클릭 시 이동
+  document.querySelector("#addOrderBtn").addEventListener("click", () => {
+    window.location.href = "/pages/영업관리/일반수주_INS";
+  });
+
+  // ✅ 검색 기능
+  document.querySelector("#searchBtn").addEventListener("click", () => {
+    const type = document.querySelector("#filterType").value;
+    const keyword = document.querySelector("#filterKeyword").value.trim().toLowerCase();
+    const dateType = document.querySelector("#filterDateType").value;
+    const start = document.querySelector("#dateStart").value;
+    const end = document.querySelector("#dateEnd").value;
+
+    let filtered = [...orderData];
+    if (keyword) filtered = filtered.filter(d => d[type]?.toLowerCase().includes(keyword));
+
+    // 날짜 조건
+    if (dateType !== "all") {
+      const dateField = dateType === "order" ? "order_date" : "delivery_date";
+      if (start) filtered = filtered.filter(d => d[dateField] >= start);
+      if (end) filtered = filtered.filter(d => d[dateField] <= end);
+    }
+
+    renderOrders(filtered);
+  });
+
+  // ✅ 더블클릭 시 수정 페이지 이동
+  tbody.addEventListener("dblclick", (e) => {
+    const tr = e.target.closest("tr");
+    if (!tr || !tr.dataset.id) return;
+    window.location.href = "/pages/영업관리/일반수주_UPD";
+  });
+
+  // ✅ 전체 선택 / 해제
+  const checkAll = document.getElementById("checkAll");
+  checkAll.addEventListener("change", () => {
+    document.querySelectorAll(".row-check").forEach(chk => chk.checked = checkAll.checked);
+  });
+
+  // ✅ 선택삭제 버튼 클릭
+  document.getElementById("deleteSelectedBtn").addEventListener("click", () => {
+    const selected = [...document.querySelectorAll(".row-check:checked")];
+    if (selected.length === 0) return alert("삭제할 항목을 선택하세요.");
+    if (!confirm(`선택된 ${selected.length}건을 삭제하시겠습니까?`)) return;
+
+    selected.forEach(chk => chk.closest("tr").remove());
+    alert("선택된 항목이 삭제되었습니다.");
   });
 });
 </script>

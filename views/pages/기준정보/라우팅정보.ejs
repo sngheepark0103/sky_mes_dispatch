@@ -1,11 +1,12 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
+
 <style>
 html, body {
   height: 1500px;
 }
-
 </style>
+
 <div class="main-content p-4">
   <!-- 페이지 헤더 -->
   <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
@@ -15,7 +16,6 @@ html, body {
     </div>
     <small class="text-secondary fw-semibold">기준정보 ＞ 라우팅정보</small>
   </div>
-
 
   <!-- ✅ 검색 필터 -->
   <div class="card p-3 shadow-sm mb-4">
@@ -33,7 +33,7 @@ html, body {
         <input type="text" id="searchMaterialName" class="form-control form-control-sm" placeholder="자재명 입력" />
       </div>
       <div class="col-md-3 text-end align-self-end">
-         <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
+        <button type="submit" class="btn btn-primary btn-sm px-4" id="searchBtn">조회</button>
       </div>
     </form>
   </div>
@@ -80,7 +80,7 @@ html, body {
       <div>
         <button id="addRouteRowBtn" class="btn btn-outline-primary btn-sm">행 추가</button>
         <button id="deleteRouteRowBtn" class="btn btn-outline-danger btn-sm ms-2">선택삭제</button>
-        <button id="saveRouteBtn" class="btn btn-primary btn-sm ms-2">저장</button>
+        <button type="button" id="saveRouteBtn" class="btn btn-primary btn-sm ms-2">저장</button>
       </div>
     </div>
 
@@ -111,37 +111,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /** 🔍 검색 필터 기능 */
   const searchBtn = document.getElementById("searchBtn");
-  const resetBtn = document.getElementById("resetBtn");
   const searchProductCode = document.getElementById("searchProductCode");
   const searchProductName = document.getElementById("searchProductName");
   const searchMaterialName = document.getElementById("searchMaterialName");
 
-  searchBtn.addEventListener("click", () => {
-    const codeVal = searchProductCode.value.trim().toLowerCase();
-    const nameVal = searchProductName.value.trim().toLowerCase();
-    const materialVal = searchMaterialName.value.trim().toLowerCase();
+  if (searchBtn) {
+    searchBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const codeVal = searchProductCode.value.trim().toLowerCase();
+      const nameVal = searchProductName.value.trim().toLowerCase();
+      const materialVal = searchMaterialName.value.trim().toLowerCase();
 
-    document.querySelectorAll("#bomTable tbody tr").forEach(row => {
-      const tds = row.querySelectorAll("td");
-      const productCode = tds[1]?.innerText.toLowerCase() || "";
-      const productName = tds[2]?.innerText.toLowerCase() || "";
-      const materialName = tds[4]?.innerText.toLowerCase() || "";
+      document.querySelectorAll("#bomTable tbody tr").forEach(row => {
+        const tds = row.querySelectorAll("td");
+        const productCode = tds[1]?.innerText.toLowerCase() || "";
+        const productName = tds[2]?.innerText.toLowerCase() || "";
+        const materialName = tds[4]?.innerText.toLowerCase() || "";
 
-      const match =
-        (!codeVal || productCode.includes(codeVal)) &&
-        (!nameVal || productName.includes(nameVal)) &&
-        (!materialVal || materialName.includes(materialVal));
+        const match =
+          (!codeVal || productCode.includes(codeVal)) &&
+          (!nameVal || productName.includes(nameVal)) &&
+          (!materialVal || materialName.includes(materialVal));
 
-      row.style.display = match ? "" : "none";
-    });
-  });
-
-  if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
-      searchProductCode.value = "";
-      searchProductName.value = "";
-      searchMaterialName.value = "";
-      document.querySelectorAll("#bomTable tbody tr").forEach(row => (row.style.display = ""));
+        row.style.display = match ? "" : "none";
+      });
     });
   }
 
@@ -163,173 +156,215 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   loadDropdowns();
 
-  /** ✅ BOM 테이블 클릭 이벤트 (동적 바인딩) */
-  document.getElementById("bomTable").addEventListener("click", async (e) => {
-    // ✅ 자동 스크롤 (화면의 절반 높이만큼 부드럽게 내림)
-    setTimeout(() => {
-      const targetY = window.scrollY + window.innerHeight / 4;
-      window.scrollTo({ top: targetY, behavior: "smooth" });
-    }, 200);
+  /** ✅ BOM 테이블 클릭 */
+  const bomTable = document.getElementById("bomTable");
+  if (bomTable) {
+    bomTable.addEventListener("click", async (e) => {
+      const row = e.target.closest(".bom-row");
+      if (!row) return;
 
-    const row = e.target.closest(".bom-row");
-    if (!row) return;
+      currentProduct = row.dataset.product;
+      const productName = row.dataset.name;
 
-    currentProduct = row.dataset.product;
-    const productName = row.dataset.name;
+      document.querySelectorAll(".bom-row").forEach(r => r.classList.remove("table-active"));
+      row.classList.add("table-active");
 
-    // 선택 강조
-    document.querySelectorAll(".bom-row").forEach(r => r.classList.remove("table-active"));
-    row.classList.add("table-active");
+      routingHeader.textContent = `[ ${currentProduct} / ${productName} ]`;
+      routingSection.style.display = "block";
+      routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">데이터 불러오는 중...</td></tr>`;
 
-    // 하단 그리드 표시
-    routingHeader.textContent = `[ ${currentProduct} / ${productName} ]`;
-    routingSection.style.display = "block";
-    routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">데이터 불러오는 중...</td></tr>`;
+      try {
+        const res = await fetch(`/routings/${currentProduct}`);
+        const result = await res.json();
 
-    try {
-      const res = await fetch(`/routings/${currentProduct}`);
-      const result = await res.json();
-
-      if (result.success && result.routes.length > 0) {
-        routingTableBody.innerHTML = "";
-        result.routes.forEach(r => {
-          routingTableBody.insertAdjacentHTML("beforeend", `
-            <tr data-id="${r.routing_id}">
-              <td><input type="checkbox" class="row-check-route" /></td>
-              <td>${r.seq_no}</td>
-              <td>${r.process_code} / ${r.process_name}</td>
-              <td>${r.facility_code || ""} / ${r.facility_name || ""}</td>
-              <td>${r.std_time}</td>
-            </tr>
-          `);
-        });
-      } else {
-        routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">라우팅정보가 없습니다.</td></tr>`;
+        if (result.success && result.routes.length > 0) {
+          routingTableBody.innerHTML = "";
+          result.routes.forEach(r => {
+            routingTableBody.insertAdjacentHTML("beforeend", `
+              <tr data-id="${r.routing_id}">
+                <td><input type="checkbox" class="row-check-route" /></td>
+                <td>${r.seq_no}</td>
+                <td>${r.process_code} / ${r.process_name}</td>
+                <td>${r.facility_code || ""} / ${r.facility_name || ""}</td>
+                <td>${r.std_time}</td>
+              </tr>
+            `);
+          });
+        } else {
+          routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">라우팅정보가 없습니다.</td></tr>`;
+        }
+      } catch (err) {
+        console.error("라우팅 불러오기 오류:", err);
+        routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">데이터 조회 실패</td></tr>`;
       }
-    } catch (err) {
-      console.error("라우팅 불러오기 오류:", err);
-      routingTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">데이터 조회 실패</td></tr>`;
-    }
-  });
+    });
+  }
 
   /** 🔹 행 추가 */
-  document.getElementById("addRouteRowBtn").addEventListener("click", () => {
-    const rows = routingTableBody.querySelectorAll("tr");
-    let lastSeq = 0;
-    if (rows.length > 0) {
-      const lastVal = parseInt(rows[rows.length - 1].children[1]?.innerText || "0");
-      lastSeq = !isNaN(lastVal) ? lastVal : 0;
-    }
-    const nextSeq = lastSeq === 0 ? 10 : lastSeq + 10;
+  const addRouteRowBtn = document.getElementById("addRouteRowBtn");
+  if (addRouteRowBtn) {
+    addRouteRowBtn.addEventListener("click", () => {
+      const rows = routingTableBody.querySelectorAll("tr");
+      let lastSeq = 0;
+      if (rows.length > 0) {
+        const lastVal = parseInt(rows[rows.length - 1].children[1]?.innerText || "0");
+        lastSeq = !isNaN(lastVal) ? lastVal : 0;
+      }
+      const nextSeq = lastSeq === 0 ? 10 : lastSeq + 10;
 
-    const tr = document.createElement("tr");
-    tr.setAttribute("data-new", "1");
-    tr.innerHTML = `
-      <td><input type="checkbox" class="row-check-route" /></td>
-      <td>${nextSeq}</td>
-      <td>
-        <select class="form-select form-select-sm process-code">
-          <option value="">선택</option>
-          ${processList.map(p => `
-            <option value="${p.process_code}" data-name="${p.process_name}">
-              ${p.process_code} / ${p.process_name}
-            </option>`).join("")}
-        </select>
-      </td>
-      <td>
-        <select class="form-select form-select-sm facility-code">
-          <option value="">선택</option>
-          ${facilityList.map(f => `
-            <option value="${f.facility_code}" data-name="${f.facility_name}">
-              ${f.facility_code} / ${f.facility_name}
-            </option>`).join("")}
-        </select>
-      </td>
-      <td><input type="number" class="form-control form-control-sm std-time" min="1" step="1" placeholder="분"></td>
-    `;
-    routingTableBody.appendChild(tr);
-  });
+      const tr = document.createElement("tr");
+      tr.setAttribute("data-new", "1");
+      tr.innerHTML = `
+        <td><input type="checkbox" class="row-check-route" /></td>
+        <td>${nextSeq}</td>
+        <td>
+          <select class="form-select form-select-sm process-code">
+            <option value="">선택</option>
+            ${processList.map(p => `<option value="${p.process_code}" data-name="${p.process_name}">${p.process_code} / ${p.process_name}</option>`).join("")}
+          </select>
+        </td>
+        <td>
+          <select class="form-select form-select-sm facility-code">
+            <option value="">선택</option>
+            ${facilityList.map(f => `<option value="${f.facility_code}" data-name="${f.facility_name}">${f.facility_code} / ${f.facility_name}</option>`).join("")}
+          </select>
+        </td>
+        <td><input type="number" class="form-control form-control-sm std-time" min="1" step="1" placeholder="분"></td>
+      `;
+      routingTableBody.appendChild(tr);
+    });
+  }
 
   /** 🔹 선택삭제 */
-  document.getElementById("deleteRouteRowBtn").addEventListener("click", async () => {
-    const checked = routingTableBody.querySelectorAll(".row-check-route:checked");
-    if (checked.length === 0) return alert("삭제할 항목을 선택하세요.");
+  const deleteRouteRowBtn = document.getElementById("deleteRouteRowBtn");
+  if (deleteRouteRowBtn) {
+    deleteRouteRowBtn.addEventListener("click", async () => {
+      const checked = routingTableBody.querySelectorAll(".row-check-route:checked");
+      if (checked.length === 0) return alert("삭제할 항목을 선택하세요.");
+      if (!confirm("선택한 라우팅 행을 삭제하시겠습니까?")) return;
 
-    if (!confirm("선택한 라우팅 행을 삭제하시겠습니까?")) return;
+      const routingIds = [];
+      checked.forEach(chk => {
+        const id = chk.closest("tr").dataset.id;
+        if (id) routingIds.push(id);
+      });
+      checked.forEach(chk => chk.closest("tr").remove());
 
-    const routingIds = [];
-    checked.forEach(chk => {
-      const id = chk.closest("tr").dataset.id;
-      if (id) routingIds.push(id);
-    });
-
-    checked.forEach(chk => chk.closest("tr").remove());
-
-    if (routingIds.length > 0) {
-      try {
-        const res = await fetch("/routings/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ routing_ids: routingIds })
-        });
-        const result = await res.json();
-        if (!result.success) alert(result.message || "DB 삭제 실패");
-      } catch (err) {
-        console.error("삭제 요청 오류:", err);
-        alert("서버 삭제 요청 실패");
+      if (routingIds.length > 0) {
+        try {
+          const res = await fetch("/routings/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ routing_ids: routingIds })
+          });
+          const result = await res.json();
+          if (!result.success) alert(result.message || "DB 삭제 실패");
+        } catch (err) {
+          console.error("삭제 요청 오류:", err);
+          alert("서버 삭제 요청 실패");
+        }
       }
-    }
-  });
+    });
+  }
 
   /** 🔹 전체선택 */
-  document.getElementById("checkAllRoute").addEventListener("change", (e) => {
-    const isChecked = e.target.checked;
-    routingTableBody.querySelectorAll(".row-check-route").forEach(chk => {
-      chk.checked = isChecked;
+  const checkAllRoute = document.getElementById("checkAllRoute");
+  if (checkAllRoute) {
+    checkAllRoute.addEventListener("change", (e) => {
+      const isChecked = e.target.checked;
+      routingTableBody.querySelectorAll(".row-check-route").forEach(chk => (chk.checked = isChecked));
     });
-  });
+  }
 
   /** 🔹 저장 */
-  document.getElementById("saveRouteBtn").addEventListener("click", async () => {
-    if (!currentProduct) return alert("제품을 먼저 선택해주세요.");
+  const saveRouteBtn = document.getElementById("saveRouteBtn");
+  if (saveRouteBtn) {
+    saveRouteBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
 
-    const rows = [...routingTableBody.querySelectorAll("tr")];
-    if (rows.length === 0) return alert("저장할 데이터가 없습니다.");
+      if (!currentProduct) return alert("제품을 먼저 선택해주세요.");
 
-    const routes = rows.map(r => {
-      const seq = parseInt(r.children[1]?.innerText) || 0;
-      const processCode = r.querySelector(".process-code")?.value || (r.children[2]?.innerText.split("/")[0] || "").trim();
-      const processName = (r.children[2]?.innerText.split("/")[1] || "").trim();
-      const facilityCode = r.querySelector(".facility-code")?.value || (r.children[3]?.innerText.split("/")[0] || "").trim();
-      const facilityName = (r.children[3]?.innerText.split("/")[1] || "").trim();
-      const stdTime = r.querySelector(".std-time")?.value || r.children[4]?.innerText || "";
+      const rows = [...routingTableBody.querySelectorAll("tr")];
+      if (rows.length === 0) return alert("저장할 데이터가 없습니다.");
 
-      return {
-        seq_no: seq,
-        process_code: processCode,
-        process_name: processName,
-        facility_code: facilityCode,
-        facility_name: facilityName,
-        std_time: stdTime
-      };
+      const routes = [];
+      let invalidRow = null;
+
+      for (const [idx, r] of rows.entries()) {
+        // ✅ 첫 번째 행은 검사 제외
+         if (idx === 0) continue;
+        const seq = parseInt(r.children[1]?.innerText) || 0;
+
+        const processSelect = r.querySelector(".process-code");
+        const facilitySelect = r.querySelector(".facility-code");
+        const stdTimeInput = r.querySelector(".std-time");
+
+        // ✅ select/input이 없는 경우 (기존 데이터 행) → text 기반 추출
+        const processCode = processSelect
+          ? processSelect.value.trim()
+          : (r.children[2]?.innerText.split("/")[0] || "").trim();
+        const processName = processSelect
+          ? processSelect.selectedOptions?.[0]?.dataset?.name?.trim() || ""
+          : (r.children[2]?.innerText.split("/")[1] || "").trim();
+
+        const facilityCode = facilitySelect
+          ? facilitySelect.value.trim()
+          : (r.children[3]?.innerText.split("/")[0] || "").trim();
+        const facilityName = facilitySelect
+          ? facilitySelect.selectedOptions?.[0]?.dataset?.name?.trim() || ""
+          : (r.children[3]?.innerText.split("/")[1] || "").trim();
+
+        const stdTime = stdTimeInput
+          ? stdTimeInput.value.trim()
+          : (r.children[4]?.innerText || "").trim();
+
+        // ✅ 유효성 검사 (공정/설비/표준공수)
+        if (!processCode || !facilityCode || !stdTime) {
+          invalidRow = idx + 1;
+
+          // null 검사 추가
+          [processSelect, facilitySelect, stdTimeInput].forEach(el => {
+            if (el && !el.value) el.classList.add("border-danger");
+          });
+
+          break;
+        } else {
+          [processSelect, facilitySelect, stdTimeInput].forEach(el => {
+            if (el) el.classList.remove("border-danger");
+          });
+        }
+
+        routes.push({
+          seq_no: seq,
+          process_code: processCode,
+          process_name: processName,
+          facility_code: facilityCode,
+          facility_name: facilityName,
+          std_time: stdTime
+        });
+      }
+
+      if (invalidRow) {
+        alert(`⚠️ ${invalidRow}번째 행에 누락된 값이 있습니다.\n(공정, 설비, 표준공수 모두 입력해주세요.)`);
+        return;
+      }
+
+      try {
+        const res = await fetch("/routings/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ product_code: currentProduct, routes })
+        });
+        const result = await res.json();
+        alert(result.success ? "✅ 라우팅 저장 완료" : result.message || "저장 실패");
+      } catch (err) {
+        console.error("라우팅 저장 오류:", err);
+        alert("라우팅 저장 중 오류 발생");
+      }
     });
+  }
 
-    try {
-      const res = await fetch("/routings/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product_code: currentProduct, routes })
-      });
-      const result = await res.json();
-      alert(result.success ? "✅ 라우팅 저장 완료" : result.message || "저장 실패");
-    } catch (err) {
-      console.error("라우팅 저장 오류:", err);
-      alert("라우팅 저장 중 오류 발생");
-    }
-  });
+
+
 });
-
-
-
-
 </script>

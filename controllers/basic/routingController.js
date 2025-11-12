@@ -95,7 +95,7 @@ export const getRoutingsByProduct = async (req, res) => {
       SELECT routing_id, seq_no, process_code, process_name, facility_code, facility_name, std_time
       FROM ${TB_ROUTING}
       WHERE product_code = ?
-        AND seq_no > 0
+        and process_code != ''
       ORDER BY seq_no ASC
       `,
       [product_code]
