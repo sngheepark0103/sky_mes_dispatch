@@ -124,6 +124,27 @@ body {
 /* ────────────────────────────────
  📊 DataTables
 ──────────────────────────────── */
+
+
+/* ✅ 모든 체크박스 열 공통 크기 고정 */
+.datatable input[type="checkbox"],
+#checkAll {
+  width: 16px !important;
+  height: 16px !important;
+  transform: scale(0.9); /* 브라우저별 일관성 */
+  cursor: pointer;
+}
+
+/* ✅ 테이블 헤더/바디 셀 정렬 맞추기 */
+.datatable th:first-child,
+.datatable td:first-child {
+  text-align: center;
+  width: 40px !important;
+  padding: 4px !important;
+}
+
+
+
 .dataTables_wrapper {
   font-family: 'Noto Sans KR', sans-serif;
   font-size: 13px; /* 🔹 폰트 살짝 축소 */
@@ -243,7 +264,7 @@ table.dataTable tbody tr:hover {
 table.dataTable tbody tr.selected,
 table.dataTable tbody tr.selected > td,
 table.dataTable tbody tr.selected:hover > td {
-  background-color: #87bff0 !important;
+  background-color: #b0d0eb !important;
   color: #2d2d2d !important;
 }
 
