@@ -198,4 +198,7 @@ router.get("/performance", (req, res) => {
   });
 });
 
+router.get("/sheet1", (req, res) => {
+  res.render("pages/가공생산관리/시트1");
+});
 export default router;

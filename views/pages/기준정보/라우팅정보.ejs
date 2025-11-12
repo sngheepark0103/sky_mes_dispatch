@@ -160,6 +160,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const bomTable = document.getElementById("bomTable");
   if (bomTable) {
     bomTable.addEventListener("click", async (e) => {
+      // ✅ 자동 스크롤 (화면의 절반 높이만큼 부드럽게 내림)
+      setTimeout(() => {
+        const targetY = window.scrollY + window.innerHeight / 4;
+        window.scrollTo({ top: targetY, behavior: "smooth" });
+      }, 200);
       const row = e.target.closest(".bom-row");
       if (!row) return;
 

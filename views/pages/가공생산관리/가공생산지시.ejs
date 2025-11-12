@@ -180,4 +180,27 @@
     const modal = new bootstrap.Modal(document.getElementById("planModal"));
     modal.show();
   });
+
+  // ✅ 지시서 열기 버튼 클릭 시 팝업으로 시트1.ejs 출력
+  document.querySelectorAll("#datatable tbody tr").forEach(row => {
+    const openBtn = row.querySelector("button.btn-outline-primary");
+    if (!openBtn) return;
+
+    openBtn.addEventListener("click", () => {
+      const partNo = row.children[2].innerText.trim();
+      const orderNo = row.children[3].innerText.trim();
+      const productName = row.children[4].innerText.trim();
+
+      // 팝업 크기와 중앙 위치 설정
+      const width = 800;
+      const height = 700;
+      const left = (window.screen.width / 2) - (width / 2);
+      const top = (window.screen.height / 2) - (height / 2);
+
+      // 팝업 열기 (파라미터 전달)
+      const url = `/pages/가공생산관리/시트1?part_no=${encodeURIComponent(partNo)}&order_no=${encodeURIComponent(orderNo)}&product_name=${encodeURIComponent(productName)}`;
+      window.open(url, "sheetPopup", `width=${width},height=${height},top=${top},left=${left},resizable=yes,scrollbars=yes`);
+    });
+  });
 </script>
+
