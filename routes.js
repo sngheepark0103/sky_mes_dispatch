@@ -88,7 +88,6 @@ router.post("/facilities/upd/:facility_id", updateFacility);
 router.post("/facilities/delete", batchDeleteFacilities);
 
 // 기준정보 - 사용자정보
-
 import {
   getAllUsers,
   renderUserInsert,
@@ -106,7 +105,6 @@ router.post("/users/upd/:user_id", updateUser);
 router.post("/users/delete", batchDeleteUsers);
 
 // 기준정보 - 거래처정보
-
 import {
   getAllCustomers,
   renderCustomerInsert,
@@ -123,9 +121,7 @@ router.get("/customers/upd/:customer_id", renderCustomerUpdate);
 router.post("/customers/upd/:customer_id", updateCustomer);
 router.post("/customers/delete", batchDeleteCustomers);
 
-/* ────────────────────────────────
-   🧾 기준정보 - BOM정보
-──────────────────────────────── */
+/* 🧾 기준정보 - BOM정보 */
 import {
   getAllBoms,
   renderBomInsert,
@@ -144,9 +140,7 @@ router.post("/boms/rev-save", saveBomRevs);
 router.get("/boms/rev/:product_code", getBomRevs);
 router.post("/boms/rev-delete", deleteBomRevs);
 
-/* ────────────────────────────────
-   ⚙ 기준정보 - 라우팅정보
-──────────────────────────────── */
+/* ⚙ 기준정보 - 라우팅정보 */
 import {
   getAllRoutings,
   getRoutingsByProduct,
@@ -165,7 +159,32 @@ router.post("/routings/delete", deleteRoutingRows);
 router.get("/processes/list", getProcessList);
 router.get("/facilities/list", getFacilityList);
 
-// 시스템 관리 - 에러 로그
+/* ────────────────────────────────
+   📦 자재관리 (신규 추가)
+──────────────────────────────── */
+router.get("/receiving", (req, res) => {
+  res.render("pages/자재관리/입고등록", { title: "자재관리 - 입고등록" });
+});
+
+router.get("/issue", (req, res) => {
+  res.render("pages/자재관리/출고등록", { title: "자재관리 - 출고등록" });
+});
+
+router.get("/usage-history", (req, res) => {
+  res.render("pages/자재관리/투입이력", { title: "자재관리 - 투입이력" });
+});
+
+router.get("/stock-status", (req, res) => {
+  res.render("pages/자재관리/재고현황", { title: "자재관리 - 재고현황" });
+});
+
+router.get("/op-management", (req, res) => {
+  res.render("pages/자재관리/OP관리", { title: "자재관리 - OP관리" });
+});
+
+/* ────────────────────────────────
+   시스템 관리
+──────────────────────────────── */
 import { renderErrorLogPage } from "./controllers/system/errorController.js";
 router.get("/system/error-logs", renderErrorLogPage);
 
@@ -179,19 +198,14 @@ router.get("/pages/:category/:page", (req, res) => {
   res.render(viewPath, { title: `${category} - ${page}` });
 });
 
-
-/* ────────────────────────────────
-   가공생산관리 > 가공생산지시 프론트 미리보기
-──────────────────────────────── */
+/* 가공생산관리 > 가공생산지시 */
 router.get("/machining-plans", (req, res) => {
   res.render("pages/가공생산관리/가공생산지시", {
     title: "생산관리 - 가공생산지시",
   });
 });
 
-/* ────────────────────────────────
-   현장단말기 > 생산실적등록 프론트 미리보기
-──────────────────────────────── */
+/* 현장단말기 > 생산실적등록 */
 router.get("/performance", (req, res) => {
   res.render("pages/현장단말기/생산실적등록", {
     title: "현장단말기 - 생산실적등록",
@@ -201,4 +215,5 @@ router.get("/performance", (req, res) => {
 router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");
 });
+
 export default router;

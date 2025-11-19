@@ -1,0 +1,142 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+
+  <!-- 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-box-arrow-in-down fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">입고등록</h2>
+    </div>
+    <small class="text-secondary fw-semibold">자재관리 ＞ 입고등록</small>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form class="row g-2 align-items-end">
+      <div class="d-flex justify-content-end mb-2">
+        <button type="button" class="btn btn-primary btn-sm px-4">조회</button>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">자재코드</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: MAT001">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">자재명</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: 철판 3T">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">규격</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: 3T">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기본거래처</label>
+        <input type="text" class="form-control form-control-sm" placeholder="예: 동양철강">
+      </div>
+    </form>
+  </div>
+
+  <!-- 🎯 1️⃣ 상단 그리드 : 기준정보 > 자재정보 목록 -->
+  <div class="card p-3 shadow-sm mb-4">
+    <h5 class="fw-bold mb-3">자재 목록</h5>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+      <thead class="table-light">
+        <tr>
+          <th>No</th>
+          <th>자재코드</th>
+          <th>자재명</th>
+          <th>규격</th>
+          <th>단위</th>
+          <th>기본거래처</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <!-- 더미 데이터 -->
+        <tr>
+          <td>1</td>
+          <td>MAT001</td>
+          <td>철판</td>
+          <td>3T</td>
+          <td>EA</td>
+          <td>동양철강</td>
+        </tr>
+
+        <tr>
+          <td>2</td>
+          <td>MAT005</td>
+          <td>알루미늄 파이프</td>
+          <td>Ø30</td>
+          <td>EA</td>
+          <td>메탈코리아</td>
+        </tr>
+
+        <tr>
+          <td>3</td>
+          <td>MAT010</td>
+          <td>스테인리스 봉</td>
+          <td>20Φ</td>
+          <td>EA</td>
+          <td>세아특수강</td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 🎯 2️⃣ 하단 그리드 : 선택된 자재의 입고등록 내역 -->
+  <div class="card p-3 shadow-sm">
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h5 class="fw-bold mb-0">입고등록 내역</h5>
+      <button type="button" class="btn btn-success btn-sm px-3">입고등록</button>
+    </div>
+
+    <!-- 더미: 선택된 자재 = MAT001 기준 -->
+    <div class="mb-2 text-danger fw-semibold">
+      선택된 자재코드: <span>MAT001</span>
+    </div>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+      <thead class="table-light">
+        <tr>
+          <th>No</th>
+          <th>입고번호</th>
+          <th>입고수량</th>
+          <th>거래처</th>
+          <th>LOT</th>
+          <th>입고일</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <!-- 더미데이터: MAT001 기준 -->
+        <tr>
+          <td>1</td>
+          <td>RCV-20250101-001</td>
+          <td>200</td>
+          <td>동양철강</td>
+          <td>LOT-A001</td>
+          <td>2025-01-01</td>
+        </tr>
+
+        <tr>
+          <td>2</td>
+          <td>RCV-20250110-002</td>
+          <td>150</td>
+          <td>동양철강</td>
+          <td>LOT-A002</td>
+          <td>2025-01-10</td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+</div>
