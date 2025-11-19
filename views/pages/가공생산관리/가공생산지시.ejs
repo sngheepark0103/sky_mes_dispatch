@@ -194,18 +194,7 @@
   /* ------------------------------------------
      🔵 지시서 일괄 출력
   -------------------------------------------*/
-  document.getElementById("printAllBtn").addEventListener("click", () => {
-    const checkedRows = document.querySelectorAll(".row-check:checked");
 
-    if (checkedRows.length === 0) {
-      alert("출력할 항목을 선택하세요.");
-      return;
-    }
-
-    checkedRows.forEach(chk => {
-      openSheetPopup(chk.closest("tr"));
-    });
-  });
 
 
   /* ------------------------------------------
