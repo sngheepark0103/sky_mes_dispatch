@@ -1,0 +1,186 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-clipboard-check fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">생산관리 - 생산실적등록</h2>
+    </div>
+    <small class="text-secondary fw-semibold">생산관리 ＞ 생산실적등록</small>
+  </div>
+
+
+  <!-- 🔍 검색 필터 영역 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form id="searchForm" class="row g-2 align-items-end">
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">Part No</label>
+        <input type="text" id="partNo" class="form-control form-control-sm" placeholder="예: P-001">
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">Order No</label>
+        <input type="text" id="orderNo" class="form-control form-control-sm" placeholder="예: ORD-20251111-001">
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">제품명</label>
+        <input type="text" id="productName" class="form-control form-control-sm" placeholder="예: 기어하우징">
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">상태</label>
+        <select id="status" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="waiting">대기</option>
+          <option value="run">작업중</option>
+          <option value="done">완료</option>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜구분</label>
+        <select id="searchDateType" class="form-select form-select-sm">
+          <option value="start">작업시작일</option>
+          <option value="end">작업종료일</option>
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기간</label>
+        <div class="d-flex align-items-center">
+          <input type="date" id="dateFrom" class="form-control form-control-sm me-1" style="width:47%;">
+          <span class="mx-1">~</span>
+          <input type="date" id="dateTo" class="form-control form-control-sm" style="width:47%;">
+        </div>
+      </div>
+
+      <div class="col-md-1 text-end">
+        <button type="submit" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+
+  <!-- 📋 생산실적등록 목록 -->
+  <div class="card p-3 shadow-sm">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-bold mb-0">생산실적 목록</h6>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-success btn-sm px-3" id="startBtn">
+          <i class="bi bi-play-circle me-1"></i> 작업시작
+        </button>
+
+        <button class="btn btn-danger btn-sm px-3" id="endBtn">
+          <i class="bi bi-stop-circle me-1"></i> 작업종료
+        </button>
+      </div>
+    </div>
+
+    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap">
+      <thead class="table-light text-center">
+        <tr>
+          <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
+          <th>No</th>
+          <th>Part No</th>
+          <th>Order No</th>
+          <th>제품명</th>
+          <th>공정명</th>
+          <th>설비명</th>
+          <th>작업시작일</th>
+          <th>작업종료일</th>
+          <th>상태</th>
+          <th>완료수량</th>
+          <th>불량수량</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr data-status="waiting">
+          <td><input type="checkbox" class="row-check"></td>
+          <td>1</td><td>P-001</td><td>ORD-20251111-001</td><td>기어하우징</td>
+          <td>가공</td><td>CNC-01</td><td></td><td></td>
+          <td><span class="badge bg-warning text-dark">대기</span></td>
+          <td class="text-end">0</td><td class="text-end">0</td>
+        </tr>
+        <tr data-status="run">
+          <td><input type="checkbox" class="row-check"></td>
+          <td>2</td><td>P-002</td><td>ORD-20251111-002</td><td>터빈하우징</td>
+          <td>조립</td><td>조립라인-2</td><td>2025-11-11</td><td></td>
+          <td><span class="badge bg-primary">작업중</span></td>
+          <td class="text-end">0</td><td class="text-end">0</td>
+        </tr>
+        <tr data-status="done">
+          <td><input type="checkbox" class="row-check"></td>
+          <td>3</td><td>P-003</td><td>ORD-20251111-003</td><td>플랩힌지</td>
+          <td>도장</td><td>도장부스-1</td><td>2025-11-10</td><td>2025-11-11</td>
+          <td><span class="badge bg-success">완료</span></td>
+          <td class="text-end">500</td><td class="text-end">5</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+/* ==========================================================
+   ✅ 전체 선택
+==========================================================*/
+document.getElementById("checkAll").addEventListener("change", (e) => {
+  document.querySelectorAll(".row-check").forEach(chk => {
+    chk.checked = e.target.checked;
+  });
+});
+
+/* ==========================================================
+   ✅ 행 선택 시 강조
+==========================================================*/
+document.querySelectorAll("#datatable tbody tr").forEach(row => {
+  row.addEventListener("click", (e) => {
+    if (!e.target.closest("input")) row.classList.toggle("table-active");
+  });
+});
+
+/* ==========================================================
+   ✅ 작업시작 버튼
+==========================================================*/
+document.getElementById("startBtn").addEventListener("click", () => {
+  const checkedRows = document.querySelectorAll(".row-check:checked");
+  if (checkedRows.length === 0) return alert("작업을 시작할 항목을 선택하세요.");
+
+  const today = new Date().toISOString().split("T")[0];
+  checkedRows.forEach(chk => {
+    const row = chk.closest("tr");
+    row.dataset.status = "run";
+    row.children[7].innerText = today;
+    row.children[9].innerHTML = '<span class="badge bg-primary">작업중</span>';
+  });
+  alert("선택한 작업이 시작되었습니다.");
+});
+
+/* ==========================================================
+   ✅ 작업종료 버튼
+==========================================================*/
+document.getElementById("endBtn").addEventListener("click", () => {
+  const checkedRows = document.querySelectorAll(".row-check:checked");
+  if (checkedRows.length === 0) return alert("작업을 종료할 항목을 선택하세요.");
+
+  const today = new Date().toISOString().split("T")[0];
+  checkedRows.forEach(chk => {
+    const row = chk.closest("tr");
+    row.dataset.status = "done";
+    row.children[8].innerText = today;
+    row.children[9].innerHTML = '<span class="badge bg-success">완료</span>';
+  });
+  alert("선택한 작업이 완료되었습니다.");
+});
+</script>

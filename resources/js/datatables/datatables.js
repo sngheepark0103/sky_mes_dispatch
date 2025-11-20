@@ -13,22 +13,40 @@ $(document).ready(function () {
         responsive: true,
         colReorder: true,
         pageLength: 10,
+
+        /* ✅ DataTables 한글화 */
+        language: {
+          emptyTable: "데이터가 없습니다.",
+          info: "총 _TOTAL_개 중 _START_ ~ _END_ 표시",
+          infoEmpty: "표시할 데이터가 없습니다.",
+          infoFiltered: "(_MAX_개 중 검색됨)",
+          lengthMenu: "_MENU_ 개씩 보기",
+          loadingRecords: "로딩 중...",
+          processing: "처리 중...",
+          search: "검색:",
+          zeroRecords: "검색된 데이터가 없습니다.",
+          paginate: {
+            first: "첫 페이지",
+            last: "마지막 페이지",
+            next: "다음",
+            previous: "이전"
+          }
+        }
       });
 
       let selectedCell = null;
 
-      /* ✅ 헤더 왼쪽에 햄버거(≡) 아이콘 추가 */
+      /* ✅ 헤더 왼쪽 햄버거 아이콘 추가 */
       $table.find('thead th').each(function () {
         const $th = $(this);
-        // 첫 번째 열(체크박스 등)은 제외
         if ($th.index() > 0 && !$th.find('.header-icon').length) {
           $th.prepend('<span class="header-icon">≡</span>');
-        } else{
-           $th.prepend('<span class="header-icon">  </span>');
+        } else {
+          $th.prepend('<span class="header-icon"> </span>');
         }
       });
 
-      /* ✅ 행 클릭 시 (체크박스 포함 동작) */
+      /* ✅ 행 클릭 */
       $table.on('click', 'tbody tr', function (e) {
         const $row = $(this);
         if ($row.hasClass('empty-row')) return;
@@ -36,26 +54,23 @@ $(document).ready(function () {
         const $checkbox = $row.find('input.row-check');
         const isCheckboxClick = $(e.target).is('input[type="checkbox"]');
 
-        // ✅ 체크박스 직접 클릭한 경우엔 중복 처리 방지
         if (!isCheckboxClick) {
           const nowChecked = !$checkbox.prop('checked');
           $checkbox.prop('checked', nowChecked);
         }
 
-        // ✅ 전체 행 중 선택상태 업데이트
         $table.find('tbody tr').removeClass('selected');
         $table.find('tbody input.row-check').prop('checked', false);
         $row.addClass('selected');
         $checkbox.prop('checked', true);
 
-        // ✅ 셀 테두리 선택
         const $cell = $(e.target).closest('td');
         if (selectedCell) selectedCell.removeClass('cell-selected');
         selectedCell = $cell;
         selectedCell.addClass('cell-selected');
       });
 
-      /* ✅ 개별 체크박스 클릭 시 행 색상 동기화 */
+      /* ✅ 개별 체크박스 클릭 */
       $table.on('change', 'input.row-check', function () {
         const $row = $(this).closest('tr');
         if ($row.hasClass('empty-row')) return;
@@ -87,10 +102,9 @@ $(document).ready(function () {
         }
       });
 
-      /* ✅ 우클릭 시 복사 메뉴 */
+      /* ✅ 우클릭 메뉴 */
       $table.on('contextmenu', 'tbody td', function (e) {
         e.preventDefault();
-
         const $cell = $(this);
         const $row = $cell.closest('tr');
         if ($row.hasClass('empty-row')) return;
@@ -130,7 +144,7 @@ $(document).ready(function () {
           );
       });
 
-      /* ✅ 메뉴 클릭 동작 */
+      /* ✅ 메뉴 동작 */
       $(document).on('click', '.custom-context-menu li', function () {
         const action = $(this).data('action');
         const text = selectedCell ? selectedCell.text().trim() : '';
@@ -141,7 +155,6 @@ $(document).ready(function () {
           const rowText = selectedCell.closest('tr').text().trim();
           navigator.clipboard.writeText(rowText);
         }
-
         $('.custom-context-menu').remove();
       });
 
@@ -152,7 +165,7 @@ $(document).ready(function () {
         }
       });
 
-      /* ✅ CSS */
+      /* ✅ 테이블 커스텀 CSS */
       const style = `
         <style>
           .cell-selected {
@@ -171,8 +184,6 @@ $(document).ready(function () {
           .custom-context-menu li {
             user-select: none;
           }
-
-          /* ✅ 헤더 햄버거 아이콘 스타일 */
           .header-icon {
             display: inline-block;
             margin-right: 6px;
