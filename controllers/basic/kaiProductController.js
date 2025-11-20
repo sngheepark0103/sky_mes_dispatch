@@ -1,17 +1,13 @@
+import { TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
-
-/* ────────────────────────────────
- 📦 전역 테이블명 상수
-──────────────────────────────── */
-const TB_KAI_PRODUCT = "tb_kai_product_info";
 
 /** 📋 목록 조회 + 검색 */
 export const getAllKaiProducts = async (req, res) => {
   try {
     const { part_no, product_name, project_name, customer_name } = req.query;
 
-    let query = `SELECT * FROM ${TB_KAI_PRODUCT} WHERE 1=1`;
+    let query = `SELECT * FROM ${TABLE.TB_KAI_PRODUCT_INFO} WHERE 1=1`;
     const params = [];
 
     if (part_no?.trim()) {
@@ -80,7 +76,7 @@ export const insertKaiProduct = async (req, res) => {
 
     await pool.query(
       `
-      INSERT INTO ${TB_KAI_PRODUCT}
+      INSERT INTO ${TABLE.TB_KAI_PRODUCT_INFO}
         (part_no, product_name, project_name, customer_name)
       VALUES (?, ?, ?, ?)
       `,
@@ -110,7 +106,7 @@ export const insertKaiProduct = async (req, res) => {
 export const renderKaiProductUpdate = async (req, res) => {
   const { product_id } = req.params;
   try {
-    const [rows] = await pool.query(`SELECT * FROM ${TB_KAI_PRODUCT} WHERE product_id = ?`, [product_id]);
+    const [rows] = await pool.query(`SELECT * FROM ${TABLE.TB_KAI_PRODUCT_INFO} WHERE product_id = ?`, [product_id]);
     if (rows.length === 0)
       return res.status(404).send(`<script>alert('해당 제품 정보를 찾을 수 없습니다.'); history.back();</script>`);
 
@@ -139,7 +135,7 @@ export const updateKaiProduct = async (req, res) => {
   try {
     await pool.query(
       `
-      UPDATE ${TB_KAI_PRODUCT}
+      UPDATE ${TABLE.TB_KAI_PRODUCT_INFO}
       SET part_no=?, product_name=?, project_name=?, customer_name=?
       WHERE product_id=?
       `,
@@ -172,7 +168,7 @@ export const batchDeleteKaiProducts = async (req, res) => {
     const idArray = Array.isArray(ids) ? ids : [ids];
 
     if (idArray.length > 0) {
-      await pool.query(`DELETE FROM ${TB_KAI_PRODUCT} WHERE product_id IN (?)`, [idArray]);
+      await pool.query(`DELETE FROM ${TABLE.TB_KAI_PRODUCT_INFO} WHERE product_id IN (?)`, [idArray]);
     }
 
     res.send(`<script>alert('🗑️ 선택된 제품이 삭제되었습니다.'); window.location.href='/kai-products';</script>`);

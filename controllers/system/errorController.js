@@ -1,10 +1,6 @@
+import { TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
-
-/* ────────────────────────────────
- 📦 전역 테이블명 상수
-──────────────────────────────── */
-const TB_ERROR_LOG = "tb_error_logs";
 
 /**
  * 📋 에러로그 페이지 렌더링
@@ -22,7 +18,7 @@ export const renderErrorLogPage = async (req, res) => {
         ip_address,
         DATE_FORMAT(occurred_at, '%Y-%m-%d %H:%i:%s') AS occurred_at_fmt,
         query_text
-      FROM ${TB_ERROR_LOG}
+      FROM ${TABLE.TB_ERROR_LOGS}
       ORDER BY occurred_at DESC
       LIMIT 500
       `

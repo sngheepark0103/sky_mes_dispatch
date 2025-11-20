@@ -1,17 +1,13 @@
+import { TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
-
-/* ────────────────────────────────
- 📦 전역 테이블명 상수
-──────────────────────────────── */
-const TB_CUSTOMER = "tb_customer_info";
 
 /** 📋 목록 조회 + 검색 */
 export const getAllCustomers = async (req, res) => {
   try {
     const { customer_code, customer_name, customer_type, manager_name } = req.query;
 
-    let query = `SELECT * FROM ${TB_CUSTOMER} WHERE 1=1`;
+    let query = `SELECT * FROM ${TABLE.TB_CUSTOMER_INFO} WHERE 1=1`;
     const params = [];
 
     if (customer_code?.trim()) {
@@ -67,17 +63,8 @@ export const renderCustomerInsert = (req, res) => {
 /** 🆕 등록 처리 */
 export const insertCustomer = async (req, res) => {
   try {
-    const {
-      customer_code,
-      customer_name,
-      customer_type,
-      ceo_name,
-      biz_reg_no,
-      address,
-      manager_name,
-      phone,
-      email,
-    } = req.body;
+    const { customer_code, customer_name, customer_type, ceo_name, biz_reg_no, address, manager_name, phone, email } =
+      req.body;
 
     if (!customer_code || !customer_name) {
       return res.send(`
@@ -90,7 +77,7 @@ export const insertCustomer = async (req, res) => {
 
     await pool.query(
       `
-      INSERT INTO ${TB_CUSTOMER}
+      INSERT INTO ${TABLE.TB_CUSTOMER_INFO}
         (customer_code, customer_name, customer_type, ceo_name, biz_reg_no, address, manager_name, phone, email)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
@@ -125,7 +112,7 @@ export const insertCustomer = async (req, res) => {
 export const renderCustomerUpdate = async (req, res) => {
   const { customer_id } = req.params;
   try {
-    const [rows] = await pool.query(`SELECT * FROM ${TB_CUSTOMER} WHERE customer_id = ?`, [customer_id]);
+    const [rows] = await pool.query(`SELECT * FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_id = ?`, [customer_id]);
     if (rows.length === 0) return res.send("데이터 없음");
 
     res.render("pages/기준정보/거래처정보_UPD", {
@@ -154,21 +141,12 @@ export const renderCustomerUpdate = async (req, res) => {
 export const updateCustomer = async (req, res) => {
   const { customer_id } = req.params;
   try {
-    const {
-      customer_code,
-      customer_name,
-      customer_type,
-      ceo_name,
-      biz_reg_no,
-      address,
-      manager_name,
-      phone,
-      email,
-    } = req.body;
+    const { customer_code, customer_name, customer_type, ceo_name, biz_reg_no, address, manager_name, phone, email } =
+      req.body;
 
     await pool.query(
       `
-      UPDATE ${TB_CUSTOMER}
+      UPDATE ${TABLE.TB_CUSTOMER_INFO}
       SET customer_code=?, customer_name=?, customer_type=?, ceo_name=?, biz_reg_no=?, address=?, manager_name=?, phone=?, email=?
       WHERE customer_id=?
       `,
@@ -215,7 +193,7 @@ export const batchDeleteCustomers = async (req, res) => {
   try {
     const ids = req.body.delete_ids || [];
     if (ids.length > 0) {
-      await pool.query(`DELETE FROM ${TB_CUSTOMER} WHERE customer_id IN (?)`, [ids]);
+      await pool.query(`DELETE FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_id IN (?)`, [ids]);
     }
 
     res.send(`

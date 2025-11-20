@@ -1,14 +1,7 @@
 // controllers/routingController.js
+import { TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
-
-/* ────────────────────────────────
- 📦 전역 테이블명 상수
-──────────────────────────────── */
-const TB_BOM = "tb_bom_info";
-const TB_ROUTING = "tb_routing_info";
-const TB_PROCESS = "tb_process_info";
-const TB_FACILITY = "tb_facility_info";
 
 /** 📋 라우팅정보 메인 페이지 (검색 조건 반영) */
 export const getAllRoutings = async (req, res) => {
@@ -38,7 +31,7 @@ export const getAllRoutings = async (req, res) => {
     const [boms] = await pool.query(
       `
       SELECT product_code, product_name, material_code, material_name, quantity, unit, rev, created_at
-      FROM ${TB_BOM}
+      FROM ${TABLE.TB_BOM_INFO}
       ${whereClause}
       ORDER BY product_code ASC
       `,
@@ -48,13 +41,13 @@ export const getAllRoutings = async (req, res) => {
     // ✅ 공정/설비 목록 콤보박스용
     const [processes] = await pool.query(`
       SELECT process_code, process_name
-      FROM ${TB_PROCESS}
+      FROM ${TABLE.TB_PROCESS_INFO}
       ORDER BY process_code ASC
     `);
 
     const [facilities] = await pool.query(`
       SELECT facility_code, facility_name
-      FROM ${TB_FACILITY}
+      FROM ${TABLE.TB_FACILITY_INFO}
       ORDER BY facility_code ASC
     `);
 
@@ -93,7 +86,7 @@ export const getRoutingsByProduct = async (req, res) => {
     const [rows] = await pool.query(
       `
       SELECT routing_id, seq_no, process_code, process_name, facility_code, facility_name, std_time
-      FROM ${TB_ROUTING}
+      FROM ${TABLE.TB_ROUTING_INFO}
       WHERE product_code = ?
         and process_code != ''
       ORDER BY seq_no ASC
@@ -123,7 +116,7 @@ export const saveRoutingRows = async (req, res) => {
       return res.json({ success: false, message: "저장할 데이터가 없습니다." });
 
     // ✅ 기존 라우팅 삭제
-    await pool.query(`DELETE FROM ${TB_ROUTING} WHERE product_code = ?`, [product_code]);
+    await pool.query(`DELETE FROM ${TABLE.TB_ROUTING_INFO} WHERE product_code = ?`, [product_code]);
 
     // ✅ 신규 등록
     for (const r of routes) {
@@ -136,7 +129,7 @@ export const saveRoutingRows = async (req, res) => {
 
       await pool.query(
         `
-        INSERT INTO ${TB_ROUTING}
+        INSERT INTO ${TABLE.TB_ROUTING_INFO}
           (product_code, seq_no, process_code, process_name, facility_code, facility_name, std_time)
         VALUES (?, ?, ?, ?, ?, ?, ?)
         `,
@@ -168,7 +161,7 @@ export const deleteRoutingRows = async (req, res) => {
     const idList = Array.isArray(routing_ids) ? routing_ids : [routing_ids];
     const placeholders = idList.map(() => "?").join(",");
 
-    await pool.query(`DELETE FROM ${TB_ROUTING} WHERE routing_id IN (${placeholders})`, idList);
+    await pool.query(`DELETE FROM ${TABLE.TB_ROUTING_INFO} WHERE routing_id IN (${placeholders})`, idList);
 
     return res.json({ success: true, message: "🗑️ 라우팅 삭제 완료" });
   } catch (err) {
@@ -189,7 +182,7 @@ export const getProcessList = async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT process_code, process_name
-      FROM ${TB_PROCESS}
+      FROM ${TABLE.TB_PROCESS_INFO}
       ORDER BY process_code ASC
     `);
     return res.json({ processes: rows });
@@ -211,7 +204,7 @@ export const getFacilityList = async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT facility_code, facility_name
-      FROM ${TB_FACILITY}
+      FROM ${TABLE.TB_FACILITY_INFO}
       ORDER BY facility_code ASC
     `);
     return res.json({ facilities: rows });

@@ -1,20 +1,13 @@
+import { TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
-
-/* ────────────────────────────────
- 📦 전역 테이블명 상수
-──────────────────────────────── */
-const TB_BOM = "tb_bom_info";
-const TB_BOM_REV = "tb_bom_rev_info";
-const TB_PRODUCT = "tb_product_info";
-const TB_MATERIAL = "tb_material_info";
 
 /** 📋 BOM 목록 + 검색 */
 export const getAllBoms = async (req, res) => {
   try {
     const { product_code, product_name } = req.query;
 
-    let query = `SELECT * FROM ${TB_BOM} WHERE 1=1`;
+    let query = `SELECT * FROM ${TABLE.TB_BOM_INFO} WHERE 1=1`;
     const params = [];
 
     if (product_code?.trim()) {
@@ -53,10 +46,10 @@ export const getAllBoms = async (req, res) => {
 export const renderBomInsert = async (req, res) => {
   try {
     const [products] = await pool.query(
-      `SELECT part_no AS code, product_name AS name FROM ${TB_PRODUCT} ORDER BY part_no ASC`
+      `SELECT part_no AS code, product_name AS name FROM ${TABLE.TB_PRODUCT_INFO} ORDER BY part_no ASC`
     );
     const [materials] = await pool.query(
-      `SELECT material_code AS code, material_name AS name FROM ${TB_MATERIAL} ORDER BY material_code ASC`
+      `SELECT material_code AS code, material_name AS name FROM ${TABLE.TB_MATERIAL_INFO} ORDER BY material_code ASC`
     );
 
     res.render("pages/기준정보/BOM정보_INS", {
@@ -83,10 +76,9 @@ export const insertBom = async (req, res) => {
   try {
     const { product_code, product_name, material_code, material_name, quantity, unit, rev } = req.body;
 
-    const [exist] = await pool.query(
-      `SELECT COUNT(*) AS cnt FROM ${TB_BOM} WHERE product_code = ?`,
-      [product_code]
-    );
+    const [exist] = await pool.query(`SELECT COUNT(*) AS cnt FROM ${TABLE.TB_BOM_INFO} WHERE product_code = ?`, [
+      product_code,
+    ]);
 
     if (exist[0].cnt > 0) {
       return res.send(`
@@ -99,7 +91,7 @@ export const insertBom = async (req, res) => {
 
     await pool.query(
       `
-      INSERT INTO ${TB_BOM} 
+      INSERT INTO ${TABLE.TB_BOM_INFO} 
         (product_code, product_name, material_code, material_name, quantity, unit, rev, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
       `,
@@ -136,23 +128,20 @@ export const deleteBom = async (req, res) => {
     const idArray = Array.isArray(ids) ? ids : [ids];
 
     for (const bomId of idArray) {
-      const [[bom]] = await pool.query(`SELECT product_code FROM ${TB_BOM} WHERE bom_id = ?`, [bomId]);
+      const [[bom]] = await pool.query(`SELECT product_code FROM ${TABLE.TB_BOM_INFO} WHERE bom_id = ?`, [bomId]);
       if (!bom) continue;
 
-      const [revs] = await pool.query(
-        `SELECT COUNT(*) AS cnt FROM ${TB_BOM_REV} WHERE product_code = ?`,
-        [bom.product_code]
-      );
+      const [revs] = await pool.query(`SELECT COUNT(*) AS cnt FROM ${TABLE.TB_BOM_REV_INFO} WHERE product_code = ?`, [
+        bom.product_code,
+      ]);
 
       if (revs[0].cnt > 0) {
         return res.redirect(
-          `/boms?errorMsg=${encodeURIComponent(
-            `${bom.product_code} 제품은 REV 이력이 존재하여 삭제할 수 없습니다.`
-          )}`
+          `/boms?errorMsg=${encodeURIComponent(`${bom.product_code} 제품은 REV 이력이 존재하여 삭제할 수 없습니다.`)}`
         );
       }
 
-      await pool.query(`DELETE FROM ${TB_BOM} WHERE bom_id = ?`, [bomId]);
+      await pool.query(`DELETE FROM ${TABLE.TB_BOM_INFO} WHERE bom_id = ?`, [bomId]);
     }
 
     res.redirect("/boms");
@@ -187,7 +176,7 @@ export const saveBomRevs = async (req, res) => {
 
       await pool.query(
         `
-        INSERT INTO ${TB_BOM_REV}
+        INSERT INTO ${TABLE.TB_BOM_REV_INFO}
           (product_code, rev_code, rev_date, rev_user, rev_reason)
         VALUES (?, ?, ?, ?, ?)
         `,
@@ -213,13 +202,12 @@ export const saveBomRevs = async (req, res) => {
 export const deleteBomRevs = async (req, res) => {
   try {
     const { rev_ids } = req.body;
-    if (!rev_ids || rev_ids.length === 0)
-      return res.json({ success: false, message: "삭제할 REV가 없습니다." });
+    if (!rev_ids || rev_ids.length === 0) return res.json({ success: false, message: "삭제할 REV가 없습니다." });
 
     const idList = Array.isArray(rev_ids) ? rev_ids : [rev_ids];
     const placeholders = idList.map(() => "?").join(",");
 
-    await pool.query(`DELETE FROM ${TB_BOM_REV} WHERE rev_id IN (${placeholders})`, idList);
+    await pool.query(`DELETE FROM ${TABLE.TB_BOM_REV_INFO} WHERE rev_id IN (${placeholders})`, idList);
     res.json({ success: true });
   } catch (err) {
     await logError({
@@ -241,7 +229,7 @@ export const getBomRevs = async (req, res) => {
     const [rows] = await pool.query(
       `
       SELECT rev_id, product_code, rev_code, rev_date, rev_user, rev_reason, created_at
-      FROM ${TB_BOM_REV}
+      FROM ${TABLE.TB_BOM_REV_INFO}
       WHERE product_code = ?
       ORDER BY rev_date DESC, rev_code DESC
       `,
