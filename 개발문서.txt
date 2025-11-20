@@ -64,9 +64,13 @@
 
 11. 영업관리 > 일반수주
 - sales/orderController.js
-- tb_main / tb_order_history
+- tb_main / tb_main_history
 
 
+
+12. 가공생산관리 > 생산지시
+- production/productionPlanController.js
+- tb_main / tb_main_history
 
 
 ---------------------------------------
