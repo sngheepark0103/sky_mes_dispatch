@@ -62,6 +62,12 @@
 
 
 
+11. 영업관리 > 일반수주
+- sales/orderController.js
+- tb_main / tb_order_history
+
+
+
 
 ---------------------------------------
 00.에러코드관리

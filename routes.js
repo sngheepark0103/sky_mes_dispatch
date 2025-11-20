@@ -182,6 +182,29 @@ router.get("/op-management", (req, res) => {
   res.render("pages/자재관리/OP관리", { title: "자재관리 - OP관리" });
 });
 
+
+/* ────────────────────────────────
+   📊 영업관리 - 일반수주
+──────────────────────────────── */
+import {
+  renderOrderPage,
+  getOrderList,
+  renderOrderInsert,
+  insertOrder,
+  renderOrderUpdate,
+  updateOrder,
+  deleteOrders,
+} from "./controllers/sales/orderController.js";
+
+router.get("/orders", renderOrderPage);
+router.get("/orders/list", getOrderList);
+router.get("/orders/ins", renderOrderInsert);
+router.post("/orders/ins", insertOrder);
+router.get("/orders/upd/:order_no", renderOrderUpdate);
+router.post("/orders/upd/:order_no", updateOrder);
+router.post("/orders/delete", deleteOrders);
+
+
 /* ────────────────────────────────
    시스템 관리
 ──────────────────────────────── */

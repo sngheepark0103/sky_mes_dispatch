@@ -17,9 +17,9 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
-          <option value="id">Order No</option>
-          <option value="product">제품명</option>
-          <option value="client">거래처명</option>
+          <option value="order_no">Order No</option>
+          <option value="product_code">제품코드</option>
+          <option value="client_code">거래처코드</option>
           <option value="salesman">영업담당자</option>
         </select>
       </div>
@@ -33,8 +33,8 @@
         <label class="form-label fw-semibold mb-1">날짜유형</label>
         <select id="filterDateType" class="form-select form-select-sm">
           <option value="all">전체</option>
-          <option value="order">수주일</option>
-          <option value="delivery">납기일</option>
+          <option value="order_date">수주일</option>
+          <option value="delivery_date">납기일</option>
         </select>
       </div>
 
@@ -66,133 +66,206 @@
         <button class="btn btn-success btn-sm" id="addOrderBtn">
           <i class="bi bi-plus-lg me-1"></i> 일반수주 등록
         </button>
-         <button class="btn btn-outline-danger btn-sm" id="deleteSelectedBtn">
+        <button class="btn btn-outline-danger btn-sm" id="deleteSelectedBtn">
           <i class="bi bi-trash3 me-1"></i> 선택삭제
         </button>
       </div>
     </div>
+    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap">
+    <thead class="table-light text-center">
+      <tr>
+        <th><input type="checkbox" id="checkAll" /></th>
+        <th>Order No</th>
+        <th>제품코드</th>
+        <th>거래처코드</th>
+        <th>수량</th>
+        <th>단가(₩)</th>
+        <th>총금액(₩)</th>
+        <th>수주일</th>
+        <th>납기일</th>
+        <th>영업담당자</th>
+        <th>등록일</th>
+      </tr>
+    </thead>
 
-    <table id="orderTable" class="table table-bordered table-hover align-middle datatable nowrap">
-      <thead class="table-light text-center">
-        <tr>
-          <th style="width:35px;"><input type="checkbox" id="checkAll" /></th>
-          <th>Order No</th>
-          <th>제품명</th>
-          <th>거래처명</th>
-          <th>수량</th>
-          <th>단가(₩)</th>
-          <th>총금액(₩)</th>
-          <th>수주일</th>
-          <th>납기일</th>
-          <th>영업담당자</th>
-          <th>등록일</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td colspan="11" class="text-center text-muted">일반 수주 데이터가 없습니다.</td></tr>
-      </tbody>
-      <tfoot>
-        <tr>
-          <td colspan="6" class="text-end fw-bold">총합계금액(₩)</td>
-          <td id="totalSum" class="text-end fw-bold text-primary">0</td>
-          <td colspan="4"></td>
-        </tr>
-      </tfoot>
-    </table>
+    <!-- ❗ 반드시 비워야 함 -->
+    <tbody>
+
+    </tbody>
+
+    <tfoot>
+      <tr>
+        <td colspan="6" class="text-end fw-bold">총합계금액(₩)</td>
+        <td id="totalSum" class="text-end fw-bold text-primary">0</td>
+        <td colspan="4"></td>
+      </tr>
+    </tfoot>
+  </table>
+
   </div>
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-  // ✅ 더미 데이터 (수주일 + 납기일 추가)
-  const orderData = [
-    { id: "EST-001", product: "기어세트", client: "대성기공", qty: 10, price: 45000, order_date: "2025-11-03", delivery_date: "2025-11-15", salesman: "이성민", date: "2025-11-05" },
-    { id: "EST-002", product: "볼트세트", client: "한빛테크", qty: 20, price: 12000, order_date: "2025-11-05", delivery_date: "2025-11-18", salesman: "박소연", date: "2025-11-06" }
-  ];
+document.addEventListener("DOMContentLoaded", async () => {
 
-  const tbody = document.querySelector("#orderTable tbody");
-  const totalSumEl = document.querySelector("#totalSum");
+  let orderData = [];
+  let table = null;
 
-  const renderOrders = (data) => {
-    tbody.innerHTML = "";
-    if (data.length === 0) {
-      tbody.innerHTML = "<tr><td colspan='11' class='text-center text-muted'>일반 수주 데이터가 없습니다.</td></tr>";
-      totalSumEl.textContent = "0";
-      return;
-    }
+  // ⭐ 날짜 YYYY-MM-DD 포맷 변환 함수
+function formatDate(date) {
+  if (!date) return "";
 
-    let totalSum = 0;
-    data.forEach((d) => {
-      const total = d.qty * d.price;
-      totalSum += total;
-      tbody.insertAdjacentHTML("beforeend", `
-        <tr data-id="${d.id}">
-          <td class="text-center"><input type="checkbox" class="row-check" /></td>
-          <td>${d.id}</td>
-          <td>${d.product}</td>
-          <td>${d.client}</td>
-          <td class="text-end">${d.qty}</td>
-          <td class="text-end">${d.price.toLocaleString()}</td>
-          <td class="text-end">${total.toLocaleString()}</td>
-          <td>${d.order_date}</td>
-          <td>${d.delivery_date}</td>
-          <td>${d.salesman}</td>
-          <td>${d.date}</td>
-        </tr>
-      `);
-    });
-    totalSumEl.textContent = totalSum.toLocaleString();
-  };
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
 
-  renderOrders(orderData);
+  return `${year}-${month}-${day}`;
+}
 
-  // ✅ 등록 버튼 클릭 시 이동
-  document.querySelector("#addOrderBtn").addEventListener("click", () => {
-    window.location.href = "/pages/영업관리/일반수주_INS";
+
+  // ⭐ DataTables 초기화 감지 후 실행
+  $("#datatable").on("init.dt", function () {
+    table = $("#datatable").DataTable();
+    loadOrders(); 
   });
 
-  // ✅ 검색 기능
-  document.querySelector("#searchBtn").addEventListener("click", () => {
-    const type = document.querySelector("#filterType").value;
-    const keyword = document.querySelector("#filterKeyword").value.trim().toLowerCase();
-    const dateType = document.querySelector("#filterDateType").value;
-    const start = document.querySelector("#dateStart").value;
-    const end = document.querySelector("#dateEnd").value;
+  // 이미 초기화된 상태면 즉시 table 가져오기
+  if ($.fn.DataTable.isDataTable("#datatable")) {
+    table = $("#datatable").DataTable();
+    loadOrders();
+  }
+
+  const totalSumEl = document.querySelector("#totalSum");
+  const filterType = document.getElementById("filterType");
+  const filterKeyword = document.getElementById("filterKeyword");
+  const filterDateType = document.getElementById("filterDateType");
+  const dateStart = document.getElementById("dateStart");
+  const dateEnd = document.getElementById("dateEnd");
+
+  /** 📌 서버에서 데이터 가져오기 */
+  async function loadOrders() {
+    const res = await fetch("/orders/list");
+    const json = await res.json();
+    if (json.success) {
+      orderData = json.data;
+      renderOrders(orderData);
+    }
+  }
+
+  /** 📌 DataTables 데이터 렌더링 */
+  function renderOrders(data) {
+    if (!table) return;
+
+    table.clear();
+    let totalSum = 0;
+
+    data.forEach(d => {
+      totalSum += d.total_amount;
+
+      table.row.add([
+        `<input type="checkbox" class="row-check" />`,
+        d.order_no,
+        d.product_code,
+        d.client_code,
+        d.qty,
+        Number(d.price).toLocaleString(),
+        Number(d.total_amount).toLocaleString(),
+        formatDate(d.order_date),      // ⭐ 날짜 변환
+        formatDate(d.delivery_date),   // ⭐ 날짜 변환
+        d.salesman ?? "",
+        formatDate(d.created_at)
+      ]);
+    });
+
+    table.draw();
+    totalSumEl.textContent = totalSum.toLocaleString();
+  }
+
+  /** ✏ 더블클릭 → 수정 페이지 */
+  $("#datatable tbody").on("dblclick", "tr", function () {
+    if (!table) return;
+    const orderNo = table.row(this).data()?.[1];
+    if (orderNo) window.location.href = `/orders/upd/${orderNo}`;
+  });
+
+  /** ➕ 등록 버튼 */
+  document.querySelector("#addOrderBtn").addEventListener("click", () => {
+    window.location.href = "/orders/ins";
+  });
+  
+
+  /** 🗑 선택삭제 */
+document.getElementById("deleteSelectedBtn").addEventListener("click", async () => {
+
+  const checkedList = [...document.querySelectorAll(".row-check:checked")];
+  if (checkedList.length === 0) {
+    return alert("❗ 삭제할 항목을 선택하세요.");
+  }
+  if (!confirm(`🗑 선택된 ${checkedList.length}건을 삭제하시겠습니까?`)) {
+    return;
+  }
+  const orderNos = checkedList.map(chk => {
+    const row = chk.closest("tr");
+    return table.row(row).data()[1];  // 2번째 컬럼이 order_no
+  });
+  const res = await fetch("/orders/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ orderNos })
+  });
+  const json = await res.json();
+  if (!json.success) {
+    alert("❗ 삭제 중 오류 발생");
+    return;
+  }
+  checkedList.forEach(chk => {
+    const row = chk.closest("tr");
+    table.row(row).remove().draw();
+  });
+
+  alert("🗑 선택된 항목이 삭제되었습니다.");
+});
+
+
+/* ------------------------------------------------------------------
+     🔍 검색 필터 기능 구현
+  ------------------------------------------------------------------ */
+  document.getElementById("searchBtn").addEventListener("click", () => {
+    const type = document.getElementById("filterType").value;       // 검색유형
+    const keyword = document.getElementById("filterKeyword").value.trim();
+    const dateType = document.getElementById("filterDateType").value;
+    const start = document.getElementById("dateStart").value;
+    const end = document.getElementById("dateEnd").value;
 
     let filtered = [...orderData];
-    if (keyword) filtered = filtered.filter(d => d[type]?.toLowerCase().includes(keyword));
 
-    // 날짜 조건
-    if (dateType !== "all") {
-      const dateField = dateType === "order" ? "order_date" : "delivery_date";
-      if (start) filtered = filtered.filter(d => d[dateField] >= start);
-      if (end) filtered = filtered.filter(d => d[dateField] <= end);
+    // 1️⃣ 검색유형 + 검색어 필터
+    if (keyword !== "") {
+      filtered = filtered.filter(row => {
+        const fieldVal = (row[type] ?? "").toString();
+        return fieldVal.includes(keyword);
+      });
     }
 
+    // 2️⃣ 날짜유형 필터
+    if (dateType !== "all" && (start !== "" || end !== "")) {
+      filtered = filtered.filter(row => {
+        const dateVal = formatDate(row[dateType]); // order_date 또는 delivery_date
+        if (!dateVal) return false;
+
+        if (start && dateVal < start) return false;
+        if (end && dateVal > end) return false;
+
+        return true;
+      });
+    }
+
+    // 3️⃣ 필터된 결과 렌더링
     renderOrders(filtered);
   });
 
-  // ✅ 더블클릭 시 수정 페이지 이동
-  tbody.addEventListener("dblclick", (e) => {
-    const tr = e.target.closest("tr");
-    if (!tr || !tr.dataset.id) return;
-    window.location.href = "/pages/영업관리/일반수주_UPD";
-  });
+  
 
-  // ✅ 전체 선택 / 해제
-  const checkAll = document.getElementById("checkAll");
-  checkAll.addEventListener("change", () => {
-    document.querySelectorAll(".row-check").forEach(chk => chk.checked = checkAll.checked);
-  });
-
-  // ✅ 선택삭제 버튼 클릭
-  document.getElementById("deleteSelectedBtn").addEventListener("click", () => {
-    const selected = [...document.querySelectorAll(".row-check:checked")];
-    if (selected.length === 0) return alert("삭제할 항목을 선택하세요.");
-    if (!confirm(`선택된 ${selected.length}건을 삭제하시겠습니까?`)) return;
-
-    selected.forEach(chk => chk.closest("tr").remove());
-    alert("선택된 항목이 삭제되었습니다.");
-  });
 });
 </script>
