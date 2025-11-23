@@ -229,6 +229,11 @@ router.get("/machining-plans", renderPlanPage);
 router.post("/machining-plans/register", registerMachiningPlans);
 router.post("/machining-plans/update-priority", updatePriority);
 
+/** 출하관리 */
+import { registerShip, renderShipPage } from "./controllers/ship/shipController.js";
+router.get("/ships", renderShipPage);
+router.post("/ships/register", registerShip);
+
 /* 현장단말기 > 생산실적등록 */
 router.get("/performance", (req, res) => {
   res.render("pages/현장단말기/생산실적등록", {

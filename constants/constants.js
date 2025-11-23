@@ -23,7 +23,9 @@ export const TABLE = {
 
   TB_ERROR_LOGS: "tb_error_logs",
 
-  TB_PRODUCTION_INFO: "tb_production_info",
+  TB_PRODUCTION_INFO: "tb_production_info", // 생산 지시 테이블
+
+  TB_SHIPMENT_INFO: "tb_shipment_info", // 출하 정보 테이블
 };
 
 export const STATE = {
@@ -31,6 +33,7 @@ export const STATE = {
   생산지시_등록: 200,
   생산지시_완료: 280,
   출하_등록: 400,
+  출하_강제실적처리: 401,
   출하_마감: 410,
   삭제: 900,
 };

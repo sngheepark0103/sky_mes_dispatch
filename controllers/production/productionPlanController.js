@@ -3,6 +3,7 @@ import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 
 export const renderPlanPage = async (req, res) => {
+  let queryText = "";
   try {
     const { part_no, product_name, project_name, customer_name } = req.query;
 
@@ -33,8 +34,8 @@ export const renderPlanPage = async (req, res) => {
 
     query += " ORDER BY t1.main_id DESC";
 
+    queryText = `${query} || params :: ${params.join(", ")}`;
     const [rows] = await pool.query(query, params);
-    let queryText = `${query} || params :: ${params.join(", ")}`;
 
     res.render("pages/가공생산관리/가공생산지시", {
       title: "가공생산관리 - 생산지시",
@@ -74,10 +75,10 @@ export const registerMachiningPlans = async (req, res) => {
       await pool.query(query, params);
 
       var query = `INSERT INTO ${TABLE.TB_PRODUCTION_INFO}
-        (main_id)
-        VALUES (?)
+        (main_id, production_order_user_id)
+        VALUES (?, ?)
     `;
-      var params = [main_id];
+      var params = [main_id, req.user?.user_id ?? null];
       queryText = `${query} || params :: ${params.join(", ")}`;
       await pool.query(query, params);
     }

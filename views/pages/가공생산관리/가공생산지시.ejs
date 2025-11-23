@@ -1,4 +1,4 @@
-<%- include('../../layout/header.ejs') %>
+산<%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
@@ -107,7 +107,7 @@
       <tbody>
         <% if (items && items.length) { %>
           <% items.forEach(function(it, idx) { %>
-            <tr class="<%= it.urgent_level ? 'lv' + it.urgent_level : '' %>" data-state="<%= it.state %>">
+            <tr class="<%= it.urgent_level ? 'lv' + it.urgent_level : '' %>" data-mainid="<%= item.main_id %>" data-state="<%= it.state %>">
               <td><input type="checkbox" class="row-check"></td>
               <td><%= it.main_id %></td>
               <td><%= it.product_code || '' %></td>
@@ -119,7 +119,7 @@
               <td class="text-center">
                 <% if (it.state === state_map.일반수주_등록) { %>
                   <span class="badge bg-warning text-dark">대기</span>
-                <% } else if (it.state >= state_map.생산지시_등록 && it.state <= state_map.생산지시_완료 ) { %>
+                <% } else if (it.state >= state_map.생산지시_등록 && it.state < state_map.생산지시_완료 ) { %>
                   <span class="badge bg-primary">진행중</span>
                 <% } else if (it.state === state_map.생산지시_완료) { %>
                   <span class="badge bg-success">완료</span>
