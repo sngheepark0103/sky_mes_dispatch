@@ -22,17 +22,15 @@ export const TABLE = {
   TB_USER_INFO: "tb_user_info",
 
   TB_ERROR_LOGS: "tb_error_logs",
+
+  TB_PRODUCTION_INFO: "tb_production_info",
 };
 
 export const STATE = {
-  수주: 1000,
-
-  생산: 2000,
-  생산대기: 2100,
-  생산진행: 2200,
-  생산완료: 2300,
-
-  출하: 3000,
-
-  삭제: 9000,
+  일반수주_등록: 100,
+  생산지시_등록: 200,
+  생산지시_완료: 280,
+  출하_등록: 400,
+  출하_마감: 410,
+  삭제: 900,
 };

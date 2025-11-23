@@ -1,5 +1,5 @@
 // controllers/sales/orderController.js
-import { TABLE } from "../../constants/constants.js";
+import { STATE, TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 
@@ -73,7 +73,7 @@ export const insertOrder = async (req, res) => {
       `
       INSERT INTO ${TABLE.TB_MAIN}
       (order_no, product_code, client_code, qty, price, total_amount, order_date, delivery_date, salesman, state)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 100)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${STATE.일반수주_등록})
       `,
       [order_no, product_code, client_code, qty, price, cleanTotal, order_date, delivery_date, salesman]
     );
@@ -81,7 +81,9 @@ export const insertOrder = async (req, res) => {
     const mainId = result.insertId;
 
     // 2) 히스토리 저장 (등록 state=100)
-    await pool.query(`INSERT INTO ${TABLE.TB_MIAN_HISTORY} (main_id, state) VALUES (?, 100)`, [mainId]);
+    await pool.query(`INSERT INTO ${TABLE.TB_MIAN_HISTORY} (main_id, state) VALUES (?, ${STATE.일반수주_등록})`, [
+      mainId,
+    ]);
 
     res.redirect("/orders");
   } catch (err) {

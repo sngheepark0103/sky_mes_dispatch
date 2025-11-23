@@ -90,8 +90,8 @@
       <thead class="table-light text-center">
         <tr>
           <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
-          <th>No</th>
-          <th>Part No</th>
+          <th>main id</th>
+          <th>Product Code</th>
           <th>Order No</th>
           <th>제품명</th>
           <th>수주수량</th>
@@ -105,170 +105,48 @@
       </thead>
 
       <tbody>
+        <% if (items && items.length) { %>
+          <% items.forEach(function(it, idx) { %>
+            <tr class="<%= it.urgent_level ? 'lv' + it.urgent_level : '' %>" data-state="<%= it.state %>">
+              <td><input type="checkbox" class="row-check"></td>
+              <td><%= it.main_id %></td>
+              <td><%= it.product_code || '' %></td>
+              <td><%= it.order_no || '' %></td>
+              <td><%= '???' %></td>
+              <td class="text-end"><%= (typeof it.qty === 'number' ? it.qty.toLocaleString() : (it.qty || '0')) %></td>
+              <td><%= it.production_order_date ? it.production_order_date.toISOString().split("T")[0] : '-' %></td>
+              <td><%= it.delivery_date ? it.delivery_date.toISOString().split("T")[0] : '' %></td>
+              <td class="text-center">
+                <% if (it.state === state_map.일반수주_등록) { %>
+                  <span class="badge bg-warning text-dark">대기</span>
+                <% } else if (it.state >= state_map.생산지시_등록 && it.state <= state_map.생산지시_완료 ) { %>
+                  <span class="badge bg-primary">진행중</span>
+                <% } else if (it.state === state_map.생산지시_완료) { %>
+                  <span class="badge bg-success">완료</span>
+                <% } else { %>
+                  <span class="badge bg-secondary"><%= it.state %></span>
+                <% } %>
+              </td>
 
-        <!-- SAMPLE ROW 1 -->
-        <tr data-status="waiting">
-          <td><input type="checkbox" class="row-check"></td>
-          <td>1</td>
-          <td>P-001</td>
-          <td>ORD-20251111-001</td>
-          <td>기어하우징</td>
-          <td class="text-end">1,000</td>
-          <td></td>
-          <td>2025-11-15</td>
-          <td><span class="badge bg-warning text-dark">대기</span></td>
+              <td class="text-center">
+                [ <%=  it.priority %> ]
+                <% if(it.priority !== null) { %>
+                  <button class="btn btn-sm btn-outline-danger urgent-btn" data-level="1">Lv1</button>
+                  <button class="btn btn-sm btn-danger urgent-btn" data-level="2">Lv2</button>
+                  <button class="btn btn-sm btn-dark urgent-btn" data-level="3">Lv3</button>
+                <% } %>
+              </td>
 
-          <!-- 긴급도 -->
-          <td class="text-center">
-            <button class="btn btn-sm btn-outline-danger urgent-btn" data-level="1">Lv1</button>
-            <button class="btn btn-sm btn-danger urgent-btn" data-level="2">Lv2</button>
-            <button class="btn btn-sm btn-dark urgent-btn" data-level="3">Lv3</button>
-          </td>
+              <td class="urgent-reason text-center"><%= it.priority_reason || '' %></td>
 
-          <!-- 긴급사유 -->
-          <td class="urgent-reason text-center"></td>
-
-          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
-        </tr>
-
-
-        <!-- SAMPLE ROW 2 -->
-        <tr data-status="progress">
-          <td><input type="checkbox" class="row-check"></td>
-          <td>2</td>
-          <td>P-003</td>
-          <td>ORD-20251109-003</td>
-          <td>조립브라켓</td>
-          <td class="text-end">900</td>
-          <td>2025-11-09</td>
-          <td>2025-11-13</td>
-          <td><span class="badge bg-primary">진행중</span></td>
-
-          <td class="text-center">
-            <button class="btn btn-sm btn-outline-danger urgent-btn" data-level="1">Lv1</button>
-            <button class="btn btn-sm btn-danger urgent-btn" data-level="2">Lv2</button>
-            <button class="btn btn-sm btn-dark urgent-btn" data-level="3">Lv3</button>
-          </td>
-
-          <td class="urgent-reason text-center"></td>
-
-          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
-        </tr>
-
-
-        <!-- SAMPLE ROW 3 -->
-        <tr data-status="done">
-          <td><input type="checkbox" class="row-check"></td>
-          <td>3</td>
-          <td>P-002</td>
-          <td>ORD-20251107-005</td>
-          <td>터빈하우징</td>
-          <td class="text-end">850</td>
-          <td>2025-11-07</td>
-          <td>2025-11-11</td>
-          <td><span class="badge bg-success">완료</span></td>
-
-          <td class="text-center">
-            <button class="btn btn-sm btn-outline-danger urgent-btn" data-level="1">Lv1</button>
-            <button class="btn btn-sm btn-danger urgent-btn" data-level="2">Lv2</button>
-            <button class="btn btn-sm btn-dark urgent-btn" data-level="3">Lv3</button>
-          </td>
-
-          <td class="urgent-reason text-center"></td>
-
-          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
-        </tr>
-         <tr data-status="progress">
-          <td><input type="checkbox" class="row-check"></td>
-          <td>2</td>
-          <td>P-003</td>
-          <td>ORD-20251109-003</td>
-          <td>조립브라켓</td>
-          <td class="text-end">900</td>
-          <td>2025-11-09</td>
-          <td>2025-11-13</td>
-          <td><span class="badge bg-primary">진행중</span></td>
-
-          <td class="text-center">
-            <button class="btn btn-sm btn-outline-danger urgent-btn" data-level="1">Lv1</button>
-            <button class="btn btn-sm btn-danger urgent-btn" data-level="2">Lv2</button>
-            <button class="btn btn-sm btn-dark urgent-btn" data-level="3">Lv3</button>
-          </td>
-
-          <td class="urgent-reason text-center"></td>
-
-          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
-        </tr>
-
-
-        <!-- SAMPLE ROW 3 -->
-        <tr data-status="done">
-          <td><input type="checkbox" class="row-check"></td>
-          <td>3</td>
-          <td>P-002</td>
-          <td>ORD-20251107-005</td>
-          <td>터빈하우징</td>
-          <td class="text-end">850</td>
-          <td>2025-11-07</td>
-          <td>2025-11-11</td>
-          <td><span class="badge bg-success">완료</span></td>
-
-          <td class="text-center">
-            <button class="btn btn-sm btn-outline-danger urgent-btn" data-level="1">Lv1</button>
-            <button class="btn btn-sm btn-danger urgent-btn" data-level="2">Lv2</button>
-            <button class="btn btn-sm btn-dark urgent-btn" data-level="3">Lv3</button>
-          </td>
-
-          <td class="urgent-reason text-center"></td>
-
-          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
-        </tr>
-         <tr data-status="progress">
-          <td><input type="checkbox" class="row-check"></td>
-          <td>2</td>
-          <td>P-003</td>
-          <td>ORD-20251109-003</td>
-          <td>조립브라켓</td>
-          <td class="text-end">900</td>
-          <td>2025-11-09</td>
-          <td>2025-11-13</td>
-          <td><span class="badge bg-primary">진행중</span></td>
-
-          <td class="text-center">
-            <button class="btn btn-sm btn-outline-danger urgent-btn" data-level="1">Lv1</button>
-            <button class="btn btn-sm btn-danger urgent-btn" data-level="2">Lv2</button>
-            <button class="btn btn-sm btn-dark urgent-btn" data-level="3">Lv3</button>
-          </td>
-
-          <td class="urgent-reason text-center"></td>
-
-          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
-        </tr>
-
-
-        <!-- SAMPLE ROW 3 -->
-        <tr data-status="done">
-          <td><input type="checkbox" class="row-check"></td>
-          <td>3</td>
-          <td>P-002</td>
-          <td>ORD-20251107-005</td>
-          <td>터빈하우징</td>
-          <td class="text-end">850</td>
-          <td>2025-11-07</td>
-          <td>2025-11-11</td>
-          <td><span class="badge bg-success">완료</span></td>
-
-          <td class="text-center">
-            <button class="btn btn-sm btn-outline-danger urgent-btn" data-level="1">Lv1</button>
-            <button class="btn btn-sm btn-danger urgent-btn" data-level="2">Lv2</button>
-            <button class="btn btn-sm btn-dark urgent-btn" data-level="3">Lv3</button>
-          </td>
-
-          <td class="urgent-reason text-center"></td>
-
-          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
-        </tr>
-
+              <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
+            </tr>
+          <% }); %>
+        <% } else { %>
+          <tr>
+            <td colspan="13" class="text-center">조회된 데이터가 없습니다.</td>
+          </tr>
+        <% } %>
       </tbody>
     </table>
   </div>
@@ -339,11 +217,11 @@ document.getElementById("checkAll").addEventListener("change", (e) => {
 /* ==========================================================
    🔥 긴급도 버튼 기능 (색상 + 사유 입력)
 ==========================================================*/
-document.querySelectorAll(".urgent-btn").forEach(btn => {
-  btn.addEventListener("click", function () {
-
-    const level = this.dataset.level; 
+document.querySelectorAll(".urgent-btn").forEach((btn) => {
+  btn.addEventListener("click", async function () {
+    const level = this.dataset.level; // 선택한 긴급도 값
     const row = this.closest("tr");
+    const mainId = row.querySelector("td:nth-child(2)").innerText.trim(); // main_id 추출
 
     // 기존 색 제거
     row.classList.remove("lv1", "lv2", "lv3");
@@ -358,8 +236,33 @@ document.querySelectorAll(".urgent-btn").forEach(btn => {
 
     if (input !== null) {
       reasonCell.innerText = input;
-    }
 
+      // 서버로 데이터 전송
+      try {
+        const response = await fetch("/machining-plans/update-priority", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            main_id: mainId,
+            priority: level,
+            priority_reason: input,
+          }),
+        });
+
+        const result = await response.json();
+        if (result.success) {
+          alert("긴급도가 성공적으로 업데이트되었습니다.");
+      location.reload(); // 페이지 새로고침
+        } else {
+          alert(result.message || "긴급도 업데이트 중 오류가 발생했습니다.");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("서버와 통신 중 오류가 발생했습니다.");
+      }
+    }
   });
 });
 
@@ -367,24 +270,55 @@ document.querySelectorAll(".urgent-btn").forEach(btn => {
 /* ==========================================================
    🔵 생산지시 등록 (지시일 + 상태 변경)
 ==========================================================*/
-document.getElementById("addPlanBtn").addEventListener("click", () => {
+document.getElementById("addPlanBtn").addEventListener("click", async () => {
   const checkedRows = document.querySelectorAll(".row-check:checked");
+  const stateMap = <%- JSON.stringify(state_map) %>;
+
 
   if (checkedRows.length === 0) {
-    alert("상태 변경할 항목을 선택하세요.");
+    alert("생산지시 등록할 항목을 선택하세요.");
     return;
   }
 
-  const today = new Date().toISOString().split("T")[0];
-
-  checkedRows.forEach(chk => {
+  // 체크된 항목의 state 확인
+  const invalidRows = Array.from(checkedRows).filter((chk) => {
     const row = chk.closest("tr");
-
-    row.children[6].innerText = today;
-    row.children[8].innerHTML = `<span class="badge bg-primary">진행중</span>`;
+    const state = parseInt(row.dataset.state, 10); // state 값 가져오기
+    return state >= stateMap.생산지시_등록; // state_map.생산지시_등록 값 사용
   });
 
-  alert("생산지시가 진행중으로 변경되었습니다.");
+  if (invalidRows.length > 0) {
+    alert("이미 생산지시 등록이 된 항목이 포함되어있습니다.");
+    return;
+  }
+
+  // main_id 리스트 추출
+  const mainIds = Array.from(checkedRows).map((chk) => {
+    const row = chk.closest("tr");
+    return row.querySelector("td:nth-child(2)").innerText.trim(); // main_id 추출
+  });
+
+  try {
+    // 서버로 main_id 리스트 전송
+    const response = await fetch("/machining-plans/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ main_ids: mainIds }),
+    });
+
+    const result = await response.json();
+    if (result.success) {
+      alert("생산지시 등록이 완료되었습니다.");
+      location.reload(); // 페이지 새로고침
+    } else {
+      alert(result.message || "생산지시 등록 중 오류가 발생했습니다.");
+    }
+  } catch (err) {
+    console.error(err);
+    alert("서버와 통신 중 오류가 발생했습니다.");
+  }
 });
 </script>
 

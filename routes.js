@@ -182,7 +182,6 @@ router.get("/op-management", (req, res) => {
   res.render("pages/자재관리/OP관리", { title: "자재관리 - OP관리" });
 });
 
-
 /* ────────────────────────────────
    📊 영업관리 - 일반수주
 ──────────────────────────────── */
@@ -204,7 +203,6 @@ router.get("/orders/upd/:order_no", renderOrderUpdate);
 router.post("/orders/upd/:order_no", updateOrder);
 router.post("/orders/delete", deleteOrders);
 
-
 /* ────────────────────────────────
    시스템 관리
 ──────────────────────────────── */
@@ -222,11 +220,14 @@ router.get("/pages/:category/:page", (req, res) => {
 });
 
 /* 가공생산관리 > 가공생산지시 */
-router.get("/machining-plans", (req, res) => {
-  res.render("pages/가공생산관리/가공생산지시", {
-    title: "생산관리 - 가공생산지시",
-  });
-});
+import {
+  renderPlanPage,
+  registerMachiningPlans,
+  updatePriority,
+} from "./controllers/production/productionPlanController.js";
+router.get("/machining-plans", renderPlanPage);
+router.post("/machining-plans/register", registerMachiningPlans);
+router.post("/machining-plans/update-priority", updatePriority);
 
 /* 현장단말기 > 생산실적등록 */
 router.get("/performance", (req, res) => {

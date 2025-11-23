@@ -1,3 +1,4 @@
+import { TABLE } from "../constants/constants.js";
 import pool from "../database/connection.js";
 
 /**
@@ -70,7 +71,7 @@ function resolveIp(input) {
 export async function logError({ message, url, userName, ip, queryText, stack }) {
   try {
     const sql = `
-      INSERT INTO error_logs
+      INSERT INTO ${TABLE.TB_ERROR_LOGS}
         (error_message, url_path, user_name, ip_address, occurred_at, query_text, stack_trace)
       VALUES (?, ?, ?, ?, NOW(), ?, ?)
     `;
