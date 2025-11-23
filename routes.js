@@ -230,9 +230,15 @@ router.post("/machining-plans/register", registerMachiningPlans);
 router.post("/machining-plans/update-priority", updatePriority);
 
 /** 출하관리 */
-import { registerShip, renderShipPage } from "./controllers/ship/shipController.js";
+import { registerShip, renderShipListPage, renderShipPage, closeShipments } from "./controllers/ship/shipController.js";
+
+// 출하등록
 router.get("/ships", renderShipPage);
 router.post("/ships/register", registerShip);
+
+// 출하현황
+router.get("/ships/list", renderShipListPage);
+router.post("/ships/close", closeShipments);
 
 /* 현장단말기 > 생산실적등록 */
 router.get("/performance", (req, res) => {

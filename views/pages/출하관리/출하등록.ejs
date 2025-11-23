@@ -105,9 +105,9 @@
                 [state_map.생산지시_완료]: ['생산완료', 'bg-success'],
                 [state_map.출하_등록]: ['출하등록', 'bg-primary'],
                 [state_map.출하_강제실적처리]: ['출하등록(강제실적)', 'bg-danger'],
-                [state_map.출하_마감]: ['출하마감', 'bg-secondary']
+                [state_map.출하_마감]: ['출하마감', 'bg-danger']
               };
-              const [label, badgeClass] = stateLabelMap[item.state] || ['알수없음', 'bg-danger'];
+              const [label, badgeClass] = stateLabelMap[item.state] || [item.state, 'bg-danger'];
               %>
               <td><span class="badge <%= badgeClass %>"><%= label %></span></td>
               <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>

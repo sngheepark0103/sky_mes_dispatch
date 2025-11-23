@@ -107,7 +107,7 @@
       <tbody>
         <% if (items && items.length) { %>
           <% items.forEach(function(it, idx) { %>
-            <tr class="<%= it.urgent_level ? 'lv' + it.urgent_level : '' %>" data-mainid="<%= item.main_id %>" data-state="<%= it.state %>">
+            <tr class="<%= it.urgent_level ? 'lv' + it.urgent_level : '' %>" data-mainid="<%= it.main_id %>" data-state="<%= it.state %>">
               <td><input type="checkbox" class="row-check"></td>
               <td><%= it.main_id %></td>
               <td><%= it.product_code || '' %></td>

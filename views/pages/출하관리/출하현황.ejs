@@ -72,7 +72,7 @@
       <thead class="table-light text-center">
         <tr>
           <th><input type="checkbox" id="checkAll" /></th>
-          <th>Part No</th>
+          <th>main id</th>
           <th>Order No</th>
           <th>제품명</th>
           <th>거래처명</th>
@@ -80,29 +80,49 @@
           <th>진행상태</th>
           <th>출하수량</th>
           <th>수주일</th>
-          <th>지시일</th>
           <th>납기일</th>
           <th>출하일자</th>
+          <th>마감일</th>
           <th>마감여부</th>
         </tr>
       </thead>
 
-      <tbody>
-        <tr>
-          <td><input type="checkbox" class="row-check" /></td>
-          <td>P-001</td>
-          <td>ORD2025-001</td>
-          <td>감속기</td>
-          <td>현대자동차</td>
-          <td>조립</td>
-          <td><span class="badge bg-primary">출하완료</span></td>
-          <td class="text-end">150</td>
-          <td>2025-11-01</td>
-          <td>2025-11-10</td>
-          <td>2025-11-20</td>
-          <td>2025-11-22</td>
-          <td><span class="badge bg-secondary">N</span></td>
-        </tr>
+            <tbody>
+        <% if (items && items.length) { %>
+          <% items.forEach(function (item) { %>
+            <tr data-mainid="<%= item.main_id %>" data-state="<%= item.state %>">
+              <td><input type="checkbox" class="row-check" /></td>
+              <td><%= item.main_id %></td>
+              <td><%= item.order_no || '' %></td>
+              <td>???</td>
+              <td><%= item.customer_name || '' %></td>
+              <td>???</td>
+              <%
+              const stateLabelMap = {
+                [state_map.출하_등록]: ['출하등록', 'bg-secondary'],
+                [state_map.출하_강제실적처리]: ['출하등록(강제실적)', 'bg-danger'],
+                [state_map.출하_마감]: ['출하마감', 'bg-success']
+              };
+              const [label, badgeClass] = stateLabelMap[item.state] || [item.state, 'bg-danger'];
+              %>
+              <td><span class="badge <%= badgeClass %>"><%= label %></span></td>
+              <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
+              <td><%= item.order_date ? item.order_date.toISOString().split('T')[0] : '' %></td>
+              <td><%= item.delivery_date ? item.delivery_date.toISOString().split('T')[0] : '' %></td>
+              <td><%= item.shipment_order_date ? item.shipment_order_date.toISOString().split('T')[0] : '' %></td>
+              <td><%= item.shipment_close_date ? item.shipment_close_date.toISOString().split('T')[0] : '' %></td>
+              <% if(item.shipment_close_date) { %>
+                <td><span class="badge bg-success">Y</span></td>
+              <% } else { %>
+                <td><span class="badge bg-secondary">N</span></td>
+              <% } %>
+            </tr>
+          <% }); %>
+        <% } else { %>
+          <tr>
+            <td colspan="11" class="text-center">조회된 데이터가 없습니다.</td>
+          </tr>
+        <% } %>
       </tbody>
 
     </table>
@@ -112,16 +132,17 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  const stateMap = <%- JSON.stringify(state_map) %>;
   const closeBtn = document.getElementById("closeBtn");
 
   // 전체 선택
   document.getElementById("checkAll").addEventListener("change", (e) => {
     const checked = e.target.checked;
-    document.querySelectorAll(".row-check").forEach(chk => chk.checked = checked);
+    document.querySelectorAll(".row-check").forEach((chk) => (chk.checked = checked));
   });
 
   // 🔥 마감 처리 기능
-  closeBtn.addEventListener("click", () => {
+  closeBtn.addEventListener("click", async () => {
     const selected = document.querySelectorAll(".row-check:checked");
 
     if (selected.length === 0) {
@@ -129,15 +150,45 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    selected.forEach(chk => {
+    // 선택된 항목의 state 확인
+    const invalidRows = Array.from(selected).filter((chk) => {
       const row = chk.closest("tr");
-
-      // 마감여부 컬럼(index 12)
-      row.children[12].innerHTML = `<span class="badge bg-success">Y</span>`;
+      const state = parseInt(row.dataset.state, 10); // state 값 가져오기
+      return state !== stateMap.출하_등록; // state가 300(출하_등록)이 아닌 경우
     });
 
-    alert("📌 선택한 항목이 마감처리 되었습니다.");
-  });
+    if (invalidRows.length > 0) {
+      alert("출하등록 상태인 항목만 마감처리가 가능합니다.");
+      return;
+    }
 
+    // main_id 리스트 추출
+    const mainIds = Array.from(selected).map((chk) => {
+      const row = chk.closest("tr");
+      return row.dataset.mainid; // main_id 추출
+    });
+
+    try {
+      // 서버로 main_id 리스트 전송
+      const response = await fetch("/ships/close", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ main_ids: mainIds }),
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        alert("마감처리가 완료되었습니다.");
+        location.reload(); // 페이지 새로고침
+      } else {
+        alert(result.message || "마감처리 중 오류가 발생했습니다.");
+      }
+    } catch (err) {
+      console.error("마감처리 중 오류:", err);
+      alert("서버와 통신 중 오류가 발생했습니다.");
+    }
+  });
 });
 </script>
