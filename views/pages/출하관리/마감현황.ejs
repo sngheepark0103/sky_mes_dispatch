@@ -63,7 +63,7 @@
       <thead class="table-light text-center">
         <tr>
           <th><input type="checkbox" id="checkAll" /></th>
-          <th>Part No</th>
+          <th>main id</th>
           <th>Order No</th>
           <th>제품명</th>
           <th>거래처명</th>
@@ -73,7 +73,7 @@
           <th>단가(₩)</th>
           <th>총금액(₩)</th>
           <th>수주일</th>
-          <th>지시일</th>
+          <th>지시일 ???</th>
           <th>납기일</th>
           <th>출하일자</th>
           <th>마감일자</th>
@@ -81,41 +81,27 @@
       </thead>
 
       <tbody>
-        <tr>
-          <td><input type="checkbox" class="row-check" /></td>
-          <td>P-001</td>
-          <td>ORD2025-001</td>
-          <td>감속기</td>
-          <td>현대자동차</td>
-          <td>조립</td>
-          <td><span class="badge bg-dark">마감완료</span></td>
-          <td class="text-end">10</td>
-          <td class="text-end">200,000</td>
-          <td class="text-end">2,000,000</td>
-          <td>2025-11-01</td>
-          <td>2025-11-05</td>
-          <td>2025-11-10</td>
-          <td>2025-11-12</td>
-          <td>2025-11-18</td>
-        </tr>
 
-        <tr>
-          <td><input type="checkbox" class="row-check" /></td>
-          <td>P-002</td>
-          <td>ORD2025-002</td>
-          <td>기어박스</td>
-          <td>기아</td>
-          <td>가공</td>
-          <td><span class="badge bg-dark">마감완료</span></td>
-          <td class="text-end">5</td>
-          <td class="text-end">350,000</td>
-          <td class="text-end">1,750,000</td>
-          <td>2025-11-03</td>
-          <td>2025-11-06</td>
-          <td>2025-11-15</td>
-          <td>2025-11-17</td>
-          <td>2025-11-20</td>
-        </tr>
+        <% items.forEach(function (item) { %>
+            <tr data-mainid="<%= item.main_id %>" data-state="<%= item.state %>">
+              <td><input type="checkbox" class="row-check" /></td>
+              <td><%= item.main_id %></td>
+              <td><%= item.order_no || '' %></td>
+              <td>???</td>
+              <td><%= item.customer_name || '' %></td>
+              <td>???</td>
+              <td><span class="badge bg-dark">마감완료</span></td>
+              <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
+              <td class="text-end"><%= item.price ? item.price.toLocaleString() : '0' %></td>
+              <td class="text-end"><%= item.total_amount ? item.total_amount.toLocaleString() : '0' %></td>
+              <td><%= item.order_date ? item.order_date.toISOString().split('T')[0] : '' %></td>
+              <td>???</td>
+              <td><%= item.delivery_date ? item.delivery_date.toISOString().split('T')[0] : '' %></td>
+              <td><%= item.shipment_order_date ? item.shipment_order_date.toISOString().split('T')[0] : '' %></td>
+              <td><%= item.shipment_close_date ? item.shipment_close_date.toISOString().split('T')[0] : '' %></td>
+            </tr>
+          <% }); %>
+
       </tbody>
 
       <tfoot>

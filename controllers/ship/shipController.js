@@ -178,3 +178,41 @@ export const closeShipments = async (req, res) => {
     return res.status(500).json({ success: false, message: "마감처리 중 오류가 발생했습니다." });
   }
 };
+
+export const renderShipClosedPage = async (req, res) => {
+  let queryText = "";
+  try {
+    const { part_no, product_name, project_name, customer_name } = req.query;
+
+    let query = `SELECT t1.*, t2.customer_name, t3.shipment_order_date, t3.shipment_close_date
+        FROM ${TABLE.TB_MAIN} AS t1
+        LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS t2 ON t1.client_code = t2.customer_code
+        LEFT JOIN ${TABLE.TB_SHIPMENT_INFO} AS t3 ON t1.main_id = t3.main_id
+        WHERE t1.state = ${STATE.출하_마감}`;
+
+    const params = [];
+
+    query += " ORDER BY t1.main_id DESC";
+    queryText = `${query} || params :: ${params.join(", ")}`;
+
+    const [rows] = await pool.query(query, params);
+    console.log(rows);
+
+    res.render("pages/출하관리/마감현황", {
+      title: "출하관리 - 마감현황",
+      items: rows,
+      filters: { part_no, product_name, project_name, customer_name },
+      state_map: STATE,
+    });
+  } catch (err) {
+    await logError({
+      message: "마감현황 조회 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: queryText,
+      stack: err.stack,
+    });
+    res.status(500).send(`<script>alert('조회 중 오류가 발생했습니다.'); history.back();</script>`);
+  }
+};
