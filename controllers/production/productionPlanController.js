@@ -1,6 +1,7 @@
 import { STATE, TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
+import { insertMainHistory } from "../../utils/mainHisotry.js";
 
 export const renderPlanPage = async (req, res) => {
   let queryText = "";
@@ -11,7 +12,8 @@ export const renderPlanPage = async (req, res) => {
         FROM ${TABLE.TB_MAIN} AS t1
         LEFT JOIN ${TABLE.TB_PRODUCTION_INFO} AS t2
         ON t1.main_id = t2.main_id
-        WHERE t1.state >= ${STATE.일반수주_등록} AND t1.state <= ${STATE.생산지시_완료}`;
+        WHERE t1.deleted_at IS NULL
+          AND t1.state >= ${STATE.일반수주_등록} AND t1.state <= ${STATE.생산지시_완료}`;
 
     const params = [];
 
@@ -81,6 +83,8 @@ export const registerMachiningPlans = async (req, res) => {
       var params = [main_id, req.user?.user_id ?? null];
       queryText = `${query} || params :: ${params.join(", ")}`;
       await pool.query(query, params);
+
+      await insertMainHistory(main_id, STATE.생산지시_등록);
     }
 
     return res.json({ success: true, message: "생산지시 등록이 완료되었습니다." });

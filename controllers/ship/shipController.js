@@ -1,6 +1,7 @@
 import { STATE, TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
+import { insertMainHistory } from "../../utils/mainHisotry.js";
 
 export const renderShipPage = async (req, res) => {
   let queryText = "";
@@ -11,7 +12,8 @@ export const renderShipPage = async (req, res) => {
         FROM ${TABLE.TB_MAIN} AS t1
         LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS t2 ON t1.client_code = t2.customer_code
         LEFT JOIN ${TABLE.TB_SHIPMENT_INFO} AS t3 ON t1.main_id = t3.main_id
-        WHERE t1.state >= ${STATE.일반수주_등록} AND t1.state <= ${STATE.출하_마감}`;
+        WHERE t1.deleted_at IS NULL
+          AND t1.state >= ${STATE.일반수주_등록} AND t1.state <= ${STATE.출하_마감}`;
 
     const params = [];
 
@@ -81,6 +83,8 @@ export const registerShip = async (req, res) => {
       var params = [main_id, req.user?.user_id ?? null];
       queryText = `${query} || params :: ${params.join(", ")}`;
       await pool.query(query, params);
+
+      await insertMainHistory(main_id, STATE.출하_등록);
     }
 
     return res.json({ success: true, message: "출하 등록이 완료되었습니다." });
@@ -106,7 +110,8 @@ export const renderShipListPage = async (req, res) => {
         FROM ${TABLE.TB_MAIN} AS t1
         LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS t2 ON t1.client_code = t2.customer_code
         LEFT JOIN ${TABLE.TB_SHIPMENT_INFO} AS t3 ON t1.main_id = t3.main_id
-        WHERE t1.state >= ${STATE.출하_등록} AND t1.state <= ${STATE.출하_마감}`;
+        WHERE t1.deleted_at IS NULL
+          AND t1.state >= ${STATE.출하_등록} AND t1.state <= ${STATE.출하_마감}`;
 
     const params = [];
 
@@ -144,17 +149,7 @@ export const closeShipments = async (req, res) => {
     }
 
     for (const main_id of main_ids) {
-      // 출하 마감 처리
-      const query = `
-        UPDATE ${TABLE.TB_SHIPMENT_INFO}
-        SET shipment_close_date = NOW()
-        WHERE main_id = ?
-      `;
-      const params = [main_id];
-      queryText = `${query} || params :: ${params.join(", ")}`;
-      await pool.query(query, params);
-
-      // 상태 업데이트
+      // main 상태 업데이트
       const stateQuery = `
         UPDATE ${TABLE.TB_MAIN}
         SET state = ?
@@ -163,6 +158,18 @@ export const closeShipments = async (req, res) => {
       const stateParams = [STATE.출하_마감, main_id];
       queryText = `${stateQuery} || params :: ${stateParams.join(", ")}`;
       await pool.query(stateQuery, stateParams);
+
+      // 출하 마감 테이블 업데이트
+      const query = `
+        UPDATE ${TABLE.TB_SHIPMENT_INFO}
+        SET shipment_close_date = NOW(), shipment_close_user = ?
+        WHERE main_id = ?
+      `;
+      const params = [req.user?.user_id ?? null, main_id];
+      queryText = `${query} || params :: ${params.join(", ")}`;
+      await pool.query(query, params);
+
+      await insertMainHistory(main_id, STATE.출하_마감);
     }
 
     return res.json({ success: true, message: "마감처리가 완료되었습니다." });
@@ -188,7 +195,8 @@ export const renderShipClosedPage = async (req, res) => {
         FROM ${TABLE.TB_MAIN} AS t1
         LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS t2 ON t1.client_code = t2.customer_code
         LEFT JOIN ${TABLE.TB_SHIPMENT_INFO} AS t3 ON t1.main_id = t3.main_id
-        WHERE t1.state = ${STATE.출하_마감}`;
+        WHERE t1.deleted_at IS NULL
+          AND t1.state = ${STATE.출하_마감}`;
 
     const params = [];
 
@@ -196,7 +204,6 @@ export const renderShipClosedPage = async (req, res) => {
     queryText = `${query} || params :: ${params.join(", ")}`;
 
     const [rows] = await pool.query(query, params);
-    console.log(rows);
 
     res.render("pages/출하관리/마감현황", {
       title: "출하관리 - 마감현황",

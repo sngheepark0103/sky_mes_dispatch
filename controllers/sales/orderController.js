@@ -2,6 +2,7 @@
 import { STATE, TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
+import { insertMainHistory } from "../../utils/mainHisotry.js";
 
 /* ---------------------------------------------------------
    📌 1. 일반수주 메인 페이지
@@ -81,9 +82,7 @@ export const insertOrder = async (req, res) => {
     const mainId = result.insertId;
 
     // 2) 히스토리 저장 (등록 state=100)
-    await pool.query(`INSERT INTO ${TABLE.TB_MIAN_HISTORY} (main_id, state) VALUES (?, ${STATE.일반수주_등록})`, [
-      mainId,
-    ]);
+    await insertMainHistory(mainId, STATE.일반수주_등록);
 
     res.redirect("/orders");
   } catch (err) {
@@ -165,7 +164,8 @@ export const updateOrder = async (req, res) => {
     const [[row]] = await pool.query(`SELECT main_id FROM ${TABLE.TB_MAIN} WHERE order_no=?`, [order_no]);
 
     // 2) 히스토리 저장 (수정 state = 110)
-    await pool.query(`INSERT INTO ${TABLE.TB_MIAN_HISTORY} (main_id, state) VALUES (?, 110)`, [row.main_id]);
+
+    await insertMainHistory(row.main_id, STATE.일반수주_수정);
 
     res.redirect("/orders");
   } catch (err) {
@@ -208,8 +208,8 @@ export const deleteOrders = async (req, res) => {
     await pool.query(`UPDATE ${TABLE.TB_MAIN} SET deleted_at = NOW() WHERE order_no IN (?)`, [orderNos]);
 
     // 2) 히스토리 테이블 삭제 상태 기록 (state = 900)
-    for (const m of mainIds) {
-      await pool.query(`INSERT INTO ${TABLE.TB_MIAN_HISTORY} (main_id, state) VALUES (?, 0)`, [m]);
+    for (const mainId of mainIds) {
+      await insertMainHistory(mainId, STATE.삭제);
     }
 
     res.json({ success: true });
