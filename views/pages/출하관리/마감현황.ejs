@@ -12,44 +12,62 @@
     <small class="text-secondary fw-semibold">출하관리 ＞ 마감현황</small>
   </div>
 
-  <!-- 🔍 검색 필터 -->
+  <!-- 🔍 통합 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form class="row g-2 align-items-end">
+    <form id="searchForm" class="row g-2 align-items-end">
 
+      <!-- 검색유형 -->
       <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">Order No</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: ORD2025-001" />
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select id="filterType" class="form-select form-select-sm">
+          <option value="order_no">Order No</option>
+          <option value="product_name">제품명</option>
+          <option value="customer_name">거래처명</option>
+        </select>
       </div>
 
+      <!-- 검색어 -->
       <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">제품명</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 감속기" />
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력">
       </div>
 
+      <!-- 상태 -->
       <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">거래처명</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 현대자동차" />
-      </div>
-
-      <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">진행상태</label>
-        <select class="form-select form-select-sm">
+        <label class="form-label fw-semibold mb-1">상태</label>
+        <select id="status" class="form-select form-select-sm">
           <option value="">전체</option>
           <option value="closed">마감완료</option>
         </select>
       </div>
 
+      <!-- 날짜유형 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select id="dateType" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="ship">출하일자</option>
+          <option value="close">마감일자</option>
+          <option value="order">수주일</option>
+          <option value="delivery">납기일</option>
+        </select>
+      </div>
+
+      <!-- 기간 -->
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">출하일자</label>
+        <label class="form-label fw-semibold mb-1">기간</label>
         <div class="d-flex align-items-center">
-          <input type="date" class="form-control form-control-sm me-2" style="width: 45%;" />
+          <input type="date" id="dateFrom" class="form-control form-control-sm me-2" style="width:45%;">
           <span class="me-2">~</span>
-          <input type="date" class="form-control form-control-sm" style="width: 45%;" />
+          <input type="date" id="dateTo" class="form-control form-control-sm" style="width:45%;">
         </div>
       </div>
 
+      <!-- 조회 버튼 -->
       <div class="col-md-1 text-end">
-        <button type="button" class="btn btn-primary btn-sm px-4">조회</button>
+        <button type="button" id="searchBtn" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
       </div>
 
     </form>

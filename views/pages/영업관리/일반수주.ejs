@@ -183,11 +183,11 @@ function formatDate(date) {
   }
 
   /** ✏ 더블클릭 → 수정 페이지 */
-  $("#datatable tbody").on("dblclick", "tr", function () {
-    if (!table) return;
-    const orderNo = table.row(this).data()?.[1];
-    if (orderNo) window.location.href = `/orders/upd/${orderNo}`;
-  });
+  // $("#datatable tbody").on("dblclick", "tr", function () {
+  //   if (!table) return;
+  //   const orderNo = table.row(this).data()?.[1];
+  //   if (orderNo) window.location.href = `/orders/upd/${orderNo}`;
+  // });
 
   /** ➕ 등록 버튼 */
   document.querySelector("#addOrderBtn").addEventListener("click", () => {
@@ -199,26 +199,39 @@ function formatDate(date) {
 document.getElementById("deleteSelectedBtn").addEventListener("click", async () => {
 
   const checkedList = [...document.querySelectorAll(".row-check:checked")];
+
   if (checkedList.length === 0) {
     return alert("❗ 삭제할 항목을 선택하세요.");
   }
+
   if (!confirm(`🗑 선택된 ${checkedList.length}건을 삭제하시겠습니까?`)) {
     return;
   }
+
   const orderNos = checkedList.map(chk => {
     const row = chk.closest("tr");
     return table.row(row).data()[1];  // 2번째 컬럼이 order_no
   });
+
   const res = await fetch("/orders/delete", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ orderNos })
   });
+
   const json = await res.json();
+
+  /* ---------------------------------------------------------
+     📌 실패한 경우 — 백엔드에서 전달한 message 그대로 출력
+  --------------------------------------------------------- */
   if (!json.success) {
-    alert("❗ 삭제 중 오류 발생");
+    alert(`❗ 삭제 실패: ${json.message}`);
     return;
   }
+
+  /* ---------------------------------------------------------
+     📌 프론트 테이블에서 삭제
+  --------------------------------------------------------- */
   checkedList.forEach(chk => {
     const row = chk.closest("tr");
     table.row(row).remove().draw();

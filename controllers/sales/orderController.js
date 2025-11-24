@@ -4,6 +4,41 @@ import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 import { insertMainHistory } from "../../utils/mainHisotry.js";
 
+
+/* ---------------------------------------------------------
+   📌 제품 목록 API (검색형 콤보박스용)
+--------------------------------------------------------- */
+export const getProductList = async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT part_no AS code, product_name AS name
+      FROM tb_product_info
+      ORDER BY part_no ASC
+    `);
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    res.json({ success: false, message: err.message });
+  }
+};
+
+
+/* ---------------------------------------------------------
+   📌 거래처 목록 API
+--------------------------------------------------------- */
+export const getCustomerList = async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT customer_code AS code, customer_name AS name
+      FROM tb_customer_info
+      ORDER BY customer_code ASC
+    `);
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    res.json({ success: false, message: err.message });
+  }
+};
+
+
 /* ---------------------------------------------------------
    📌 1. 일반수주 메인 페이지
 --------------------------------------------------------- */
@@ -13,8 +48,9 @@ export const renderOrderPage = (req, res) => {
   });
 };
 
+
 /* ---------------------------------------------------------
-   📌 2. 일반수주 목록(JSON) — deleted_at 제외
+   📌 2. 일반수주 목록(JSON)
 --------------------------------------------------------- */
 export const getOrderList = async (req, res) => {
   try {
@@ -38,191 +74,200 @@ export const getOrderList = async (req, res) => {
 
     res.json({ success: true, data: rows });
   } catch (err) {
-    await logError({
-      message: "일반수주 조회 오류: " + (err?.message ?? String(err)),
-      url: req.originalUrl,
-      userName: req.user?.name || req.user?.username || null,
-      ip: req.ip,
-      queryText: req.query,
-      stack: err.stack,
-    });
     res.json({ success: false, message: "조회 실패" });
   }
 };
 
-/* ---------------------------------------------------------
-   📌 3. 일반수주 등록 페이지
---------------------------------------------------------- */
-export const renderOrderInsert = (req, res) => {
-  res.render("pages/영업관리/일반수주_INS", {
-    title: "일반수주 등록",
-  });
-};
 
 /* ---------------------------------------------------------
-   📌 4. 일반수주 등록 처리
+   📌 3. 일반수주 등록 페이지 — 제품/거래처 목록 전달
+--------------------------------------------------------- */
+export const renderOrderInsert = async (req, res) => {
+  try {
+    const [products] = await pool.query(`
+      SELECT part_no AS code, product_name AS name
+      FROM tb_product_info
+      ORDER BY part_no ASC
+    `);
+
+    const [clients] = await pool.query(`
+      SELECT customer_code AS code, customer_name AS name
+      FROM tb_customer_info
+      ORDER BY customer_code ASC
+    `);
+
+    res.render("pages/영업관리/일반수주_INS", {
+      title: "일반수주 등록",
+      products,
+      clients,
+    });
+  } catch (err) {
+    console.log("등록 페이지 로딩 오류:", err);
+    res.send(`<pre>${err.message}</pre>`);
+  }
+};
+
+
+/* ---------------------------------------------------------
+   📌 4. 일반수주 등록 처리 (중복 체크 + 총금액 안전 계산)
 --------------------------------------------------------- */
 export const insertOrder = async (req, res) => {
   try {
-    const { order_no, product_code, client_code, qty, price, total_amount, order_date, delivery_date, salesman } =
-      req.body;
+    const {
+      order_no,
+      product_code,
+      client_code,
+      qty,
+      price,
+      total_amount,
+      order_date,
+      delivery_date,
+      salesman
+    } = req.body;
 
-    const cleanTotal = String(total_amount).replace(/,/g, "");
+    /* ---------------------------------------------------------
+       🧡 총금액 자동 계산 (빈값 대비)
+    --------------------------------------------------------- */
+    const cleanQty = Number(qty) || 0;
+    const cleanPrice = Number(price) || 0;
 
-    // 1) 메인 저장
+    // total_amount가 비어 있는 경우 직접 계산
+    const cleanTotal = total_amount
+      ? Number(String(total_amount).replace(/,/g, "")) || (cleanQty * cleanPrice)
+      : cleanQty * cleanPrice;
+
+    if (cleanTotal === 0) {
+      return res.send(`
+        <script>
+          alert("총금액이 0원입니다. 수량과 단가를 확인해주세요.");
+          history.back();
+        </script>
+      `);
+    }
+
+    /* ---------------------------------------------------------
+       📌 1. Order No 중복 체크
+    --------------------------------------------------------- */
+    const [[exist]] = await pool.query(
+      `SELECT order_no FROM ${TABLE.TB_MAIN} WHERE order_no = ?`,
+      [order_no]
+    );
+
+    if (exist) {
+      return res.send(`
+        <script>
+          alert("이미 사용 중인 Order No 입니다. 다른 번호를 입력해주세요.");
+          history.back();
+        </script>
+      `);
+    }
+
+    /* ---------------------------------------------------------
+       📌 2. 제품코드 & 거래처코드 유효성 체크
+    --------------------------------------------------------- */
+    const [[validProduct]] = await pool.query(
+      `SELECT part_no FROM tb_product_info WHERE part_no=?`,
+      [product_code]
+    );
+
+    const [[validClient]] = await pool.query(
+      `SELECT customer_code FROM tb_customer_info WHERE customer_code=?`,
+      [client_code]
+    );
+
+    if (!validProduct) {
+      return res.send(`
+        <script>
+          alert("유효하지 않은 제품코드입니다. 기준정보에서 검색하여 선택해주세요.");
+          history.back();
+        </script>
+      `);
+    }
+
+    if (!validClient) {
+      return res.send(`
+        <script>
+          alert("유효하지 않은 거래처코드입니다. 기준정보에서 검색하여 선택해주세요.");
+          history.back();
+        </script>
+      `);
+    }
+
+    /* ---------------------------------------------------------
+       📌 3. 저장
+    --------------------------------------------------------- */
     const [result] = await pool.query(
       `
       INSERT INTO ${TABLE.TB_MAIN}
       (order_no, product_code, client_code, qty, price, total_amount, order_date, delivery_date, salesman, state)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${STATE.일반수주_등록})
       `,
-      [order_no, product_code, client_code, qty, price, cleanTotal, order_date, delivery_date, salesman]
+      [order_no, product_code, client_code, cleanQty, cleanPrice, cleanTotal, order_date, delivery_date, salesman]
     );
 
     const mainId = result.insertId;
-
-    // 2) 히스토리 저장 (등록 state=100)
     await insertMainHistory(mainId, STATE.일반수주_등록);
 
-    res.redirect("/orders");
-  } catch (err) {
-    await logError({
-      message: "일반수주 등록 오류: " + (err?.message ?? String(err)),
-      url: req.originalUrl,
-      userName: req.user?.name || req.user?.username || null,
-      ip: req.ip,
-      queryText: req.body,
-      stack: err.stack,
-    });
+    return res.redirect("/orders");
 
-    return res.status(500).send(`
-      <script>alert('일반수주 등록 중 오류가 발생했습니다.'); history.back();</script>
-    `);
+  } catch (err) {
+    console.error(err);
+    return res.send(`<pre>${err.message}</pre>`);
   }
 };
 
-/* ---------------------------------------------------------
-   📌 5. 일반수주 수정 페이지
---------------------------------------------------------- */
-export const renderOrderUpdate = async (req, res) => {
-  try {
-    const { order_no } = req.params;
-
-    const [rows] = await pool.query(`SELECT * FROM ${TABLE.TB_MAIN} WHERE order_no = ? AND deleted_at IS NULL`, [
-      order_no,
-    ]);
-
-    if (rows.length === 0) return res.send("해당 수주 정보를 찾을 수 없습니다.");
-
-    res.render("pages/영업관리/일반수주_UPD", {
-      title: "일반수주 수정",
-      order_no,
-      orderData: rows[0],
-    });
-  } catch (err) {
-    await logError({
-      message: "일반수주 수정페이지 조회 오류: " + (err?.message ?? String(err)),
-      url: req.originalUrl,
-      userName: req.user?.name || req.user?.username || null,
-      ip: req.ip,
-      queryText: req.params,
-      stack: err.stack,
-    });
-
-    return res.status(500).send(`
-      <script>alert('일반수주 조회 중 오류가 발생했습니다.'); history.back();</script>
-    `);
-  }
-};
 
 /* ---------------------------------------------------------
-   📌 6. 일반수주 수정 처리
---------------------------------------------------------- */
-export const updateOrder = async (req, res) => {
-  try {
-    const { order_no } = req.params;
-    const { product_code, client_code, qty, price, total_amount, order_date, delivery_date, salesman } = req.body;
-
-    const cleanTotal = String(total_amount).replace(/,/g, "");
-
-    // 1) 업데이트
-    const [updateResult] = await pool.query(
-      `
-      UPDATE ${TABLE.TB_MAIN}
-      SET product_code=?, client_code=?, qty=?, price=?, total_amount=?, 
-          order_date=?, delivery_date=?, salesman=?
-      WHERE order_no=? AND deleted_at IS NULL
-      `,
-      [product_code, client_code, qty, price, cleanTotal, order_date, delivery_date, salesman, order_no]
-    );
-
-    if (updateResult.affectedRows === 0) {
-      return res.send("데이터를 찾을 수 없습니다.");
-    }
-
-    // main_id 다시 조회
-    const [[row]] = await pool.query(`SELECT main_id FROM ${TABLE.TB_MAIN} WHERE order_no=?`, [order_no]);
-
-    // 2) 히스토리 저장 (수정 state = 110)
-
-    await insertMainHistory(row.main_id, STATE.일반수주_수정);
-
-    res.redirect("/orders");
-  } catch (err) {
-    await logError({
-      message: "일반수주 수정 오류: " + (err?.message ?? String(err)),
-      url: req.originalUrl,
-      userName: req.user?.name || req.user?.username || null,
-      ip: req.ip,
-      queryText: req.body,
-      stack: err.stack,
-    });
-
-    return res.status(500).send(`
-      <script>alert('일반수주 수정 중 오류가 발생했습니다.'); history.back();</script>
-    `);
-  }
-};
-
-/* ---------------------------------------------------------
-   📌 7. 선택삭제 (논리삭제 + 히스토리 기록)
+   📌 7. 일반수주 선택삭제 (state=100 상태만 삭제 가능)
 --------------------------------------------------------- */
 export const deleteOrders = async (req, res) => {
   try {
     const { orderNos } = req.body;
 
-    if (!orderNos || orderNos.length === 0) {
+    if (!orderNos?.length) {
       return res.json({ success: false, message: "삭제할 항목 없음" });
     }
 
-    // 삭제 대상 조회
-    const [rows] = await pool.query(`SELECT main_id FROM ${TABLE.TB_MAIN} WHERE order_no IN (?)`, [orderNos]);
+    /* ---------------------------------------------------------
+       📌 1) 삭제 가능한지 체크 (state = 100 인지 확인)
+    --------------------------------------------------------- */
+    const [rows] = await pool.query(
+      `
+      SELECT order_no, state 
+      FROM ${TABLE.TB_MAIN}
+      WHERE order_no IN (?) AND deleted_at IS NULL
+      `,
+      [orderNos]
+    );
 
-    if (rows.length === 0) {
-      return res.json({ success: false, message: "데이터 없음" });
+    if (!rows.length) {
+      return res.json({ success: false, message: "존재하지 않는 데이터입니다." });
     }
 
-    const mainIds = rows.map((r) => r.main_id);
+    // state가 100이 아닌 데이터가 있는지 체크
+    const invalid = rows.filter(r => r.state !== 100);
 
-    // 1) 메인 테이블 논리삭제
-    await pool.query(`UPDATE ${TABLE.TB_MAIN} SET deleted_at = NOW() WHERE order_no IN (?)`, [orderNos]);
+    if (invalid.length > 0) {
+      const invalidList = invalid.map(i => i.order_no).join(", ");
 
-    // 2) 히스토리 테이블 삭제 상태 기록 (state = 900)
-    for (const mainId of mainIds) {
-      await insertMainHistory(mainId, STATE.삭제);
+      return res.json({
+        success: false,
+        message: ` Order No : ${invalidList} 는 작업지시가 완료 되었으므로 삭제할 수 없습니다.}`
+      });
     }
 
-    res.json({ success: true });
+    /* ---------------------------------------------------------
+       📌 2) 삭제 가능 → 삭제 처리
+    --------------------------------------------------------- */
+    await pool.query(`
+      UPDATE ${TABLE.TB_MAIN}
+      SET deleted_at = NOW()
+      WHERE order_no IN (?)
+    `, [orderNos]);
+
+    return res.json({ success: true });
+
   } catch (err) {
-    await logError({
-      message: "일반수주 삭제 오류: " + (err?.message ?? String(err)),
-      url: req.originalUrl,
-      userName: req.user?.name || req.user?.username || null,
-      ip: req.ip,
-      queryText: req.body,
-      stack: err.stack,
-    });
-
-    return res.json({ success: false, message: "삭제 실패" });
+    return res.json({ success: false, message: err.message });
   }
 };

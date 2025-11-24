@@ -190,18 +190,23 @@ import {
   getOrderList,
   renderOrderInsert,
   insertOrder,
-  renderOrderUpdate,
-  updateOrder,
+  // renderOrderUpdate,
+  // updateOrder,
   deleteOrders,
+  getProductList,
+  getCustomerList,
 } from "./controllers/sales/orderController.js";
-
 router.get("/orders", renderOrderPage);
 router.get("/orders/list", getOrderList);
+// 제품/거래처 자동완성용 API
+router.get("/orders/api/products", getProductList);
+router.get("/orders/api/customers", getCustomerList);
 router.get("/orders/ins", renderOrderInsert);
 router.post("/orders/ins", insertOrder);
-router.get("/orders/upd/:order_no", renderOrderUpdate);
-router.post("/orders/upd/:order_no", updateOrder);
+// router.get("/orders/upd/:order_no", renderOrderUpdate);
+// router.post("/orders/upd/:order_no", updateOrder);
 router.post("/orders/delete", deleteOrders);
+
 
 /* ────────────────────────────────
    시스템 관리
@@ -228,6 +233,12 @@ import {
 router.get("/machining-plans", renderPlanPage);
 router.post("/machining-plans/register", registerMachiningPlans);
 router.post("/machining-plans/update-priority", updatePriority);
+
+// 가공생산지시 현황
+import {
+renderMachiningPlanListPage,
+} from "./controllers/production/machiningPlanStatusController.js.js";
+router.get("/machining-plans/list", renderMachiningPlanListPage);
 
 /** 출하관리 */
 import {

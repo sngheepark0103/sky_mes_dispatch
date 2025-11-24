@@ -1,0 +1,158 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-kanban fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">생산관리 - 가공생산지시현황</h2>
+    </div>
+    <small class="text-secondary fw-semibold">생산관리 ＞ 가공생산지시현황</small>
+  </div>
+
+
+  <!-- 🔍 통합 검색 필터 -->
+  <div class="card p-3 shadow-sm mb-3">
+    <form method="get" action="/machining-plans/list" class="row g-2 align-items-end">
+
+      <!-- 검색유형 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select name="filter_type" class="form-select form-select-sm">
+          <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>Part No</option>
+          <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>Order No</option>
+          <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>제품명</option>
+          <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>고객사</option>
+        </select>
+      </div>
+
+      <!-- 검색어 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" name="filter_keyword" class="form-control form-control-sm"
+          placeholder="검색어 입력" value="<%= filters?.filter_keyword || '' %>">
+      </div>
+
+      <!-- 날짜유형 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select name="date_type" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="order" <%= filters?.date_type === "order" ? "selected" : "" %>>지시일</option>
+          <option value="delivery" <%= filters?.date_type === "delivery" ? "selected" : "" %>>납기일</option>
+        </select>
+      </div>
+
+      <!-- 기간 -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기간선택</label>
+        <div class="d-flex align-items-center">
+          <input type="date" name="date_from" class="form-control form-control-sm me-2"
+            style="width:45%;" value="<%= filters?.date_from || '' %>">
+          <span class="me-2">~</span>
+          <input type="date" name="date_to" class="form-control form-control-sm"
+            style="width:45%;" value="<%= filters?.date_to || '' %>">
+        </div>
+      </div>
+
+      <!-- 상태 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">상태</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="wait" <%= filters?.status === "wait" ? "selected" : "" %>>대기</option>
+          <option value="run" <%= filters?.status === "run" ? "selected" : "" %>>진행중</option>
+          <option value="done" <%= filters?.status === "done" ? "selected" : "" %>>완료</option>
+        </select>
+      </div>
+
+      <!-- 조회 버튼 -->
+      <div class="col-md-1 text-end ms-auto">
+        <button type="submit" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+
+  <!-- 📋 가공생산지시 현황 목록 -->
+  <div class="card p-3 shadow-sm">
+    <h6 class="fw-bold mb-3">가공생산지시 현황</h6>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap">
+      <thead class="table-light text-center">
+        <tr>
+          <th style="width:40px"><input type="checkbox" id="checkAll"></th>
+          <th>Part No</th>
+          <th>Order No</th>
+          <th>제품명</th>
+          <th>수량</th>
+          <th>지시일</th>
+          <th>납기일</th>
+          <th>상태</th>
+          <th>긴급도</th>
+          <th>긴급사유</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% if (items && items.length) { %>
+          <% items.forEach(it => { %>
+            <tr class="<%= it.priority ? 'lv' + it.priority : '' %>">
+
+              <td><input type="checkbox" class="row-check"></td>
+              <td><%= it.product_code %></td>
+              <td><%= it.order_no %></td>
+              <td><%= it.product_name %></td>
+              <td class="text-end"><%= it.qty %></td>
+              <td><%= it.production_order_date ? it.production_order_date.toISOString().split("T")[0] : '-' %></td>
+              <td><%= it.delivery_date ? it.delivery_date.toISOString().split("T")[0] : '-' %></td>
+
+              <td class="text-center">
+                <% if (it.state === state_map.일반수주_등록) { %>
+                  <span class="badge bg-warning text-dark">대기</span>
+                <% } else if (it.state >= state_map.생산지시_등록 && it.state < state_map.생산지시_완료 ) { %>
+                  <span class="badge bg-primary">진행중</span>
+                <% } else if (it.state === state_map.생산지시_완료) { %>
+                  <span class="badge bg-success">완료</span>
+                <% } else { %>
+                  <span class="badge bg-secondary"><%= it.state %></span>
+                <% } %>
+              </td>
+
+              <td class="text-center">
+                <% if (it.priority == 1) { %>
+                  <span class="badge text-dark" style="background:#FFE3C4;">Lv1</span>
+                <% } else if (it.priority == 2) { %>
+                  <span class="badge text-dark" style="background:#FFB875;">Lv2</span>
+                <% } else if (it.priority == 3) { %>
+                  <span class="badge bg-danger">Lv3</span>
+                <% } else { %>
+                  -
+                <% } %>
+              </td>
+
+              <td class="text-center"><%= it.priority_reason || '' %></td>
+
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr><td colspan="10" class="text-center">조회된 데이터가 없습니다.</td></tr>
+        <% } %>
+      </tbody>
+    </table>
+
+  </div>
+</div>
+
+
+<!-- 🔥 긴급도 색상 CSS -->
+<style>
+  tr.lv1 td { background-color: #FFE3C4 !important; }
+  tr.lv2 td { background-color: #FFB875 !important; }
+  tr.lv3 td { background-color: #FF6B6B !important; color:#fff !important; }
+</style>
