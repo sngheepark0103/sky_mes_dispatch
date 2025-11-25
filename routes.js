@@ -199,8 +199,6 @@ import {
   deleteOrders,
   getProductList,
   getCustomerList,
-  downloadOrderExcelTemplate,
-  uploadOrderExcel,
 } from "./controllers/sales/orderController.js";
 router.get("/orders", renderOrderPage);
 router.get("/orders/list", getOrderList);
@@ -210,8 +208,6 @@ router.get("/orders/api/customers", getCustomerList);
 router.get("/orders/ins", renderOrderInsert);
 router.post("/orders/ins", insertOrder);
 router.post("/orders/delete", deleteOrders);
-router.get("/orders/excel-template", downloadOrderExcelTemplate);
-router.post("/orders/excel-upload", uploadOrderExcel);
 
 
 /* ────────────────────────────────
