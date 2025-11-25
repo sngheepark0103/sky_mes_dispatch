@@ -1,4 +1,4 @@
-산<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
@@ -13,71 +13,66 @@
   </div>
 
 
- <!-- 🔍 검색 필터 영역 -->
-<div class="card p-3 mb-3 shadow-sm">
-  <form id="searchForm" method="get" action="/machining-plans/list" class="row g-2 align-items-end">
+  <!-- 🔍 검색 필터 영역 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form id="searchForm" method="get" action="/machining-plans-list" class="row g-2 align-items-end">
 
-    <!-- 검색유형 -->
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">검색유형</label>
-      <select name="filter_type" class="form-select form-select-sm">
-        <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>Part No</option>
-        <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>Order No</option>
-        <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>제품명</option>
-        <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>고객사</option>
-      </select>
-    </div>
-
-    <!-- 검색어 -->
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">검색어</label>
-      <input type="text" name="filter_keyword" class="form-control form-control-sm"
-        placeholder="검색어 입력"
-        value="<%= filters?.filter_keyword || '' %>">
-    </div>
-
-    <!-- 날짜유형 -->
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">날짜유형</label>
-      <select name="date_type" class="form-select form-select-sm">
-        <option value="">전체</option>
-        <option value="order" <%= filters?.date_type === "order" ? "selected" : "" %>>지시일</option>
-        <option value="delivery" <%= filters?.date_type === "delivery" ? "selected" : "" %>>납기일</option>
-      </select>
-    </div>
-
-    <!-- 날짜 범위 -->
-    <div class="col-md-3">
-      <label class="form-label fw-semibold mb-1">기간</label>
-      <div class="d-flex align-items-center">
-        <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;"
-          value="<%= filters?.date_from || '' %>">
-        <span class="mx-1">~</span>
-        <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;"
-          value="<%= filters?.date_to || '' %>">
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select name="filter_type" class="form-select form-select-sm">
+          <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>Part No</option>
+          <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>Order No</option>
+          <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>제품명</option>
+          <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>고객사</option>
+        </select>
       </div>
-    </div>
 
-    <!-- 상태 -->
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">상태</label>
-      <select name="status" class="form-select form-select-sm">
-        <option value="">전체</option>
-        <option value="wait" <%= filters?.status === "wait" ? "selected" : "" %>>대기</option>
-        <option value="run" <%= filters?.status === "run" ? "selected" : "" %>>진행중</option>
-        <option value="done" <%= filters?.status === "done" ? "selected" : "" %>>완료</option>
-      </select>
-    </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" name="filter_keyword" class="form-control form-control-sm"
+          placeholder="검색어 입력"
+          value="<%= filters?.filter_keyword || '' %>">
+      </div>
 
-    <!-- 조회 버튼 -->
-    <div class="col-md-1 text-end">
-      <button type="submit" class="btn btn-primary btn-sm px-4">
-        <i class="bi bi-search me-1"></i> 조회
-      </button>
-    </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select name="date_type" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="order" <%= filters?.date_type === "order" ? "selected" : "" %>>지시일</option>
+          <option value="delivery" <%= filters?.date_type === "delivery" ? "selected" : "" %>>납기일</option>
+        </select>
+      </div>
 
-  </form>
-</div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기간</label>
+        <div class="d-flex align-items-center">
+          <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;"
+            value="<%= filters?.date_from || '' %>">
+          <span class="mx-1">~</span>
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;"
+            value="<%= filters?.date_to || '' %>">
+        </div>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">상태</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="wait" <%= filters?.status === "wait" ? "selected" : "" %>>대기</option>
+          <option value="run" <%= filters?.status === "run" ? "selected" : "" %>>진행중</option>
+          <option value="done" <%= filters?.status === "done" ? "selected" : "" %>>완료</option>
+        </select>
+      </div>
+
+      <div class="col-md-1 text-end">
+        <button type="submit" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
 
 
 
@@ -85,7 +80,7 @@
   <div class="card p-3 shadow-sm">
 
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h6 class="fw-bold mb-0">가공생산지시 목록</h6>
+      <h6 class="fw-bold mb-3">가공생산지시 목록</h6>
 
       <div class="d-flex gap-2">
         <button class="btn btn-primary btn-sm px-3" id="printAllBtn">
@@ -102,7 +97,7 @@
       <thead class="table-light text-center">
         <tr>
           <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
-          <th>id</th>
+          <!-- <th>id</th> -->
           <th>Part No</th>
           <th>Order No</th>
           <th>제품명</th>
@@ -119,15 +114,18 @@
       <tbody>
         <% if (items && items.length) { %>
           <% items.forEach(function(it, idx) { %>
-            <tr class="<%= it.urgent_level ? 'lv' + it.urgent_level : '' %>" data-mainid="<%= it.main_id %>" data-state="<%= it.state %>">
+            <tr class="<%= it.priority ? 'lv' + it.priority : '' %>"
+                data-mainid="<%= it.main_id %>"
+                data-state="<%= it.state %>" >
               <td><input type="checkbox" class="row-check"></td>
-              <td><%= it.main_id %></td>
+              <!-- <td><%= it.main_id %></td> -->
               <td><%= it.product_code || '' %></td>
               <td><%= it.order_no || '' %></td>
               <td><%= '???' %></td>
               <td class="text-end"><%= (typeof it.qty === 'number' ? it.qty.toLocaleString() : (it.qty || '0')) %></td>
               <td><%= it.production_order_date ? it.production_order_date.toISOString().split("T")[0] : '-' %></td>
               <td><%= it.delivery_date ? it.delivery_date.toISOString().split("T")[0] : '' %></td>
+
               <td class="text-center">
                 <% if (it.state === state_map.일반수주_등록) { %>
                   <span class="badge bg-warning text-dark">대기</span>
@@ -140,13 +138,13 @@
                 <% } %>
               </td>
 
+              <!-- 긴급도 -->
               <td class="text-center">
-                [ <%=  it.priority %> ]
-                <% if(it.priority !== null) { %>
-                  <button class="btn btn-sm btn-outline-danger urgent-btn" data-level="1">Lv1</button>
-                  <button class="btn btn-sm btn-danger urgent-btn" data-level="2">Lv2</button>
-                  <button class="btn btn-sm btn-dark urgent-btn" data-level="3">Lv3</button>
-                <% } %>
+                <div class="mt-1">
+                  <button class="btn btn-sm urgent-btn lv1-btn" data-level="1">Lv1</button>
+                  <button class="btn btn-sm urgent-btn lv2-btn" data-level="2">Lv2</button>
+                  <button class="btn btn-sm urgent-btn lv3-btn" data-level="3">Lv3</button>
+                </div>
               </td>
 
               <td class="urgent-reason text-center"><%= it.priority_reason || '' %></td>
@@ -164,24 +162,6 @@
   </div>
 </div>
 
-
-
-<!-- ==========================================================
-     🔥 긴급도 색상 CSS (강제 적용)
-===========================================================-->
-
-<style>
-  tr.lv1 td { background-color: #FFE3C4 !important; }
-  tr.lv2 td { background-color: #FFB875 !important; }
-  tr.lv3 td { background-color: #FF6B6B !important; color: #fff !important; }
-
-  /* hover 덮어쓰기 방지 */
-  tr.lv1:hover td,
-  tr.lv2:hover td,
-  tr.lv3:hover td {
-    background-color: inherit !important;
-  }
-</style>
 
 
 
@@ -235,7 +215,6 @@ document.querySelectorAll(".urgent-btn").forEach((btn) => {
     const row = this.closest("tr");
     const mainId = row.querySelector("td:nth-child(2)").innerText.trim(); // main_id 추출
 
-    // 기존 색 제거
     row.classList.remove("lv1", "lv2", "lv3");
 
     // 새로 적용
@@ -266,7 +245,7 @@ document.querySelectorAll(".urgent-btn").forEach((btn) => {
         const result = await response.json();
         if (result.success) {
           alert("긴급도가 성공적으로 업데이트되었습니다.");
-      location.reload(); // 페이지 새로고침
+          location.reload(); // 페이지 새로고침
         } else {
           alert(result.message || "긴급도 업데이트 중 오류가 발생했습니다.");
         }
@@ -333,4 +312,3 @@ document.getElementById("addPlanBtn").addEventListener("click", async () => {
   }
 });
 </script>
-

@@ -405,3 +405,89 @@ table.dataTable thead th.sorting_desc {
 .hidden {
   display: none;
 }
+
+/* ==========================================================
+   🔥 가공생산지시 – 긴급도 공통 컬러 시스템
+   Lv1 / Lv2 / Lv3 색상統一
+==========================================================*/
+
+/* ==========================================================
+   🎨 개선 파스텔톤 – 더 밝고 선명하지만 연한 색감으로 통일
+==========================================================*/
+
+/* Row Background */
+tr.lv1 td {
+  background: #FFEFE2 !important; /* 더 밝고 연한 살구톤 */
+}
+
+tr.lv2 td {
+  background: #FFE2C2 !important; /* 선명한 파스텔 오렌지 */
+}
+
+tr.lv3 td {
+  background: #FFB7AE !important; /* 연한 파스텔 코랄 */
+  color: #ffffff !important;
+}
+
+/* Hover 유지 */
+tr.lv1:hover td,
+tr.lv2:hover td,
+tr.lv3:hover td {
+  background: inherit !important;
+}
+
+
+/* ==========================================================
+   🎖 Badge (긴급도 뱃지)
+==========================================================*/
+
+.badge-lv1 {
+  background: #FFEFE2 !important;
+  color: #6a4c3a !important;
+  border: 1px solid rgba(0,0,0,0.35) !important;
+}
+
+.badge-lv2 {
+  background: #FFE2C2 !important;
+  color: #6a4a2e !important;
+  border: 1px solid rgba(0,0,0,0.35) !important;
+}
+
+.badge-lv3 {
+  background: #FFB7AE !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(0,0,0,0.4) !important;
+}
+
+
+/* ==========================================================
+   🎛 버튼 (긴급도 변경 버튼)
+==========================================================*/
+
+.urgent-btn {
+  padding: 2px 8px !important;
+  font-weight: 600;
+  border-radius: 4px !important;
+  border: 1px solid rgba(0,0,0,0.35) !important;
+}
+
+.lv1-btn {
+  background: #FFEFE2 !important;
+  color: #6a4c3a !important;
+}
+
+.lv2-btn {
+  background: #FFE2C2 !important;
+  color: #6a4a2e !important;
+}
+
+.lv3-btn {
+  background: #FFB7AE !important;
+  color: #ffffff !important;
+}
+
+.lv1-btn:hover,
+.lv2-btn:hover,
+.lv3-btn:hover {
+  opacity: 0.9;
+}

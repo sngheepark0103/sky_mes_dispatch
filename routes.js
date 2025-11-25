@@ -1,5 +1,11 @@
 import express from "express";
 import path from "path";
+import multer from "multer";
+
+const upload = multer({
+  storage: multer.memoryStorage(), // 파일을 메모리로 받음
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB 제한
+});
 const router = express.Router();
 
 /* 기준정보 - 자재정보*/
@@ -190,11 +196,11 @@ import {
   getOrderList,
   renderOrderInsert,
   insertOrder,
-  // renderOrderUpdate,
-  // updateOrder,
   deleteOrders,
   getProductList,
   getCustomerList,
+  downloadOrderExcelTemplate,
+  uploadOrderExcel,
 } from "./controllers/sales/orderController.js";
 router.get("/orders", renderOrderPage);
 router.get("/orders/list", getOrderList);
@@ -203,9 +209,9 @@ router.get("/orders/api/products", getProductList);
 router.get("/orders/api/customers", getCustomerList);
 router.get("/orders/ins", renderOrderInsert);
 router.post("/orders/ins", insertOrder);
-// router.get("/orders/upd/:order_no", renderOrderUpdate);
-// router.post("/orders/upd/:order_no", updateOrder);
 router.post("/orders/delete", deleteOrders);
+router.get("/orders/excel-template", downloadOrderExcelTemplate);
+router.post("/orders/excel-upload", uploadOrderExcel);
 
 
 /* ────────────────────────────────
@@ -234,11 +240,23 @@ router.get("/machining-plans", renderPlanPage);
 router.post("/machining-plans/register", registerMachiningPlans);
 router.post("/machining-plans/update-priority", updatePriority);
 
+/* 생산관리 > 생산실적등록(다중) */
+import {
+  renderPerformancePage,
+  fetchPerformanceList,
+  completePerformances
+} from "./controllers/production/productionPerformanceController.js";
+
+router.get("/performances", renderPerformancePage);
+router.get("/performances/list", fetchPerformanceList);
+router.post("/performances/complete", completePerformances);
+
+
 // 가공생산지시 현황
 import {
 renderMachiningPlanListPage,
 } from "./controllers/production/machiningPlanStatusController.js.js";
-router.get("/machining-plans/list", renderMachiningPlanListPage);
+router.get("/machining-plans-list", renderMachiningPlanListPage);
 
 /** 출하관리 */
 import {

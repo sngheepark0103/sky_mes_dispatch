@@ -100,75 +100,116 @@
           <th>Part No</th>
           <th>Order No</th>
           <th>제품명</th>
-          <th>작업시작일</th>
-          <th>작업종료일</th>
+          <th>작업완료일</th>
           <th>상태</th>
           <th>완료수량</th>
         </tr>
       </thead>
 
-      <tbody>
-        <tr data-status="waiting">
-          <td><input type="checkbox" class="row-check"></td>
-          <td>1</td><td>P-001</td><td>ORD-20251111-001</td><td>기어하우징</td>
-          <td></td><td></td>
-          <td><span class="badge bg-warning text-dark">대기</span></td>
-          <td class="text-end">0</td>
-      </tbody>
+    <tbody>
+      <% if (items && items.length) { %>
+        <% items.forEach(function(it, idx) { %>
+          <tr data-mainid="<%= it.main_id %>" data-state="<%= it.state %>">
+            <td><input type="checkbox" class="row-check" /></td>
+            <td><%= idx + 1 %></td>
+            <td><%= it.product_code %></td>
+            <td><%= it.order_no %></td>
+            <td><%= it.product_name %></td>
+
+            <td><%= it.work_end_date ? it.work_end_date.toISOString().split("T")[0] : '' %></td>
+
+            <td>
+              <% if (it.state < STATE.첫공정작업시작) { %>
+                <span class="badge bg-warning text-dark">대기</span>
+              <% } else if (it.state >= STATE.첫공정작업시작 && it.state < STATE.마지막공정작업완료) { %>
+                <span class="badge bg-primary">작업중</span>
+              <% } else if (it.state >= STATE.마지막공정작업완료) { %>
+                <span class="badge bg-success">완료</span>
+              <% } %>
+            </td>
+
+            <td class="text-end"><%= it.qty?.toLocaleString() ?? 0 %></td>
+          </tr>
+        <% }) %>
+      <% } else { %>
+        <tr>
+          <td colspan="999" class="text-center">조회된 데이터가 없습니다.</td>
+        </tr>
+      <% } %>
+    </tbody>
+
     </table>
   </div>
 </div>
 
+
 <script>
-/* ==========================================================
-   ✅ 전체 선택
-==========================================================*/
-document.getElementById("checkAll").addEventListener("change", (e) => {
-  document.querySelectorAll(".row-check").forEach(chk => {
-    chk.checked = e.target.checked;
+// ===============================================
+// 🔍 조회
+// ===============================================
+document.getElementById("searchBtn").addEventListener("click", async () => {
+  const params = new URLSearchParams({
+    filter_type: filterType.value,
+    filter_keyword: filterKeyword.value,
+    status: status.value,
+    date_type: dateType.value,
+    date_from: dateFrom.value,
+    date_to: dateTo.value,
+  });
+
+  const res = await fetch("/performances/list?" + params.toString());
+  const json = await res.json();
+
+  if (!json.success) {
+    alert(json.message);
+    return;
+  }
+
+  const tbody = document.querySelector("#datatable tbody");
+  tbody.innerHTML = "";
+
+  json.items.forEach((it, idx) => {
+    tbody.innerHTML += `
+      <tr data-mainid="${it.main_id}" data-state="${it.state}">
+        <td><input type="checkbox" class="row-check" /></td>
+        <td>${idx + 1}</td>
+        <td>${it.product_code}</td>
+        <td>${it.order_no}</td>
+        <td>${it.product_name}</td>
+        <td>${it.work_end_date ?? ''}</td>
+        <td>${getStateBadge(it.state)}</td>
+        <td class="text-end">${it.qty}</td>
+      </tr>
+    `;
   });
 });
 
-/* ==========================================================
-   ✅ 행 선택 시 강조
-==========================================================*/
-document.querySelectorAll("#datatable tbody tr").forEach(row => {
-  row.addEventListener("click", (e) => {
-    if (!e.target.closest("input")) row.classList.toggle("table-active");
+// ===============================================
+// 🔵 다중 작업완료 (510)
+// ===============================================
+document.getElementById("startBtn").addEventListener("click", async () => {
+  const rows = [...document.querySelectorAll(".row-check:checked")];
+
+  if (rows.length === 0) {
+    alert("선택된 항목이 없습니다.");
+    return;
+  }
+
+  const mainIds = rows.map(chk => chk.closest("tr").dataset.mainid);
+
+  const res = await fetch("/performances/complete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ main_ids: mainIds }),
   });
-});
 
-/* ==========================================================
-   ✅ 작업시작 버튼
-==========================================================*/
-document.getElementById("startBtn").addEventListener("click", () => {
-  const checkedRows = document.querySelectorAll(".row-check:checked");
-  if (checkedRows.length === 0) return alert("작업을 시작할 항목을 선택하세요.");
+  const json = await res.json();
 
-  const today = new Date().toISOString().split("T")[0];
-  checkedRows.forEach(chk => {
-    const row = chk.closest("tr");
-    row.dataset.status = "run";
-    row.children[7].innerText = today;
-    row.children[9].innerHTML = '<span class="badge bg-primary">작업중</span>';
-  });
-  alert("선택한 작업이 시작되었습니다.");
-});
-
-/* ==========================================================
-   ✅ 작업종료 버튼
-==========================================================*/
-document.getElementById("endBtn").addEventListener("click", () => {
-  const checkedRows = document.querySelectorAll(".row-check:checked");
-  if (checkedRows.length === 0) return alert("작업을 종료할 항목을 선택하세요.");
-
-  const today = new Date().toISOString().split("T")[0];
-  checkedRows.forEach(chk => {
-    const row = chk.closest("tr");
-    row.dataset.status = "done";
-    row.children[8].innerText = today;
-    row.children[9].innerHTML = '<span class="badge bg-success">완료</span>';
-  });
-  alert("선택한 작업이 완료되었습니다.");
+  if (json.success) {
+    alert("강제실적처리가 완료되었습니다.");
+    location.reload();
+  } else {
+    alert(json.message);
+  }
 });
 </script>

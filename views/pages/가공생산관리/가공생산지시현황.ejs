@@ -15,7 +15,7 @@
 
   <!-- 🔍 통합 검색 필터 -->
   <div class="card p-3 shadow-sm mb-3">
-    <form method="get" action="/machining-plans/list" class="row g-2 align-items-end">
+    <form method="get" action="/machining-plans-list" class="row g-2 align-items-end">
 
       <!-- 검색유형 -->
       <div class="col-md-2">
@@ -102,6 +102,7 @@
       <tbody>
         <% if (items && items.length) { %>
           <% items.forEach(it => { %>
+
             <tr class="<%= it.priority ? 'lv' + it.priority : '' %>">
 
               <td><input type="checkbox" class="row-check"></td>
@@ -112,6 +113,7 @@
               <td><%= it.production_order_date ? it.production_order_date.toISOString().split("T")[0] : '-' %></td>
               <td><%= it.delivery_date ? it.delivery_date.toISOString().split("T")[0] : '-' %></td>
 
+              <!-- 상태 -->
               <td class="text-center">
                 <% if (it.state === state_map.일반수주_등록) { %>
                   <span class="badge bg-warning text-dark">대기</span>
@@ -124,13 +126,14 @@
                 <% } %>
               </td>
 
+              <!-- 긴급도 뱃지 -->
               <td class="text-center">
                 <% if (it.priority == 1) { %>
-                  <span class="badge text-dark" style="background:#FFE3C4;">Lv1</span>
+                  <span class="badge badge-lv1">Lv1</span>
                 <% } else if (it.priority == 2) { %>
-                  <span class="badge text-dark" style="background:#FFB875;">Lv2</span>
+                  <span class="badge badge-lv2">Lv2</span>
                 <% } else if (it.priority == 3) { %>
-                  <span class="badge bg-danger">Lv3</span>
+                  <span class="badge badge-lv3">Lv3</span>
                 <% } else { %>
                   -
                 <% } %>
@@ -139,6 +142,7 @@
               <td class="text-center"><%= it.priority_reason || '' %></td>
 
             </tr>
+
           <% }) %>
         <% } else { %>
           <tr><td colspan="10" class="text-center">조회된 데이터가 없습니다.</td></tr>
@@ -148,11 +152,3 @@
 
   </div>
 </div>
-
-
-<!-- 🔥 긴급도 색상 CSS -->
-<style>
-  tr.lv1 td { background-color: #FFE3C4 !important; }
-  tr.lv2 td { background-color: #FFB875 !important; }
-  tr.lv3 td { background-color: #FF6B6B !important; color:#fff !important; }
-</style>
