@@ -36,24 +36,25 @@
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h4 class="fw-bold">작업자 실적등록</h4>
         <!-- 작업자 선택 -->
-          <div>
-            <label class="fw-bold me-1">작업자</label>
-            <select id="workerSelect2" class="form-select form-select-sm d-inline-block" style="width:150px;">
-              <option value="">선택</option>
-              <option>김철수</option>
-              <option>박영희</option>
-              <option>이민호</option>
-              <option>정은주</option>
-            </select>
-            <label class="fw-bold me-2">보조작업자</label>
-            <select id="workerSelect2" class="form-select form-select-sm d-inline-block" style="width:150px;">
-              <option value="">선택</option>
-              <option>김철수</option>
-              <option>박영희</option>
-              <option>이민호</option>
-              <option>정은주</option>
-            </select>
-          </div>
+        <div>
+          <label class="fw-bold me-1">작업자</label>
+          <select id="workerSelect" class="form-select form-select-sm d-inline-block" style="width:150px;">
+            <option value="">선택</option>
+            <option>김철수</option>
+            <option>박영희</option>
+            <option>이민호</option>
+            <option>정은주</option>
+          </select>
+
+          <label class="fw-bold ms-3 me-1">보조작업자</label>
+          <select id="workerSelectSub" class="form-select form-select-sm d-inline-block" style="width:150px;">
+            <option value="">선택</option>
+            <option>김철수</option>
+            <option>박영희</option>
+            <option>이민호</option>
+            <option>정은주</option>
+          </select>
+        </div>
       </div>
 
       <!-- QR 입력 -->
@@ -72,15 +73,15 @@
         </div>
       </div>
 
-      <!-- 버튼 (여기에 외주출고 / 외주입고 추가됨) -->
+      <!-- 버튼 -->
       <div class="d-flex gap-2 justify-content-center mb-3">
-        <button class="btn btn-success btn-action">작업 시작</button>
-        <button class="btn btn-primary btn-action">작업 종료</button>
+        <button class="btn btn-success btn-action" id="btnStart">작업 시작</button>
+        <button class="btn btn-primary btn-action" id="btnEnd">작업 종료</button>
         <button class="btn btn-warning btn-action" id="btnPause">일시중지</button>
         <button class="btn btn-danger btn-action" id="btnNg">불량등록</button>
       </div>
 
-      <!-- 작업 실적정보 -->
+      <!-- 작업 실적정보 (기존 유지) -->
       <div class="card p-3 mb-3">
         <h6 class="fw-bold mb-2">작업 실적정보</h6>
 
@@ -140,6 +141,7 @@
         <table class="table table-bordered align-middle">
           <thead>
             <tr>
+              <th><input type="checkbox" id="chkAll" /></th>
               <th>Part No</th>
               <th>Order No</th>
               <th>제품명</th>
@@ -154,8 +156,9 @@
             </tr>
           </thead>
 
-          <tbody>
+          <tbody id="planTableBody">
             <tr>
+              <td><input type="checkbox" class="rowChk" /></td>
               <td>KAI-2025-121</td>
               <td>ORD-AINSSKY-021</td>
               <td>샤프트커버</td>
@@ -170,6 +173,7 @@
             </tr>
 
             <tr>
+              <td><input type="checkbox" class="rowChk" /></td>
               <td>KAI-2025-122</td>
               <td>ORD-AINSSKY-022</td>
               <td>브라켓암</td>
@@ -184,6 +188,7 @@
             </tr>
 
             <tr>
+              <td><input type="checkbox" class="rowChk" /></td>
               <td>KAI-2025-123</td>
               <td>ORD-AINSSKY-023</td>
               <td>터빈커넥터</td>
@@ -198,6 +203,7 @@
             </tr>
 
             <tr>
+              <td><input type="checkbox" class="rowChk" /></td>
               <td>KAI-2025-124</td>
               <td>ORD-AINSSKY-024</td>
               <td>엔진마운트베이스</td>
@@ -277,45 +283,81 @@
 
   <!-- 스크립트 -->
   <script>
+
+    /* 전역: 선택된 작업 리스트 가져오기 */
+    function getSelectedRows() {
+      const rows = [];
+      $("#planTableBody tr").each(function() {
+        const chk = $(this).find(".rowChk");
+        if (chk.is(":checked")) {
+          const tds = $(this).find("td");
+          rows.push({
+            partNo: tds.eq(1).text(),
+            orderNo: tds.eq(2).text(),
+            name: tds.eq(3).text(),
+            procNo: tds.eq(4).text(),
+            procName: tds.eq(5).text()
+          });
+        }
+      });
+      return rows;
+    }
+
+    /* 전체 선택 */
+    $("#chkAll").on("change", function() {
+      $(".rowChk").prop("checked", $(this).is(":checked"));
+    });
+
+    /* 기존 모달 열기 */
     $("#btnPause").on("click", () => $("#pauseModal").modal("show"));
     $("#btnNg").on("click", () => $("#ngModal").modal("show"));
 
+    /* 기본 아이디 기반 QR 작업 시작/종료 */
+    $("#btnStart").on("click", function() {
+      const selected = getSelectedRows();
+      if (selected.length === 0) {
+        alert("⚠ 체크한 작업이 없습니다.");
+        return;
+      }
+      alert("✅ 작업 시작:\n" + selected.map(r => r.orderNo).join("\n"));
+    });
+
+    $("#btnEnd").on("click", function() {
+      const selected = getSelectedRows();
+      if (selected.length === 0) {
+        alert("⚠ 체크한 작업이 없습니다.");
+        return;
+      }
+      alert("🔵 작업 종료:\n" + selected.map(r => r.orderNo).join("\n"));
+    });
+
+    /* 일시중지 등록 */
     $("#savePause").on("click", function() {
       const reason = $("#pauseReason").val();
+      const selected = getSelectedRows();
+      if (selected.length === 0) return alert("⚠ 체크한 작업이 없습니다.");
       if (!reason) return alert("일시중지 사유를 선택하세요.");
-      alert("일시중지 등록됨: " + reason);
+
+      alert("⏸ 일시중지 등록됨\n사유: " + reason + "\n대상:\n" + selected.map(r => r.orderNo).join("\n"));
+
       $("#pauseModal").modal("hide");
       $("#pauseReason").val("");
     });
 
+    /* 불량 등록 */
     $("#saveNg").on("click", function() {
       const qty = $("#ngQty").val();
       const reason = $("#ngReason").val();
-      if (!qty || !reason) return alert("불량수량과 사유를 모두 선택하세요.");
-      alert(`불량 ${qty}개 등록됨\n사유: ${reason}`);
+      const selected = getSelectedRows();
+
+      if (selected.length === 0) return alert("⚠ 체크한 작업이 없습니다.");
+      if (!qty || !reason) return alert("불량수량과 사유를 모두 입력하세요.");
+
+      alert(`❌ 불량등록 완료\n수량: ${qty}\n사유: ${reason}\n대상:\n${selected.map(r => r.orderNo).join("\n")}`);
+
       $("#ngModal").modal("hide");
-      $("#ngQty").val(""); 
+      $("#ngQty").val("");
       $("#ngReason").val("");
-    });
-
-    $(".btn-success").on("click", function() {
-      const qrValue = $("#qrInput").val().trim();
-      if (!qrValue) {
-        alert("⚠️ 공정 바코드를 스캔하세요.");
-        $("#qrInput").focus();
-        return;
-      }
-      alert("✅ 작업 시작: " + qrValue);
-    });
-
-    $(".btn-primary").on("click", function() {
-      const qrValue = $("#qrInput").val().trim();
-      if (!qrValue) {
-        alert("⚠️ 공정 바코드를 스캔하세요.");
-        $("#qrInput").focus();
-        return;
-      }
-      alert("🔵 작업 종료: " + qrValue);
     });
 
   </script>
