@@ -118,12 +118,16 @@ export const registerMachiningPlans = async (req, res) => {
 /* ============================================================
    📌 긴급도 업데이트
 ============================================================ */
+/* ============================================================
+   📌 긴급도 업데이트 (최종 안정화 버전)
+============================================================ */
 export const updatePriority = async (req, res) => {
   let queryText = "";
   try {
     const { main_id, priority, priority_reason } = req.body;
 
-    if (!main_id || !priority || !priority_reason) {
+    // main_id는 필수, priority는 0 포함 숫자 OK
+    if (!main_id || priority === undefined) {
       return res.status(400).json({ success: false, message: "필수 데이터가 누락되었습니다." });
     }
 
@@ -132,12 +136,13 @@ export const updatePriority = async (req, res) => {
       SET priority = ?, priority_reason = ?
       WHERE main_id = ?
     `;
+
     const params = [priority, priority_reason, main_id];
     queryText = `${query} || params :: ${params.join(", ")}`;
 
     await pool.query(query, params);
-
     return res.json({ success: true, message: "긴급도가 성공적으로 업데이트되었습니다." });
+
   } catch (err) {
     await logError({
       message: "긴급도 업데이트 오류: " + (err?.message ?? String(err)),
@@ -147,6 +152,7 @@ export const updatePriority = async (req, res) => {
       queryText: queryText,
       stack: err.stack,
     });
+
     return res.status(500).json({ success: false, message: "긴급도 업데이트 중 오류가 발생했습니다." });
   }
 };

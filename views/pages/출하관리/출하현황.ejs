@@ -120,7 +120,7 @@
               const stateLabelMap = {
                 [state_map.출하_등록]: ['출하등록', 'bg-secondary'],
                 [state_map.출하_강제실적처리]: ['출하등록(강제실적)', 'bg-danger'],
-                [state_map.출하_마감]: ['출하마감', 'bg-success']
+                [state_map.출하_마감]: ['출하마감', 'badge bg-dark']
               };
               const [label, badgeClass] = stateLabelMap[item.state] || [item.state, 'bg-danger'];
               %>
@@ -131,7 +131,7 @@
               <td><%= item.shipment_order_date ? item.shipment_order_date.toISOString().split('T')[0] : '' %></td>
               <td><%= item.shipment_close_date ? item.shipment_close_date.toISOString().split('T')[0] : '' %></td>
               <% if(item.shipment_close_date) { %>
-                <td><span class="badge bg-success">Y</span></td>
+                <td><span class="badge bg-dark">Y</span></td>
               <% } else { %>
                 <td><span class="badge bg-secondary">N</span></td>
               <% } %>

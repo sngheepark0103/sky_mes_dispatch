@@ -12,28 +12,23 @@
     <small class="text-secondary fw-semibold">생산관리 ＞ 생산실적등록</small>
   </div>
 
-
   <!-- 🔍 검색 필터 영역 -->
   <div class="card p-3 mb-3 shadow-sm">
     <form id="searchForm" class="row g-2 align-items-end">
 
-      <!-- 검색유형 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
           <option value="part_no">Part No</option>
           <option value="order_no">Order No</option>
-          <option value="product_name">제품명</option>
         </select>
       </div>
 
-      <!-- 검색어 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색어</label>
         <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력">
       </div>
 
-      <!-- 상태 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">상태</label>
         <select id="status" class="form-select form-select-sm">
@@ -44,7 +39,6 @@
         </select>
       </div>
 
-      <!-- 날짜유형 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">날짜유형</label>
         <select id="dateType" class="form-select form-select-sm">
@@ -54,7 +48,6 @@
         </select>
       </div>
 
-      <!-- 기간 -->
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">기간</label>
         <div class="d-flex align-items-center">
@@ -64,7 +57,6 @@
         </div>
       </div>
 
-      <!-- 조회버튼 -->
       <div class="col-md-1 text-end">
         <button type="button" id="searchBtn" class="btn btn-primary btn-sm px-4">
           <i class="bi bi-search me-1"></i> 조회
@@ -74,8 +66,7 @@
     </form>
   </div>
 
-
-  <!-- 📋 생산실적등록 목록 -->
+  <!-- 목록 -->
   <div class="card p-3 shadow-sm">
 
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -85,10 +76,6 @@
         <button class="btn btn-success btn-sm px-3" id="startBtn">
           <i class="bi bi-play-circle me-1"></i> 작업완료
         </button>
-<!-- 
-        <button class="btn btn-danger btn-sm px-3" id="endBtn">
-          <i class="bi bi-stop-circle me-1"></i> 작업종료
-        </button> -->
       </div>
     </div>
 
@@ -99,44 +86,40 @@
           <th>No</th>
           <th>Part No</th>
           <th>Order No</th>
-          <th>제품명</th>
           <th>작업완료일</th>
           <th>상태</th>
           <th>완료수량</th>
         </tr>
       </thead>
 
-    <tbody>
+      <tbody>
       <% if (items && items.length) { %>
         <% items.forEach(function(it, idx) { %>
-          <tr data-mainid="<%= it.main_id %>" data-state="<%= it.state %>">
-            <td><input type="checkbox" class="row-check" /></td>
-            <td><%= idx + 1 %></td>
-            <td><%= it.product_code %></td>
-            <td><%= it.order_no %></td>
-            <td><%= it.product_name %></td>
+        <tr data-mainid="<%= it.main_id %>" data-state="<%= it.state %>">
+          <td><input type="checkbox" class="row-check" /></td>
+          <td><%= idx + 1 %></td>
+          <td><%= it.product_code %></td>
+          <td><%= it.order_no %></td>
+          <td><%= it.created_at ? it.created_at.toISOString().split("T")[0] : '' %></td>
+          <td>
+            <% if (it.state < STATE.첫공정작업시작) { %>
+              <span class="badge bg-warning text-dark">대기</span>
+            <% } else if (it.state >= STATE.첫공정작업시작 && it.state < STATE.마지막공정작업완료) { %>
+              <span class="badge bg-primary">작업중</span>
+            <% } else if (it.state >= STATE.마지막공정작업완료) { %>
+              <span class="badge bg-success">완료</span>
+            <% } %>
+          </td>
 
-            <td><%= it.work_end_date ? it.work_end_date.toISOString().split("T")[0] : '' %></td>
-
-            <td>
-              <% if (it.state < STATE.첫공정작업시작) { %>
-                <span class="badge bg-warning text-dark">대기</span>
-              <% } else if (it.state >= STATE.첫공정작업시작 && it.state < STATE.마지막공정작업완료) { %>
-                <span class="badge bg-primary">작업중</span>
-              <% } else if (it.state >= STATE.마지막공정작업완료) { %>
-                <span class="badge bg-success">완료</span>
-              <% } %>
-            </td>
-
-            <td class="text-end"><%= it.qty?.toLocaleString() ?? 0 %></td>
-          </tr>
+          <td class="text-end"><%= it.qty?.toLocaleString() ?? 0 %></td>
+        </tr>
         <% }) %>
       <% } else { %>
         <tr>
           <td colspan="999" class="text-center">조회된 데이터가 없습니다.</td>
         </tr>
       <% } %>
-    </tbody>
+      </tbody>
 
     </table>
   </div>
@@ -144,26 +127,30 @@
 
 
 <script>
-// ===============================================
-// 🔍 조회
-// ===============================================
+function getStateBadge(state) {
+  if (state < <%= STATE.첫공정작업시작 %>) {
+    return `<span class="badge bg-warning text-dark">대기</span>`;
+  } else if (state >= <%= STATE.첫공정작업시작 %> && state < <%= STATE.마지막공정작업완료 %>) {
+    return `<span class="badge bg-primary">작업중</span>`;
+  } else {
+    return `<span class="badge bg-success">완료</span>`;
+  }
+}
+
+/* 🔍 조회 */
 document.getElementById("searchBtn").addEventListener("click", async () => {
+
   const params = new URLSearchParams({
-    filter_type: filterType.value,
-    filter_keyword: filterKeyword.value,
-    status: status.value,
-    date_type: dateType.value,
-    date_from: dateFrom.value,
-    date_to: dateTo.value,
+    filter_type: document.getElementById("filterType").value,
+    filter_keyword: document.getElementById("filterKeyword").value,
+    status: document.getElementById("status").value,
+    date_type: document.getElementById("dateType").value,
+    date_from: document.getElementById("dateFrom").value,
+    date_to: document.getElementById("dateTo").value
   });
 
   const res = await fetch("/performances/list?" + params.toString());
   const json = await res.json();
-
-  if (!json.success) {
-    alert(json.message);
-    return;
-  }
 
   const tbody = document.querySelector("#datatable tbody");
   tbody.innerHTML = "";
@@ -176,7 +163,7 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
         <td>${it.product_code}</td>
         <td>${it.order_no}</td>
         <td>${it.product_name}</td>
-        <td>${it.work_end_date ?? ''}</td>
+        <td>${it.work_end_date ? it.work_end_date.split("T")[0] : ""}</td>
         <td>${getStateBadge(it.state)}</td>
         <td class="text-end">${it.qty}</td>
       </tr>
@@ -184,16 +171,11 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
   });
 });
 
-// ===============================================
-// 🔵 다중 작업완료 (510)
-// ===============================================
+/* 🔵 작업완료 */
 document.getElementById("startBtn").addEventListener("click", async () => {
   const rows = [...document.querySelectorAll(".row-check:checked")];
 
-  if (rows.length === 0) {
-    alert("선택된 항목이 없습니다.");
-    return;
-  }
+  if (!rows.length) return alert("선택된 항목이 없습니다.");
 
   const mainIds = rows.map(chk => chk.closest("tr").dataset.mainid);
 
@@ -204,12 +186,7 @@ document.getElementById("startBtn").addEventListener("click", async () => {
   });
 
   const json = await res.json();
-
-  if (json.success) {
-    alert("강제실적처리가 완료되었습니다.");
-    location.reload();
-  } else {
-    alert(json.message);
-  }
+  if (json.success) location.reload();
+  else alert(json.message);
 });
 </script>

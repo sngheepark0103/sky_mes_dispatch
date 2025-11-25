@@ -54,7 +54,7 @@
         </div>
       </div>
 
-      <div class="col-md-2">
+      <!-- <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">상태</label>
         <select name="status" class="form-select form-select-sm">
           <option value="">전체</option>
@@ -62,7 +62,7 @@
           <option value="run" <%= filters?.status === "run" ? "selected" : "" %>>진행중</option>
           <option value="done" <%= filters?.status === "done" ? "selected" : "" %>>완료</option>
         </select>
-      </div>
+      </div> -->
 
       <div class="col-md-1 text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">
@@ -97,7 +97,7 @@
       <thead class="table-light text-center">
         <tr>
           <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
-          <!-- <th>id</th> -->
+          <th>id</th>
           <th>Part No</th>
           <th>Order No</th>
           <th>제품명</th>
@@ -118,7 +118,7 @@
                 data-mainid="<%= it.main_id %>"
                 data-state="<%= it.state %>" >
               <td><input type="checkbox" class="row-check"></td>
-              <!-- <td><%= it.main_id %></td> -->
+              <td><%= it.main_id %></td>
               <td><%= it.product_code || '' %></td>
               <td><%= it.order_no || '' %></td>
               <td><%= '???' %></td>
@@ -126,26 +126,69 @@
               <td><%= it.production_order_date ? it.production_order_date.toISOString().split("T")[0] : '-' %></td>
               <td><%= it.delivery_date ? it.delivery_date.toISOString().split("T")[0] : '' %></td>
 
-              <td class="text-center">
-                <% if (it.state === state_map.일반수주_등록) { %>
-                  <span class="badge bg-warning text-dark">대기</span>
-                <% } else if (it.state >= state_map.생산지시_등록 ) { %>
-                  <span class="badge bg-primary">진행중</span>
-                <% } else if (it.state === state_map.생산지시_완료) { %>
-                  <span class="badge bg-success">완료</span>
-                <% } else { %>
-                  <span class="badge bg-secondary"><%= it.state %></span>
-                <% } %>
-              </td>
+            <td class="text-center">
+
+              <% if (it.state === state_map.일반수주_등록 || it.state === state_map.일반수주_수정) { %>
+                <!-- 수주 단계 -->
+                <span class="badge bg-warning text-dark">수주등록</span>
+
+              <% } else if (it.state === state_map.생산지시_등록) { %>
+                <!-- 생산지시 완료 -->
+                <span class="badge bg-info text-dark">생산지시</span>
+
+              <% } else if (it.state >= state_map.첫공정작업시작 && it.state < state_map.마지막공정작업완료) { %>
+                <!-- 공정 작업중 -->
+                <span class="badge bg-primary">작업중</span>
+
+              <% } else if (it.state === state_map.마지막공정작업완료) { %>
+                <!-- 정상 종료 생산 완료 -->
+                <span class="badge bg-success">생산완료</span>
+
+              <% } else if (it.state === state_map.생산_강제실적처리) { %>
+                <!-- 강제 생산실적 처리 -->
+                <span class="badge bg-purple text-light" style="background-color:#6f42c1 !important;">생산강제실적</span>
+
+              <% } else if (it.state === state_map.출하_강제실적처리) { %>
+                <!-- 강제 출하실적 처리 -->
+                <span class="badge bg-secondary">출하강제실적</span>
+
+              <% } else if (it.state === state_map.출하_등록) { %>
+                <!-- 출하 등록 -->
+                <span class="badge bg-teal text-dark" style="background-color:#20c997 !important;">출하등록</span>
+
+              <% } else if (it.state === state_map.출하_마감) { %>
+                <!-- 출하 마감 -->
+                <span class="badge bg-dark">출하마감</span>
+
+              <% } else if (it.state === state_map.삭제) { %>
+                <!-- 삭제 -->
+                <span class="badge bg-danger">삭제</span>
+
+              <% } else { %>
+                <!-- 예외 상태 -->
+                <span class="badge bg-secondary"><%= it.state %></span>
+              <% } %>
+
+            </td>
+
 
               <!-- 긴급도 -->
-              <td class="text-center">
-                <div class="mt-1">
-                  <button class="btn btn-sm urgent-btn lv1-btn" data-level="1">Lv1</button>
-                  <button class="btn btn-sm urgent-btn lv2-btn" data-level="2">Lv2</button>
-                  <button class="btn btn-sm urgent-btn lv3-btn" data-level="3">Lv3</button>
-                </div>
+             <td class="text-center">
+                <% if (it.state === state_map.일반수주_등록) { %>
+                    <!-- 대기 상태 → 긴급도 버튼 없음 -->
+                    <span class="text-muted">-</span>
+                <% } else { %>
+                    <div class="mt-1 d-flex justify-content-center gap-1">
+                      <button class="btn btn-sm urgent-reset-btn text-danger fw-bold" data-level="0">X</button>
+                      <button class="btn btn-sm urgent-btn lv1-btn" data-level="1">Lv1</button>
+                      <button class="btn btn-sm urgent-btn lv2-btn" data-level="2">Lv2</button>
+                      <button class="btn btn-sm urgent-btn lv3-btn" data-level="3">Lv3</button>
+                    </div>
+                <% } %>
+
               </td>
+
+
 
               <td class="urgent-reason text-center"><%= it.priority_reason || '' %></td>
 
@@ -211,49 +254,77 @@ document.getElementById("checkAll").addEventListener("change", (e) => {
 ==========================================================*/
 document.querySelectorAll(".urgent-btn").forEach((btn) => {
   btn.addEventListener("click", async function () {
-    const level = this.dataset.level; // 선택한 긴급도 값
+
+    const level = Number(this.dataset.level);
     const row = this.closest("tr");
-    const mainId = row.querySelector("td:nth-child(2)").innerText.trim(); // main_id 추출
+    const mainId = row.dataset.mainid;  // ✔ 올바른 main_id
 
+    // 색 초기화 후 재적용
     row.classList.remove("lv1", "lv2", "lv3");
-
-    // 새로 적용
     row.classList.add("lv" + level);
 
     // 사유 입력
     const reasonCell = row.querySelector(".urgent-reason");
-    const prevReason = reasonCell.innerText;
+    const prevReason = reasonCell.innerText.trim();
+
     const input = prompt("긴급 사유를 입력하세요:", prevReason);
 
-    if (input !== null) {
-      reasonCell.innerText = input;
+    if (input === null) return;
 
-      // 서버로 데이터 전송
-      try {
-        const response = await fetch("/machining-plans/update-priority", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            main_id: mainId,
-            priority: level,
-            priority_reason: input,
-          }),
-        });
+    reasonCell.innerText = input;
 
-        const result = await response.json();
-        if (result.success) {
-          alert("긴급도가 성공적으로 업데이트되었습니다.");
-          location.reload(); // 페이지 새로고침
-        } else {
-          alert(result.message || "긴급도 업데이트 중 오류가 발생했습니다.");
-        }
-      } catch (err) {
-        console.error(err);
-        alert("서버와 통신 중 오류가 발생했습니다.");
-      }
+    // 서버 호출
+    const response = await fetch("/machining-plans/update-priority", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        main_id: mainId,
+        priority: level,
+        priority_reason: input || null
+      }),
+    });
+
+    const result = await response.json();
+    if (!result.success) {
+      alert(result.message || "긴급도 업데이트 오류");
+      return;
     }
+
+    location.reload();
+  });
+});
+
+/* ==========================================================
+   🔥 긴급도 RESET 버튼 기능 (Lv0, 사유 삭제)
+==========================================================*/
+document.querySelectorAll(".urgent-reset-btn").forEach((btn) => {
+  btn.addEventListener("click", async function () {
+
+    const row = this.closest("tr");
+    const mainId = row.dataset.mainid;
+
+    row.classList.remove("lv1", "lv2", "lv3");
+
+    const reasonCell = row.querySelector(".urgent-reason");
+    reasonCell.innerText = "";
+
+    const response = await fetch("/machining-plans/update-priority", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        main_id: mainId,
+        priority: 0,
+        priority_reason: null
+      }),
+    });
+
+    const result = await response.json();
+    if (!result.success) {
+      alert(result.message || "긴급도 리셋 오류");
+      return;
+    }
+
+    location.reload();
   });
 });
 

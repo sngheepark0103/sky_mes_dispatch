@@ -137,6 +137,14 @@
                 } else if (item.state === state_map.마지막공정작업완료) {
                   label = "생산완료";   // ← 여기 수정됨
                   badgeClass = "bg-primary";
+                // 510: 생산처리완료(출하대기)
+                } else if (item.state === state_map.생산_강제실적처리) {
+                  label = "생산처리완료";   // ← 여기 수정됨
+                  badgeClass = "bg-primary";
+                // 520: 실적처리완료(출하대기)
+                } else if (item.state === state_map.출하_강제실적처리) {
+                  label = "실적척리완료";   // ← 여기 수정됨
+                  badgeClass = "bg-primary";
 
                 // 600: 출하등록
                 } else if (item.state === state_map.출하_등록) {
@@ -200,15 +208,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    // 체크된 항목의 state 확인
+    // 출하 가능한 상태 목록 (500, 510, 520)
+    const allowStates = [
+      stateMap.마지막공정작업완료,   // 500
+      stateMap.생산_강제실적처리,    // 510
+      stateMap.출하_강제실적처리     // 520
+    ];
+
+  // 체크된 항목의 state 확인
     const invalidRows = Array.from(selected).filter((chk) => {
       const row = chk.closest("tr");
-      const state = parseInt(row.dataset.state, 10); // state 값 가져오기
-      return state !== stateMap.마지막공정작업완료;
+      const state = parseInt(row.dataset.state, 10);
+      return !allowStates.includes(state);  // 포함되지 않으면 invalid
     });
 
     if (invalidRows.length > 0) {
-      alert("생산완료 상태인 항목만 출하등록이 가능합니다.");
+      alert("생산완료 또는 강제실적처리된 항목만 출하등록이 가능합니다.");
       return;
     }
     
