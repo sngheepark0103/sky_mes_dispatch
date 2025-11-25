@@ -1,3 +1,4 @@
+import { TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 

@@ -3,36 +3,28 @@ import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 import { insertMainHistory } from "../../utils/mainHisotry.js";
 
+/* ============================================================
+   📌 가공생산지시 목록 조회
+============================================================ */
 export const renderPlanPage = async (req, res) => {
   let queryText = "";
   try {
-    const { part_no, product_name, project_name, customer_name } = req.query;
-
-    let query = `SELECT t1.*, t2.production_order_date, t2.priority, t2.priority_reason
-        FROM ${TABLE.TB_MAIN} AS t1
-        LEFT JOIN ${TABLE.TB_PRODUCTION_INFO} AS t2
+    let query = `
+      SELECT 
+        t1.*,
+        t2.production_order_date,
+        t2.priority,
+        t2.priority_reason
+      FROM ${TABLE.TB_MAIN} AS t1
+      LEFT JOIN ${TABLE.TB_PRODUCTION_INFO} AS t2
         ON t1.main_id = t2.main_id
-        WHERE t1.deleted_at IS NULL
-          AND t1.state >= ${STATE.일반수주_등록} AND t1.state <= ${STATE.생산지시_완료}`;
+      WHERE 
+        t1.deleted_at IS NULL
+        AND t1.state >= ${STATE.일반수주_등록}
+        AND t1.state < ${STATE.삭제}
+    `;
 
     const params = [];
-
-    // if (part_no?.trim()) {
-    //   query += " AND part_no LIKE ?";
-    //   params.push(`%${part_no.trim()}%`);
-    // }
-    // if (product_name?.trim()) {
-    //   query += " AND product_name LIKE ?";
-    //   params.push(`%${product_name.trim()}%`);
-    // }
-    // if (project_name?.trim()) {
-    //   query += " AND project_name LIKE ?";
-    //   params.push(`%${project_name.trim()}%`);
-    // }
-    // if (customer_name?.trim()) {
-    //   query += " AND customer_name LIKE ?";
-    //   params.push(`%${customer_name.trim()}%`);
-    // }
 
     query += " ORDER BY t1.main_id DESC";
 
@@ -42,8 +34,8 @@ export const renderPlanPage = async (req, res) => {
     res.render("pages/가공생산관리/가공생산지시", {
       title: "가공생산관리 - 생산지시",
       items: rows,
-      filters: { part_no, product_name, project_name, customer_name },
       state_map: STATE,
+      filters: req.query
     });
   } catch (err) {
     await logError({
@@ -58,6 +50,10 @@ export const renderPlanPage = async (req, res) => {
   }
 };
 
+
+/* ============================================================
+   📌 생산지시 등록 (state → 200)
+============================================================ */
 export const registerMachiningPlans = async (req, res) => {
   let queryText = "";
   try {
@@ -68,26 +64,43 @@ export const registerMachiningPlans = async (req, res) => {
     }
 
     for (const main_id of main_ids) {
-      var query = `UPDATE ${TABLE.TB_MAIN}
+
+      // 🚫 이미 생산지시 등록이 되어있으면 패스 (200 이상부터는 지시됨)
+      const [[check]] = await pool.query(
+        `SELECT state FROM ${TABLE.TB_MAIN} WHERE main_id = ?`,
+        [main_id]
+      );
+
+      if (check.state >= STATE.생산지시_등록) {
+        continue;
+      }
+
+      // 1) TB_MAIN 상태 변경
+      var query = `
+        UPDATE ${TABLE.TB_MAIN}
         SET state = ?
         WHERE main_id = ?
-    `;
+      `;
       var params = [STATE.생산지시_등록, main_id];
       queryText = `${query} || params :: ${params.join(", ")}`;
       await pool.query(query, params);
 
-      var query = `INSERT INTO ${TABLE.TB_PRODUCTION_INFO}
-        (main_id, production_order_user_id)
+      // 2) TB_PRODUCTION_INFO 생성
+      query = `
+        INSERT INTO ${TABLE.TB_PRODUCTION_INFO}
+          (main_id, production_order_user_id)
         VALUES (?, ?)
-    `;
-      var params = [main_id, req.user?.user_id ?? null];
+      `;
+      params = [main_id, req.user?.user_id ?? null];
       queryText = `${query} || params :: ${params.join(", ")}`;
       await pool.query(query, params);
 
+      // 3) 히스토리 저장
       await insertMainHistory(main_id, STATE.생산지시_등록);
     }
 
     return res.json({ success: true, message: "생산지시 등록이 완료되었습니다." });
+
   } catch (err) {
     await logError({
       message: "생산지시 등록 오류: " + (err?.message ?? String(err)),
@@ -101,6 +114,10 @@ export const registerMachiningPlans = async (req, res) => {
   }
 };
 
+
+/* ============================================================
+   📌 긴급도 업데이트
+============================================================ */
 export const updatePriority = async (req, res) => {
   let queryText = "";
   try {
@@ -133,5 +150,3 @@ export const updatePriority = async (req, res) => {
     return res.status(500).json({ success: false, message: "긴급도 업데이트 중 오류가 발생했습니다." });
   }
 };
-
-

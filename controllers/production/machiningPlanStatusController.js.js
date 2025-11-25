@@ -10,16 +10,16 @@ export const renderMachiningPlanListPage = async (req, res) => {
 
   try {
     const {
-      filter_type,      // product_code | order_no | product_name | customer_name
-      filter_keyword,   // 검색어
-      date_type,        // order | delivery
+      filter_type,
+      filter_keyword,
+      date_type,
       date_from,
       date_to,
-      status            // wait | run | done
+      status
     } = req.query;
 
     /* ------------------------------------------------------
-     📌 기본 쿼리
+     📌 기본 쿼리 (생산지시_완료 삭제됨)
     ------------------------------------------------------ */
     let query = `
       SELECT 
@@ -32,19 +32,19 @@ export const renderMachiningPlanListPage = async (req, res) => {
         ON t1.main_id = t2.main_id
       WHERE t1.deleted_at IS NULL
         AND t1.state >= ${STATE.일반수주_등록}
-        AND t1.state <= ${STATE.생산지시_완료}
+        AND t1.state < ${STATE.삭제}
     `;
 
     const params = [];
 
     /* ------------------------------------------------------
-     📌 검색유형 + 검색어 (통합 필터)
+     📌 검색유형 필터
     ------------------------------------------------------ */
     if (filter_type && filter_keyword?.trim()) {
       const keyword = `%${filter_keyword.trim()}%`;
 
       switch (filter_type) {
-        case "product_code":   // Part No
+        case "product_code":
           query += " AND t1.product_code LIKE ?";
           params.push(keyword);
           break;
@@ -67,7 +67,7 @@ export const renderMachiningPlanListPage = async (req, res) => {
     }
 
     /* ------------------------------------------------------
-     📌 날짜 조건
+     📌 날짜 필터
     ------------------------------------------------------ */
     if (date_type && date_from && date_to) {
       if (date_type === "order") {
@@ -79,15 +79,17 @@ export const renderMachiningPlanListPage = async (req, res) => {
     }
 
     /* ------------------------------------------------------
-     📌 상태 필터링
+     📌 상태 필터 (생산지시_완료 삭제됨)
     ------------------------------------------------------ */
     if (status) {
       if (status === "wait") {
         query += ` AND t1.state = ${STATE.일반수주_등록}`;
-      } else if (status === "run") {
-        query += ` AND t1.state >= ${STATE.생산지시_등록} AND t1.state < ${STATE.생산지시_완료}`;
-      } else if (status === "done") {
-        query += ` AND t1.state = ${STATE.생산지시_완료}`;
+      }
+      else if (status === "run") {
+        query += ` AND t1.state >= ${STATE.생산지시_등록} AND t1.state < ${STATE.마지막공정작업완료}`;
+      }
+      else if (status === "done") {
+        query += ` AND t1.state = ${STATE.마지막공정작업완료}`;
       }
     }
 
@@ -103,14 +105,7 @@ export const renderMachiningPlanListPage = async (req, res) => {
     res.render("pages/가공생산관리/가공생산지시현황", {
       title: "가공생산관리 - 생산지시현황",
       items: rows,
-      filters: {
-        filter_type,
-        filter_keyword,
-        date_type,
-        date_from,
-        date_to,
-        status
-      },
+      filters: { filter_type, filter_keyword, date_type, date_from, date_to, status },
       state_map: STATE,
     });
 

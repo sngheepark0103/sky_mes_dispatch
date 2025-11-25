@@ -23,7 +23,7 @@ export const getAllProcesses = async (req, res) => {
       params.push(`%${work_center.trim()}%`);
     }
 
-    query += " ORDER BY no DESC";
+    query += " ORDER BY process_id DESC";
     const [rows] = await pool.query(query, params);
 
     res.render("pages/기준정보/공정정보", {

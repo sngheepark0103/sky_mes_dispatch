@@ -131,7 +131,7 @@
               <td class="text-center">
                 <% if (it.state === state_map.일반수주_등록) { %>
                   <span class="badge bg-warning text-dark">대기</span>
-                <% } else if (it.state >= state_map.생산지시_등록 && it.state < state_map.생산지시_완료 ) { %>
+                <% } else if (it.state >= state_map.생산지시_등록 ) { %>
                   <span class="badge bg-primary">진행중</span>
                 <% } else if (it.state === state_map.생산지시_완료) { %>
                   <span class="badge bg-success">완료</span>

@@ -1,3 +1,4 @@
+// controllers/basic/userController.js
 import { TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
@@ -72,10 +73,10 @@ export const insertUser = async (req, res) => {
     await pool.query(
       `
       INSERT INTO ${TABLE.TB_USER_INFO} 
-        (user_id, user_name, department, position, phone, email, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, NOW())
+        (user_id, user_name, department, position, phone, email, password, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
       `,
-      [user_id, user_name, department, position, phone, email]
+      [user_id, user_name, department, position, phone, email, '1234']
     );
 
     res.send(`
