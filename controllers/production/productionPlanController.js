@@ -9,15 +9,20 @@ import { insertMainHistory } from "../../utils/mainHisotry.js";
 export const renderPlanPage = async (req, res) => {
   let queryText = "";
   try {
+    const { filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+
     let query = `
       SELECT 
         t1.*,
         t2.production_order_date,
         t2.priority,
-        t2.priority_reason
+        t2.priority_reason,
+        t3.product_name
       FROM ${TABLE.TB_MAIN} AS t1
       LEFT JOIN ${TABLE.TB_PRODUCTION_INFO} AS t2
         ON t1.main_id = t2.main_id
+      LEFT JOIN ${TABLE.TB_PRODUCT_INFO} AS t3
+        ON t1.product_code = t3.part_no
       WHERE 
         t1.deleted_at IS NULL
         AND t1.state >= ${STATE.일반수주_등록}
@@ -26,16 +31,53 @@ export const renderPlanPage = async (req, res) => {
 
     const params = [];
 
+    // 검색 필터
+    if (filter_type && filter_keyword?.trim()) {
+      const keyword = `%${filter_keyword.trim()}%`;
+
+      switch (filter_type) {
+        case "product_code":
+          query += " AND t1.product_code LIKE ?";
+          params.push(keyword);
+          break;
+        case "order_no":
+          query += " AND t1.order_no LIKE ?";
+          params.push(keyword);
+          break;
+        case "product_name":
+          query += " AND t1.product_name LIKE ?";
+          params.push(keyword);
+          break;
+      }
+    }
+
+    console.log(date_type);
+    if (date_from && date_to) {
+      if (!date_type) {
+        query += ` AND ( DATE(t2.production_order_date) BETWEEN ? AND ? 
+                      OR DATE(t1.delivery_date) BETWEEN ? AND ? ) `;
+        params.push(date_from, date_to);
+        params.push(date_from, date_to);
+      } else if (date_type === "order") {
+        query += ` AND DATE(t2.production_order_date) BETWEEN ? AND ?`;
+        params.push(date_from, date_to);
+      } else if (date_type === "delivery") {
+        query += ` AND DATE(t1.delivery_date) BETWEEN ? AND ?`;
+        params.push(date_from, date_to);
+      }
+    }
+
     query += " ORDER BY t1.main_id DESC";
 
     queryText = `${query} || params :: ${params.join(", ")}`;
     const [rows] = await pool.query(query, params);
+    console.log(queryText);
 
     res.render("pages/가공생산관리/가공생산지시", {
       title: "가공생산관리 - 생산지시",
       items: rows,
       state_map: STATE,
-      filters: req.query
+      filters: req.query,
     });
   } catch (err) {
     await logError({
@@ -50,7 +92,6 @@ export const renderPlanPage = async (req, res) => {
   }
 };
 
-
 /* ============================================================
    📌 생산지시 등록 (state → 200)
 ============================================================ */
@@ -64,12 +105,8 @@ export const registerMachiningPlans = async (req, res) => {
     }
 
     for (const main_id of main_ids) {
-
       // 🚫 이미 생산지시 등록이 되어있으면 패스 (200 이상부터는 지시됨)
-      const [[check]] = await pool.query(
-        `SELECT state FROM ${TABLE.TB_MAIN} WHERE main_id = ?`,
-        [main_id]
-      );
+      const [[check]] = await pool.query(`SELECT state FROM ${TABLE.TB_MAIN} WHERE main_id = ?`, [main_id]);
 
       if (check.state >= STATE.생산지시_등록) {
         continue;
@@ -100,7 +137,6 @@ export const registerMachiningPlans = async (req, res) => {
     }
 
     return res.json({ success: true, message: "생산지시 등록이 완료되었습니다." });
-
   } catch (err) {
     await logError({
       message: "생산지시 등록 오류: " + (err?.message ?? String(err)),
@@ -113,7 +149,6 @@ export const registerMachiningPlans = async (req, res) => {
     return res.status(500).json({ success: false, message: "생산지시 등록 중 오류가 발생했습니다." });
   }
 };
-
 
 /* ============================================================
    📌 긴급도 업데이트
@@ -142,7 +177,6 @@ export const updatePriority = async (req, res) => {
 
     await pool.query(query, params);
     return res.json({ success: true, message: "긴급도가 성공적으로 업데이트되었습니다." });
-
   } catch (err) {
     await logError({
       message: "긴급도 업데이트 오류: " + (err?.message ?? String(err)),

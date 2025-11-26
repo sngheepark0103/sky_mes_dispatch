@@ -15,7 +15,7 @@
 
   <!-- 🔍 검색 필터 영역 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" method="get" action="/machining-plans-list" class="row g-2 align-items-end">
+    <form id="searchForm" method="get" action="/machining-plans" class="row g-2 align-items-end">
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
@@ -23,7 +23,7 @@
           <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>Part No</option>
           <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>Order No</option>
           <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>제품명</option>
-          <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>고객사</option>
+          <!-- <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>고객사</option> -->
         </select>
       </div>
 
@@ -121,7 +121,7 @@
               <td><%= it.main_id %></td>
               <td><%= it.product_code || '' %></td>
               <td><%= it.order_no || '' %></td>
-              <td><%= '???' %></td>
+              <td><%= it.product_name || '' %></td>
               <td class="text-end"><%= (typeof it.qty === 'number' ? it.qty.toLocaleString() : (it.qty || '0')) %></td>
               <td><%= it.production_order_date ? it.production_order_date.toISOString().split("T")[0] : '-' %></td>
               <td><%= it.delivery_date ? it.delivery_date.toISOString().split("T")[0] : '' %></td>
