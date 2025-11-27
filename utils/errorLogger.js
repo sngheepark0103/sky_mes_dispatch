@@ -44,7 +44,7 @@ function normalizeIpString(ip) {
   return null;
 }
 
-function resolveIp(input) {
+export function resolveIp(input) {
   if (!input) return null;
   // req 객체가 넘어온 경우 헤더/req.ip/connection/socket 우선순위로 추출
   if (typeof input === "object") {

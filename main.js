@@ -6,6 +6,7 @@
 import dotenv from "dotenv";
 import express from "express";
 import bodyParser from "body-parser";
+import session from "express-session";
 
 import router from "./routes.js";
 import { expressHandler } from "./utils/errorLogger.js";
@@ -13,6 +14,22 @@ import { expressHandler } from "./utils/errorLogger.js";
 dotenv.config();
 const app = express();
 const PORT = process.env.APP_PORT || 3200;
+
+// 세션 설정
+app.use(
+  session({
+    secret: process.env.APP_KEY,
+    resave: false,
+    saveUninitialized: false,
+  })
+);
+
+// EJS에서 session 데이터 접근할 수 있게 locals에 저장
+app.use((req, res, next) => {
+  res.locals.title = "MES 시스템";
+  res.locals.user = req.session.user || null;
+  next();
+});
 
 // ── 기본 설정 ─────────────────────────────────────────
 app.use(bodyParser.json());

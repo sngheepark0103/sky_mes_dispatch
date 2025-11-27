@@ -3,7 +3,14 @@
   <button id="sidebarToggle" class="hamburger-btn">&#9776;</button>
 
 <div class="sidebar">
-  <h4>MES</h4>
+  <a href="/"><h4>MES</h4></a>
+  <% if(user) { %>
+    <h5>로그인 ID: <%= user.id %>(<%= user.name %>)</h5>
+    <a href="/auth/logout"><h5>로그아웃</h5></a>
+  <% } else { %>
+    <h5>비 로그인</h5>
+    <a href="/auth/login"><h5>로그인</h5></a>
+  <% } %>
   <!-- 1. 기준정보 -->
   <div class="menu-item">
     <div class="menu-link">기준정보 <span class="arrow">▸</span></div>

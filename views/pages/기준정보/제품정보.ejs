@@ -72,7 +72,7 @@
                 <td><%= p.product_name %></td>
                 <td><%= p.project_name || '' %></td>
                 <td><%= p.customer_name || '' %></td>
-                <td><%= p.created_at ? p.created_at.toISOString().slice(0,10) : '' %></td>
+                <td><%= p.created_at || '' %></td>
               </tr>
             <% }) %>
           <% } else { %>

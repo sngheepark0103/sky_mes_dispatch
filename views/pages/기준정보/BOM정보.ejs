@@ -74,7 +74,7 @@
                 <td><%= b.quantity %></td>
                 <td><%= b.unit %></td>
                 <td><%= b.rev %></td>
-                <td><%= b.created_at ? b.created_at.toISOString().slice(0,10) : '' %></td>
+                <td><%= b.created_at || '' %></td>
               </tr>
             <% }) %>
           <% } else { %>

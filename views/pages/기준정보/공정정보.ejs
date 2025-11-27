@@ -65,7 +65,7 @@
                 <td><%= p.detail_content || '' %></td>
                 <td><%= p.std_time_min %></td>
                 <td><%= p.work_center || '' %></td>
-                <td><%= p.created_at ? p.created_at.toISOString().slice(0,10) : '' %></td>
+                <td><%= p.created_at ||'' %></td>
               </tr>
             <% }) %>
           <% } else { %>

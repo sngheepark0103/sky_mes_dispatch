@@ -71,7 +71,7 @@
                 <td><%= m.unit || '' %></td>
                 <td><%= m.spec || '' %></td>
                 <td><%= m.unit_price %></td>
-                <td><%= m.created_at ? m.created_at.toISOString().slice(0,10) : '' %></td>
+                <td><%= m.created_at || '' %></td>
               </tr>
             <% }) %>
           <% } else { %>

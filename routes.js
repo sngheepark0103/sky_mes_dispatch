@@ -8,6 +8,12 @@ const upload = multer({
 });
 const router = express.Router();
 
+router.use(isLoggedIn); // 모든 라우트에 로그인 체크 미들웨어 적용
+
+router.get("/", (req, res) => {
+  res.render("pages/메인");
+});
+
 /* 기준정보 - 자재정보*/
 import {
   getAllMaterials,
@@ -101,6 +107,9 @@ import {
   renderUserUpdate,
   updateUser,
   batchDeleteUsers,
+  renderLoginPage,
+  authLogin,
+  authLogout,
 } from "./controllers/basic/userController.js";
 
 router.get("/users", getAllUsers);
@@ -109,6 +118,11 @@ router.post("/users/ins", insertUser);
 router.get("/users/upd/:user_id", renderUserUpdate);
 router.post("/users/upd/:user_id", updateUser);
 router.post("/users/delete", batchDeleteUsers);
+
+router.get("/auth/login", renderLoginPage);
+router.post("/auth/login", authLogin);
+router.get("/auth/logout", authLogout);
+router.post("/auth/logout", authLogout);
 
 // 기준정보 - 거래처정보
 import {
@@ -209,16 +223,11 @@ router.get("/orders/ins", renderOrderInsert);
 router.post("/orders/ins", insertOrder);
 router.post("/orders/delete", deleteOrders);
 
-
 /* ────────────────────────────────
    시스템 관리
 ──────────────────────────────── */
 import { renderErrorLogPage } from "./controllers/system/errorController.js";
 router.get("/system/error-logs", renderErrorLogPage);
-
-router.get("/", (req, res) => {
-  res.redirect("/pages/로그인/로그인");
-});
 
 router.get("/pages/:category/:page", (req, res) => {
   const { category, page } = req.params;
@@ -240,18 +249,15 @@ router.post("/machining-plans/update-priority", updatePriority);
 import {
   renderPerformancePage,
   fetchPerformanceList,
-  completePerformances
+  completePerformances,
 } from "./controllers/production/productionPerformanceController.js";
 
 router.get("/performances", renderPerformancePage);
 router.get("/performances/list", fetchPerformanceList);
 router.post("/performances/complete", completePerformances);
 
-
 // 가공생산지시 현황
-import {
-renderMachiningPlanListPage,
-} from "./controllers/production/machiningPlanStatusController.js.js";
+import { renderMachiningPlanListPage } from "./controllers/production/machiningPlanStatusController.js.js";
 router.get("/machining-plans-list", renderMachiningPlanListPage);
 
 /** 출하관리 */
@@ -262,6 +268,7 @@ import {
   closeShipments,
   renderShipClosedPage,
 } from "./controllers/ship/shipController.js";
+import { isLoggedIn } from "./middlewares/authMiddleware.js";
 
 // 출하등록
 router.get("/ships", renderShipPage);
