@@ -51,7 +51,7 @@
         <option value="">전체</option>
         <option value="order" <%= filters?.date_type === "order" ? "selected" : "" %>>수주일</option>
         <option value="delivery" <%= filters?.date_type === "delivery" ? "selected" : "" %>>납기일</option>
-        <option value="shipment_order" <%= filters?.date_type === "shipment_order" ? "selected" : "" %>>출하일자</option>
+        <option value="shipment_order" <%= filters?.date_type === "shipment_order" ? "selected" : "" %>>출하일</option>
         <option value="shipment_close" <%= filters?.date_type === "shipment_close" ? "selected" : "" %>>마감일</option>
       </select>
     </div>
@@ -102,7 +102,7 @@
           <th>출하수량</th>
           <th>수주일</th>
           <th>납기일</th>
-          <th>출하일자</th>
+          <th>출하일</th>
           <th>마감일</th>
           <th>마감여부</th>
         </tr>

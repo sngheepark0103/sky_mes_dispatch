@@ -14,42 +14,44 @@
 
   <!-- 🔍 통합 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" class="row g-2 align-items-end">
+    <form id="searchForm" method="get" action="/ships/closed" class="row g-2 align-items-end">
 
       <!-- 검색유형 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
-        <select id="filterType" class="form-select form-select-sm">
-          <option value="order_no">Order No</option>
-          <option value="product_name">제품명</option>
-          <option value="customer_name">거래처명</option>
+        <select name="filter_type" class="form-select form-select-sm">
+          <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>Order No</option>
+          <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>제품명</option>
+          <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>거래처명</option>
         </select>
       </div>
 
       <!-- 검색어 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색어</label>
-        <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력">
+        <input type="text" name="filter_keyword" class="form-control form-control-sm"
+          placeholder="검색어 입력"
+          value="<%= filters?.filter_keyword || '' %>">
       </div>
 
-      <!-- 상태 -->
+      <!-- 진행상태 -->
       <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">상태</label>
-        <select id="status" class="form-select form-select-sm">
+        <label class="form-label fw-semibold mb-1">진행상태</label>
+        <select name="filter_state" class="form-select form-select-sm">
           <option value="">전체</option>
-          <option value="closed">마감완료</option>
+          <option value="finish" <%= filters?.filter_state == 'finish' ? "selected" : "" %>>마감완료</option>
         </select>
       </div>
 
-      <!-- 날짜유형 -->
+      <!-- 날짜구분 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">날짜유형</label>
-        <select id="dateType" class="form-select form-select-sm">
+        <select name="date_type" class="form-select form-select-sm">
           <option value="">전체</option>
-          <option value="ship">출하일자</option>
-          <option value="close">마감일자</option>
-          <option value="order">수주일</option>
-          <option value="delivery">납기일</option>
+          <option value="order" <%= filters?.date_type === "order" ? "selected" : "" %>>수주일</option>
+          <option value="delivery" <%= filters?.date_type === "delivery" ? "selected" : "" %>>납기일</option>
+          <option value="shipment_order" <%= filters?.date_type === "shipment_order" ? "selected" : "" %>>출하일</option>
+          <option value="shipment_close" <%= filters?.date_type === "shipment_close" ? "selected" : "" %>>마감일</option>
         </select>
       </div>
 
@@ -57,15 +59,17 @@
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">기간</label>
         <div class="d-flex align-items-center">
-          <input type="date" id="dateFrom" class="form-control form-control-sm me-2" style="width:45%;">
-          <span class="me-2">~</span>
-          <input type="date" id="dateTo" class="form-control form-control-sm" style="width:45%;">
+          <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;"
+            value="<%= filters?.date_from || '' %>">
+          <span class="mx-1">~</span>
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;"
+            value="<%= filters?.date_to || '' %>">
         </div>
       </div>
 
-      <!-- 조회 버튼 -->
+      <!-- 조회버튼 -->
       <div class="col-md-1 text-end">
-        <button type="button" id="searchBtn" class="btn btn-primary btn-sm px-4">
+        <button type="submit" class="btn btn-primary btn-sm px-4" id="searchBtn">
           <i class="bi bi-search me-1"></i> 조회
         </button>
       </div>
@@ -91,10 +95,9 @@
           <th>단가(₩)</th>
           <th>총금액(₩)</th>
           <th>수주일</th>
-          <th>지시일 ???</th>
           <th>납기일</th>
-          <th>출하일자</th>
-          <th>마감일자</th>
+          <th>출하일</th>
+          <th>마감일</th>
         </tr>
       </thead>
 
@@ -105,7 +108,7 @@
               <td><input type="checkbox" class="row-check" /></td>
               <td><%= item.main_id %></td>
               <td><%= item.order_no || '' %></td>
-              <td>???</td>
+              <td><%= item.product_name || '' %></td>
               <td><%= item.customer_name || '' %></td>
               <td>???</td>
               <td><span class="badge bg-dark">마감완료</span></td>
@@ -113,7 +116,6 @@
               <td class="text-end"><%= item.price ? item.price.toLocaleString() : '0' %></td>
               <td class="text-end"><%= item.total_amount ? item.total_amount.toLocaleString() : '0' %></td>
               <td><%= item.order_date || '' %></td>
-              <td>???</td>
               <td><%= item.delivery_date || '' %></td>
               <td><%= item.shipment_order_date || '' %></td>
               <td><%= item.shipment_close_date || '' %></td>

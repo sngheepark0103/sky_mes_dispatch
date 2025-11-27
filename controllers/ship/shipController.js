@@ -197,7 +197,7 @@ export const renderShipListPage = async (req, res) => {
         query += ` AND DATE(t3.shipment_order_date) BETWEEN ? AND ?`;
         params.push(date_from, date_to);
       } else if (date_type === "shipment_clode") {
-        // 지시일
+        // 마감일
         query += ` AND DATE(t3.shipment_close_date) BETWEEN ? AND ?`;
         params.push(date_from, date_to);
       }
@@ -277,16 +277,69 @@ export const closeShipments = async (req, res) => {
 export const renderShipClosedPage = async (req, res) => {
   let queryText = "";
   try {
-    const { part_no, product_name, project_name, customer_name } = req.query;
+    const { filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
 
     let query = `SELECT t1.*, t2.customer_name, t3.shipment_order_date, t3.shipment_close_date
+              , t4.product_name
         FROM ${TABLE.TB_MAIN} AS t1
         LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS t2 ON t1.client_code = t2.customer_code
         LEFT JOIN ${TABLE.TB_SHIPMENT_INFO} AS t3 ON t1.main_id = t3.main_id
+        LEFT JOIN ${TABLE.TB_PRODUCT_INFO} AS t4 ON t1.product_code = t4.part_no
         WHERE t1.deleted_at IS NULL
           AND t1.state = ${STATE.출하_마감}`;
 
     const params = [];
+
+    // 검색 필터
+    if (filter_type && filter_keyword?.trim()) {
+      const keyword = `%${filter_keyword.trim()}%`;
+
+      switch (filter_type) {
+        case "order_no":
+          query += " AND t1.order_no LIKE ?";
+          params.push(keyword);
+          break;
+        case "product_name":
+          query += " AND t4.product_name LIKE ?";
+          params.push(keyword);
+          break;
+        case "customer_name":
+          query += " AND t2.customer_name LIKE ?";
+          params.push(keyword);
+          break;
+      }
+    }
+
+    // if (filter_state) {
+    //   query += " AND t1.state = ?";
+    //   params.push(filter_state);
+    // }
+
+    if (date_from && date_to) {
+      if (!date_type) {
+        query += ` AND ( DATE(t1.order_date) BETWEEN ? AND ? 
+                      OR DATE(t3.shipment_order_date) BETWEEN ? AND ?
+                      OR DATE(t3.shipment_close_date) BETWEEN ? AND ?
+                      OR DATE(t1.delivery_date) BETWEEN ? AND ? ) `;
+        params.push(date_from, date_to, date_from, date_to, date_from, date_to, date_from, date_to);
+      } else if (date_type === "order") {
+        // 수주일
+        query += ` AND DATE(t1.order_date) BETWEEN ? AND ?`;
+        params.push(date_from, date_to);
+      } else if (date_type === "delivery") {
+        // 납기일
+        query += ` AND DATE(t1.delivery_date) BETWEEN ? AND ?`;
+        params.push(date_from, date_to);
+      } else if (date_type === "shipment_order") {
+        // 지시일
+        query += ` AND DATE(t3.shipment_order_date) BETWEEN ? AND ?`;
+        params.push(date_from, date_to);
+      } else if (date_type === "shipment_clode") {
+        // 마감일
+        query += ` AND DATE(t3.shipment_close_date) BETWEEN ? AND ?`;
+        params.push(date_from, date_to);
+      }
+    }
 
     query += " ORDER BY t1.main_id DESC";
     queryText = `${query} || params :: ${params.join(", ")}`;
@@ -296,7 +349,7 @@ export const renderShipClosedPage = async (req, res) => {
     res.render("pages/출하관리/마감현황", {
       title: "출하관리 - 마감현황",
       items: rows,
-      filters: { part_no, product_name, project_name, customer_name },
+      filters: req.query,
       state_map: STATE,
     });
   } catch (err) {
