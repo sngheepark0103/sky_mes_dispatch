@@ -100,7 +100,7 @@
           <td><%= idx + 1 %></td>
           <td><%= it.product_code %></td>
           <td><%= it.order_no %></td>
-          <td><%= it.created_at ? it.created_at.toISOString().split("T")[0] : '' %></td>
+          <td><%= it.created_at || '' %></td>
           <td>
             <% if (it.state < STATE.첫공정작업시작) { %>
               <span class="badge bg-warning text-dark">대기</span>

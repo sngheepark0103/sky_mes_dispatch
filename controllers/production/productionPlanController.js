@@ -51,7 +51,6 @@ export const renderPlanPage = async (req, res) => {
       }
     }
 
-    console.log(date_type);
     if (date_from && date_to) {
       if (!date_type) {
         query += ` AND ( DATE(t2.production_order_date) BETWEEN ? AND ? 
@@ -71,7 +70,6 @@ export const renderPlanPage = async (req, res) => {
 
     queryText = `${query} || params :: ${params.join(", ")}`;
     const [rows] = await pool.query(query, params);
-    console.log(queryText);
 
     res.render("pages/가공생산관리/가공생산지시", {
       title: "가공생산관리 - 생산지시",

@@ -6,43 +6,79 @@ import { insertMainHistory } from "../../utils/mainHisotry.js";
 export const renderShipPage = async (req, res) => {
   let queryText = "";
   try {
-    const { part_no, product_name, project_name, customer_name } = req.query;
+    const { filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
 
-    let query = `SELECT t1.*, t2.customer_name, t3.shipment_order_date
+    let query = `SELECT t1.*, t2.customer_name, t3.shipment_order_date, t4.product_name
         FROM ${TABLE.TB_MAIN} AS t1
         LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS t2 ON t1.client_code = t2.customer_code
         LEFT JOIN ${TABLE.TB_SHIPMENT_INFO} AS t3 ON t1.main_id = t3.main_id
+        LEFT JOIN ${TABLE.TB_PRODUCT_INFO} AS t4 ON t1.product_code = t4.part_no
         WHERE t1.deleted_at IS NULL
           AND t1.state >= ${STATE.일반수주_등록} AND t1.state <= ${STATE.출하_마감}`;
 
     const params = [];
 
-    // if (part_no?.trim()) {
-    //   query += " AND part_no LIKE ?";
-    //   params.push(`%${part_no.trim()}%`);
-    // }
-    // if (product_name?.trim()) {
-    //   query += " AND product_name LIKE ?";
-    //   params.push(`%${product_name.trim()}%`);
-    // }
-    // if (project_name?.trim()) {
-    //   query += " AND project_name LIKE ?";
-    //   params.push(`%${project_name.trim()}%`);
-    // }
-    // if (customer_name?.trim()) {
-    //   query += " AND customer_name LIKE ?";
-    //   params.push(`%${customer_name.trim()}%`);
-    // }
+    // 검색 필터
+    if (filter_type && filter_keyword?.trim()) {
+      const keyword = `%${filter_keyword.trim()}%`;
+
+      switch (filter_type) {
+        case "order_no":
+          query += " AND t1.order_no LIKE ?";
+          params.push(keyword);
+          break;
+        case "product_name":
+          query += " AND t4.product_name LIKE ?";
+          params.push(keyword);
+          break;
+        case "customer_name":
+          query += " AND t2.customer_name LIKE ?";
+          params.push(keyword);
+          break;
+      }
+    }
+
+    if (filter_state) {
+      if (filter_state === "ing") {
+        query += " AND t1.state >= ? AND t1.state < ? ";
+        params.push(STATE.첫공정작업시작, STATE.마지막공정작업완료);
+      } else {
+        query += " AND t1.state = ?";
+        params.push(filter_state);
+      }
+    }
+
+    if (date_from && date_to) {
+      if (!date_type) {
+        query += ` AND ( DATE(t1.order_date) BETWEEN ? AND ? 
+                      OR DATE(t3.shipment_order_date) BETWEEN ? AND ?
+                      OR DATE(t1.delivery_date) BETWEEN ? AND ? ) `;
+        params.push(date_from, date_to, date_from, date_to, date_from, date_to);
+      } else if (date_type === "order") {
+        // 수주일
+        query += ` AND DATE(t1.order_date) BETWEEN ? AND ?`;
+        params.push(date_from, date_to);
+      } else if (date_type === "shipment_order") {
+        // 지시일
+        query += ` AND DATE(t3.shipment_order_date) BETWEEN ? AND ?`;
+        params.push(date_from, date_to);
+      } else if (date_type === "delivery") {
+        // 납기일
+        query += ` AND DATE(t1.delivery_date) BETWEEN ? AND ?`;
+        params.push(date_from, date_to);
+      }
+    }
 
     query += " ORDER BY t1.main_id DESC";
     queryText = `${query} || params :: ${params.join(", ")}`;
 
     const [rows] = await pool.query(query, params);
+    console.log(rows);
 
     res.render("pages/출하관리/출하등록", {
       title: "출하관리 - 출하등록",
       items: rows,
-      filters: { part_no, product_name, project_name, customer_name },
+      filters: req.query,
       state_map: STATE,
     });
   } catch (err) {

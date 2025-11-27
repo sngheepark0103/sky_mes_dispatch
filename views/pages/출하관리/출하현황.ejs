@@ -126,10 +126,10 @@
               %>
               <td><span class="badge <%= badgeClass %>"><%= label %></span></td>
               <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
-              <td><%= item.order_date ? item.order_date.toISOString().split('T')[0] : '' %></td>
-              <td><%= item.delivery_date ? item.delivery_date.toISOString().split('T')[0] : '' %></td>
-              <td><%= item.shipment_order_date ? item.shipment_order_date.toISOString().split('T')[0] : '' %></td>
-              <td><%= item.shipment_close_date ? item.shipment_close_date.toISOString().split('T')[0] : '' %></td>
+              <td><%= item.order_date ||'' %></td>
+              <td><%= item.delivery_date || '' %></td>
+              <td><%= item.shipment_order_date || '' %></td>
+              <td><%= item.shipment_close_date || '' %></td>
               <% if(item.shipment_close_date) { %>
                 <td><span class="badge bg-dark">Y</span></td>
               <% } else { %>

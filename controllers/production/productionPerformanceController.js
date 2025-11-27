@@ -30,9 +30,8 @@ export const renderPerformancePage = async (req, res) => {
     res.render("pages/가공생산관리/생산실적등록(다중)", {
       title: "생산관리 - 생산실적등록",
       items: rows,
-      STATE
+      STATE,
     });
-
   } catch (err) {
     console.error(err);
     res.status(500).send("페이지 로딩 오류");
@@ -44,14 +43,7 @@ export const renderPerformancePage = async (req, res) => {
 ========================================================== */
 export const fetchPerformanceList = async (req, res) => {
   try {
-    const {
-      filter_type,
-      filter_keyword,
-      status,
-      date_type,
-      date_from,
-      date_to
-    } = req.query;
+    const { filter_type, filter_keyword, status, date_type, date_from, date_to } = req.query;
 
     let where = "WHERE 1=1";
     const params = [];
@@ -72,11 +64,9 @@ export const fetchPerformanceList = async (req, res) => {
       if (status === "waiting") {
         where += " AND m.state < ?";
         params.push(STATE.첫공정작업시작);
-
       } else if (status === "run") {
         where += " AND m.state >= ? AND m.state < ?";
         params.push(STATE.첫공정작업시작, STATE.마지막공정작업완료);
-
       } else if (status === "done") {
         where += " AND m.state >= ?";
         params.push(STATE.마지막공정작업완료);
@@ -93,7 +83,6 @@ export const fetchPerformanceList = async (req, res) => {
         where += " AND p.production_order_date <= ?";
         params.push(date_to);
       }
-
     } else if (date_type === "end") {
       if (date_from) {
         where += " AND m.delivery_date >= ?";
@@ -127,10 +116,8 @@ export const fetchPerformanceList = async (req, res) => {
     `;
 
     const [rows] = await pool.query(sql, params);
-    console.log(sql, params);
 
     res.json({ success: true, items: rows });
-
   } catch (err) {
     console.error(err);
     res.json({ success: false, message: "조회 중 오류 발생" });
@@ -167,7 +154,6 @@ export const completePerformances = async (req, res) => {
     }
 
     res.json({ success: true });
-
   } catch (err) {
     console.error(err);
     res.json({ success: false, message: "강제실적처리 중 오류 발생" });

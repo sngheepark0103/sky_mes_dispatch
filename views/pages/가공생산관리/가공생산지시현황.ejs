@@ -110,8 +110,8 @@
               <td><%= it.order_no %></td>
               <td><%= it.product_name %></td>
               <td class="text-end"><%= it.qty %></td>
-              <td><%= it.production_order_date ? it.production_order_date.toISOString().split("T")[0] : '-' %></td>
-              <td><%= it.delivery_date ? it.delivery_date.toISOString().split("T")[0] : '-' %></td>
+              <td><%= it.production_order_date || '' %></td>
+              <td><%= it.delivery_date || '' %></td>
 
               <!-- 상태 -->
               <td class="text-center">

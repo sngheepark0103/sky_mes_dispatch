@@ -112,11 +112,11 @@
               <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
               <td class="text-end"><%= item.price ? item.price.toLocaleString() : '0' %></td>
               <td class="text-end"><%= item.total_amount ? item.total_amount.toLocaleString() : '0' %></td>
-              <td><%= item.order_date ? item.order_date.toISOString().split('T')[0] : '' %></td>
+              <td><%= item.order_date || '' %></td>
               <td>???</td>
-              <td><%= item.delivery_date ? item.delivery_date.toISOString().split('T')[0] : '' %></td>
-              <td><%= item.shipment_order_date ? item.shipment_order_date.toISOString().split('T')[0] : '' %></td>
-              <td><%= item.shipment_close_date ? item.shipment_close_date.toISOString().split('T')[0] : '' %></td>
+              <td><%= item.delivery_date || '' %></td>
+              <td><%= item.shipment_order_date || '' %></td>
+              <td><%= item.shipment_close_date || '' %></td>
             </tr>
           <% }); %>
 
