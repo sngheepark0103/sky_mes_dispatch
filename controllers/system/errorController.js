@@ -1,4 +1,4 @@
-import { TABLE } from "../../constants/constants.js";
+import { ACTION_NAME, TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 
@@ -44,5 +44,61 @@ export const renderErrorLogPage = async (req, res) => {
         history.back();
       </script>
     `);
+  }
+};
+
+export const renderLoginLogPage = async (req, res) => {
+  let queryText = "";
+  try {
+    const { filter_id, filter_name } = req.query;
+
+    let query = `SELECT t1.*, t2.user_name
+        FROM ${TABLE.TB_USER_HISTORY} AS t1
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS t2 ON t1.user_id = t2.user_id
+        WHERE 1=1`;
+
+    const params = [];
+
+    // 검색 필터
+    if (filter_id) {
+      query += " AND t1.user_id LIKE ? ";
+      params.push(`%${filter_id.trim()}%`);
+    }
+    if (filter_name) {
+      query += " AND t2.user_name LIKE ? ";
+      params.push(`%${filter_name.trim()}%`);
+    }
+
+    query += `
+      ORDER BY t1.created_at DESC
+      LIMIT 500
+    `;
+    queryText = `${query} || params :: ${params.join(", ")}`;
+    console.log(queryText);
+
+    const [rows] = await pool.query(query, params);
+
+    const items = rows.map((row) => {
+      return {
+        ...row,
+        action_name: ACTION_NAME[row.action],
+      };
+    });
+
+    res.render("pages/시스템관리/로그인로그", {
+      title: "시스템관리 - 로그인로그",
+      items: items,
+      filters: req.query,
+    });
+  } catch (err) {
+    await logError({
+      message: "로그인로그 조회 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: queryText,
+      stack: err.stack,
+    });
+    res.status(500).send(`<script>alert('조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };

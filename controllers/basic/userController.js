@@ -1,5 +1,5 @@
 // controllers/basic/userController.js
-import { TABLE } from "../../constants/constants.js";
+import { ACTION, TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError, resolveIp } from "../../utils/errorLogger.js";
 import bcrypt from "bcrypt";
@@ -45,7 +45,7 @@ export const authLogin = async (req, res) => {
     const isPasswordValid = await verifyPassword(password, user.password);
     if (!isPasswordValid) {
       // 로그 저장
-      await insertLoginLog(user.user_id, "login_error-password", req.ip);
+      await insertLoginLog(user.user_id, ACTION.로그인_비밀번호_오류, req.ip);
       return res.status(401).send(`
         <script>
           alert('비밀번호가 일치하지 않습니다.');
@@ -64,7 +64,7 @@ export const authLogin = async (req, res) => {
     };
 
     // 로그 저장
-    await insertLoginLog(user.user_id, "login", req.ip);
+    await insertLoginLog(user.user_id, ACTION.로그인, req.ip);
 
     res.redirect("/"); // 로그인 성공 시 대시보드로 이동
   } catch (err) {
@@ -88,7 +88,7 @@ export const authLogin = async (req, res) => {
 export const authLogout = async (req, res) => {
   const userId = req.session.user?.id || null;
   if (userId) {
-    await insertLoginLog(userId, "logout", req.ip);
+    await insertLoginLog(userId, ACTION.로그아웃, req.ip);
   }
   await req.session.destroy();
   res.redirect("/auth/login");

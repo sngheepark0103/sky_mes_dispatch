@@ -55,3 +55,15 @@ export const STATE = {
   삭제: 900,
 };
 */
+
+export const ACTION = {
+  로그인: "login",
+  로그인_비밀번호_오류: "login_error-password",
+  로그아웃: "logout",
+};
+
+export const ACTION_NAME = {
+  [ACTION.로그인]: "로그인",
+  [ACTION.로그인_비밀번호_오류]: "로그인 비밀번호 오류",
+  [ACTION.로그아웃]: "로그아웃",
+};

@@ -8,25 +8,27 @@
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form class="row g-2 align-items-end">
+    <form class="row g-2 align-items-end" method="GET" action="/system/login-logs">
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">사용자 ID</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: admin" />
+        <input name="filter_id" type="text" class="form-control form-control-sm" 
+          placeholder="예: admin" value="<%= filters?.filter_id || '' %>"/>
       </div>
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">IP 주소</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 192.168.0.1" />
+        <label class="form-label fw-semibold mb-1">이름</label>
+        <input name="filter_name" type="text" class="form-control form-control-sm" 
+          placeholder="예: 홍길동" value="<%= filters?.filter_name || '' %>"/>
       </div>
-      <div class="col-md-3">
+      <!-- <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">로그인 결과</label>
         <select class="form-select form-select-sm">
           <option value="">전체</option>
           <option value="성공">성공</option>
           <option value="실패">실패</option>
         </select>
-      </div>
+      </div> -->
       <div class="col-md-3 text-end">
-        <button type="button" class="btn btn-primary btn-sm px-4">조회</button>
+        <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
       </div>
     </form>
   </div>
@@ -44,33 +46,21 @@
           <th>사용자 ID</th>
           <th>이름</th>
           <th>IP 주소</th>
-          <th>브라우저</th>
           <th>접속시간</th>
-          <th>로그인결과</th>
-          <th>실패사유</th>
+          <th>액션</th>
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td>1</td>
-          <td>admin</td>
-          <td>관리자</td>
-          <td>192.168.0.5</td>
-          <td>Chrome</td>
-          <td>2025-11-10 09:12:44</td>
-          <td><span class="badge bg-success">성공</span></td>
-          <td>-</td>
-        </tr>
-        <tr>
-          <td>2</td>
-          <td>user01</td>
-          <td>홍길동</td>
-          <td>192.168.0.20</td>
-          <td>Edge</td>
-          <td>2025-11-10 08:55:12</td>
-          <td><span class="badge bg-danger">실패</span></td>
-          <td>비밀번호 불일치</td>
-        </tr>
+          <% items.forEach(function(it, idx) { %>
+            <tr>
+              <td><%= idx + 1 %></td>
+              <td><%= it.user_id || '-' %></td>
+              <td><%= it.user_name || '-' %></td>
+              <td><%= it.ip || '-' %></td>
+              <td><%= it.created_at || '-' %></td>
+              <td><%= it.action_name || '-' %></td>
+            </tr>
+          <% }) %>
       </tbody>
     </table>
   </div>

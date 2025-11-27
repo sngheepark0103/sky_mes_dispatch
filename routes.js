@@ -226,8 +226,9 @@ router.post("/orders/delete", deleteOrders);
 /* ────────────────────────────────
    시스템 관리
 ──────────────────────────────── */
-import { renderErrorLogPage } from "./controllers/system/errorController.js";
+import { renderErrorLogPage, renderLoginLogPage } from "./controllers/system/errorController.js";
 router.get("/system/error-logs", renderErrorLogPage);
+router.get("/system/login-logs", renderLoginLogPage);
 
 router.get("/pages/:category/:page", (req, res) => {
   const { category, page } = req.params;
