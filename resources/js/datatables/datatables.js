@@ -23,7 +23,7 @@ $(document).ready(function () {
       lengthChange: false,
       responsive: true,
       colReorder: true,
-      pageLength: 10,
+      pageLength: 15,
 
       language: {
         emptyTable: "데이터가 없습니다.",

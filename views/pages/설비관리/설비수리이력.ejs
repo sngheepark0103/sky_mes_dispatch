@@ -1,0 +1,312 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+
+<style>
+  .status-badge {
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* 설비 상태 색상 */
+  .st-check   { background-color: #ffc107; color:#000; } 
+  .st-repair  { background-color: #fd7e14; }            
+  .st-run     { background-color: #198754; }            
+  .st-stop    { background-color: #6c757d; }            
+
+  /* 수리 상태 */
+  .st-done { background-color: #198754; }
+  .st-ing  { background-color: #ffc107; color:#000; }
+  .st-wait { background-color: #0d6efd; }
+
+  tr.selected-row {
+    background-color: #d0ebff !important;
+  }
+</style>
+
+
+
+<!-- 📘 페이지 헤더 -->
+<div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+  <div class="d-flex align-items-center gap-2">
+    <i class="bi bi-wrench-adjustable fs-4 text-primary"></i>
+    <h2 class="fw-bold mb-0 text-dark">설비관리 - 설비 수리이력</h2>
+  </div>
+  <small class="text-secondary fw-semibold">설비관리 ＞ 설비 수리이력</small>
+</div>
+
+
+
+<!-- 🔍 검색 필터 -->
+<div class="card p-3 shadow-sm mb-4">
+  <form class="row g-2 align-items-end">
+
+    <div class="col-md-2">
+      <label class="form-label fw-semibold mb-1">설비코드</label>
+      <input type="text" class="form-control form-control-sm" placeholder="설비코드 입력">
+    </div>
+
+    <div class="col-md-2">
+      <label class="form-label fw-semibold mb-1">상태</label>
+      <select class="form-select form-select-sm">
+        <option value="">전체</option>
+        <option value="점검중">점검중</option>
+        <option value="수리중">수리중</option>
+        <option value="가동중">가동중</option>
+        <option value="비가동">비가동</option>
+      </select>
+    </div>
+
+    <div class="col-md-2">
+      <label class="form-label fw-semibold mb-1">수리일자</label>
+      <input type="date" class="form-control form-control-sm">
+    </div>
+
+    <div class="col-md-1 ms-auto text-end">
+      <button class="btn btn-primary btn-sm px-4">
+        <i class="bi bi-search me-1"></i> 조회
+      </button>
+    </div>
+
+  </form>
+</div>
+
+
+
+
+<!-- 🟦 1. 설비 목록 -->
+<div class="card p-3 shadow-sm mb-4">
+  <h6 class="fw-bold mb-3">설비 목록</h6>
+
+  <table id="equipTable" class="table table-bordered table-hover text-center align-middle datatable nowrap">
+    <thead class="table-light">
+      <tr>
+        <th><input type="checkbox"></th>
+        <th>설비코드</th>
+        <th>유형</th>
+        <th>상태</th>
+        <th>수리내역</th>
+      </tr>
+    </thead>
+
+    <tbody id="equipTbody"></tbody>
+  </table>
+</div>
+
+
+
+
+<!-- 🟦 2. 설비 수리이력 -->
+<div class="card p-3 shadow-sm">
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0">
+      설비 수리이력 <span id="selectedEquipTitle" class="text-primary ms-2"></span>
+    </h6>
+
+    <div class="d-flex gap-2">
+      <button id="btnAdd" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-plus-circle me-1"></i> 수리추가
+      </button>
+
+      <button id="btnSave" class="btn btn-success btn-sm">
+        <i class="bi bi-check2-circle me-1"></i> 수리등록
+      </button>
+    </div>
+  </div>
+
+  <table id="repairTable" class="table table-bordered table-hover text-center align-middle datatable nowrap">
+    <thead class="table-light">
+      <tr>
+        <th><input type="checkbox"></th>
+        <th>수리구분</th>
+        <th>수리상태</th>
+        <th>수리일시</th>
+        <th>담당자</th>
+        <th>수리내역</th>
+      </tr>
+    </thead>
+
+    <tbody id="repairTbody"></tbody>
+  </table>
+</div>
+
+
+
+<script>
+/* -----------------------------------------------------------
+    📌 1) 설비 목록 20건 생성 (정렬: 점검중 → 수리중 → 가동중 → 비가동)
+----------------------------------------------------------- */
+
+const types = ["CNC", "MC", "LATHE", "PRESS"];
+const orderedStatus = ["점검중", "수리중", "가동중", "비가동"];
+
+let equipSample = [];
+for (let i = 1; i <= 20; i++) {
+  equipSample.push({
+    code: `${types[i % 4]}-${String(i).padStart(2, "0")}`,
+    type: types[i % 4],
+    status: orderedStatus[(i - 1) % 4],
+    note: `수리내역 ${i}`
+  });
+}
+
+equipSample.sort((a, b) => {
+  return orderedStatus.indexOf(a.status) - orderedStatus.indexOf(b.status);
+});
+
+const equipTbody = document.getElementById("equipTbody");
+
+equipSample.forEach(it => {
+  const tr = document.createElement("tr");
+  tr.setAttribute("data-code", it.code);
+
+  tr.innerHTML = `
+    <td><input type="checkbox"></td>
+    <td>${it.code}</td>
+    <td>${it.type}</td>
+    <td>${renderEquipStatus(it.status)}</td>
+    <td>${it.note}</td>
+  `;
+
+  equipTbody.appendChild(tr);
+});
+
+function renderEquipStatus(st) {
+  switch (st) {
+    case "점검중": return `<span class="status-badge st-check">점검중</span>`;
+    case "수리중": return `<span class="status-badge st-repair">수리중</span>`;
+    case "가동중": return `<span class="status-badge st-run">가동중</span>`;
+    case "비가동": return `<span class="status-badge st-stop">비가동</span>`;
+  }
+}
+
+
+
+/* -----------------------------------------------------------
+    📌 2) 수리이력 샘플 5건
+----------------------------------------------------------- */
+function getRepairSample() {
+  return [
+    { type: "부품교체", status: "done", datetime: "2025-11-01 11:20", worker: "김담당", detail: "벨트 교체" },
+    { type: "정비",     status: "ing",  datetime: "2025-11-21 09:10", worker: "박담당", detail: "축 마모 점검" },
+    { type: "부품수리", status: "wait", datetime: "2025-12-01 08:00", worker: "-",      detail: "-" },
+    { type: "정비",     status: "done", datetime: "2025-11-15 15:00", worker: "최담당", detail: "모터 오버홀" },
+    { type: "긴급수리", status: "done", datetime: "2025-10-28 18:30", worker: "이다담", detail: "전기 계통 복구" }
+  ];
+}
+
+function renderRepairStatus(st) {
+  switch (st) {
+    case "done": return `<span class="status-badge st-done">완료</span>`;
+    case "ing":  return `<span class="status-badge st-ing">진행중</span>`;
+    case "wait": return `<span class="status-badge st-wait">예정</span>`;
+  }
+}
+
+
+
+/* -----------------------------------------------------------
+    📌 3) 설비 클릭 → 수리이력 로드
+----------------------------------------------------------- */
+document.querySelectorAll("#equipTable tbody tr").forEach(row => {
+  row.addEventListener("click", () => {
+
+    document.querySelectorAll("#equipTable tbody tr")
+      .forEach(r => r.classList.remove("selected-row"));
+    row.classList.add("selected-row");
+
+    const code = row.getAttribute("data-code");
+    document.getElementById("selectedEquipTitle").innerHTML = `(${code})`;
+
+    const list = getRepairSample();
+    const tbody = document.getElementById("repairTbody");
+    tbody.innerHTML = "";
+
+    list.forEach(it => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input type="checkbox"></td>
+        <td>${it.type}</td>
+        <td>${renderRepairStatus(it.status)}</td>
+        <td>${it.datetime}</td>
+        <td>${it.worker}</td>
+        <td>${it.detail}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+  });
+});
+
+
+
+/* -----------------------------------------------------------
+    📌 4) 수리추가 (행추가)
+----------------------------------------------------------- */
+document.getElementById("btnAdd").addEventListener("click", () => {
+  const tbody = document.getElementById("repairTbody");
+
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td><input type="checkbox"></td>
+
+    <td>
+      <select class="form-select form-select-sm">
+        <option>부품교체</option>
+        <option>부품수리</option>
+        <option>정비</option>
+        <option>긴급수리</option>
+      </select>
+    </td>
+
+    <td>
+      <select class="form-select form-select-sm">
+        <option value="wait">예정</option>
+        <option value="ing">진행중</option>
+        <option value="done">완료</option>
+      </select>
+    </td>
+
+    <td><input type="datetime-local" class="form-control form-control-sm"></td>
+    <td><input type="text" class="form-control form-control-sm" placeholder="담당자"></td>
+    <td><input type="text" class="form-control form-control-sm" placeholder="수리내역"></td>
+  `;
+
+  tbody.prepend(tr);
+});
+
+
+
+/* -----------------------------------------------------------
+    📌 5) 수리등록 (체크된 행 데이터를 수집)
+----------------------------------------------------------- */
+document.getElementById("btnSave").addEventListener("click", () => {
+  const rows = document.querySelectorAll("#repairTbody tr");
+  const data = [];
+
+  rows.forEach(tr => {
+    const tds = tr.querySelectorAll("td");
+    const checked = tds[0].querySelector("input").checked;
+
+    if (!checked) return;
+
+    data.push({
+      type: tds[1].querySelector("select")?.value || tds[1].innerText,
+      status: tds[2].querySelector("select")?.value || tds[2].innerText,
+      datetime: tds[3].querySelector("input")?.value || tds[3].innerText,
+      worker: tds[4].querySelector("input")?.value || tds[4].innerText,
+      detail: tds[5].querySelector("input")?.value || tds[5].innerText
+    });
+  });
+
+  console.log("수리등록 데이터:", data);
+  alert("수리등록 준비 완료 (API 연동 가능)");
+});
+</script>
+
+</div>

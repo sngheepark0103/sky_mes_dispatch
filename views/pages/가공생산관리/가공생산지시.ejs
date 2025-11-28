@@ -232,21 +232,13 @@ function openSheetPopup(row) {
 }
 
 
-/* 🔵 열기 버튼 */
+/* 🔵 지시서 열기 버튼 */
 document.querySelectorAll("#datatable tbody tr").forEach(row => {
   const openBtn = row.querySelector("button.btn-outline-primary");
   if (openBtn) openBtn.addEventListener("click", () => openSheetPopup(row));
 });
 
 
-/* ==========================================================
-   🔵 전체 선택
-==========================================================*/
-document.getElementById("checkAll").addEventListener("change", (e) => {
-  document.querySelectorAll(".row-check").forEach(chk => {
-    chk.checked = e.target.checked;
-  });
-});
 
 
 /* ==========================================================
