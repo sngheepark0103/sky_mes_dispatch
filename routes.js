@@ -293,4 +293,9 @@ router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");
 });
 
+// 품목별공정진행현황
+router.get("/sheet1", (req, res) => {
+  res.render("pages/가공생산관리/품목별공정진행현황");
+});
+
 export default router;

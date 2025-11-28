@@ -1,16 +1,13 @@
-<style>
-</style>
-  <button id="sidebarToggle" class="hamburger-btn">&#9776;</button>
+
+
+<!-- 햄버거 버튼 -->
+<button id="sidebarToggle" class="hamburger-btn">&#9776;</button>
 
 <div class="sidebar">
-  <a href="/"><h4>MES</h4></a>
-  <% if(user) { %>
-    <h5>로그인 ID: <%= user.id %>(<%= user.name %>)</h5>
-    <a href="/auth/logout"><h5>로그아웃</h5></a>
-  <% } else { %>
-    <h5>비 로그인</h5>
-    <a href="/auth/login"><h5>로그인</h5></a>
-  <% } %>
+  <div class="sidebar-logo">
+    <a href="/">MES</a>
+  </div>
+ 
   <!-- 1. 기준정보 -->
   <div class="menu-item">
     <div class="menu-link">기준정보 <span class="arrow">▸</span></div>
@@ -69,14 +66,14 @@
   <div class="menu-item">
     <div class="menu-link">가공 생산관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/machining-plans">[프o/백x] 생산지시</a>
-      <a href="/performances">[프o/백x]생산실적등록(다중등록)</a>
+      <a href="/machining-plans">[프o/백o] 생산지시</a>
+      <a href="/performances">[프o/백o]생산실적등록(다중등록)</a>
       <a href="/machining-plans-list">[프o/백o] 가공 생산지시현황</a>
-      <a href="/pages/가공생산관리/품목별공정진행현황">품목별 공정진행현황</a>
-      <a href="/pages/가공생산관리/공정별진행현황">공정별 진행현황</a>
-      <a href="/pages/가공생산관리/공정부하율">공정 부하율</a>
-      <a href="/pages/가공생산관리/예상설비부하율">예상 설비 부하율</a>
-      <a href="/pages/가공생산관리/설비부하율">설비 부하율</a>
+      <a href="/pages/가공생산관리/품목별공정진행현황">[프o/백x] 품목별 공정진행현황</a>
+      <a href="/pages/가공생산관리/공정별진행현황">[프o/백x] 공정별 진행현황</a>
+      <a href="/pages/가공생산관리/공정부하율">[프o/백x] 공정 부하율</a>
+      <a href="/pages/가공생산관리/예상설비부하율">[프o/백x] 예상 설비 부하율</a>
+      <a href="/pages/가공생산관리/설비부하율">[프o/백x] 설비 부하율</a>
     </div>
   </div>
 
@@ -169,18 +166,71 @@
 
 </div>
 
+<!-- 🌐 NAV (sidebar 오른쪽에서 시작) -->
+<nav class="top-nav d-flex align-items-center justify-content-between px-4 shadow-sm">
+  <div class="d-flex align-items-center gap-2">
+    <!-- <span class="fw-bold text-dark fs-5">📦 MES Dashboard</span> -->
+  </div>
+
+  <div class="d-flex align-items-center gap-3">
+    <% if (user) { %>
+      <span class="fw-semibold text-dark">👋 <%= user.name %> 님, 환영합니다!</span>
+      <a href="/auth/logout" class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-box-arrow-right"></i> 로그아웃
+      </a>
+    <% } else { %>
+      <a href="/auth/login" class="btn btn-primary btn-sm">
+        <i class="bi bi-box-arrow-in-right"></i> 로그인
+      </a>
+    <% } %>
+  </div>
+</nav>
+
 <!-- Sidebar toggle script -->
 <script src="/resources/js/common.js"></script>
 
+
+
 <script>
-document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", () => {
   const sidebar = document.querySelector(".sidebar");
+  const nav = document.querySelector(".top-nav");
+  const main = document.querySelector(".main-content");
   const toggleBtn = document.getElementById("sidebarToggle");
 
-  if (toggleBtn && sidebar) {
-    toggleBtn.addEventListener("click", () => {
-      sidebar.classList.toggle("hidden");
-    });
-  }
+  let isCollapsed = false;
+
+  toggleBtn.addEventListener("click", () => {
+    isCollapsed = !isCollapsed;
+
+    if (isCollapsed) {
+      /* 사이드바 접기 */
+      sidebar.style.width = "0px";
+      nav.classList.remove("shadow-sm");
+
+      /* ⭐ 메인컨텐츠 화면 중앙 정렬 */
+      main.style.marginLeft = "auto";
+      main.style.marginRight = "auto";
+      main.style.maxWidth = "1400px";   // 원하는 MES 중앙 레이아웃 폭
+      main.style.width = "100%";
+
+      /* 패딩은 원하는 값으로 조절 (조금 여백 주는게 깔끔함) */
+      main.style.paddingTop = "100px";
+
+    } else {
+      /* 사이드바 펼치기 */
+      sidebar.style.width = "230px";
+      nav.classList.add("shadow-sm");
+
+      /* ⭐ 원래 상태로 복귀 */
+      main.style.marginLeft = "230px";
+      main.style.marginRight = "0";
+      main.style.maxWidth = "none";
+      main.style.width = "auto";
+
+      main.style.paddingTop = "80px";
+    }
+  });
 });
+
 </script>

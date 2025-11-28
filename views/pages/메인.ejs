@@ -98,3 +98,25 @@
   </div>
 </div>
 
+
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  /* 모든 서브메뉴 닫기 */
+  document.querySelectorAll(".submenu").forEach(menu => {
+    menu.style.display = "none";
+  });
+
+  /* 활성화된 메뉴 초기화 */
+  document.querySelectorAll(".menu-link").forEach(link => {
+    link.classList.remove("active");
+  });
+
+  /* 화살표 초기화 */
+  document.querySelectorAll(".arrow").forEach(arrow => {
+    arrow.textContent = "▸";
+  });
+
+});
+</script>

@@ -1,0 +1,299 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<style>
+  .process-title-right {
+    font-size: 16px;
+    font-weight: 700;
+    color: #d9534f; /* 빨간색 */
+    margin-left: 10px;
+  }
+</style>
+
+<div class="main-content p-4">
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-layers-half fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">
+        공정별 진행현황 목록
+        
+      </h2>
+    </div>
+    <small class="text-secondary fw-semibold">생산관리 ＞ 공정별 진행현황</small>
+  </div>
+
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 shadow-sm mb-3">
+    <form class="row g-2 align-items-end">
+
+      <!-- 🔥 공정선택 (첫 위치 추가) -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">공정선택</label>
+        <select class="form-select form-select-sm">
+          <option value="cutting" selected>절단</option>
+          <option value="bending">벤딩</option>
+          <option value="welding">용접</option>
+          <option value="assembly">조립</option>
+          <option value="painting">도장</option>
+          <option value="inspect">검사</option>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select class="form-select form-select-sm">
+          <option value="product_code">Part No</option>
+          <option value="order_no">Order No</option>
+          <option value="product_name">제품명</option>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" class="form-control form-control-sm" placeholder="검색어 입력">
+      </div>
+
+      <!-- 날짜유형 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="order_date">수주일</option>
+          <option value="delivery_date">납기일</option>
+          <option value="work_order_date">지시일</option>
+        </select>
+      </div>
+
+      <!-- 기간 -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기간</label>
+        <div class="d-flex align-items-center">
+          <input type="date" class="form-control form-control-sm me-2" style="width:47%;">
+          <span class="me-2">~</span>
+          <input type="date" class="form-control form-control-sm" style="width:47%;">
+        </div>
+      </div>
+
+      <div class="col-md-1 text-end ms-auto">
+        <button type="submit" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+
+  <!-- 📋 공정별 진행현황 테이블 -->
+  <div class="card p-3 shadow-sm">
+    <div class="d-flex align-items-center mb-3">
+      <h6 class="fw-bold mb-0">공정별 진행현황 목록</h6>
+      <span class="process-title-right">[절단]</span>
+    </div>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
+      <thead class="table-light">
+        <tr>
+          <th style="width:40px"><input type="checkbox"></th>
+          <th>Part No</th>
+          <th>Order No</th>
+          <th>수량</th>
+          <th>공정순서</th>
+          <th>상태</th>
+          <th>작업자</th>
+          <th>표준공수(분)</th>
+          <th>긴급도</th>
+          <th>긴급사유</th>
+          <th>지시일</th>
+          <th>납기일</th>
+          <th>작업시작</th>
+          <th>작업종료</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <!-- 🔹 상태정렬 : 대기 -->
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>P-240201</td>
+          <td>O-241201</td>
+          <td>10</td>
+          <td>7</td>
+          <td><span class="badge bg-warning text-dark">대기</span></td>
+          <td>-</td>
+          <td>60m</td>
+          <td>Lv1</td>
+          <td>재고 부족</td>
+          <td>2024-12-01</td>
+          <td>2024-12-20</td>
+          <td>-</td>
+          <td>-</td>
+        </tr>
+
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>P-240202</td>
+          <td>O-241202</td>
+          <td>5</td>
+          <td>3</td>
+          <td><span class="badge bg-warning text-dark">대기</span></td>
+          <td>-</td>
+          <td>45m</td>
+          <td>-</td>
+          <td>-</td>
+          <td>2024-12-02</td>
+          <td>2024-12-22</td>
+          <td>-</td>
+          <td>-</td>
+        </tr>
+
+        <!-- 🔹 상태정렬 : 작업중 -->
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>P-240203</td>
+          <td>O-241203</td>
+          <td>8</td>
+          <td>1</td>
+          <td><span class="badge bg-primary">작업중</span></td>
+          <td>김태훈</td>
+          <td>90m</td>
+          <td>Lv2</td>
+          <td>납기 임박</td>
+          <td>2024-12-03</td>
+          <td>2024-12-18</td>
+          <td>2024-12-10 09:00</td>
+          <td>-</td>
+        </tr>
+
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>P-240204</td>
+          <td>O-241204</td>
+          <td>12</td>
+          <td>4</td>
+          <td><span class="badge bg-primary">작업중</span></td>
+          <td>오민석</td>
+          <td>120m</td>
+          <td>-</td>
+          <td>-</td>
+          <td>2024-12-04</td>
+          <td>2024-12-28</td>
+          <td>2024-12-10 10:30</td>
+          <td>-</td>
+        </tr>
+
+        <!-- 🔹 상태정렬 : 완료 -->
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>P-240205</td>
+          <td>O-241205</td>
+          <td>20</td>
+          <td>10</td>
+          <td><span class="badge bg-success">완료</span></td>
+          <td>이수진</td>
+          <td>75m</td>
+          <td>-</td>
+          <td>-</td>
+          <td>2024-12-05</td>
+          <td>2024-12-15</td>
+          <td>2024-12-09 08:00</td>
+          <td>2024-12-09 11:00</td>
+        </tr>
+
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>P-240206</td>
+          <td>O-241206</td>
+          <td>6</td>
+          <td>2</td>
+          <td><span class="badge bg-success">완료</span></td>
+          <td>박준형</td>
+          <td>55m</td>
+          <td>Lv1</td>
+          <td>긴급 수량 요청</td>
+          <td>2024-12-06</td>
+          <td>2024-12-16</td>
+          <td>2024-12-08 14:00</td>
+          <td>2024-12-08 16:00</td>
+        </tr>
+
+        <!-- 🔹 상태정렬 : 일시정지 -->
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>P-240207</td>
+          <td>O-241207</td>
+          <td>11</td>
+          <td>6</td>
+          <td><span class="badge bg-danger">일시정지</span></td>
+          <td>-</td>
+          <td>110m</td>
+          <td>Lv3</td>
+          <td>설비 이상</td>
+          <td>2024-12-07</td>
+          <td>2024-12-25</td>
+          <td>-</td>
+          <td>-</td>
+        </tr>
+
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>P-240208</td>
+          <td>O-241208</td>
+          <td>9</td>
+          <td>8</td>
+          <td><span class="badge bg-danger">일시정지</span></td>
+          <td>-</td>
+          <td>95m</td>
+          <td>-</td>
+          <td>도면 확인 필요</td>
+          <td>2024-12-08</td>
+          <td>2024-12-24</td>
+          <td>-</td>
+          <td>-</td>
+        </tr>
+
+        <!-- 🔹 완료 추가 -->
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>P-240209</td>
+          <td>O-241209</td>
+          <td>7</td>
+          <td>9</td>
+          <td><span class="badge bg-success">완료</span></td>
+          <td>김영수</td>
+          <td>80m</td>
+          <td>-</td>
+          <td>-</td>
+          <td>2024-12-09</td>
+          <td>2024-12-17</td>
+          <td>2024-12-10 08:30</td>
+          <td>2024-12-10 09:50</td>
+        </tr>
+
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>P-240210</td>
+          <td>O-241210</td>
+          <td>14</td>
+          <td>5</td>
+          <td><span class="badge bg-success">완료</span></td>
+          <td>윤성민</td>
+          <td>40m</td>
+          <td>-</td>
+          <td>-</td>
+          <td>2024-12-10</td>
+          <td>2024-12-30</td>
+          <td>2024-12-11 09:00</td>
+          <td>2024-12-11 10:00</td>
+        </tr>
+
+      </tbody>
+
+    </table>
+  </div>
+
+</div>

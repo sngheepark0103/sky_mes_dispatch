@@ -1,0 +1,184 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<style>
+  /* 범례 스타일 */
+  .load-legend { 
+    display:flex; 
+    gap:20px; 
+    font-size:13px; 
+    align-items:center;
+  }
+  .legend-item { display:flex; gap:5px; align-items:center; }
+  .legend-dot { 
+    width:14px; 
+    height:14px; 
+    border-radius:3px; 
+    display:inline-block;
+  }
+  .lg-normal { background:#2e7d32; }
+  .lg-warning { background:#ff9800; }
+  .lg-over { background:#d32f2f; }
+
+  /* 퍼센트 색상 */
+  .rate-normal { color:#2e7d32; font-weight:600; }  /* green */
+  .rate-warning { color:#ff9800; font-weight:600; } /* orange */
+  .rate-over { color:#d32f2f; font-weight:700; }    /* red */
+</style>
+
+<div class="main-content p-4">
+
+  <!-- 제목 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-gear-wide-connected fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">생산관리 - 설비부하율</h2>
+    </div>
+  </div>
+
+
+  <!-- 검색 필터 -->
+  <div class="card p-3 shadow-sm mb-3">
+    <form class="row g-2 align-items-end">
+
+      <!-- 설비코드 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">설비코드</label>
+        <input type="text" class="form-control form-control-sm" placeholder="설비코드 검색">
+      </div>
+
+      <!-- 날짜 유형 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="order">지시일</option>
+          <option value="delivery">납기일</option>
+        </select>
+      </div>
+
+      <!-- 기간 -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기간</label>
+        <div class="d-flex align-items-center">
+          <input type="date" class="form-control form-control-sm me-2" style="width:45%;">
+          <span class="me-2">~</span>
+          <input type="date" class="form-control form-control-sm" style="width:45%;">
+        </div>
+      </div>
+
+      <div class="col-md-1 text-end ms-auto">
+        <button type="submit" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+
+  <!-- 그리드 -->
+  <div class="card p-3 shadow-sm">
+
+    <!-- 제목 + 범례 -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+      <div>
+        <h6 class="fw-bold mb-1">설비 부하율 목록</h6>
+        <div style="color:#d9534f; font-size:13px;">
+          ※ 설비에 대한 1일 처리능력(분)을 기준으로 산출
+        </div>
+      </div>
+
+      <div class="load-legend">
+        <div class="legend-item"><span class="legend-dot lg-normal"></span> 정상 (≤50%)</div>
+        <div class="legend-item"><span class="legend-dot lg-warning"></span> 주의 (50~80%)</div>
+        <div class="legend-item"><span class="legend-dot lg-over"></span> 초과 (≥80%)</div>
+      </div>
+
+    </div>
+
+    <table class="table table-bordered table-hover align-middle text-center datatable">
+      <thead class="table-light">
+        <tr>
+          <th style="width:40px"><input type="checkbox"></th>
+          <th>설비명</th>
+          <th>1일 처리능력(분)</th>
+          <th>금일 총 표준공수</th>
+          <th>금주 총 표준공수</th>
+          <th>금월 총 표준공수</th>
+          <th>총 부하율</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <!-- 샘플 1 -->
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>CNC-01</td>
+          <td>480</td>
+
+          <td>300 / <span class="rate-normal">62%</span></td>
+          <td>2000 / <span class="rate-warning">72%</span></td>
+          <td>8500 / <span class="rate-over">177%</span></td>
+
+          <td><span class="rate-warning">72%</span></td>
+        </tr>
+
+        <!-- 샘플 2 -->
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>레이저-02</td>
+          <td>600</td>
+
+          <td>500 / <span class="rate-warning">83%</span></td>
+          <td>2600 / <span class="rate-warning">86%</span></td>
+          <td>9000 / <span class="rate-over">150%</span></td>
+
+          <td><span class="rate-over">150%</span></td>
+        </tr>
+
+        <!-- 샘플 3 -->
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>프레스-01</td>
+          <td>450</td>
+
+          <td>150 / <span class="rate-normal">33%</span></td>
+          <td>1300 / <span class="rate-warning">65%</span></td>
+          <td>4200 / <span class="rate-warning">93%</span></td>
+
+          <td><span class="rate-warning">65%</span></td>
+        </tr>
+
+        <!-- 샘플 4 -->
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>탭핑-01</td>
+          <td>400</td>
+
+          <td>280 / <span class="rate-warning">70%</span></td>
+          <td>900 / <span class="rate-normal">45%</span></td>
+          <td>3100 / <span class="rate-warning">77%</span></td>
+
+          <td><span class="rate-warning">70%</span></td>
+        </tr>
+
+        <!-- 샘플 5 -->
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>연마-01</td>
+          <td>300</td>
+
+          <td>50 / <span class="rate-normal">16%</span></td>
+          <td>200 / <span class="rate-normal">13%</span></td>
+          <td>900 / <span class="rate-warning">60%</span></td>
+
+          <td><span class="rate-normal">16%</span></td>
+        </tr>
+
+      </tbody>
+
+    </table>
+</div>

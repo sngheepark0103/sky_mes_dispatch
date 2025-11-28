@@ -2,6 +2,9 @@
 // 공통 스크립트 (사이드바 드롭다운 + 활성 메뉴 표시)
 // ─────────────────────────────────────────────
 $(function () {
+
+  
+    
   const currentPath = window.location.pathname; // 현재 경로
   const $menuLinks = $('.menu-link');
   const $subLinks = $('.submenu a');
@@ -71,4 +74,20 @@ $(function () {
       }
     });
   }
+
+  
+
+  // ★★★ 메인 페이지에서는 모든 메뉴 강제 초기화 ★★★
+  if (window.location.pathname === "/") {
+    $('.submenu').hide();
+    $('.menu-link').removeClass('active');
+    $('.submenu a').removeClass('active-sub');
+    $('.menu-link .arrow').text('▸');
+    localStorage.removeItem('activeLink');
+
+    return;
+  }
+
 });
+
+
