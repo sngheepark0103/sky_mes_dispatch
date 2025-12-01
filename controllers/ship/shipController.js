@@ -102,20 +102,26 @@ export const registerShip = async (req, res) => {
       return res.status(400).json({ success: false, message: "등록할 항목이 없습니다." });
     }
 
-    for (const main_id of main_ids) {
-      var query = `UPDATE ${TABLE.TB_MAIN}
-        SET state = ?
-        WHERE main_id = ?
-    `;
-      var params = [STATE.출하_등록, main_id];
+    for (let id of main_ids) {
+
+      const main_id = Number(id);
+      if (isNaN(main_id)) {
+        throw new Error(`main_id가 이상한 값입니다 → ${id}`);
+      }
+
+      // main 업데이트
+      let query = `UPDATE ${TABLE.TB_MAIN}
+                   SET state = ?
+                   WHERE main_id = ?`;
+      let params = [STATE.출하_등록, main_id];
       queryText = `${query} || params :: ${params.join(", ")}`;
       await pool.query(query, params);
 
-      var query = `INSERT INTO ${TABLE.TB_SHIPMENT_INFO}
-        (main_id, shipment_order_user)
-        VALUES (?, ?)
-    `;
-      var params = [main_id, req.user?.user_id ?? null];
+      // 출하 등록 insert
+      query = `INSERT INTO ${TABLE.TB_SHIPMENT_INFO}
+              (main_id, shipment_order_user)
+              VALUES (?, ?)`;
+      params = [main_id, req.user?.user_id ?? null];
       queryText = `${query} || params :: ${params.join(", ")}`;
       await pool.query(query, params);
 
@@ -123,6 +129,7 @@ export const registerShip = async (req, res) => {
     }
 
     return res.json({ success: true, message: "출하 등록이 완료되었습니다." });
+
   } catch (err) {
     await logError({
       message: "출하 등록 오류: " + (err?.message ?? String(err)),
@@ -132,9 +139,10 @@ export const registerShip = async (req, res) => {
       queryText: queryText,
       stack: err.stack,
     });
-    return res.status(500).json({ success: false, message: "츌허 등록 중 오류가 발생했습니다." });
+    return res.status(500).json({ success: false, message: "출하 등록 중 오류가 발생했습니다." });
   }
 };
+
 
 export const renderShipListPage = async (req, res) => {
   let queryText = "";

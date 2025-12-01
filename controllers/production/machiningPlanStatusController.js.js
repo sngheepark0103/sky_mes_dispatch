@@ -26,15 +26,18 @@ export const renderMachiningPlanListPage = async (req, res) => {
         t1.*,
         t2.production_order_date,
         t2.priority,
+        t3.product_name,
         t2.priority_reason
       FROM ${TABLE.TB_MAIN} AS t1
       LEFT JOIN ${TABLE.TB_PRODUCTION_INFO} AS t2
         ON t1.main_id = t2.main_id
+      LEFT JOIN ${TABLE.TB_PRODUCT_INFO}   AS t3
+        on T2.prod_id = t3.product_id 
       WHERE t1.deleted_at IS NULL
         AND t1.state >= ${STATE.일반수주_등록}
         AND t1.state < ${STATE.삭제}
     `;
-
+console.log(query)
     const params = [];
 
     /* ------------------------------------------------------

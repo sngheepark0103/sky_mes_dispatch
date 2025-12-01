@@ -98,8 +98,9 @@
       <thead class="table-light text-center">
         <tr>
           <th><input type="checkbox" id="checkAll" /></th>
-          <th>Product Code</th>
+          <th>part no</th>
           <th>Order No</th>
+          
           <th>제품명</th>
           <th>거래처명</th>
           <th>생산공정</th>
@@ -232,10 +233,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     
     // main_id 리스트 추출
+    // main_id 리스트 추출
     const mainIds = Array.from(selected).map((chk) => {
       const row = chk.closest("tr");
-      return row.querySelector("td:nth-child(2)").innerText.trim(); // main_id 추출
+      return Number(row.dataset.mainid);  // ★ main_id는 data-mainid에 이미 있음
     });
+
 
     try {
       // 서버로 main_id 리스트 전송

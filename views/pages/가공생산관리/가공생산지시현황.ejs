@@ -115,16 +115,49 @@
 
               <!-- 상태 -->
               <td class="text-center">
-                <% if (it.state === state_map.일반수주_등록) { %>
-                  <span class="badge bg-warning text-dark">대기</span>
-                <% } else if (it.state >= state_map.생산지시_등록 && it.state < state_map.생산지시_완료 ) { %>
-                  <span class="badge bg-primary">진행중</span>
-                <% } else if (it.state === state_map.생산지시_완료) { %>
-                  <span class="badge bg-success">완료</span>
-                <% } else { %>
-                  <span class="badge bg-secondary"><%= it.state %></span>
-                <% } %>
-              </td>
+
+              <% if (it.state === state_map.일반수주_등록 || it.state === state_map.일반수주_수정) { %>
+                <!-- 수주 단계 -->
+                <span class="badge bg-warning text-dark">수주등록</span>
+
+              <% } else if (it.state === state_map.생산지시_등록) { %>
+                <!-- 생산지시 완료 -->
+                <span class="badge bg-info text-dark">생산지시</span>
+
+              <% } else if (it.state >= state_map.첫공정작업시작 && it.state < state_map.마지막공정작업완료) { %>
+                <!-- 공정 작업중 -->
+                <span class="badge bg-primary">작업중</span>
+
+              <% } else if (it.state === state_map.마지막공정작업완료) { %>
+                <!-- 정상 종료 생산 완료 -->
+                <span class="badge bg-success">생산완료</span>
+
+              <% } else if (it.state === state_map.생산_강제실적처리) { %>
+                <!-- 강제 생산실적 처리 -->
+                <span class="badge bg-purple text-light" style="background-color:#6f42c1 !important;">생산강제실적</span>
+
+              <% } else if (it.state === state_map.출하_강제실적처리) { %>
+                <!-- 강제 출하실적 처리 -->
+                <span class="badge bg-secondary">출하강제실적</span>
+
+              <% } else if (it.state === state_map.출하_등록) { %>
+                <!-- 출하 등록 -->
+                <span class="badge bg-teal text-dark" style="background-color:#20c997 !important;">출하등록</span>
+
+              <% } else if (it.state === state_map.출하_마감) { %>
+                <!-- 출하 마감 -->
+                <span class="badge bg-dark">출하마감</span>
+
+              <% } else if (it.state === state_map.삭제) { %>
+                <!-- 삭제 -->
+                <span class="badge bg-danger">삭제</span>
+
+              <% } else { %>
+                <!-- 예외 상태 -->
+                <span class="badge bg-secondary"><%= it.state %></span>
+              <% } %>
+
+            </td>
 
               <!-- 긴급도 뱃지 -->
               <td class="text-center">
