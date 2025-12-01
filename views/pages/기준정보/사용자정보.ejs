@@ -11,20 +11,24 @@
     <small class="text-secondary fw-semibold">기준정보 ＞ 사용자정보</small>
   </div>
 
-  <!-- 🔍 검색 필터 -->
+  <!-- 🔍 검색필터 -->
   <div class="card p-3 mb-3 shadow-sm">
     <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/users">
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">사용자ID</label>
-        <input type="text" name="user_id" value="<%= filters?.user_id || '' %>" class="form-control form-control-sm" placeholder="예: admin">
+        <label class="form-label fw-semibold mb-1">선택</label>
+        <select name="search_field" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="user_id" <%= filters?.search_field === "user_id" ? "selected" : "" %>>사용자 ID</option>
+          <option value="user_name" <%= filters?.search_field === "user_name" ? "selected" : "" %>>사용자명</option>
+          <option value="department" <%= filters?.search_field === "department" ? "selected" : "" %>>부서명</option>
+          <option value="position" <%= filters?.search_field === "position" ? "selected" : "" %>>직급</option>
+          <option value="phone" <%= filters?.search_field === "phone" ? "selected" : "" %>>연락처</option>
+          <option value="email" <%= filters?.search_field === "email" ? "selected" : "" %>>이메일</option>
+        </select>
       </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">사용자명</label>
-        <input type="text" name="user_name" value="<%= filters?.user_name || '' %>" class="form-control form-control-sm" placeholder="예: 홍길동">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">부서명</label>
-        <input type="text" name="department" value="<%= filters?.department || '' %>" class="form-control form-control-sm" placeholder="예: 생산팀">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" name="keyword" value="<%= filters?.keyword || '' %>" class="form-control form-control-sm" placeholder="검색어를 입력하세요">
       </div>
       <div class="col-md-3 text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
@@ -77,10 +81,11 @@
     </div>
   </form>
 </div>
-<!-- ✅ 더블클릭 → 수정페이지 이동 + 선택삭제 확인 -->
+
+<!-- 더블클릭 수정 이동 + 선택삭제 확인 -->
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  // ✅ 더블클릭 시 수정 페이지로 이동
+  // 더블클릭 시 수정 페이지 이동
   const table = document.querySelector('#datatable');
   if (table) {
     table.addEventListener('dblclick', function (e) {
@@ -93,14 +98,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // ✅ 선택삭제 시 체크 여부 확인
+  // 선택삭제 유효성 확인
   const deleteForm = document.querySelector('form[action="/users/delete"]');
   if (deleteForm) {
     deleteForm.addEventListener('submit', function (e) {
       const checked = deleteForm.querySelectorAll('.row-check:checked');
       if (checked.length === 0) {
         e.preventDefault();
-        alert('삭제할 항목을 선택해주세요.');
+        alert('삭제할 사용자를 선택해 주세요.');
         return false;
       }
       if (!confirm('선택한 사용자를 삭제하시겠습니까?')) {

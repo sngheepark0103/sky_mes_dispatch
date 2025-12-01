@@ -1,4 +1,4 @@
-// controllers/basic/userController.js
+﻿// controllers/basic/userController.js
 import { ACTION, TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError, resolveIp } from "../../utils/errorLogger.js";
@@ -18,13 +18,12 @@ export const authLogin = async (req, res) => {
     if (!userId || !password) {
       return res.status(400).send(`
         <script>
-          alert('아이디와 비밀번호를 입력해주세요.');
+          alert('아이디와 비밀번호를 입력해 주세요.');
           history.back();
         </script>
       `);
     }
 
-    // 사용자 조회
     const query = `SELECT * FROM ${TABLE.TB_USER_INFO} WHERE user_id = ?`;
     const params = [userId];
     queryText = `${query} || params :: ${params.join(", ")}`;
@@ -41,10 +40,8 @@ export const authLogin = async (req, res) => {
 
     const user = rows[0];
 
-    // 비밀번호 검증
     const isPasswordValid = await verifyPassword(password, user.password);
     if (!isPasswordValid) {
-      // 로그 저장
       await insertLoginLog(user.user_id, ACTION.로그인_비밀번호_오류, req.ip);
       return res.status(401).send(`
         <script>
@@ -54,7 +51,6 @@ export const authLogin = async (req, res) => {
       `);
     }
 
-    // 세션에 사용자 정보 저장
     req.session.user = {
       id: user.user_id,
       name: user.user_name,
@@ -63,10 +59,9 @@ export const authLogin = async (req, res) => {
       position: user.position,
     };
 
-    // 로그 저장
     await insertLoginLog(user.user_id, ACTION.로그인, req.ip);
 
-    res.redirect("/"); // 로그인 성공 시 대시보드로 이동
+    res.redirect("/");
   } catch (err) {
     await logError({
       message: "로그인 처리 오류: " + (err?.message ?? String(err)),
@@ -94,30 +89,28 @@ export const authLogout = async (req, res) => {
   res.redirect("/auth/login");
 };
 
-/** 📋 목록 조회 + 검색 */
+/** 사용자 목록 조회 + 검색 */
 export const getAllUsers = async (req, res) => {
   let queryText = "";
   try {
-    const { user_id, user_name, department, position } = req.query;
+    const { search_field, keyword } = req.query;
+
+    const fieldMap = {
+      user_id: "user_id",
+      user_name: "user_name",
+      department: "department",
+      position: "position",
+      phone: "phone",
+      email: "email",
+    };
 
     let query = `SELECT * FROM ${TABLE.TB_USER_INFO} WHERE 1=1`;
     const params = [];
 
-    if (user_id?.trim()) {
-      query += " AND user_id LIKE ?";
-      params.push(`%${user_id.trim()}%`);
-    }
-    if (user_name?.trim()) {
-      query += " AND user_name LIKE ?";
-      params.push(`%${user_name.trim()}%`);
-    }
-    if (department?.trim()) {
-      query += " AND department LIKE ?";
-      params.push(`%${department.trim()}%`);
-    }
-    if (position?.trim()) {
-      query += " AND position LIKE ?";
-      params.push(`%${position.trim()}%`);
+    const trimmedKeyword = keyword?.trim();
+    if (search_field && trimmedKeyword && fieldMap[search_field]) {
+      query += ` AND ${fieldMap[search_field]} LIKE ?`;
+      params.push(`%${trimmedKeyword}%`);
     }
 
     query += " ORDER BY created_at DESC";
@@ -127,29 +120,32 @@ export const getAllUsers = async (req, res) => {
     res.render("pages/기준정보/사용자정보", {
       title: "기준정보 - 사용자정보",
       users: rows,
-      filters: req.query,
+      filters: {
+        search_field,
+        keyword,
+      },
     });
   } catch (err) {
     await logError({
-      message: "사용자 목록 조회 오류: " + (err?.message ?? String(err)),
+      message: "사용자목록 조회 오류: " + (err?.message ?? String(err)),
       url: req.originalUrl,
       userName: req.user?.name || req.user?.username || null,
       ip: req.ip,
       queryText: queryText,
       stack: err.stack,
     });
-    res.status(500).send(`<script>alert('사용자 목록 조회 중 오류가 발생했습니다.'); history.back();</script>`);
+    res.status(500).send(`<script>alert('사용자목록 조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };
 
-/** 🆕 등록 페이지 */
+/** 사용자 등록 페이지 */
 export const renderUserInsert = (req, res) => {
   res.render("pages/기준정보/사용자정보_INS", {
     title: "기준정보 - 사용자등록",
   });
 };
 
-/** 🆕 등록 처리 */
+/** 사용자 등록 처리 */
 export const insertUser = async (req, res) => {
   let queryText = "";
   try {
@@ -158,7 +154,7 @@ export const insertUser = async (req, res) => {
     if (!user_id || !user_name) {
       return res.send(`
         <script>
-          alert('사용자ID와 사용자명은 필수 입력 항목입니다.');
+          alert('사용자 ID와 사용자명은 필수 입력입니다.');
           history.back();
         </script>
       `);
@@ -178,7 +174,7 @@ export const insertUser = async (req, res) => {
 
     res.send(`
       <script>
-        alert('✅ 사용자 등록 완료');
+        alert('사용자 등록 완료');
         window.location.href='/users';
       </script>
     `);
@@ -195,7 +191,7 @@ export const insertUser = async (req, res) => {
   }
 };
 
-/** ✏️ 수정 페이지 */
+/** 사용자 수정 페이지 */
 export const renderUserUpdate = async (req, res) => {
   try {
     const { user_id } = req.params;
@@ -220,7 +216,7 @@ export const renderUserUpdate = async (req, res) => {
   }
 };
 
-/** ✏️ 수정 처리 */
+/** 사용자 수정 처리 */
 export const updateUser = async (req, res) => {
   let queryText = "";
   const { user_id } = req.params;
@@ -241,7 +237,7 @@ export const updateUser = async (req, res) => {
 
     res.send(`
       <script>
-        alert('✅ 수정 완료');
+        alert('사용자 수정 완료');
         window.location.href='/users';
       </script>
     `);
@@ -258,7 +254,7 @@ export const updateUser = async (req, res) => {
   }
 };
 
-/** 🗑 삭제 */
+/** 사용자 삭제 */
 export const batchDeleteUsers = async (req, res) => {
   let queryText = "";
   try {
@@ -275,7 +271,7 @@ export const batchDeleteUsers = async (req, res) => {
 
     res.send(`
       <script>
-        alert('🗑️ 선택된 사용자가 삭제되었습니다.');
+        alert('선택한 사용자를 삭제했습니다.');
         window.location.href='/users';
       </script>
     `);

@@ -1,122 +1,143 @@
 <%- include('../layout/header.ejs') %>
 <%- include('../layout/sidebar.ejs') %>
 
-<style>
-  body {
-    background: linear-gradient(135deg, #e9eff3, #f8fbfd);
-    height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-family: "Noto Sans KR", sans-serif;
-    color: #1a1a1a;
-  }
-
-  .login-container {
-    width: 400px;
-    background: #ffffff;
-    border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    padding: 40px;
-    text-align: center;
-  }
-
-  .login-header {
-    margin-bottom: 30px;
-  }
-
-  .login-header h2 {
-    font-weight: 700;
-    color: #2a3644;
-    margin-bottom: 10px;
-  }
-
-  .login-header span {
-    font-size: 14px;
-    color: #6c757d;
-  }
-
-  .login-form {
-    text-align: left;
-  }
-
-  .login-form label {
-    font-weight: 600;
-    display: block;
-    margin-bottom: 5px;
-    color: #3a3a3a;
-  }
-
-  .login-form input {
-    width: 100%;
-    padding: 10px 12px;
-    margin-bottom: 15px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    transition: all 0.2s;
-    font-size: 15px;
-  }
-
-  .login-form input:focus {
-    border-color: #343a40;
-    box-shadow: 0 0 4px #2b3035;
-    outline: none;
-  }
-
-  .login-btn {
-    width: 100%;
-    padding: 12px;
-    border: none;
-    border-radius: 6px;
-    background-color: #343a40;
-    color: #fff;
-    font-size: 16px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.2s;
-  }
-
-  .login-btn:hover {
-    background-color: #49525c;
-  }
-
-  .footer-text {
-    margin-top: 15px;
-    font-size: 13px;
-    color: #999;
-  }
-</style>
-
-<div class="login-container">
-  <div class="login-header">
-    <h2>MES 메인 페이지</h2>
+<div class="main-content p-4">
+  <div class="page-header">
+    <div>
+      <h2 class="fw-bold mb-1 text-dark">MES 메인 페이지</h2>
+      <p class="mb-0 text-secondary small">공장 운영 현황을 한눈에 확인하고 주요 기능으로 바로 이동하세요.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-check-circle-fill text-primary fs-5"></i>
+      <span class="badge bg-dark text-light px-3 py-2">안전 · 품질 · 납기 준수</span>
+    </div>
   </div>
 
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-3 mb-4">
+    <div class="col">
+      <div class="card h-100 p-3 shadow-sm border-primary-subtle">
+        <h5 class="fw-bold mb-2 text-dark">생산 진행 현황</h5>
+        <p class="mb-0 text-secondary small">일일 계획·진행·불량률을 빠르게 확인하고 공정 병목을 찾습니다.</p>
+      </div>
+    </div>
 
-  <div class="footer-text">
-    © 2025 HJH Smart MES Platform
+    <div class="col">
+      <div class="card h-100 p-3 shadow-sm border-primary-subtle">
+        <h5 class="fw-bold mb-2 text-dark">설비 가동 모니터링</h5>
+        <p class="mb-0 text-secondary small">주요 설비의 가동률과 알람, 예방보전 일정을 한눈에 모아 가동 중단 시간을 최소화합니다.</p>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card h-100 p-3 shadow-sm border-primary-subtle">
+        <h5 class="fw-bold mb-2 text-dark">품질 · 추적</h5>
+        <p class="mb-0 text-secondary small">LOT/이력 기반 검사 결과와 작업 이슈를 추적하여 품질 리스크를 낮춥니다.</p>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card h-100 p-3 shadow-sm border-primary-subtle">
+        <h5 class="fw-bold mb-2 text-dark">자재 · 창고</h5>
+        <p class="mb-0 text-secondary small">입·출고, 재고회전, 발주 시점을 확인해 자재 부족을 예방합니다.</p>
+      </div>
+    </div>
   </div>
+
+  <h3 class="fw-bold text-dark mb-3">주요 모듈 안내</h3>
+
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 mb-4">
+    <div class="col">
+      <div class="card h-100 shadow-sm border-primary-subtle p-3">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-grid text-primary"></i>
+          <h5 class="fw-bold mb-0">기준정보</h5>
+        </div>
+        <ul class="mb-0 text-secondary small ps-3">
+          <li>제품·공정·라우팅·거래처 기본 정보 관리</li>
+          <li>코드, 권한, 사용자, 설비, 작업자 설정</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card h-100 shadow-sm border-primary-subtle p-3">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-clipboard-data text-primary"></i>
+          <h5 class="fw-bold mb-0">생산 계획 · 지시</h5>
+        </div>
+        <ul class="mb-0 text-secondary small ps-3">
+          <li>수주 기반 생산 계획 수립 및 변경 이력 관리</li>
+          <li>실적, 불량, 설비 투입/자재 소요 추적</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card h-100 shadow-sm border-primary-subtle p-3">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-box-seam text-primary"></i>
+          <h5 class="fw-bold mb-0">자재 · 창고</h5>
+        </div>
+        <ul class="mb-0 text-secondary small ps-3">
+          <li>입고·불출·반납·재고 실시간 관리</li>
+          <li>LOT 추적 및 유효기간/보관위치 확인</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card h-100 shadow-sm border-primary-subtle p-3">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-shield-check text-primary"></i>
+          <h5 class="fw-bold mb-0">품질 · 검사</h5>
+        </div>
+        <ul class="mb-0 text-secondary small ps-3">
+          <li>공정/출하 검사 결과 기록 및 추적</li>
+          <li>부적합·개선 조치 이력 관리</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card h-100 shadow-sm border-primary-subtle p-3">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-gear-wide-connected text-primary"></i>
+          <h5 class="fw-bold mb-0">설비 관리</h5>
+        </div>
+        <ul class="mb-0 text-secondary small ps-3">
+          <li>설비 가동률, 알람, 유지보수 일정 모니터링</li>
+          <li>예방보전 계획 및 조치 결과 기록</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card h-100 shadow-sm border-primary-subtle p-3">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-truck text-primary"></i>
+          <h5 class="fw-bold mb-0">출하 · 고객</h5>
+        </div>
+        <ul class="mb-0 text-secondary small ps-3">
+          <li>출하 계획·검수·배송 정보 관리</li>
+          <li>고객 클레임/CS 이슈 공유</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-primary-subtle p-3 mb-3">
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <i class="bi bi-lightning-charge text-primary"></i>
+      <h3 class="fw-bold mb-0 text-dark">빠른 작업 가이드</h3>
+    </div>
+    <ul class="mb-0 text-secondary small ps-3">
+      <li>작업지시 실적 기록: 현장단말기 &gt; 작업지시 메뉴에서 바로 실행</li>
+      <li>설비 상태 확인: 설비관리 &gt; 설비 모니터링 화면</li>
+      <li>자재 필요량 점검: 자재관리 &gt; 자재소요계획(MRP)</li>
+      <li>품질 이슈 처리: 품질관리 &gt; 부적합/개선조치 등록</li>
+      <li>매뉴얼 확인: 기준정보 &gt; 문서관리에서 최신 버전 다운로드</li>
+    </ul>
+  </div>
+
+  <p class="text-center text-secondary small mb-0">© 2025 HJH Smart MES Platform · 안전/품질/납기 중심의 스마트 제조를 지원합니다.</p>
 </div>
-
-
-
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-
-  /* 모든 서브메뉴 닫기 */
-  document.querySelectorAll(".submenu").forEach(menu => {
-    menu.style.display = "none";
-  });
-
-  /* 활성화된 메뉴 초기화 */
-  document.querySelectorAll(".menu-link").forEach(link => {
-    link.classList.remove("active");
-  });
-
-  /* 화살표 초기화 */
-  document.querySelectorAll(".arrow").forEach(arrow => {
-    arrow.textContent = "▸";
-  });
-
-});
-</script>
