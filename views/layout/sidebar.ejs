@@ -1,3 +1,21 @@
+<style>
+  .menu-icon {
+    font-size: 14px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .icon-done { color: #28a745; }      /* ✔ 완료 */
+  .icon-todo { color: #dc3545; }      /* ✖ 미완료 */
+  .icon-progress { color: #ffc107; }  /* △ 진행 */ 
+</style>
+
+<!-- 완료 -->
+<!-- <i class="bi bi-check-circle-fill menu-icon icon-done"></i> -->
+<!-- 엑스 -->
+<!-- <i class="bi bi-x-circle-fill menu-icon icon-todo"></i> -->
+<!-- 세모 -->
+<!-- <i class="bi bi-exclamation-triangle-fill menu-icon icon-progress"></i> -->
 
 
 <!-- 햄버거 버튼 -->
@@ -12,18 +30,25 @@
   <div class="menu-item">
     <div class="menu-link">기준정보 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/products">[프o/백o] 제품정보</a>
-      <!-- <a href="/kai-products">[프o/백o] KAI제품정보</a> -->
-      <a href="/boms">[프o/백o] BOM정보</a>
-      <a href="/routings">[프o/백o] 라우팅정보</a>
-      <a href="/processes">[프o/백o] 공정정보</a>
-      <a href="/materials">[프o/백o] 자재정보</a>
-      <a href="/facilities">[프o/백o] 설비정보</a>
-      <a href="/users">[프o/백o] 사용자정보</a>
-      <a href="/customers">[프o/백o] 거래처정보</a>
-      <a href="/test">[프x/백x] 치공구정보</a>
-      <a href="/표준공수관리">[프x/백x] 표준공수관리</a>
-      <a href="/pages/기준정보/코드관리">코드관리</a>
+      <a href="/products">제품정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <!-- <a href="/kai-products">KAI제품정보</a> -->
+      <a href="/boms">BOM정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/routings">라우팅정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/processes">공정정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/materials">자재정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/facilities">설비정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/users">사용자정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/customers">거래처정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/test">치공구정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/표준공수관리">표준공수관리<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
     </div>
   </div>
 
@@ -31,12 +56,18 @@
   <div class="menu-item">
     <div class="menu-link">자재관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-    <a href="/receiving">[프x/백x] 입고등록</a>
-    <a href="/issue">[프x/백x] 출고등록</a> 
-    <a href="/usage-history">[프x/백x] 투입이력</a> 
-    <a href="/stock-status">[프x/백x] 재고현황</a> 
-    <a href="/op-management">[프x/백x] OP관리</a>
-    <a href="/test">[프x/백x] 자재통계</a>
+    <a href="">입고등록<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+    <a href="">출고등록<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a> 
+    <a href="">투입이력<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a> 
+    <a href="">재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a> 
+    <a href="">OP관리<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+    <a href="">자재통계<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
     </div>
   </div>
 
@@ -45,9 +76,9 @@
   <div class="menu-item">
     <div class="menu-link">영업관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/pages/영업관리/예상수주">[프o/백x] 예상수주</a>
-      <a href="/pages/영업관리/일반수주">[프o/백o] 일반수주</a>
-      <!-- <a href="/pages/영업관리/KAI수주">[프o/백x] KAI수주</a> -->
+      <a href="/pages/영업관리/예상수주">예상수주<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/pages/영업관리/일반수주">일반수주<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <!-- <a href="/pages/영업관리/KAI수주">KAI수주</a> -->
     </div>
   </div>
 
@@ -55,8 +86,10 @@
   <div class="menu-item">
     <div class="menu-link">기술관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/pages/기술관리/도면관리대장">도면관리대장</a>
-      <a href="/pages/기술관리/PGM관리대장">PGM관리대장</a>
+      <a href="/pages/기술관리/도면관리대장">도면관리대장<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/pages/기술관리/PGM관리대장">PGM관리대장<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
     </div>
   </div>
 
@@ -64,14 +97,14 @@
   <div class="menu-item">
     <div class="menu-link">가공 생산관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/machining-plans">[프o/백o] 생산지시</a>
-      <a href="/performances">[프o/백o]생산실적등록(다중등록)</a>
-      <a href="/machining-plans-list">[프o/백o] 가공 생산지시현황</a>
-      <a href="/pages/가공생산관리/품목별공정진행현황">[프o/백x] 품목별 공정진행현황</a>
-      <a href="/pages/가공생산관리/공정별진행현황">[프o/백x] 공정별 진행현황</a>
-      <a href="/pages/가공생산관리/공정부하율">[프o/백x] 공정 부하율</a>
-      <a href="/pages/가공생산관리/예상설비부하율">[프o/백x] 예상 설비 부하율</a>
-      <a href="/pages/가공생산관리/설비부하율">[프o/백x] 설비 부하율</a>
+      <a href="/machining-plans">생산지시<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/performances">생산실적등록(다중등록)<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/machining-plans-list">가공 생산지시현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/pages/가공생산관리/품목별공정진행현황">품목별 공정진행현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/pages/가공생산관리/공정별진행현황">공정별 진행현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/pages/가공생산관리/공정부하율">공정 부하율<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/pages/가공생산관리/예상설비부하율">예상 설비 부하율<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/pages/가공생산관리/설비부하율">설비 부하율<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
     </div>
   </div>
 
@@ -79,13 +112,20 @@
   <div class="menu-item">
     <div class="menu-link">조립 생산관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/pages/조립생산관리/생산지시">생산지시</a>
-      <a href="/pages/조립생산관리/가공생산지시현황">가공 생산지시현황</a>
-      <a href="/pages/조립생산관리/품목별공정진행현황">품목별 공정진행현황</a>
-      <a href="/pages/조립생산관리/공정별진행현황">공정별 진행현황</a>
-      <a href="/pages/조립생산관리/공정부하율">공정 부하율</a>
-      <a href="/pages/조립생산관리/예상설비부하율">예상 설비 부하율</a>
-      <a href="/pages/조립생산관리/설비부하율">설비 부하율</a>
+      <a href="/pages/조립생산관리/생산지시">생산지시<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/pages/조립생산관리/가공생산지시현황">가공 생산지시현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/pages/조립생산관리/품목별공정진행현황">품목별 공정진행현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/pages/조립생산관리/공정별진행현황">공정별 진행현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/pages/조립생산관리/공정부하율">공정 부하율<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/pages/조립생산관리/예상설비부하율">예상 설비 부하율<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/pages/조립생산관리/설비부하율">설비 부하율<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
     </div>
   </div>
 
@@ -93,9 +133,9 @@
   <div class="menu-item">
     <div class="menu-link">출하관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/ships">[프o/백x] 출하등록</a>
-      <a href="/ships/list">[프o/백x] 출하현황</a>
-      <a href="/ships/closed">[프o/백x] 마감현황</a>
+      <a href="/ships">출하등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/ships/list">출하현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/ships/closed">마감현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
     </div>
   </div>
 
@@ -103,7 +143,8 @@
   <div class="menu-item">
     <div class="menu-link">재고관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/pages/재고관리/재고현황">재고현황</a>
+      <a href="/pages/재고관리/재고현황">재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
     </div>
   </div>
 
@@ -111,9 +152,11 @@
   <div class="menu-item">
     <div class="menu-link">설비관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/pages/설비관리/가동현황">[프o/백x] 가동현황</a>
-      <a href="/pages/설비관리/설비점검이력">[프o/백x] 설비점검이력</a>
-      <a href="/pages/설비관리/설비수리이력">[프o/백x] 설비수리이력</a>
+      <a href="/pages/설비관리/가동현황">가동현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <a href="/pages/설비관리/설비점검이력">설비점검이력<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
+      <!-- <a href="/pages/설비관리/설비수리이력">설비수리이력</a> -->
     </div>
   </div>
 
@@ -121,7 +164,7 @@
   <div class="menu-item">
     <div class="menu-link">현장단말기 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/performance">[프o/백x]생산실적등록</a>
+      <a href="/performance">[프o/백x]생산실적등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
     </div>
   </div>
 
@@ -129,24 +172,25 @@
   <div class="menu-item">
     <div class="menu-link">품질관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/pages/품질관리/불량현황">불량현황</a>
+      <a href="/pages/품질관리/불량현황">불량현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+</a>
     </div>
   </div>
 
   <!-- 11. 현황판 -->
-  <div class="menu-item">
+  <!-- <div class="menu-item">
     <div class="menu-link">현황판 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/pages/현황판/생산진척현황">생산진척현황</a>
     </div>
-  </div>
+  </div> -->
 
   <!-- 12. 시스템관리 -->
   <div class="menu-item">
     <div class="menu-link">시스템관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/system/login-logs">로그인로그</a>
-      <a href="/system/error-logs">에러코드관리</a>
+      <a href="/system/login-logs">로그인로그<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/system/error-logs">에러코드관리<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
     </div>
   </div>
 
@@ -154,7 +198,10 @@
   <div class="menu-item">
     <div class="menu-link">SCM관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/pages/SCM관리/외주실적등록">외주실적등록</a>
+      <a href="/pages/SCM관리/외주실적등록">외주실적등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i>
+</a>
+<a href="/pages/SCM관리/외주실적현황">외주실적현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i>
+</a>
     </div>
   </div>
 
