@@ -12,11 +12,10 @@
     <small class="text-secondary fw-semibold">생산관리 ＞ 생산실적등록</small>
   </div>
 
-  <!-- 🔍 검색 필터 영역 -->
+  <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
     <form id="searchForm" class="row g-2 align-items-end">
 
-      <!-- 검색유형 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
@@ -25,22 +24,18 @@
         </select>
       </div>
 
-      <!-- 검색어 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색어</label>
         <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력">
       </div>
 
-      <!-- 공정 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">공정</label>
         <select id="process" class="form-select form-select-sm">
           <option value="">전체</option>
-          <option value="">공정1</option>
         </select>
       </div>
 
-      <!-- 상태 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">상태</label>
         <select id="status" class="form-select form-select-sm">
@@ -51,7 +46,6 @@
         </select>
       </div>
 
-      <!-- 날짜유형 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">날짜유형</label>
         <select id="dateType" class="form-select form-select-sm">
@@ -61,7 +55,6 @@
         </select>
       </div>
 
-      <!-- 기간 -->
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">기간</label>
         <div class="d-flex align-items-center">
@@ -80,161 +73,169 @@
     </form>
   </div>
 
-  <!-- 목록 -->
-  <div class="card p-3 shadow-sm">
+  <!-- 🔼 상단 그리드 -->
+  <div class="card p-3 shadow-sm mb-4">
+    <h6 class="fw-bold mb-3">생산지시 목록</h6>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h6 class="fw-bold mb-0">생산실적 목록</h6>
-
-      <div class="d-flex gap-2">
-
-        <!-- 🔵 작업 시작 버튼 -->
-        <button class="btn btn-warning btn-sm px-3" id="startWorkBtn">
-          <i class="bi bi-play-fill me-1"></i> 작업시작
-        </button>
-
-        <!-- 🔵 작업 종료 버튼 -->
-        <button class="btn btn-success btn-sm px-3" id="endWorkBtn">
-          <i class="bi bi-stop-circle me-1"></i> 작업종료
-        </button>
-
-      </div>
-    </div>
-
-    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap">
+    <table id="mainTable" class="table table-bordered table-hover align-middle datatable nowrap">
       <thead class="table-light text-center">
         <tr>
           <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
           <th>No</th>
           <th>Part No</th>
           <th>Order No</th>
-          <th>공정</th>
-          <th>작업완료일</th>
           <th>상태</th>
-          <th>완료수량</th>
         </tr>
       </thead>
 
-      <tbody>
-      <% if (items && items.length) { %>
-        <% items.forEach(function(it, idx) { %>
-        <tr data-mainid="<%= it.main_id %>" data-state="<%= it.state %>">
-          <td><input type="checkbox" class="row-check" /></td>
-          <td><%= idx + 1 %></td>
-          <td><%= it.product_code %></td>
-          <td><%= it.order_no %></td>
-          <td></td>
-          <td><%= it.created_at || '' %></td>
-          <td>
-            <% if (it.state < STATE.첫공정작업시작) { %>
-              <span class="badge bg-warning text-dark">대기</span>
-            <% } else if (it.state >= STATE.첫공정작업시작 && it.state < STATE.마지막공정작업완료) { %>
-              <span class="badge bg-primary">작업중</span>
-            <% } else if (it.state >= STATE.마지막공정작업완료) { %>
-              <span class="badge bg-success">완료</span>
-            <% } %>
-          </td>
-          <td class="text-end"><%= it.qty?.toLocaleString() ?? 0 %></td>
-        </tr>
-        <% }) %>
-      <% } else { %>
-        <tr>
-          <td colspan="999" class="text-center">조회된 데이터가 없습니다.</td>
-        </tr>
-      <% } %>
+      <tbody id="mainTbody">
+        <!-- dummy data inserted here -->
       </tbody>
+    </table>
+  </div>
 
+  <!-- 🔽 하단 상세 공정 그리드 (항상 표시됨) -->
+  <div id="detailCard" class="card p-3 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-bold mb-0">세부 공정 목록</h6>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-warning btn-sm px-3" id="detailStartBtn">
+          <i class="bi bi-play-fill me-1"></i> 작업시작
+        </button>
+
+        <button class="btn btn-success btn-sm px-3" id="detailEndBtn">
+          <i class="bi bi-stop-circle me-1"></i> 작업종료
+        </button>
+      </div>
+    </div>
+
+    <table id="detailTable" class="table table-bordered table-hover align-middle datatable nowrap">
+      <thead class="table-light text-center">
+        <tr>
+          <th style="width:40px;"></th>
+          <th>No</th>
+          <th>Part No</th>      <!-- 추가 -->
+          <th>Order No</th>     <!-- 추가 -->
+          <th>공정명</th>
+          <th>작업시작</th>
+          <th>작업종료</th>
+          <th>상태</th>
+        </tr>
+      </thead>
+      <tbody id="detailTbody"></tbody>
     </table>
   </div>
 </div>
 
 <script>
+/* --------------------------
+   더미 데이터
+-------------------------- */
+const mainItems = [
+  { main_id: 1, product_code: "PN-001", order_no: "ORD-001", state: 100 },
+  { main_id: 2, product_code: "PN-002", order_no: "ORD-002", state: 300 },
+  { main_id: 3, product_code: "PN-003", order_no: "ORD-003", state: 900 }
+];
+
+const processItems = {
+  1: [
+    { process_id: 11, process_name: "절단", start: "", end: "", state: 100 },
+    { process_id: 12, process_name: "가공", start: "", end: "", state: 300 }
+  ],
+  2: [
+    { process_id: 21, process_name: "용접", start: "2025-12-01", end: "", state: 300 }
+  ],
+  3: [
+    { process_id: 31, process_name: "검사", start: "2025-12-02", end: "2025-12-03", state: 900 }
+  ]
+};
+
+/* --------------------------
+   상태 배지
+-------------------------- */
 function getStateBadge(state) {
-  if (state < <%= STATE.첫공정작업시작 %>) {
-    return `<span class="badge bg-warning text-dark">대기</span>`;
-  } else if (state >= <%= STATE.첫공정작업시작 %> && state < <%= STATE.마지막공정작업완료 %>) {
-    return `<span class="badge bg-primary">작업중</span>`;
-  } else {
-    return `<span class="badge bg-success">완료</span>`;
-  }
+  if (state < 200) return `<span class="badge bg-warning text-dark">대기</span>`;
+  if (state < 900) return `<span class="badge bg-primary">작업중</span>`;
+  return `<span class="badge bg-success">완료</span>`;
 }
 
-
-/* 🔍 조회 기능 */
-document.getElementById("searchBtn").addEventListener("click", async () => {
-
-  const params = new URLSearchParams({
-    filter_type: document.getElementById("filterType").value,
-    filter_keyword: document.getElementById("filterKeyword").value,
-    process: document.getElementById("process").value,
-    status: document.getElementById("status").value,
-    date_type: document.getElementById("dateType").value,
-    date_from: document.getElementById("dateFrom").value,
-    date_to: document.getElementById("dateTo").value
-  });
-
-  const res = await fetch("/performances/list?" + params.toString());
-  const json = await res.json();
-
-  const tbody = document.querySelector("#datatable tbody");
+/* --------------------------
+   상단 그리드 로딩
+-------------------------- */
+function loadMainTable() {
+  const tbody = document.getElementById("mainTbody");
   tbody.innerHTML = "";
 
-  json.items.forEach((it, idx) => {
+  mainItems.forEach((it, idx) => {
     tbody.innerHTML += `
-      <tr data-mainid="${it.main_id}" data-state="${it.state}">
-        <td><input type="checkbox" class="row-check" /></td>
+      <tr class="main-row" data-mainid="${it.main_id}" data-part="${it.product_code}" data-order="${it.order_no}">
+        <td><input type="checkbox" class="row-check"></td>
         <td>${idx + 1}</td>
         <td>${it.product_code}</td>
         <td>${it.order_no}</td>
-        <td>${it.process_name ?? ''}</td>
-        <td>${it.work_end_date ? it.work_end_date.split("T")[0] : ""}</td>
         <td>${getStateBadge(it.state)}</td>
-        <td class="text-end">${it.qty}</td>
       </tr>
     `;
   });
-});
 
+  bindMainRowClick();
+}
 
+/* --------------------------
+   row 클릭 → 상세 공정 로딩
+-------------------------- */
+function bindMainRowClick() {
+  document.querySelectorAll(".main-row").forEach(row => {
+    row.addEventListener("click", () => {
+      const mainId = row.dataset.mainid;
+      const part = row.dataset.part;
+      const order = row.dataset.order;
 
-/* 🟡 작업시작 */
-document.getElementById("startWorkBtn").addEventListener("click", async () => {
-
-  const rows = [...document.querySelectorAll(".row-check:checked")];
-  if (!rows.length) return alert("작업 시작할 항목을 선택하세요.");
-
-  const mainIds = rows.map(chk => chk.closest("tr").dataset.mainid);
-
-  const res = await fetch("/performances/start", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ main_ids: mainIds }),
+      loadDetailTable(mainId, part, order);
+    });
   });
+}
 
-  const json = await res.json();
+/* --------------------------
+   하단 그리드 데이터 로딩
+-------------------------- */
+function loadDetailTable(mainId, part, order) {
+  const list = processItems[mainId] || [];
+  const tbody = document.getElementById("detailTbody");
+  tbody.innerHTML = "";
 
-  if (json.success) location.reload();
-  else alert(json.message);
-});
-
-
-/* 🟢 작업종료 */
-document.getElementById("endWorkBtn").addEventListener("click", async () => {
-
-  const rows = [...document.querySelectorAll(".row-check:checked")];
-  if (!rows.length) return alert("작업 종료할 항목을 선택하세요.");
-
-  const mainIds = rows.map(chk => chk.closest("tr").dataset.mainid);
-
-  const res = await fetch("/performances/complete", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ main_ids: mainIds }),
+  list.forEach((it, idx) => {
+    tbody.innerHTML += `
+      <tr class="detail-row" data-procid="${it.process_id}">
+        <td><input type="radio" name="procSelect"></td>
+        <td>${idx + 1}</td>
+        <td>${part}</td>        
+        <td>${order}</td>       
+        <td>${it.process_name}</td>
+        <td>${it.start}</td>
+        <td>${it.end}</td>
+        <td>${getStateBadge(it.state)}</td>
+      </tr>
+    `;
   });
+}
 
-  const json = await res.json();
-  
-  if (json.success) location.reload();
-  else alert(json.message);
+/* --------------------------
+   버튼 테스트용 기능
+-------------------------- */
+document.getElementById("detailStartBtn").addEventListener("click", () => {
+  if (!document.querySelector("input[name='procSelect']:checked"))
+    return alert("공정을 선택하세요.");
+  alert("작업시작 (프론트 테스트)");
 });
+
+document.getElementById("detailEndBtn").addEventListener("click", () => {
+  if (!document.querySelector("input[name='procSelect']:checked"))
+    return alert("공정을 선택하세요.");
+  alert("작업종료 (프론트 테스트)");
+});
+
+/* 초기 실행 */
+loadMainTable();
 </script>
