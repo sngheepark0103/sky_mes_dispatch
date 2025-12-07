@@ -168,6 +168,10 @@ export const renderShipListPage = async (req, res) => {
       const keyword = `%${filter_keyword.trim()}%`;
 
       switch (filter_type) {
+        case "part_no":
+          query += " AND t1.product_code LIKE ?";
+          params.push(keyword);
+          break;
         case "order_no":
           query += " AND t1.order_no LIKE ?";
           params.push(keyword);
@@ -306,6 +310,10 @@ export const renderShipClosedPage = async (req, res) => {
       const keyword = `%${filter_keyword.trim()}%`;
 
       switch (filter_type) {
+        case "part_no":
+          query += " AND t1.product_code LIKE ?";
+          params.push(keyword);
+          break;
         case "order_no":
           query += " AND t1.order_no LIKE ?";
           params.push(keyword);
