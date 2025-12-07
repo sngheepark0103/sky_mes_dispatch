@@ -74,7 +74,6 @@ export const renderLoginLogPage = async (req, res) => {
       LIMIT 500
     `;
     queryText = `${query} || params :: ${params.join(", ")}`;
-    console.log(queryText);
 
     const [rows] = await pool.query(query, params);
 

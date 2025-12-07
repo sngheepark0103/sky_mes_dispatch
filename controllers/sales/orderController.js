@@ -2,8 +2,9 @@
 import { STATE, TABLE } from "../../constants/constants.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
+import path from "path";
+import { fileURLToPath } from "url";
 import { insertMainHistory } from "../../utils/mainHisotry.js";
-
 
 /* ---------------------------------------------------------
    📌 제품 목록 API (검색형 콤보박스용)
@@ -21,7 +22,6 @@ export const getProductList = async (req, res) => {
   }
 };
 
-
 /* ---------------------------------------------------------
    📌 거래처 목록 API
 --------------------------------------------------------- */
@@ -38,7 +38,6 @@ export const getCustomerList = async (req, res) => {
   }
 };
 
-
 /* ---------------------------------------------------------
    📌 1. 일반수주 메인 페이지
 --------------------------------------------------------- */
@@ -47,7 +46,6 @@ export const renderOrderPage = (req, res) => {
     title: "영업관리 - 일반수주",
   });
 };
-
 
 /* ---------------------------------------------------------
    📌 2. 일반수주 목록(JSON)
@@ -78,7 +76,6 @@ export const getOrderList = async (req, res) => {
   }
 };
 
-
 /* ---------------------------------------------------------
    📌 3. 일반수주 등록 페이지 — 제품/거래처 목록 전달
 --------------------------------------------------------- */
@@ -107,23 +104,13 @@ export const renderOrderInsert = async (req, res) => {
   }
 };
 
-
 /* ---------------------------------------------------------
    📌 4. 일반수주 등록 처리 (중복 체크 + 총금액 안전 계산)
 --------------------------------------------------------- */
 export const insertOrder = async (req, res) => {
   try {
-    const {
-      order_no,
-      product_code,
-      client_code,
-      qty,
-      price,
-      total_amount,
-      order_date,
-      delivery_date,
-      salesman
-    } = req.body;
+    const { order_no, product_code, client_code, qty, price, total_amount, order_date, delivery_date, salesman } =
+      req.body;
 
     /* ---------------------------------------------------------
        🧡 총금액 자동 계산 (빈값 대비)
@@ -133,7 +120,7 @@ export const insertOrder = async (req, res) => {
 
     // total_amount가 비어 있는 경우 직접 계산
     const cleanTotal = total_amount
-      ? Number(String(total_amount).replace(/,/g, "")) || (cleanQty * cleanPrice)
+      ? Number(String(total_amount).replace(/,/g, "")) || cleanQty * cleanPrice
       : cleanQty * cleanPrice;
 
     if (cleanTotal === 0) {
@@ -148,10 +135,7 @@ export const insertOrder = async (req, res) => {
     /* ---------------------------------------------------------
        📌 1. Order No 중복 체크
     --------------------------------------------------------- */
-    const [[exist]] = await pool.query(
-      `SELECT order_no FROM ${TABLE.TB_MAIN} WHERE order_no = ?`,
-      [order_no]
-    );
+    const [[exist]] = await pool.query(`SELECT order_no FROM ${TABLE.TB_MAIN} WHERE order_no = ?`, [order_no]);
 
     if (exist) {
       return res.send(`
@@ -165,15 +149,11 @@ export const insertOrder = async (req, res) => {
     /* ---------------------------------------------------------
        📌 2. 제품코드 & 거래처코드 유효성 체크
     --------------------------------------------------------- */
-    const [[validProduct]] = await pool.query(
-      `SELECT part_no FROM tb_product_info WHERE part_no=?`,
-      [product_code]
-    );
+    const [[validProduct]] = await pool.query(`SELECT part_no FROM tb_product_info WHERE part_no=?`, [product_code]);
 
-    const [[validClient]] = await pool.query(
-      `SELECT customer_code FROM tb_customer_info WHERE customer_code=?`,
-      [client_code]
-    );
+    const [[validClient]] = await pool.query(`SELECT customer_code FROM tb_customer_info WHERE customer_code=?`, [
+      client_code,
+    ]);
 
     if (!validProduct) {
       return res.send(`
@@ -209,13 +189,11 @@ export const insertOrder = async (req, res) => {
     await insertMainHistory(mainId, STATE.일반수주_등록);
 
     return res.redirect("/orders");
-
   } catch (err) {
     console.error(err);
     return res.send(`<pre>${err.message}</pre>`);
   }
 };
-
 
 /* ---------------------------------------------------------
    📌 7. 일반수주 선택삭제 (state=100 상태만 삭제 가능)
@@ -245,29 +223,57 @@ export const deleteOrders = async (req, res) => {
     }
 
     // state가 100이 아닌 데이터가 있는지 체크
-    const invalid = rows.filter(r => r.state !== 100);
+    const invalid = rows.filter((r) => r.state !== 100);
 
     if (invalid.length > 0) {
-      const invalidList = invalid.map(i => i.order_no).join(", ");
+      const invalidList = invalid.map((i) => i.order_no).join(", ");
 
       return res.json({
         success: false,
-        message: ` Order No : ${invalidList} 는 작업지시가 완료 되었으므로 삭제할 수 없습니다.}`
+        message: ` Order No : ${invalidList} 는 작업지시가 완료 되었으므로 삭제할 수 없습니다.}`,
       });
     }
 
     /* ---------------------------------------------------------
        📌 2) 삭제 가능 → 삭제 처리
     --------------------------------------------------------- */
-    await pool.query(`
+    await pool.query(
+      `
       UPDATE ${TABLE.TB_MAIN}
       SET deleted_at = NOW()
       WHERE order_no IN (?)
-    `, [orderNos]);
+    `,
+      [orderNos]
+    );
 
     return res.json({ success: true });
-
   } catch (err) {
     return res.json({ success: false, message: err.message });
+  }
+};
+
+// 샘플 엑셀 다운로드
+export const downloadSampleExcel = async (req, res) => {
+  try {
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = path.dirname(__filename);
+    const filePath = path.resolve(__dirname, "../../resources/일반수주_업로드_양식.xlsx");
+
+    return res.download(filePath, "일반수주_업로드_양식.xlsx", (err) => {
+      if (err) {
+        throw err;
+      }
+    });
+  } catch (err) {
+    await logError({
+      message: "샘플 엑셀 다운로드 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      stack: err.stack,
+    });
+    return res
+      .status(500)
+      .send(`<script>alert('샘플 파일 다운로드 중 오류가 발생했습니다.'); history.back();</script>`);
   }
 };

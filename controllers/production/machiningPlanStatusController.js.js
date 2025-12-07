@@ -9,14 +9,7 @@ export const renderMachiningPlanListPage = async (req, res) => {
   let queryText = "";
 
   try {
-    const {
-      filter_type,
-      filter_keyword,
-      date_type,
-      date_from,
-      date_to,
-      status
-    } = req.query;
+    const { filter_type, filter_keyword, date_type, date_from, date_to, status } = req.query;
 
     /* ------------------------------------------------------
      📌 기본 쿼리 (생산지시_완료 삭제됨)
@@ -37,7 +30,6 @@ export const renderMachiningPlanListPage = async (req, res) => {
         AND t1.state >= ${STATE.일반수주_등록}
         AND t1.state < ${STATE.삭제}
     `;
-console.log(query)
     const params = [];
 
     /* ------------------------------------------------------
@@ -87,11 +79,9 @@ console.log(query)
     if (status) {
       if (status === "wait") {
         query += ` AND t1.state = ${STATE.일반수주_등록}`;
-      }
-      else if (status === "run") {
+      } else if (status === "run") {
         query += ` AND t1.state >= ${STATE.생산지시_등록} AND t1.state < ${STATE.마지막공정작업완료}`;
-      }
-      else if (status === "done") {
+      } else if (status === "done") {
         query += ` AND t1.state = ${STATE.마지막공정작업완료}`;
       }
     }
@@ -111,7 +101,6 @@ console.log(query)
       filters: { filter_type, filter_keyword, date_type, date_from, date_to, status },
       state_map: STATE,
     });
-
   } catch (err) {
     await logError({
       message: "가공생산지시현황 조회 오류: " + (err?.message ?? String(err)),

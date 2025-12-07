@@ -101,7 +101,6 @@ export const registerShip = async (req, res) => {
   let queryText = "";
   try {
     const { main_ids, shipment_oreder_date } = req.body;
-    console.log(main_ids);
 
     if (!main_ids || !Array.isArray(main_ids) || main_ids.length === 0) {
       return res.status(400).json({ success: false, message: "등록할 항목이 없습니다." });
