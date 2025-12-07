@@ -90,6 +90,52 @@ export const renderPlanPage = async (req, res) => {
   }
 };
 
+export const renderOperationSheet = async (req, res) => {
+  let queryText = "";
+  try {
+    const { order_no } = req.query;
+
+    let query = `
+      SELECT 
+        t1.*
+      FROM ${TABLE.TB_MAIN} AS t1
+      WHERE 
+        t1.deleted_at IS NULL
+        AND t1.order_no = ?
+    `;
+
+    const params = [order_no];
+    const [rows] = await pool.query(query, params);
+    const item = rows[0];
+    console.log(item);
+
+    /**
+     * - 고객사가 KAI이면 제조작업 확인표 KAI 그외는 전부 DAHER
+     */
+    if (item.client_code === "KAI") {
+      res.render("pages/가공생산관리/지시서_KAI", {
+        cur_date: new Date().toISOString().slice(0, 10),
+        item: item,
+      });
+    } else {
+      res.render("pages/가공생산관리/지시서_DAHER", {
+        cur_date: new Date().toISOString().slice(0, 10),
+        item: item,
+      });
+    }
+  } catch (err) {
+    await logError({
+      message: "가공생산지시 지시서 조회 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: queryText,
+      stack: err.stack,
+    });
+    res.status(500).send(`<script>alert('조회 중 오류가 발생했습니다.'); history.back();</script>`);
+  }
+};
+
 /* ============================================================
    📌 생산지시 등록 (state → 200)
 ============================================================ */
