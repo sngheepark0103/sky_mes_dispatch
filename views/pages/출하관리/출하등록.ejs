@@ -22,6 +22,7 @@
         <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>Order No</option>
         <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>제품명</option>
         <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>거래처명</option>
+        <option value="part_no" <%= filters?.filter_type === "part_no" ? "selected" : "" %>>Part No</option>
       </select>
     </div>
 
@@ -92,6 +93,29 @@
       <button id="shipBtn" type="button" class="btn btn-success btn-sm">
         <i class="fas fa-truck me-1"></i> 출하등록
       </button>
+    </div>
+
+    <!-- 출하일 선택 모달 -->
+    <div class="modal fade" id="shipmentDateModal" tabindex="-1" aria-labelledby="shipmentDateModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="shipmentDateModalLabel">출하일 선택</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text">출하일</span>
+              <input type="date" id="modalShipmentDate" class="form-control" />
+            </div>
+            <small class="text-secondary">출하 등록할 날짜를 선택하세요.</small>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
+            <button type="button" class="btn btn-primary btn-sm" id="confirmShipmentDate">확인</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <table id="shipmentTable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
@@ -203,7 +227,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".row-check").forEach(chk => chk.checked = checked);
   });
 
-  // 출하등록 → 상태 변경
+  // 출하등록 클릭 시 모달로 날짜 선택
   shipBtn.addEventListener("click", async () => {
     const selected = document.querySelectorAll(".row-check:checked");
 
@@ -211,6 +235,37 @@ document.addEventListener("DOMContentLoaded", () => {
       alert("출하등록할 항목을 선택하세요.");
       return;
     }
+
+    // 모달 오픈 및 데이트피커 초기화
+    const modalEl = document.getElementById('shipmentDateModal');
+    const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl); // 재사용
+    const modalDateInput = document.getElementById('modalShipmentDate');
+
+
+    // 이미 열려 있으면 중복 show 방지
+    if (!modalEl.classList.contains('show')) {
+      bsModal.show();
+    }
+
+    // 확인 버튼 핸들러 (한 번만 바인드)
+    const confirmBtn = document.getElementById('confirmShipmentDate');
+    const handler = async () => {
+      const shipmentDate = modalDateInput.value.trim();
+      if (!shipmentDate) {
+        alert('출하일을 선택해주세요.');
+        modalDateInput.focus();
+        return;
+      }
+      await proceedShipment(selected, shipmentDate);
+      confirmBtn.removeEventListener('click', handler);
+      bsModal.hide();
+    };
+    // 기존 핸들러 중복 방지 위해 재바인딩
+    confirmBtn.addEventListener('click', handler);
+  });
+
+  // 출하 실행 함수 (상태/요청 검증 포함)
+  async function proceedShipment(selected, shipmentDate) {
 
 
     // 출하 가능한 상태 목록 (500, 510, 520)
@@ -233,11 +288,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     
     // main_id 리스트 추출
-    // main_id 리스트 추출
-    const mainIds = Array.from(selected).map((chk) => {
+    const mainIds = [...new Set(Array.from(selected).map((chk) => {
       const row = chk.closest("tr");
-      return Number(row.dataset.mainid);  // ★ main_id는 data-mainid에 이미 있음
-    });
+      return Number(row.dataset.mainid);
+    }))];
 
 
     try {
@@ -247,7 +301,7 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ main_ids: mainIds }),
+        body: JSON.stringify({ main_ids: mainIds, shipment_oreder_date: shipmentDate }),
       });
 
       const result = await response.json();
@@ -261,8 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error(err);
       alert("서버와 통신 중 오류가 발생했습니다.");
     }
-
-  });
+  }
 
   // 강제실적처리 → 상태를 '강제실적처리'로 변경
   forceBtn.addEventListener("click", () => {
@@ -288,5 +341,13 @@ document.addEventListener("DOMContentLoaded", () => {
     alert("🚨 강제실적처리가 완료되었습니다.");
   });
 
+  const confirmBtn = document.getElementById('confirmShipmentDate');
+  const modalEl = document.getElementById('shipmentDateModal');
+  const modalDateInput = document.getElementById('modalShipmentDate');
+
+  // 모달 닫힐 때 입력 초기화(선택사항)
+  modalEl.addEventListener('hidden.bs.modal', () => {
+    modalDateInput.value = '';
+  });
 });
 </script>
