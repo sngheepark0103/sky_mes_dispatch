@@ -33,7 +33,9 @@
             <!-- <option value="">고객사 선택</option> -->
             <% if (customers && customers.length > 0) { %>
               <% customers.forEach(customer => { %>
-                <option value="<%= customer.customer_id %>"><%= customer.customer_name %></option>
+                <option value="<%= customer.customer_id %>" <%= product.customer_id == customer.customer_id ? 'selected' : '' %>>
+                  <%= customer.customer_name %>
+                </option>
               <% }) %>
             <% } %>
           </select>

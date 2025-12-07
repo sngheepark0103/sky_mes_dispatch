@@ -4,6 +4,7 @@ import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 import path from "path";
 import { fileURLToPath } from "url";
+import XLSX from "xlsx";
 import { insertMainHistory } from "../../utils/mainHisotry.js";
 
 /* ---------------------------------------------------------
@@ -149,12 +150,9 @@ export const insertOrder = async (req, res) => {
     /* ---------------------------------------------------------
        📌 2. 제품코드 & 거래처코드 유효성 체크
     --------------------------------------------------------- */
-    const [[validProduct]] = await pool.query(`SELECT part_no FROM tb_product_info WHERE part_no=?`, [product_code]);
-
-    const [[validClient]] = await pool.query(`SELECT customer_code FROM tb_customer_info WHERE customer_code=?`, [
-      client_code,
+    const [[validProduct]] = await pool.query(`SELECT part_no FROM ${TABLE.TB_PRODUCT_INFO} WHERE part_no=?`, [
+      product_code,
     ]);
-
     if (!validProduct) {
       return res.send(`
         <script>
@@ -163,6 +161,11 @@ export const insertOrder = async (req, res) => {
         </script>
       `);
     }
+
+    const [[validClient]] = await pool.query(
+      `SELECT customer_code FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_code=?`,
+      [client_code]
+    );
 
     if (!validClient) {
       return res.send(`
@@ -275,5 +278,146 @@ export const downloadSampleExcel = async (req, res) => {
     return res
       .status(500)
       .send(`<script>alert('샘플 파일 다운로드 중 오류가 발생했습니다.'); history.back();</script>`);
+  }
+};
+
+// 엑셀 업로드 처리
+export const uploadOrdersExcel = async (req, res) => {
+  try {
+    const file = req.file;
+    if (!file) {
+      return res.status(400).json({ success: false, message: "엑셀 파일이 없습니다." });
+    }
+
+    // 메모리 버퍼에서 워크북 로드
+    const workbook = XLSX.read(file.buffer, { type: "buffer" });
+    const sheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+
+    // 시트 데이터를 JSON으로 변환 (header 첫 줄 사용)
+    const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+    // 열 매핑: A~H
+    // Order No, 제품코드, 거래처코드, 수량, 단가(₩), 수주일(YYYY.MM.DD), 납기일(YYYY.MM.DD), 영업담당자
+    const parsed = rows.map((r, idx) => {
+      const order_no = String(r["Order No"] ?? "").trim();
+      const product_code = String(r["제품코드"] ?? "").trim();
+      const client_code = String(r["거래처코드"] ?? "").trim();
+      const qty = Number(String(r["수량"] ?? "0").replace(/[,]/g, "")) || 0;
+      const price = Number(String(r["단가(₩)"] ?? "0").replace(/[,]/g, "")) || 0;
+      const order_date_raw = String(r["수주일(YYYY.MM.DD)"] ?? "").trim();
+      const delivery_date_raw = String(r["납기일(YYYY.MM.DD)"] ?? "").trim();
+      const salesman = String(r["영업담당자"] ?? "").trim();
+
+      // 날짜 포맷 변환 YYYY.MM.DD -> YYYY-MM-DD
+      const normalizeDate = (s) => {
+        if (!s) return null;
+        const cleaned = s.replace(/\./g, "-");
+        // 기본 형식 검증 간단히
+        return cleaned;
+      };
+
+      return {
+        order_no,
+        product_code,
+        client_code,
+        qty,
+        price,
+        total_amount: qty * price,
+        order_date: normalizeDate(order_date_raw),
+        delivery_date: normalizeDate(delivery_date_raw),
+        salesman,
+        row_index: idx + 1,
+      };
+    });
+
+    // 개별 처리: order_no 중복 체크 후 INSERT (TABLE.TB_MAIN 사용)
+    let insertedCount = 0;
+    let skipped = [];
+    for (const p of parsed) {
+      const cleanQty = Number(p.qty) || 0;
+      const cleanPrice = Number(p.price) || 0;
+      const cleanTotal = cleanQty * cleanPrice;
+
+      if (cleanTotal <= 0) {
+        skipped.push({
+          row_index: p.row_index,
+          order_no: p.order_no,
+          reason: "총금액이 0원입니다. 수량과 단가를 확인해주세요.",
+        });
+        continue;
+      }
+
+      // Order No중복 체크
+      const [[exist]] = await pool.query(`SELECT order_no FROM ${TABLE.TB_MAIN} WHERE order_no = ?`, [p.order_no]);
+      if (exist) {
+        skipped.push({
+          row_index: p.row_index,
+          order_no: p.order_no,
+          reason: "이미 사용 중인 Order No 입니다.",
+        });
+        continue;
+      }
+
+      // 제품/거래처 유효성 체크
+      const [[validProduct]] = await pool.query(`SELECT part_no FROM ${TABLE.TB_PRODUCT_INFO} WHERE part_no=?`, [
+        p.product_code,
+      ]);
+
+      if (!validProduct) {
+        skipped.push({
+          row_index: p.row_index,
+          order_no: p.order_no,
+          reason: "유효하지 않은 제품코드 입니다.",
+        });
+        continue;
+      }
+
+      const [[validClient]] = await pool.query(
+        `SELECT customer_code FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_code=?`,
+        [p.client_code]
+      );
+
+      if (!validClient) {
+        skipped.push({
+          row_index: p.row_index,
+          order_no: p.order_no,
+          reason: "유효하지 않은 거래처코드 입니다.",
+        });
+        continue;
+      }
+
+      const [result] = await pool.query(
+        `INSERT INTO ${TABLE.TB_MAIN}
+        (order_no, product_code, client_code, qty, price, total_amount, order_date, delivery_date, salesman, state)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${STATE.일반수주_등록})`,
+        [
+          p.order_no,
+          p.product_code,
+          p.client_code,
+          cleanQty,
+          cleanPrice,
+          cleanTotal,
+          p.order_date,
+          p.delivery_date,
+          p.salesman,
+        ]
+      );
+
+      const mainId = result.insertId;
+      await insertMainHistory(mainId, STATE.일반수주_등록);
+      insertedCount += 1;
+    }
+
+    return res.json({ success: true, count: insertedCount, skipped });
+  } catch (err) {
+    await logError({
+      message: "엑셀 업로드 처리 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      stack: err.stack,
+    });
+    return res.status(500).json({ success: false, message: "엑셀 업로드 중 오류가 발생했습니다." });
   }
 };

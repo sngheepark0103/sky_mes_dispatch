@@ -110,6 +110,58 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", async () => {
+    // 엑셀 업로드: 숨김 파일 입력 생성 및 전송
+    const excelUploadBtn = document.getElementById("excelUploadBtn");
+    const hiddenInput = document.createElement("input");
+    hiddenInput.type = "file";
+    hiddenInput.accept = ".xlsx";
+    hiddenInput.style.display = "none";
+    document.body.appendChild(hiddenInput);
+
+    excelUploadBtn.addEventListener("click", () => {
+      hiddenInput.value = "";
+      hiddenInput.click();
+    });
+
+    hiddenInput.addEventListener("change", async () => {
+      const file = hiddenInput.files?.[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const res = await fetch("/orders/upload", {
+          method: "POST",
+          body: formData,
+        });
+        const json = await res.json();
+
+        if (!json.success) {
+          alert(json.message || "엑셀 업로드 실패");
+          if (json.invalidRows?.length) {
+            alert(`유효하지 않은 행: ${json.invalidRows.join(", ")}`);
+          }
+          return;
+        }
+
+        // 성공/스킵 결과 요약 알림
+        const successMsg = `엑셀 업로드 완료: ${json.count ?? 0}건 등록되었습니다.`;
+        if (Array.isArray(json.skipped) && json.skipped.length > 0) {
+          const skippedSummary = json.skipped
+            .map((s) => `행:[${s.row_index ?? "-"}] order_no:[${s.order_no ?? ""}] 사유[${s.reason ?? "업로드 실패"}]`)
+            .join("\n");
+          alert(`${successMsg}\n\n 업로드 실패 항목 (${json.skipped.length}건):\n${skippedSummary}`);
+        } else {
+          alert(successMsg);
+        }
+        // 재조회
+        await loadOrders();
+      } catch (err) {
+        console.error(err);
+        alert("서버 오류로 업로드에 실패했습니다.");
+      }
+    });
   // 샘플 엑셀 다운로드 버튼
   document.getElementById("getSampleExceldBtn").addEventListener("click", (e) => {
     e.preventDefault();

@@ -215,6 +215,7 @@ import {
   getCustomerList,
 } from "./controllers/sales/orderController.js";
 import { downloadSampleExcel } from "./controllers/sales/orderController.js";
+import { uploadOrdersExcel } from "./controllers/sales/orderController.js";
 router.get("/orders", renderOrderPage);
 router.get("/orders/list", getOrderList);
 // 제품/거래처 자동완성용 API
@@ -225,6 +226,8 @@ router.post("/orders/ins", insertOrder);
 router.post("/orders/delete", deleteOrders);
 // 샘플 엑셀 다운로드
 router.get("/orders/sample-excel", downloadSampleExcel);
+// 엑셀 업로드 (field name: file)
+router.post("/orders/upload", upload.single("file"), uploadOrdersExcel);
 
 /* ────────────────────────────────
    시스템 관리
