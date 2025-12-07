@@ -7,7 +7,10 @@ export const getAllProducts = async (req, res) => {
   try {
     const { part_no, product_name, project_name, customer_name } = req.query;
 
-    let query = `SELECT * FROM ${TABLE.TB_PRODUCT_INFO} WHERE 1=1`;
+    let query = `SELECT * FROM ${TABLE.TB_PRODUCT_INFO}
+      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} 
+        ON ${TABLE.TB_PRODUCT_INFO}.customer_id = ${TABLE.TB_CUSTOMER_INFO}.customer_id
+      WHERE 1=1`;
     const params = [];
 
     if (part_no?.trim()) {
@@ -48,17 +51,32 @@ export const getAllProducts = async (req, res) => {
   }
 };
 
-/** 🆕 등록 페이지 */
-export const renderProductInsert = (req, res) => {
-  res.render("pages/기준정보/제품정보_INS", {
-    title: "기준정보 - 제품등록",
-  });
+export const renderProductInsert = async (req, res) => {
+  try {
+    const [customers] = await pool.query(`SELECT * FROM ${TABLE.TB_CUSTOMER_INFO} ORDER BY customer_name ASC`);
+
+    res.render("pages/기준정보/제품정보_INS", {
+      title: "기준정보 - 제품등록",
+      customers,
+    });
+  } catch (err) {
+    await logError({
+      message: "제품 등록 페이지 조회 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      stack: err.stack,
+    });
+    res.status(500).send(`
+      <script>alert('제품 등록 페이지 로딩 중 오류가 발생했습니다.'); history.back();</script>
+    `);
+  }
 };
 
 /** 🆕 등록 처리 */
 export const insertProduct = async (req, res) => {
   try {
-    const { part_no, product_name, project_name, customer_name } = req.body;
+    const { part_no, product_name, project_name, customer_id } = req.body;
 
     if (!part_no || !product_name) {
       return res.send(`<script>alert('부품번호와 품명은 필수 입력 항목입니다.'); history.back();</script>`);
@@ -67,10 +85,10 @@ export const insertProduct = async (req, res) => {
     await pool.query(
       `
       INSERT INTO ${TABLE.TB_PRODUCT_INFO}
-        (part_no, product_name, project_name, customer_name)
+        (part_no, product_name, project_name, customer_id)
       VALUES (?, ?, ?, ?)
       `,
-      [part_no, product_name, project_name, customer_name]
+      [part_no, product_name, project_name, customer_id]
     );
 
     res.send(`
@@ -100,9 +118,12 @@ export const renderProductUpdate = async (req, res) => {
     if (rows.length === 0)
       return res.status(404).send(`<script>alert('해당 제품 정보를 찾을 수 없습니다.'); history.back();</script>`);
 
+    const [customers] = await pool.query(`SELECT * FROM ${TABLE.TB_CUSTOMER_INFO} ORDER BY customer_name ASC`);
+
     res.render("pages/기준정보/제품정보_UPD", {
       title: "기준정보 - 제품수정",
       product: rows[0],
+      customers,
     });
   } catch (err) {
     await logError({
@@ -121,15 +142,15 @@ export const renderProductUpdate = async (req, res) => {
 export const updateProduct = async (req, res) => {
   const { product_id } = req.params;
   try {
-    const { part_no, product_name, project_name, customer_name } = req.body;
+    const { part_no, product_name, project_name, customer_id } = req.body;
 
     await pool.query(
       `
       UPDATE ${TABLE.TB_PRODUCT_INFO}
-      SET part_no=?, product_name=?, project_name=?, customer_name=?
+      SET part_no=?, product_name=?, project_name=?, customer_id=?
       WHERE product_id=?
       `,
-      [part_no, product_name, project_name, customer_name, product_id]
+      [part_no, product_name, project_name, customer_id, product_id]
     );
 
     res.send(`

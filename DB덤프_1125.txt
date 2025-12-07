@@ -476,14 +476,14 @@ CREATE TABLE `tb_product_info` (
   `part_no` varchar(100) NOT NULL COMMENT '부품번호(PART NO)',
   `product_name` varchar(255) NOT NULL COMMENT '품명',
   `project_name` varchar(255) DEFAULT NULL COMMENT '사업명',
-  `customer_name` varchar(255) DEFAULT NULL COMMENT '고객사',
+  `customer_id` bigint DEFAULT NULL COMMENT '고객사 ID',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '등록일',
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일',
   PRIMARY KEY (`product_id`),
   UNIQUE KEY `part_no` (`part_no`),
   KEY `idx_product_name` (`product_name`),
   KEY `idx_project_name` (`project_name`),
-  KEY `idx_customer_name` (`customer_name`)
+  KEY `idx_customer_id` (`customer_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
