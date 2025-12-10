@@ -66,7 +66,7 @@ export const renderPlanPage = async (req, res) => {
       }
     }
 
-    query += " ORDER BY t1.main_id DESC";
+    query += " ORDER BY t1.state";
 
     queryText = `${query} || params :: ${params.join(", ")}`;
     const [rows] = await pool.query(query, params);

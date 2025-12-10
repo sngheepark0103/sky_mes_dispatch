@@ -59,31 +59,29 @@ $(document).ready(function () {
     -------------------------------------------------- */
     let selectedCell = null;
 
-    $table.on("click", "tbody tr", function (e) {
-      const $row = $(this);
-      if ($row.hasClass("empty-row")) return;
+   $table.on("click", "tbody tr", function (e) {
+  
+  // 🔥 특정 페이지에서 선택 비활성화
+  if (window.disableRowSelect) return;
 
-      const $checkbox = $row.find("input.row-check");
-      const isCheckbox = $(e.target).is('input[type="checkbox"]');
+  const $row = $(this);
+  if ($row.hasClass("empty-row")) return;
 
-      // 🔹 1) 체크박스 클릭한 경우
-      if (isCheckbox) {
-        $row.toggleClass("selected", $checkbox.is(":checked"));
-      }
+  const $checkbox = $row.find("input.row-check");
+  const isCheckbox = $(e.target).is('input[type="checkbox"]');
 
-      // 🔹 2) 셀 클릭한 경우 → 토글
-      if (!isCheckbox) {
-        const newState = !$checkbox.prop("checked");
-        $checkbox.prop("checked", newState);
-        $row.toggleClass("selected", newState);
-      }
+  if (isCheckbox) {
+    $row.toggleClass("selected", $checkbox.is(":checked"));
+  }
 
-      // 🔹 선택 셀 강조 처리
-      const $cell = $(e.target).closest("td");
-      if (selectedCell) selectedCell.removeClass("cell-selected");
-      selectedCell = $cell;
-      selectedCell.addClass("cell-selected");
-    });
+  if (!isCheckbox) {
+    const newState = !$checkbox.prop("checked");
+    $checkbox.prop("checked", newState);
+    $row.toggleClass("selected", newState);
+  }
+
+});
+
 
     /* --------------------------------------------------
       ⭐ 개별 체크박스

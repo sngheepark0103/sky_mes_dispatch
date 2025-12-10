@@ -34,9 +34,9 @@
 <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
   <div class="d-flex align-items-center gap-2">
     <i class="bi bi-tools fs-4 text-primary"></i>
-    <h2 class="fw-bold mb-0 text-dark">설비관리 - 설비점검이력</h2>
+    <h2 class="fw-bold mb-0 text-dark">설비관리 - 설비수리점검이력</h2>
   </div>
-  <small class="text-secondary fw-semibold">설비관리 ＞ 설비점검이력</small>
+  <small class="text-secondary fw-semibold">설비관리 ＞ 설비수리점검이력</small>
 </div>
 
 
@@ -85,7 +85,7 @@
   <table id="equipTable" class="table table-bordered table-hover text-center align-middle datatable nowrap">
     <thead class="table-light">
       <tr>
-        <th><input type="checkbox"></th>
+        <th><input type="checkbox" id="checkAll" /></th>
         <th>설비코드</th>
         <th>유형</th>
         <th>상태</th>
@@ -123,18 +123,21 @@
   <table id="checkTable" class="table table-bordered table-hover text-center align-middle datatable nowrap">
     <thead class="table-light">
       <tr>
-        <th><input type="checkbox"></th>
+        <th><input type="checkbox" id="checkAll" /></th>
         <th>점검구분</th>
         <th>점검상태</th>
         <th>점검일시</th>
         <th>점검자</th>
         <th>점검내역</th>
+        <th>첨부파일</th>
       </tr>
     </thead>
 
     <tbody id="checkTbody"></tbody>
   </table>
 </div>
+
+
 
 
 
@@ -158,7 +161,7 @@ for (let i = 1; i <= 20; i++) {
   });
 }
 
-/* 순서대로 정렬 */
+/* 상태 정렬 */
 equipSample.sort((a, b) => {
   return orderedStatus.indexOf(a.status) - orderedStatus.indexOf(b.status);
 });
@@ -170,7 +173,7 @@ equipSample.forEach(it => {
   tr.setAttribute("data-code", it.code);
 
   tr.innerHTML = `
-    <td><input type="checkbox"></td>
+    <td><input type="checkbox" class="row-check"></td>
     <td>${it.code}</td>
     <td>${it.type}</td>
     <td>${renderStatusEquip(it.status)}</td>
@@ -179,7 +182,6 @@ equipSample.forEach(it => {
   equipTbody.appendChild(tr);
 });
 
-/* 상태 뱃지 */
 function renderStatusEquip(st) {
   switch (st) {
     case "점검중": return `<span class="status-badge st-check">점검중</span>`;
@@ -192,15 +194,15 @@ function renderStatusEquip(st) {
 
 
 /* -----------------------------------------------------------
-    📌 2) 점검이력 샘플 데이터
+    📌 2) 점검이력 샘플 데이터 (첨부파일 없음)
 ----------------------------------------------------------- */
 function getCheckSample() {
   return [
-    { type: "정기점검", status: "done", datetime: "2025-11-01 13:20", worker: "김기술", note: "정상" },
-    { type: "특별점검", status: "ing",  datetime: "2025-11-20 09:10", worker: "박정비", note: "진행중" },
-    { type: "정기점검", status: "plan", datetime: "2025-12-01 08:00", worker: "최정비", note: "예정" },
-    { type: "정기점검", status: "done", datetime: "2025-11-15 14:50", worker: "최정비", note: "부품교체" },
-    { type: "특별점검", status: "done", datetime: "2025-10-28 10:30", worker: "이정비", note: "조정완료" },
+    { type: "정기점검", status: "done", datetime: "2025-11-01 13:20", worker: "김기술", note: "정상", file: "" },
+    { type: "특별점검", status: "ing",  datetime: "2025-11-20 09:10", worker: "박정비", note: "진행중", file: "" },
+    { type: "정기점검", status: "plan", datetime: "2025-12-01 08:00", worker: "최정비", note: "예정", file: "" },
+    { type: "정기점검", status: "done", datetime: "2025-11-15 14:50", worker: "최정비", note: "부품교체", file: "" },
+    { type: "특별점검", status: "done", datetime: "2025-10-28 10:30", worker: "이정비", note: "조정완료", file: "" },
   ];
 }
 
@@ -233,13 +235,20 @@ document.querySelectorAll("#equipTable tbody tr").forEach(row => {
 
     list.forEach(it => {
       const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td><input type="checkbox"></td>
+      tr.innerinnerHTML = `
+        <td><input type="checkbox" class="row-check"></td>
         <td>${it.type}</td>
         <td>${renderStatusCheck(it.status)}</td>
         <td>${it.datetime}</td>
         <td>${it.worker}</td>
         <td>${it.note}</td>
+
+        <td>
+          ${it.file 
+            ? `<a href="${it.file}" download><i class="bi bi-paperclip"></i> ${it.file}</a>`
+            : `<span class="text-secondary">파일 없음</span>`
+          }
+        </td>
       `;
       tbody.appendChild(tr);
     });
@@ -249,14 +258,14 @@ document.querySelectorAll("#equipTable tbody tr").forEach(row => {
 
 
 /* -----------------------------------------------------------
-    📌 4) 점검추가
+    📌 4) 점검추가 (파일 업로드 포함)
 ----------------------------------------------------------- */
 document.getElementById("btnAdd").addEventListener("click", () => {
   const tbody = document.getElementById("checkTbody");
 
   const tr = document.createElement("tr");
   tr.innerHTML = `
-    <td><input type="checkbox"></td>
+    <td><input type="checkbox" class="row-check"></td>
 
     <td>
       <select class="form-select form-select-sm">
@@ -276,7 +285,23 @@ document.getElementById("btnAdd").addEventListener("click", () => {
     <td><input type="datetime-local" class="form-control form-control-sm"></td>
     <td><input type="text" class="form-control form-control-sm" placeholder="점검자"></td>
     <td><input type="text" class="form-control form-control-sm" placeholder="점검내역"></td>
+
+    <td>
+      <input type="file" class="form-control form-control-sm file-input">
+      <div class="mt-1 file-name text-primary small"></div>
+    </td>
   `;
+
+  // 파일명 표시
+  tr.querySelector(".file-input").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    const fileNameDiv = tr.querySelector(".file-name");
+    if (file) {
+      fileNameDiv.innerHTML = `<i class="bi bi-paperclip"></i> ${file.name}`;
+    } else {
+      fileNameDiv.innerHTML = "";
+    }
+  });
 
   tbody.prepend(tr);
 });
@@ -284,7 +309,7 @@ document.getElementById("btnAdd").addEventListener("click", () => {
 
 
 /* -----------------------------------------------------------
-    📌 5) 점검등록 (선택된 행 데이터 수집)
+    📌 5) 점검등록 (파일명 포함 데이터 수집)
 ----------------------------------------------------------- */
 document.getElementById("btnSave").addEventListener("click", () => {
   const rows = document.querySelectorAll("#checkTbody tr");
@@ -295,17 +320,21 @@ document.getElementById("btnSave").addEventListener("click", () => {
     const checked = tds[0].querySelector("input").checked;
     if (!checked) return;
 
+    const fileInput = tds[6].querySelector("input[type=file]");
+    const file = fileInput ? fileInput.files[0] : null;
+
     data.push({
       type: tds[1].querySelector("select")?.value || tds[1].innerText,
       status: tds[2].querySelector("select")?.value || tds[2].innerText,
       datetime: tds[3].querySelector("input")?.value || tds[3].innerText,
       worker: tds[4].querySelector("input")?.value || tds[4].innerText,
-      note: tds[5].querySelector("input")?.value || tds[5].innerText
+      note: tds[5].querySelector("input")?.value || tds[5].innerText,
+      fileName: file ? file.name : ""
     });
   });
 
   console.log("점검등록 데이터:", data);
-  alert("점검등록 준비 완료 (API 연동 가능)");
+  alert("점검등록 완료 (파일 포함) — 서버 API 연동 가능");
 });
 </script>
 
