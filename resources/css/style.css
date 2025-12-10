@@ -476,34 +476,32 @@ table.dataTable thead th.sorting_desc {
    Lv1 / Lv2 / Lv3 색상統一
 ==========================================================*/
 
-/* ==========================================================
-   🎨 개선 파스텔톤 – 더 밝고 선명하지만 연한 색감으로 통일
-==========================================================*/
-
-/* Row Background */
+/* 백그라운드 색 */
 tr.lv1 td {
   background: #FFEFE2 !important; /* 더 밝고 연한 살구톤 */
+  color: #000000 !important;
 }
 
 tr.lv2 td {
   background: #FFE2C2 !important; /* 선명한 파스텔 오렌지 */
+  color: #000000 !important;
 }
 
 tr.lv3 td {
   background: #FFB7AE !important; /* 연한 파스텔 코랄 */
-  color: #ffffff !important;
+  color: #000000 !important;
 }
 
 /* Hover 유지 */
-tr.lv1:hover td,
+/* tr.lv1:hover td,
 tr.lv2:hover td,
 tr.lv3:hover td {
   background: inherit !important;
-}
+} */
 
 
 /* ==========================================================
-   🎖 Badge (긴급도 뱃지)
+   🎖 Badge (긴급도 뱃지) // 가공생산지시현황 에서만 씀
 ==========================================================*/
 
 .badge-lv1 {
@@ -522,13 +520,9 @@ tr.lv3:hover td {
   background: #FFB7AE !important;
   color: #ffffff !important;
   border: 1px solid rgba(0,0,0,0.4) !important;
-}
+} 
 
-
-/* ==========================================================
-   🎛 버튼 (긴급도 변경 버튼)
-==========================================================*/
-
+/* 긴급도 버튼 */
 .urgent-btn {
   padding: 2px 8px !important;
   font-weight: 600;
@@ -548,7 +542,7 @@ tr.lv3:hover td {
 
 .lv3-btn {
   background: #FFB7AE !important;
-  color: #ffffff !important;
+  color: #6a4a2e !important;
 }
 
 .lv1-btn:hover,

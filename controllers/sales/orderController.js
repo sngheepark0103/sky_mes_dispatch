@@ -260,7 +260,7 @@ export const downloadSampleExcel = async (req, res) => {
   try {
     const __filename = fileURLToPath(import.meta.url);
     const __dirname = path.dirname(__filename);
-    const filePath = path.resolve(__dirname, "../../resources/일반수주_업로드_양식.xlsx");
+    const filePath = path.resolve(__dirname, "../../resources/xlsx/일반수주_업로드_양식.xlsx");
 
     return res.download(filePath, "일반수주_업로드_양식.xlsx", (err) => {
       if (err) {
