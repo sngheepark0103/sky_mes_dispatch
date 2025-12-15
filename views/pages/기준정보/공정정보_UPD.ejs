@@ -12,37 +12,24 @@
       </div>
       <small class="text-secondary fw-semibold">기준정보 ＞ 공정정보</small>
     </div>
-  <div class="card p-4 shadow-sm">
-    <form method="POST" action="/processes/upd/<%= process.no %>" class="row g-3">
-      <div class="col-md-6">
-        <label class="form-label fw-semibold">공정코드</label>
-        <input type="text" name="process_code" value="<%= process.process_code %>" class="form-control form-control-sm" required />
-      </div>
+    <div class="card p-4 shadow-sm">
+      <form method="POST" action="/processes/upd/<%= process.id %>" class="row g-3">
 
-      <div class="col-md-6">
-        <label class="form-label fw-semibold">공정명</label>
-        <input type="text" name="process_name" value="<%= process.process_name %>" class="form-control form-control-sm" required />
-      </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">공정명</label>
+          <input type="text" name="process_name" value="<%= process.process_name %>" class="form-control form-control-sm" required />
+        </div>
 
-      <div class="col-md-12">
-        <label class="form-label fw-semibold">세부내용</label>
-        <textarea name="detail_content" class="form-control form-control-sm" rows="3"><%= process.detail_content || '' %></textarea>
-      </div>
+        <div class="col-md-12">
+          <label class="form-label fw-semibold">세부내용</label>
+          <textarea name="description" class="form-control form-control-sm" rows="3"><%= process.description || '' %></textarea>
+        </div>
 
-      <div class="col-md-4">
-        <label class="form-label fw-semibold">표준공수(분)</label>
-        <input type="number" name="std_time_min" value="<%= process.std_time_min %>" class="form-control form-control-sm" />
-      </div>
 
-      <div class="col-md-4">
-        <label class="form-label fw-semibold">W/C (작업장)</label>
-        <input type="text" name="work_center" value="<%= process.work_center || '' %>" class="form-control form-control-sm" />
-      </div>
-
-      <div class="col-12 text-end mt-3">
-        <a href="/processes" class="btn btn-secondary btn-sm px-4">목록</a>
-        <button type="submit" class="btn btn-success btn-sm px-3">수정</button>
-      </div>
-    </form>
+        <div class="col-12 text-end mt-3">
+          <a href="/processes" class="btn btn-secondary btn-sm px-4">목록</a>
+          <button type="submit" class="btn btn-success btn-sm px-3">수정</button>
+        </div>
+      </form>
+    </div>
   </div>
-</div>

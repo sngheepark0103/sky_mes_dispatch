@@ -13,37 +13,28 @@
       <small class="text-secondary fw-semibold">기준정보 ＞ 공정정보</small>
     </div>
 
-  <div class="card p-4 shadow-sm">
-    <form method="POST" action="/processes/ins" class="row g-3">
-      <div class="col-md-6">
-        <label class="form-label fw-semibold">공정코드</label>
-        <input type="text" name="process_code" class="form-control form-control-sm" required placeholder="예: PRC001" />
-      </div>
+    <div class="card p-4 shadow-sm">
+      <form method="POST" action="/processes/ins" class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">공정코드</label>
+          <input type="text" name="process_code" class="form-control form-control-sm" required placeholder="예: PRC001" />
+        </div>
 
-      <div class="col-md-6">
-        <label class="form-label fw-semibold">공정명</label>
-        <input type="text" name="process_name" class="form-control form-control-sm" required placeholder="예: 절단" />
-      </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">공정명</label>
+          <input type="text" name="process_name" class="form-control form-control-sm" required placeholder="예: 절단" />
+        </div>
 
-      <div class="col-md-12">
-        <label class="form-label fw-semibold">세부내용</label>
-        <textarea name="detail_content" class="form-control form-control-sm" rows="3" placeholder="예: 절단기 1호기를 이용한 소재 절단 작업"></textarea>
-      </div>
+        <div class="col-md-12">
+          <label class="form-label fw-semibold">세부내용</label>
+          <textarea name="description" class="form-control form-control-sm" rows="3" placeholder="예: 절단기 1호기를 이용한 소재 절단 작업"></textarea>
+        </div>
 
-      <div class="col-md-4">
-        <label class="form-label fw-semibold">표준공수(분)</label>
-        <input type="number" name="std_time_min" class="form-control form-control-sm" placeholder="예: 30" />
-      </div>
 
-      <div class="col-md-4">
-        <label class="form-label fw-semibold">W/C (작업장)</label>
-        <input type="text" name="work_center" class="form-control form-control-sm" placeholder="예: 절단기 1호기" />
-      </div>
-
-      <div class="col-12 text-end mt-3">
-        <a href="/processes" class="btn btn-secondary btn-sm px-4">목록</a>
-        <button type="submit" class="btn btn-success btn-sm px-3">등록</button>
-      </div>
-    </form>
+        <div class="col-12 text-end mt-3">
+          <a href="/processes" class="btn btn-secondary btn-sm px-4">목록</a>
+          <button type="submit" class="btn btn-success btn-sm px-3">등록</button>
+        </div>
+      </form>
+    </div>
   </div>
-</div>

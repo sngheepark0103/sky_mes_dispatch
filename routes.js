@@ -78,8 +78,8 @@ import {
 router.get("/processes", getAllProcesses);
 router.get("/processes/ins", renderProcessInsert);
 router.post("/processes/ins", insertProcess);
-router.get("/processes/upd/:no", renderProcessUpdate);
-router.post("/processes/upd/:no", updateProcess);
+router.get("/processes/upd/:id", renderProcessUpdate);
+router.post("/processes/upd/:id", updateProcess);
 router.post("/processes/delete", batchDeleteProcesses);
 
 // 기준정보 - 설비정보
