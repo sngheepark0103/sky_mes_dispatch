@@ -1,0 +1,182 @@
+-- 수주
+CREATE TABLE
+    tb_order (
+        id VARCHAR(20) NOT NULL,
+        order_code VARCHAR(100) NOT NULL COMMENT '수주 코드(단순 노출용)',
+        order_state_code int NOT NULL DEFAULT 0 COMMENT '수주 상태 코드',
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        customer_code VARCHAR(100) NOT NULL COMMENT '거래처 코드',
+        qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '수량',
+        price FLOAT NOT NULL DEFAULT 0.0 COMMENT '단가',
+        issue_user_id VARCHAR(50) NOT NULL COMMENT '수주(발행) 유저 ID',
+        issue_dt DATE NOT NULL COMMENT '수주(발행) 일자',
+        closing_dt DATE NOT NULL COMMENT '납기(마감) 일자',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '수주 정보';
+
+-- 수주 이력
+CREATE TABLE
+    tb_order_state_history (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '이력 ID',
+        order_id VARCHAR(20) NOT NULL COMMENT '수주 ID',
+        prev_order_state_code INT DEFAULT NULL COMMENT '이전 수주 상태 코드',
+        order_state_code INT NOT NULL COMMENT '변경된 수주 상태 코드',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '이력 생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '이력 생성 유저 ID',
+        PRIMARY KEY (id)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '수주 상태 변경 이력';
+
+-- 제품
+CREATE TABLE
+    tb_product (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        product_name VARCHAR(255) DEFAULT '' COMMENT '제품 명',
+        project_name VARCHAR(255) DEFAULT '' COMMENT '사업 명',
+        warehouse_code VARCHAR(100) DEFAULT NULL COMMENT '보관창고 코드',
+        -- 여기부터 다시생각
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE INDEX uk_product_code (product_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '제품 정보';
+
+-- 자재
+CREATE TABLE
+    tb_material (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        material_code varchar(100) NOT NULL COMMENT '자재 코드',
+        material_name varchar(255) DEFAULT '' COMMENT '자재명',
+        spec VARCHAR(512) DEFAULT NULL COMMENT '사양',
+        temper VARCHAR(512) DEFAULT NULL COMMENT '열처리 조건',
+        material_type varchar(50) DEFAULT NULL COMMENT '자재구분 (원자재/부자재/포장재 등)',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_material_code (material_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '자재 정보';
+
+-- 공정
+CREATE TABLE
+    tb_process (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
+        process_name VARCHAR(255) NOT NULL COMMENT '공정 명',
+        description VARCHAR(510) DEFAULT '' COMMENT '공정 설명',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_process_code (process_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '공정 정보';
+
+-- 거래처
+CREATE TABLE
+    tb_customer_info (
+        customer_id bigint (20) NOT NULL AUTO_INCREMENT COMMENT '고유ID',
+        customer_code varchar(50) NOT NULL COMMENT '거래처코드',
+        customer_name varchar(255) NOT NULL COMMENT '거래처명',
+        customer_type varchar(50) DEFAULT NULL COMMENT '거래유형 (매출/매입 등)',
+        ceo_name varchar(100) DEFAULT NULL COMMENT '대표자명',
+        biz_reg_no varchar(50) DEFAULT NULL COMMENT '사업자등록번호',
+        address varchar(255) DEFAULT NULL COMMENT '주소',
+        manager_name varchar(100) DEFAULT NULL COMMENT '담당자명',
+        phone varchar(50) DEFAULT NULL COMMENT '연락처',
+        email varchar(100) DEFAULT NULL COMMENT '이메일',
+        created_at datetime DEFAULT CURRENT_TIMESTAMP COMMENT '등록일시',
+        updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일시',
+        PRIMARY KEY (customer_id),
+        UNIQUE KEY customer_code (customer_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '거래처 정보';
+
+-- 설비
+CREATE TABLE
+    tb_facility (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        facility_code VARCHAR(100) NOT NULL COMMENT '설비 코드',
+        facility_name VARCHAR(255) NOT NULL COMMENT '설비 명',
+        facility_type VARCHAR(255) DEFAULT NULL COMMENT '설비 유형',
+        location VARCHAR(255) DEFAULT NULL COMMENT '위치',
+        manufacturer VARCHAR(255) DEFAULT NULL COMMENT '제조사',
+        model VARCHAR(255) DEFAULT NULL COMMENT '모델명',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_facility_code (facility_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '설비 정보';
+
+-- 작업장
+CREATE TABLE
+    tb_work_center (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        work_center_code VARCHAR(100) NOT NULL COMMENT '작업장 코드',
+        work_center_name VARCHAR(255) NOT NULL COMMENT '작업장 명',
+        location VARCHAR(255) DEFAULT NULL COMMENT '위치',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_work_center_code (work_center_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '작업장 정보';
+
+-- 창고
+CREATE TABLE
+    tb_warehouse (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        warehouse_code VARCHAR(100) NOT NULL COMMENT '창고 코드',
+        warehouse_name VARCHAR(255) NOT NULL COMMENT '창고 명',
+        location VARCHAR(255) DEFAULT NULL COMMENT '위치',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_warehouse_code (warehouse_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '창고 정보';
+
+-- ##############################################################################################################################
+-- 여기부터  pivot 테이블
+-- ##############################################################################################################################
+CREATE TABLE
+    tb_product_bom (
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        material_code VARCHAR(100) NOT NULL COMMENT '자재 코드',
+        qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '소요량',
+        unit VARCHAR(50) DEFAULT 'EA' COMMENT '단위',
+        description VARCHAR(510) DEFAULT '' COMMENT '설명',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (product_code, material_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = 'BOM 정보 (제품-자재 연계)';
+
+CREATE TABLE
+    tb_product_routing (
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        seq INT UNSIGNED NOT NULL COMMENT '공정 순서',
+        process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (product_code, seq)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '라우팅 정보 (제품-공정 연계)';
+
+-- ##############################################################################################################################
+-- 여기부터 수주 이후 생성되는 테이블
+-- ##############################################################################################################################

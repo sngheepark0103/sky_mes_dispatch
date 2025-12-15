@@ -1,5 +1,9 @@
 // 로그인 여부 체크 미들웨어
 export function isLoggedIn(req, res, next) {
+  if (process.env.IS_DEBUG == "true") {
+    return next();
+  }
+
   const publicPaths = ["/auth/login", "/auth/logout"];
 
   if (publicPaths.includes(req.path)) {
