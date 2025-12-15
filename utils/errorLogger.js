@@ -97,7 +97,7 @@ export function expressHandler(err, req, res, next) {
     url: req?.originalUrl ?? req?.url ?? null,
     userName: req?.user ? req.user.name || req.user.username : null,
     ip: req, // <-- req 객체 전달
-    queryText: req?.method === "GET" ? req?.query : req?.body,
+    queryText: err?.queryText ?? "",
     stack: err?.stack ?? null,
   }).catch(() => {});
   next(err);

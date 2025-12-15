@@ -15,4 +15,15 @@ const pool = mysql.createPool({
   dateStrings: true,
 });
 
+export async function db_query(sql, params = []) {
+  try {
+    const result = await pool.query(sql, params);
+
+    return result; // [rows, fields]
+  } catch (err) {
+    err.queryText = `SQL: ${sql} |\n\n| params: ${JSON.stringify(params)}`;
+    throw err;
+  }
+}
+
 export default pool;
