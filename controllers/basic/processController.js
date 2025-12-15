@@ -8,14 +8,14 @@ export const getAllProcesses = async (req, res) => {
   let query = `SELECT * FROM ${TABLE.TB_PROCESS} WHERE 1=1`;
   const params = [];
 
-  // if (process_code?.trim()) {
-  //   query += " AND process_code LIKE ?";
-  //   params.push(`%${process_code.trim()}%`);
-  // }
-  // if (process_name?.trim()) {
-  //   query += " AND process_name LIKE ?";
-  //   params.push(`%${process_name.trim()}%`);
-  // }
+  if (process_code?.trim()) {
+    query += " AND process_code LIKE ?";
+    params.push(`%${process_code.trim()}%`);
+  }
+  if (process_name?.trim()) {
+    query += " AND process_name LIKE ?";
+    params.push(`%${process_name.trim()}%`);
+  }
   // if (work_center?.trim()) {
   //   query += " AND work_center LIKE ?";
   //   params.push(`%${work_center.trim()}%`);

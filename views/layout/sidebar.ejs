@@ -5,9 +5,21 @@
     vertical-align: middle;
   }
 
-  .icon-done { color: #28a745; }      /* ✔ 완료 */
-  .icon-todo { color: #dc3545; }      /* ✖ 미완료 */
-  .icon-progress { color: #ffc107; }  /* △ 진행 */ 
+  .icon-done {
+    color: #28a745;
+  }
+
+  /* ✔ 완료 */
+  .icon-todo {
+    color: #dc3545;
+  }
+
+  /* ✖ 미완료 */
+  .icon-progress {
+    color: #ffc107;
+  }
+
+  /* △ 진행 */
 </style>
 
 <!-- 완료 -->
@@ -25,29 +37,29 @@
   <div class="sidebar-logo">
     <a href="/">MES</a>
   </div>
- 
+
   <!-- 1. 기준정보 -->
   <div class="menu-item">
     <div class="menu-link">기준정보 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/products">제품정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
-      <a href="/boms">BOM정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      <a href="/products">제품정보 - 수정완<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
+      <a href="/boms">BOM정보 - 수정완<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
       <a href="/routings">라우팅정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
-      <a href="/processes">공정정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
-      <a href="/materials">자재정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
-      <a href="/facilities">설비정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
-      <a href="/users">사용자정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
-      <a href="/customers">거래처정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      </a>
+      <a href="/processes">공정정보 - 수정완<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
+      <a href="/materials">자재정보 - 수정완<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
+      <a href="/facilities">설비정보 - 수정완<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
+      <a href="/users">사용자정보 - 수정완<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/customers">거래처정보 - 수정완<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
       <a href="/test">치공구정보<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
       <a href="/pages/기준정보/표준공수관리">표준공수관리<i class="bi bi-check-circle-fill menu-icon icon-done"></i>
-</a>
+      </a>
     </div>
   </div>
 
@@ -55,18 +67,18 @@
   <div class="menu-item">
     <div class="menu-link">자재관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-    <a href="">입고등록<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
-    <a href="">출고등록<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a> 
-    <a href="">투입이력<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a> 
-    <a href="">재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a> 
-    <a href="">OP관리<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
-    <a href="">자재통계<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      <a href="">입고등록<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
+      <a href="">출고등록<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
+      <a href="">투입이력<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
+      <a href="">재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
+      <a href="">OP관리<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
+      <a href="">자재통계<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
     </div>
   </div>
 
@@ -77,7 +89,7 @@
     <div class="submenu">
       <a href="/pages/영업관리/예상수주">예상수주<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
       <a href="/orders">일반수주<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
-      </div>
+    </div>
   </div>
 
   <!-- 3. 기술관리 -->
@@ -108,19 +120,19 @@
     <div class="menu-link">조립 생산관리 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/pages/조립생산관리/생산지시">생산지시<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
       <a href="/pages/조립생산관리/가공생산지시현황">가공 생산지시현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
       <a href="/pages/조립생산관리/품목별공정진행현황">품목별 공정진행현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
       <a href="/pages/조립생산관리/공정별진행현황">공정별 진행현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
       <a href="/pages/조립생산관리/공정부하율">공정 부하율<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
       <a href="/pages/조립생산관리/예상설비부하율">예상 설비 부하율<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
       <a href="/pages/조립생산관리/설비부하율">설비 부하율<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
     </div>
   </div>
 
@@ -139,7 +151,7 @@
     <div class="menu-link">재고관리 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/pages/재고관리/재고현황">재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
     </div>
   </div>
 
@@ -148,9 +160,9 @@
     <div class="menu-link">설비관리 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/pages/설비관리/가동현황">가동현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
       <a href="/pages/설비관리/설비수리점검이력">설비수리점검이력<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
     </div>
   </div>
 
@@ -166,10 +178,10 @@
   <div class="menu-item">
     <div class="menu-link">품질관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-         <a href="/pages/품질관리/불량관리">불량관리<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      <a href="/pages/품질관리/불량관리">불량관리<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
+      </a>
       <a href="/pages/품질관리/불량현황">불량현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-</a>
+      </a>
     </div>
   </div>
 
@@ -182,14 +194,14 @@
     </div>
   </div>
 
-   <!-- 12. SCM관리 -->
+  <!-- 12. SCM관리 -->
   <div class="menu-item">
     <div class="menu-link">SCM관리 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/pages/SCM관리/외주실적등록">외주실적등록<i class="bi bi-exclamation-triangle-fill menu-icon icon-progress"></i></i>
-</a>
-<a href="/pages/SCM관리/외주실적현황">외주실적현황<i class="bi bi-exclamation-triangle-fill menu-icon icon-progress"></i></i>
-</a>
+      </a>
+      <a href="/pages/SCM관리/외주실적현황">외주실적현황<i class="bi bi-exclamation-triangle-fill menu-icon icon-progress"></i></i>
+      </a>
     </div>
   </div>
 
@@ -204,14 +216,14 @@
 
   <div class="d-flex align-items-center gap-3">
     <% if (user) { %>
-      <span class="fw-semibold text-dark">👋 <%= user.name %> 님, 환영합니다!</span>
-      <a href="/auth/logout" class="btn btn-outline-danger btn-sm">
-        <i class="bi bi-box-arrow-right"></i> 로그아웃
-      </a>
+    <span class="fw-semibold text-dark">👋 <%= user.name %> 님, 환영합니다!</span>
+    <a href="/auth/logout" class="btn btn-outline-danger btn-sm">
+      <i class="bi bi-box-arrow-right"></i> 로그아웃
+    </a>
     <% } else { %>
-      <a href="/auth/login" class="btn btn-primary btn-sm">
-        <i class="bi bi-box-arrow-in-right"></i> 로그인
-      </a>
+    <a href="/auth/login" class="btn btn-primary btn-sm">
+      <i class="bi bi-box-arrow-in-right"></i> 로그인
+    </a>
     <% } %>
   </div>
 </nav>
@@ -223,44 +235,43 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-  const sidebar = document.querySelector(".sidebar");
-  const nav = document.querySelector(".top-nav");
-  const main = document.querySelector(".main-content");
-  const toggleBtn = document.getElementById("sidebarToggle");
+    const sidebar = document.querySelector(".sidebar");
+    const nav = document.querySelector(".top-nav");
+    const main = document.querySelector(".main-content");
+    const toggleBtn = document.getElementById("sidebarToggle");
 
-  let isCollapsed = false;
+    let isCollapsed = false;
 
-  toggleBtn.addEventListener("click", () => {
-    isCollapsed = !isCollapsed;
+    toggleBtn.addEventListener("click", () => {
+      isCollapsed = !isCollapsed;
 
-    if (isCollapsed) {
-      /* 사이드바 접기 */
-      sidebar.style.width = "0px";
-      nav.classList.remove("shadow-sm");
+      if (isCollapsed) {
+        /* 사이드바 접기 */
+        sidebar.style.width = "0px";
+        nav.classList.remove("shadow-sm");
 
-      /* ⭐ 메인컨텐츠 화면 중앙 정렬 */
-      main.style.marginLeft = "auto";
-      main.style.marginRight = "auto";
-      main.style.maxWidth = "1400px";   // 원하는 MES 중앙 레이아웃 폭
-      main.style.width = "100%";
+        /* ⭐ 메인컨텐츠 화면 중앙 정렬 */
+        main.style.marginLeft = "auto";
+        main.style.marginRight = "auto";
+        main.style.maxWidth = "1400px"; // 원하는 MES 중앙 레이아웃 폭
+        main.style.width = "100%";
 
-      /* 패딩은 원하는 값으로 조절 (조금 여백 주는게 깔끔함) */
-      main.style.paddingTop = "100px";
+        /* 패딩은 원하는 값으로 조절 (조금 여백 주는게 깔끔함) */
+        main.style.paddingTop = "100px";
 
-    } else {
-      /* 사이드바 펼치기 */
-      sidebar.style.width = "230px";
-      nav.classList.add("shadow-sm");
+      } else {
+        /* 사이드바 펼치기 */
+        sidebar.style.width = "230px";
+        nav.classList.add("shadow-sm");
 
-      /* ⭐ 원래 상태로 복귀 */
-      main.style.marginLeft = "230px";
-      main.style.marginRight = "0";
-      main.style.maxWidth = "none";
-      main.style.width = "auto";
+        /* ⭐ 원래 상태로 복귀 */
+        main.style.marginLeft = "230px";
+        main.style.marginRight = "0";
+        main.style.maxWidth = "none";
+        main.style.width = "auto";
 
-      main.style.paddingTop = "80px";
-    }
+        main.style.paddingTop = "80px";
+      }
+    });
   });
-});
-
 </script>

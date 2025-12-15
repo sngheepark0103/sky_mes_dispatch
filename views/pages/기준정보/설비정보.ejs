@@ -56,21 +56,23 @@
         </thead>
         <tbody>
           <% if (facilities && facilities.length > 0) { %>
-            <% facilities.forEach((f)=>{ %>
-              <tr>
-                <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= f.facility_id %>" /></td>
-                <td><%= f.facility_id %></td>
-                <td><%= f.facility_code %></td>
-                <td><%= f.facility_name %></td>
-                <td><%= f.facility_type || '' %></td>
-                <td><%= f.location || '' %></td>
-                <td><%= f.manufacturer || '' %></td>
-                <td><%= f.model_name || '' %></td>
-                <td><%= f.created_at || '' %></td>
-              </tr>
-            <% }) %>
+          <% facilities.forEach((f, idx)=>{ %>
+          <tr>
+            <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= f.id %>" /></td>
+            <td><%= idx+1 %></td>
+            <td><%= f.facility_code %></td>
+            <td><%= f.facility_name %></td>
+            <td><%= f.facility_type || '' %></td>
+            <td><%= f.location || '' %></td>
+            <td><%= f.manufacturer || '' %></td>
+            <td><%= f.model || '' %></td>
+            <td><%= f.created_at || '' %></td>
+          </tr>
+          <% }) %>
           <% } else { %>
-            <tr><td colspan="9" class="text-center text-muted">등록된 설비가 없습니다.</td></tr>
+          <tr>
+            <td colspan="9" class="text-center text-muted">등록된 설비가 없습니다.</td>
+          </tr>
           <% } %>
         </tbody>
       </table>
@@ -80,35 +82,35 @@
 
 <!-- ✅ 더블클릭 → 수정페이지 이동 + 선택삭제 확인 -->
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-  // ✅ 더블클릭 시 수정 페이지 이동
-  const table = document.querySelector('#datatable');
-  if (table) {
-    table.addEventListener('dblclick', function (e) {
-      const tr = e.target.closest('tr');
-      if (!tr) return;
-      const checkbox = tr.querySelector('.row-check');
-      if (checkbox && checkbox.value) {
-        window.location.href = `/facilities/upd/${checkbox.value}`;
-      }
-    });
-  }
+  document.addEventListener('DOMContentLoaded', function() {
+    // ✅ 더블클릭 시 수정 페이지 이동
+    const table = document.querySelector('#datatable');
+    if (table) {
+      table.addEventListener('dblclick', function(e) {
+        const tr = e.target.closest('tr');
+        if (!tr) return;
+        const checkbox = tr.querySelector('.row-check');
+        if (checkbox && checkbox.value) {
+          window.location.href = `/facilities/upd/${checkbox.value}`;
+        }
+      });
+    }
 
-  // ✅ 선택삭제 시 체크 여부 확인
-  const deleteForm = document.querySelector('form[action="/facilities/delete"]');
-  if (deleteForm) {
-    deleteForm.addEventListener('submit', function (e) {
-      const checked = deleteForm.querySelectorAll('.row-check:checked');
-      if (checked.length === 0) {
-        e.preventDefault();
-        alert('삭제할 항목을 선택해주세요.');
-        return false;
-      }
-      if (!confirm('선택한 설비를 삭제하시겠습니까?')) {
-        e.preventDefault();
-        return false;
-      }
-    });
-  }
-});
+    // ✅ 선택삭제 시 체크 여부 확인
+    const deleteForm = document.querySelector('form[action="/facilities/delete"]');
+    if (deleteForm) {
+      deleteForm.addEventListener('submit', function(e) {
+        const checked = deleteForm.querySelectorAll('.row-check:checked');
+        if (checked.length === 0) {
+          e.preventDefault();
+          alert('삭제할 항목을 선택해주세요.');
+          return false;
+        }
+        if (!confirm('선택한 설비를 삭제하시겠습니까?')) {
+          e.preventDefault();
+          return false;
+        }
+      });
+    }
+  });
 </script>
