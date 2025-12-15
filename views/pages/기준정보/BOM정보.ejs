@@ -2,10 +2,10 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <style>
-  html, body {
-  height: 1500px;
-}
-
+  html,
+  body {
+    height: 1500px;
+  }
 </style>
 <div class="main-content p-4">
   <!-- 페이지 헤더 -->
@@ -21,14 +21,12 @@
   <div class="card p-3 mb-3 shadow-sm">
     <form class="row g-2 align-items-end" method="GET" action="/boms">
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">Part No</label>
-        <input type="text" name="product_code" value="<%= filters?.product_code || '' %>"
-               class="form-control form-control-sm" placeholder="예: P001">
+        <label class="form-label fw-semibold mb-1">제품코드</label>
+        <input type="text" name="product_code" value="<%= filters?.product_code || '' %>" class="form-control form-control-sm" placeholder="예: P001">
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">제품명</label>
-        <input type="text" name="product_name" value="<%= filters?.product_name || '' %>"
-               class="form-control form-control-sm" placeholder="예: 동체패널">
+        <input type="text" name="product_name" value="<%= filters?.product_name || '' %>" class="form-control form-control-sm" placeholder="예: 동체패널">
       </div>
       <div class="col-md-6 text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
@@ -37,12 +35,12 @@
   </div>
 
   <!-- 📋 BOM 목록 -->
-  <form method="POST" action="/boms/delete" id="bomForm">
+  <form method="post" action="/boms/delete">
     <div class="card p-3 shadow-sm">
-      
+
       <div class="d-flex justify-content-end mb-2">
         <a href="/boms/ins" class="btn btn-success btn-sm px-3">등록</a>
-        <button type="submit" class="btn btn-danger btn-sm ms-2">선택삭제</button>
+        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
       </div>
       <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
         <thead class="table-light">
@@ -55,255 +53,60 @@
             <th>자재명</th>
             <th>소요수량</th>
             <th>단위</th>
-            <th>REV</th>
             <th>등록일</th>
           </tr>
         </thead>
         <tbody>
           <% if (boms && boms.length > 0) { %>
-            <% boms.forEach((b, idx)=>{ %>
-              <tr class="bom-row"
-                  data-product="<%= b.product_code %>"
-                  data-name="<%= b.product_name %>">
-                <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= b.bom_id %>" /></td>
-                <td><%= idx + 1 %></td>
-                <td><%= b.product_code %></td>
-                <td><%= b.product_name %></td>
-                <td><%= b.material_code %></td>
-                <td><%= b.material_name %></td>
-                <td><%= b.quantity %></td>
-                <td><%= b.unit %></td>
-                <td><%= b.rev %></td>
-                <td><%= b.created_at || '' %></td>
-              </tr>
-            <% }) %>
+          <% boms.forEach((b, idx)=>{ %>
+          <tr class="bom-row" data-product="<%= b.product_code %>" data-name="<%= b.product_name %>">
+            <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= b.id %>" /></td>
+            <td><%= idx + 1 %></td>
+            <td><%= b.product_code %></td>
+            <td><%= b.product_name %></td>
+            <td><%= b.material_code %></td>
+            <td><%= b.material_name %></td>
+            <td><%= b.qty %></td>
+            <td><%= b.unit %></td>
+            <td><%= b.created_at || '' %></td>
+          </tr>
+          <% }) %>
           <% } else { %>
-            <tr><td colspan="10" class="text-center text-muted">등록된 BOM이 없습니다.</td></tr>
+          <tr>
+            <td colspan="10" class="text-center text-muted">등록된 BOM이 없습니다.</td>
+          </tr>
           <% } %>
         </tbody>
       </table>
     </div>
   </form>
 
-  <!-- 🔽 REV 등록 섹션 -->
-  <div id="revSection" class="card p-3 shadow-sm mt-3" style="display:none;">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <h6 class="fw-bold mb-0">
-        REV 이력 관리 <span id="revProductCode" class="text-danger ms-2"></span>
-      </h6>
-      <div>
-        <button id="addRevRowBtn" type="button" class="btn btn-outline-primary btn-sm">행 추가</button>
-        <button id="saveRevBtn" type="button" class="btn btn-primary btn-sm ms-2">REV 저장</button>
-        <button id="deleteRevBtn" class="btn btn-danger btn-sm">선택삭제</button>
-      </div>
-    </div>
-
-    <table id="revTable" class="table table-bordered align-middle">
-      <thead class="table-light">
-        <tr>
-          <th><input type="checkbox" id="checkAllRev" /></th>
-          <th>REV</th>
-          <th>변경일</th>
-          <th>변경자</th>
-          <th>변경사유</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-  </div>
 </div>
 
 <!-- ✅ 동작 스크립트 -->
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-  const bomRows = document.querySelectorAll(".bom-row");
-  const revSection = document.getElementById("revSection");
-  const revProductCode = document.getElementById("revProductCode");
-  const revTableBody = document.querySelector("#revTable tbody");
-  let currentProduct = null;
+  document.addEventListener("DOMContentLoaded", () => {
+    // 데이터 삭제
+    document.addEventListener('DOMContentLoaded', function() {
+      const deleteForm = document.querySelector('form[action="/boms/delete"]');
+      if (!deleteForm) return;
 
-  // ✅ 행 클릭 시 REV 테이블 열고 데이터 불러오기
-  bomRows.forEach((row) => {
-    row.addEventListener("click", async () => {
-      // ✅ 자동 스크롤 (화면의 절반 높이만큼 부드럽게 내림)
-      setTimeout(() => {
-        const targetY = window.scrollY + window.innerHeight / 4;
-        window.scrollTo({ top: targetY, behavior: "smooth" });
-      }, 200);
-      currentProduct = row.dataset.product;
-      const productName = row.dataset.name || "";
-      revSection.style.display = "block";
-      revProductCode.textContent = `[ ${currentProduct} / ${productName} ]`;
-      revTableBody.innerHTML =
-        '<tr><td colspan="5" class="text-center text-muted">데이터 불러오는 중...</td></tr>';
-
-      try {
-        const res = await fetch(`/boms/rev/${currentProduct}`);
-        const result = await res.json();
-
-        if (result.success && result.revs.length > 0) {
-          revTableBody.innerHTML = "";
-          result.revs.forEach((r) => {
-            revTableBody.insertAdjacentHTML(
-              "beforeend",
-              `
-              <tr data-revid="${r.rev_id}">
-                <td><input type="checkbox" class="row-check-rev" /></td>
-                <td>${r.rev_code}</td>
-                <td>${r.rev_date ? r.rev_date.slice(0, 10) : ""}</td>
-                <td>${r.rev_user || ""}</td>
-                <td>${r.rev_reason || ""}</td>
-              </tr>
-              `
-            );
-          });
-        } else {
-          revTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">REV 이력이 없습니다.</td></tr>`;
+      deleteForm.addEventListener('submit', function(e) {
+        const checked = document.querySelectorAll('.row-check:checked');
+        console.log(checked);
+        return;
+        if (checked.length === 0) {
+          e.preventDefault(); // ✅ 서버로 안보냄
+          alert('삭제할 항목을 선택해주세요.');
+          return false;
         }
-      } catch (err) {
-        console.error("❌ REV 불러오기 오류:", err);
-        revTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">REV 데이터를 불러오지 못했습니다.</td></tr>`;
-      }
-    });
-  });
-
-  // ✅ REV 행 추가 (REV 자동증가, 변경자 null 고정)
-  const addRevRowBtn = document.getElementById("addRevRowBtn");
-  addRevRowBtn?.addEventListener("click", () => {
-    const hasNewRow = document.querySelector('#revTable tbody tr[data-new="1"]');
-    if (hasNewRow) {
-      alert("⚠ 이미 추가 중인 REV가 있습니다.\n한 건씩 추가 후 저장해주세요.");
-      return;
-    }
-
-    // 현재 테이블에서 가장 큰 REV 번호 찾기
-    const existingRevs = Array.from(document.querySelectorAll("#revTable tbody tr td:nth-child(2)"))
-      .map(td => td.innerText.trim())
-      .filter(txt => /^R\d+$/i.test(txt))
-      .map(txt => parseInt(txt.replace(/R/i, "")));
-
-    const nextNo = existingRevs.length > 0 ? Math.max(...existingRevs) + 1 : 1;
-    const nextRevCode = `R${nextNo}`;
-    const today = new Date().toISOString().slice(0, 10);
-
-    const tr = document.createElement("tr");
-    tr.setAttribute("data-new", "1");
-    tr.innerHTML = `
-      <td><input type="checkbox" class="row-check-rev"></td>
-      <td>${nextRevCode}</td>
-      <td>${today}</td>
-      <td class="text-muted">-</td> <!-- 변경자 null -->
-      <td><input type="text" class="form-control form-control-sm" placeholder="변경사유 입력"></td>
-    `;
-    revTableBody.appendChild(tr);
-  });
-
-  // ✅ 선택삭제
-  // ✅ REV 선택삭제 (DB 연동)
-  const deleteRevBtn = document.getElementById("deleteRevBtn");
-  if (deleteRevBtn) {
-    deleteRevBtn.addEventListener("click", async () => {
-      const checked = document.querySelectorAll(".row-check-rev:checked");
-      if (checked.length === 0) return alert("삭제할 REV를 선택해주세요.");
-
-      if (!confirm("선택한 REV를 삭제하시겠습니까?")) return;
-
-      // ✅ rev_id를 서버로 전달
-      const revIds = Array.from(checked).map(chk => chk.closest("tr").dataset.revid);
-
-      try {
-        const res = await fetch("/boms/rev-delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ rev_ids: revIds })
-        });
-
-        const result = await res.json();
-        if (result.success) {
-          alert("✅ REV 삭제 완료되었습니다.");
-          checked.forEach(chk => chk.closest("tr").remove());
-        } else {
-          alert(result.message || "REV 삭제 실패");
+        if (!confirm('선택한 항목을 삭제하시겠습니까?')) {
+          e.preventDefault();
+          return false;
         }
-      } catch (err) {
-        console.error("❌ REV 삭제 오류:", err);
-        alert("REV 삭제 중 오류가 발생했습니다.");
-      }
-    });
-  }
-
-
-
-  // ✅ REV 저장 (신규 행만, 변경자 null 고정)
-  document.getElementById("saveRevBtn")?.addEventListener("click", async (e) => {
-    e.preventDefault();
-    if (!currentProduct) return alert("제품을 먼저 선택해주세요.");
-
-    const newRow = document.querySelector("#revTable tbody tr[data-new='1']");
-    if (!newRow) return alert("저장할 신규 REV 데이터가 없습니다.");
-
-    const rev_code = newRow.children[1].innerText.trim();
-    const rev_date = new Date().toISOString().slice(0, 10);
-    const rev_user = null; // 변경자 null
-    const rev_reason = newRow.children[4].querySelector("input").value.trim() || null;
-
-    try {
-      const res = await fetch("/boms/rev-save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          product_code: currentProduct,
-          revs: [{ rev_code, rev_date, rev_user, rev_reason }],
-        }),
       });
+    });
 
-      const result = await res.json();
-      if (result.success) {
-        alert(`✅ ${rev_code} REV 저장이 완료되었습니다.`);
-        newRow.removeAttribute("data-new");
 
-        // 최신 데이터 다시 조회
-        const reload = await fetch(`/boms/rev/${currentProduct}`);
-        const data = await reload.json();
-        revTableBody.innerHTML = "";
-        if (data.success && data.revs.length > 0) {
-          data.revs.forEach((r) => {
-            revTableBody.insertAdjacentHTML(
-              "beforeend",
-              `
-              <tr>
-                <td><input type="checkbox" class="row-check-rev" /></td>
-                <td>${r.rev_code}</td>
-                <td>${r.rev_date ? r.rev_date.slice(0, 10) : ""}</td>
-                <td>${r.rev_user || ""}</td>
-                <td>${r.rev_reason || ""}</td>
-              </tr>
-              `
-            );
-          });
-        } else {
-          revTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">REV 이력이 없습니다.</td></tr>`;
-        }
-      } else {
-        alert(result.message || "저장 실패");
-      }
-    } catch (err) {
-      console.error("❌ REV 저장 오류:", err);
-      alert("REV 저장 중 오류가 발생했습니다.");
-    }
   });
-});
-
-// REV 이력 있으면 삭제 안되도록 막는 부분.
-document.addEventListener("DOMContentLoaded", () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const errorMsg = urlParams.get("errorMsg");
-  if (errorMsg) {
-    alert(decodeURIComponent(errorMsg));
-    // 알림 후 URL 정리 (뒤로가기로 다시 alert 안뜨게)
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
-});
-
-
 </script>

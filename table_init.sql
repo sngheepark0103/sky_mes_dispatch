@@ -153,6 +153,7 @@ CREATE TABLE
 -- ##############################################################################################################################
 CREATE TABLE
     tb_product_bom (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
         material_code VARCHAR(100) NOT NULL COMMENT '자재 코드',
         qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '소요량',
@@ -162,11 +163,13 @@ CREATE TABLE
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
         updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
-        PRIMARY KEY (product_code, material_code)
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_code (product_code, material_code)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = 'BOM 정보 (제품-자재 연계)';
 
 CREATE TABLE
     tb_product_routing (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
         seq INT UNSIGNED NOT NULL COMMENT '공정 순서',
         process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
@@ -174,7 +177,8 @@ CREATE TABLE
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
         updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
-        PRIMARY KEY (product_code, seq)
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_code (product_code, seq)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '라우팅 정보 (제품-공정 연계)';
 
 -- ##############################################################################################################################

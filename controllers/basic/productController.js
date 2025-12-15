@@ -92,15 +92,15 @@ export const renderProductUpdate = async (req, res) => {
 /** ✏️ 수정 처리 */
 export const updateProduct = async (req, res) => {
   const { product_id } = req.params;
-  const { product_code, product_name, project_name, warehouse_code } = req.body;
+  const { product_name, project_name, warehouse_code } = req.body;
 
   await db_query(
     `
       UPDATE ${TABLE.TB_PRODUCT}
-      SET product_code=?, product_name=?, project_name=?, warehouse_code=?, updated_user_id=?
+      SET product_name=?, project_name=?, warehouse_code=?, updated_user_id=?
       WHERE id=?
       `,
-    [product_code, product_name, project_name, warehouse_code, req?.user?.id ?? "test_user", product_id]
+    [product_name, project_name, warehouse_code, req?.user?.id ?? "test_user", product_id]
   );
 
   return res.send(`

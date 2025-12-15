@@ -142,23 +142,12 @@ router.post("/customers/upd/:customer_id", updateCustomer);
 router.post("/customers/delete", batchDeleteCustomers);
 
 /* 🧾 기준정보 - BOM정보 */
-import {
-  getAllBoms,
-  renderBomInsert,
-  insertBom,
-  deleteBom,
-  saveBomRevs,
-  getBomRevs,
-  deleteBomRevs,
-} from "./controllers/basic/bomController.js";
+import { getAllBoms, renderBomInsert, insertBom, deleteBom } from "./controllers/basic/bomController.js";
 
 router.get("/boms", getAllBoms);
 router.get("/boms/ins", renderBomInsert);
 router.post("/boms/ins", insertBom);
 router.post("/boms/delete", deleteBom);
-router.post("/boms/rev-save", saveBomRevs);
-router.get("/boms/rev/:product_code", getBomRevs);
-router.post("/boms/rev-delete", deleteBomRevs);
 
 /* ⚙ 기준정보 - 라우팅정보 */
 import {
