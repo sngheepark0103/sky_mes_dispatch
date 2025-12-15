@@ -1,33 +1,22 @@
 export const TABLE = {
-  TB_BOM_INFO: "tb_bom_info",
-  TB_BOM_REV_INFO: "tb_bom_rev_info",
+  TB_ORDER: "tb_order", // 수주 정보
+  TB_ORDER_STATE_HISTORY: "tb_order_state_history", // 수주 상태 변경 이력
+  TB_PRODUCT: "tb_product", // 제품 정보
+  TB_MATERIAL: "tb_material", // 자재 정보
+  TB_PROCESS: "tb_process", // 공정 정보
+  TB_CUSTOMER_INFO: "tb_customer_info", // 거래처 정보
+  TB_FACILITY: "tb_facility", // 설비 정보
+  TB_WORK_CENTER: "tb_work_center", // 작업장 정보
+  TB_WAREHOUSE: "tb_warehouse", // 창고 정보
+  TB_PRODUCT_BOM: "tb_product_bom", // BOM 정보 (제품-자재 연계)
+  TB_PRODUCT_ROUTING: "tb_product_routing", // 라우팅 정보 (제품-공정 연계)
 
-  TB_PRODUCT_INFO: "tb_product_info",
+  TB_SHIPMENT_INFO: "tb_shipment_info", // 출하 정보
 
-  TB_MATERIAL_INFO: "tb_material_info",
+  TB_USER_INFO: "tb_user_info", // 유저 정보
+  TB_USER_HISTORY: "tb_user_history", // 유저 로그인 이력
 
-  TB_ROUTING_INFO: "tb_routing_info",
-
-  TB_PROCESS_INFO: "tb_process_info",
-
-  TB_FACILITY_INFO: "tb_facility_info",
-
-  TB_KAI_PRODUCT_INFO: "tb_kai_product_info",
-
-  TB_CUSTOMER_INFO: "tb_customer_info",
-
-  TB_MAIN: "tb_main",
-  TB_MIAN_HISTORY: "tb_main_history",
-
-  TB_USER_INFO: "tb_user_info",
-
-  TB_ERROR_LOGS: "tb_error_logs",
-
-  TB_PRODUCTION_INFO: "tb_production_info", // 생산 지시 테이블
-
-  TB_SHIPMENT_INFO: "tb_shipment_info", // 출하 정보 테이블
-
-  TB_USER_HISTORY: "tb_user_history", // 로그인 로그 테이블
+  TB_ERROR_LOGS: "tb_error_logs", // 에러 로그
 };
 
 export const STATE = {

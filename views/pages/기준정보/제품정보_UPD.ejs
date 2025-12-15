@@ -14,10 +14,10 @@
     </div>
 
     <div class="card p-4 shadow-sm">
-      <form method="POST" action="/products/upd/<%= product.product_id %>" class="row g-3">
+      <form method="POST" action="/products/upd/<%= product.id %>" class="row g-3">
         <div class="col-md-4">
-          <label class="form-label fw-semibold">부품번호</label>
-          <input type="text" name="part_no" value="<%= product.part_no %>" class="form-control form-control-sm" required />
+          <label class="form-label fw-semibold">제품코드</label>
+          <input type="text" name="product_code" value="<%= product.product_code %>" class="form-control form-control-sm" required />
         </div>
         <div class="col-md-4">
           <label class="form-label fw-semibold">품명</label>
@@ -29,14 +29,13 @@
         </div>
         <div class="col-md-4">
           <label class="form-label fw-semibold">고객사</label>
-          <select name="customer_id" class="form-select form-select-sm">
-            <!-- <option value="">고객사 선택</option> -->
-            <% if (customers && customers.length > 0) { %>
-              <% customers.forEach(customer => { %>
-                <option value="<%= customer.customer_id %>" <%= product.customer_id == customer.customer_id ? 'selected' : '' %>>
-                  <%= customer.customer_name %>
-                </option>
-              <% }) %>
+          <select name="warehouse_code" class="form-select form-select-sm">
+            <% if (warehouses && warehouses.length > 0) { %>
+            <% warehouses.forEach(warehouse => { %>
+            <option value="<%= warehouse.warehouse_code %>" <%= product.warehouse_code == warehouse.warehouse_code ? 'selected' : '' %>>
+              <%= warehouse.warehouse_name %>
+            </option>
+            <% }) %>
             <% } %>
           </select>
         </div>

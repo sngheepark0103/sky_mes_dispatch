@@ -100,5 +100,6 @@ export function expressHandler(err, req, res, next) {
     queryText: err?.queryText ?? "",
     stack: err?.stack ?? null,
   }).catch(() => {});
-  next(err);
+  if (res.headersSent) return next(err);
+  return res.status(500).send(`<script>alert('오류가 발생했습니다.'); history.back();</script>`);
 }
