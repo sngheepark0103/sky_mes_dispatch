@@ -42,7 +42,7 @@
     <div class="card p-3 shadow-sm">
       <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
         <a href="/materials/ins" class="btn btn-success btn-sm px-3">등록</a>
-         <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
+        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
       </div>
 
       <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
@@ -53,29 +53,29 @@
             <th>자재코드</th>
             <th>자재명</th>
             <th>자재구분</th>
-            <th>단위</th>
-            <th>규격</th>
-            <th>단가</th>
+            <th>사양</th>
+            <th>열처리조건</th>
             <th>등록일</th>
           </tr>
         </thead>
         <tbody>
           <% if (materials && materials.length > 0) { %>
-            <% materials.forEach((m)=>{ %>
-              <tr>
-                <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= m.no %>" /></td>
-                <td><%= m.no %></td>
-                <td><%= m.material_code %></td>
-                <td><%= m.material_name %></td>
-                <td><%= m.material_type || '' %></td>
-                <td><%= m.unit || '' %></td>
-                <td><%= m.spec || '' %></td>
-                <td><%= m.unit_price %></td>
-                <td><%= m.created_at || '' %></td>
-              </tr>
-            <% }) %>
+          <% materials.forEach((m,idx)=>{ %>
+          <tr>
+            <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= m.id %>" /></td>
+            <td><%= idx+1 %></td>
+            <td><%= m.material_code %></td>
+            <td><%= m.material_name %></td>
+            <td><%= m.material_type || '' %></td>
+            <td><%= m.spec || '' %></td>
+            <td><%= m.temper || '' %></td>
+            <td><%= m.created_at || '' %></td>
+          </tr>
+          <% }) %>
           <% } else { %>
-            <tr><td colspan="9" class="text-center text-muted">등록된 자재가 없습니다.</td></tr>
+          <tr>
+            <td colspan="9" class="text-center text-muted">등록된 자재가 없습니다.</td>
+          </tr>
           <% } %>
         </tbody>
       </table>
@@ -85,35 +85,34 @@
 
 <!-- ✅ 더블클릭 → 수정페이지 이동 + 선택삭제 확인 -->
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-  // ✅ 더블클릭 시 수정 페이지 이동
-  const table = document.querySelector('#datatable');
-  if (table) {
-    table.addEventListener('dblclick', function (e) {
-      const tr = e.target.closest('tr');
-      if (!tr) return;
-      const checkbox = tr.querySelector('.row-check');
-      if (checkbox && checkbox.value) {
-        window.location.href = `/materials/upd/${checkbox.value}`;
-      }
-    });
-  }
+  document.addEventListener('DOMContentLoaded', function() {
+    const table = document.querySelector('#datatable');
+    if (table) {
+      table.addEventListener('dblclick', function(e) {
+        const tr = e.target.closest('tr');
+        if (!tr) return;
+        const checkbox = tr.querySelector('.row-check');
+        if (checkbox && checkbox.value) {
+          window.location.href = `/materials/upd/${checkbox.value}`;
+        }
+      });
+    }
 
-  // ✅ 선택삭제 시 체크 여부 확인
-  const deleteForm = document.querySelector('form[action="/materials/delete"]');
-  if (deleteForm) {
-    deleteForm.addEventListener('submit', function (e) {
-      const checked = deleteForm.querySelectorAll('.row-check:checked');
-      if (checked.length === 0) {
-        e.preventDefault();
-        alert('삭제할 항목을 선택해주세요.');
-        return false;
-      }
-      if (!confirm('선택한 자재를 삭제하시겠습니까?')) {
-        e.preventDefault();
-        return false;
-      }
-    });
-  }
-});
+    // ✅ 선택삭제 시 체크 여부 확인
+    const deleteForm = document.querySelector('form[action="/materials/delete"]');
+    if (deleteForm) {
+      deleteForm.addEventListener('submit', function(e) {
+        const checked = deleteForm.querySelectorAll('.row-check:checked');
+        if (checked.length === 0) {
+          e.preventDefault();
+          alert('삭제할 항목을 선택해주세요.');
+          return false;
+        }
+        if (!confirm('선택한 자재를 삭제하시겠습니까?')) {
+          e.preventDefault();
+          return false;
+        }
+      });
+    }
+  });
 </script>

@@ -62,7 +62,7 @@ export const insertProduct = async (req, res) => {
         (product_code, product_name, project_name, warehouse_code, created_user_id)
       VALUES (?, ?, ?, ?, ?)
       `,
-    [product_code, product_name, project_name, warehouse_code, req?.user?.id ?? "admin"]
+    [product_code, product_name, project_name, warehouse_code, req?.user?.id ?? "test_user"]
   );
 
   return res.send(`
@@ -97,10 +97,10 @@ export const updateProduct = async (req, res) => {
   await db_query(
     `
       UPDATE ${TABLE.TB_PRODUCT}
-      SET product_code=?, product_name=?, project_name=?, warehouse_code=?
+      SET product_code=?, product_name=?, project_name=?, warehouse_code=?, updated_user_id=?
       WHERE id=?
       `,
-    [product_code, product_name, project_name, warehouse_code, product_id]
+    [product_code, product_name, project_name, warehouse_code, req?.user?.id ?? "test_user", product_id]
   );
 
   return res.send(`

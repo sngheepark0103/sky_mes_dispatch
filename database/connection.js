@@ -21,7 +21,7 @@ export async function db_query(sql, params = []) {
 
     return result; // [rows, fields]
   } catch (err) {
-    err.queryText = `SQL: ${sql} |\n\n| params: ${JSON.stringify(params)}`;
+    err.queryText = `SQL: ${sql}  \n\n||  params: ${JSON.stringify(params)}`;
     throw err;
   }
 }

@@ -27,8 +27,8 @@ import {
 router.get("/materials", getAllMaterials);
 router.get("/materials/ins", renderMaterialInsert);
 router.post("/materials/ins", insertMaterial);
-router.get("/materials/upd/:no", renderMaterialUpdate);
-router.post("/materials/upd/:no", updateMaterial);
+router.get("/materials/upd/:id", renderMaterialUpdate);
+router.post("/materials/upd/:id", updateMaterial);
 router.post("/materials/delete", batchDeleteMaterials);
 
 // 기준정보 - 제품정보
