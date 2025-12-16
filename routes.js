@@ -198,6 +198,7 @@ import {
   deleteOrders,
   getProductList,
   getCustomerList,
+  getOrderSheetPDF,
 } from "./controllers/sales/orderController.js";
 import { downloadSampleExcel } from "./controllers/sales/orderController.js";
 import { uploadOrdersExcel } from "./controllers/sales/orderController.js";
@@ -213,6 +214,8 @@ router.post("/orders/delete", deleteOrders);
 router.get("/orders/sample-excel", downloadSampleExcel);
 // 엑셀 업로드 (field name: file)
 router.post("/orders/upload", upload.single("file"), uploadOrdersExcel);
+// PDF 지시서 조회/다운로드
+router.get("/orders/sheet/:orderId", getOrderSheetPDF);
 
 /* ────────────────────────────────
    시스템 관리
