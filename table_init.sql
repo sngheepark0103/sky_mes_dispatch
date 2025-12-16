@@ -194,3 +194,18 @@ CREATE TABLE
 -- ##############################################################################################################################
 -- 여기부터 수주 이후 생성되는 테이블
 -- ##############################################################################################################################
+CREATE TABLE
+    tb_user_info (
+        user_id varchar(50) NOT NULL COMMENT '사용자ID',
+        user_name varchar(100) NOT NULL COMMENT '사용자명',
+        department varchar(100) DEFAULT NULL COMMENT '부서명',
+        position varchar(100) DEFAULT NULL COMMENT '직급',
+        phone varchar(50) DEFAULT NULL COMMENT '연락처',
+        email varchar(100) DEFAULT NULL COMMENT '이메일',
+        created_at datetime DEFAULT current_timestamp() COMMENT '등록일',
+        password varchar(255) NOT NULL COMMENT '비밀번호',
+        PRIMARY KEY (user_id),
+        KEY idx_user_name (user_name),
+        KEY idx_department (department),
+        KEY idx_position (position)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;

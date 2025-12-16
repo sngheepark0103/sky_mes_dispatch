@@ -17,10 +17,11 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
+          <option value="id">ID</option>
           <option value="order_code">수주코드</option>
-          <option value="product_code">제품코드</option>
-          <option value="customer_code">거래처코드</option>
-          <option value="issue_user_id">발행자</option>
+          <option value="product_name">제품명</option>
+          <option value="customer_name">거래처명</option>
+          <option value="issue_user_name">발행자</option>
         </select>
       </div>
 
@@ -78,9 +79,10 @@
       <thead class="table-light text-center">
         <tr>
           <th><input type="checkbox" id="checkAll" /></th>
+          <th>ID</th>
           <th>수주코드</th>
-          <th>제품코드</th>
-          <th>거래처코드</th>
+          <th>제품명</th>
+          <th>거래처명</th>
           <th>수량</th>
           <th>단가(₩)</th>
           <th>총금액(₩)</th>
@@ -98,7 +100,7 @@
 
       <tfoot>
         <tr>
-          <td colspan="6" class="text-end fw-bold">총합계금액(₩)</td>
+          <td colspan="7" class="text-end fw-bold">총합계금액(₩)</td>
           <td id="totalSum" class="text-end fw-bold text-primary">0</td>
           <td colspan="4"></td>
         </tr>
@@ -171,14 +173,20 @@
     let orderData = [];
     let table = null;
 
-    // ⭐ 날짜 YYYY-MM-DD 포맷 변환 함수
+    // ⭐ 날짜 YYYY-MM-DD 포맷 변환 함수 (타임존 이슈 방지)
     function formatDate(date) {
       if (!date) return "";
 
+      // 문자열인 경우 T 이전 날짜 부분만 추출 (ISO 형식 대응)
+      if (typeof date === 'string') {
+        return date.split('T')[0];
+      }
+
+      // Date 객체인 경우 UTC 기준으로 변환
       const d = new Date(date);
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
+      const year = d.getUTCFullYear();
+      const month = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const day = String(d.getUTCDate()).padStart(2, "0");
 
       return `${year}-${month}-${day}`;
     }
@@ -226,15 +234,16 @@
 
         table.row.add([
           `<input type="checkbox" class="row-check" />`,
+          d.id,
           d.order_code,
-          d.product_code,
-          d.customer_code,
+          d.product_name ?? d.product_code,
+          d.customer_name ?? d.customer_code ?? "",
           d.qty,
           Number(d.price).toLocaleString(),
           Number(total).toLocaleString(),
           formatDate(d.issue_dt), // ⭐ 발행일
           formatDate(d.closing_dt), // ⭐ 마감일
-          d.issue_user_id ?? "",
+          d.issue_user_name ?? d.issue_user_id ?? "",
           d.remark ?? ""
         ]);
       });
@@ -271,7 +280,7 @@
 
       const orderCodes = checkedList.map(chk => {
         const row = chk.closest("tr");
-        return table.row(row).data()[1]; // 2번째 컬럼이 order_code
+        return table.row(row).data()[2]; // 3번째 컬럼이 order_code (ID가 2번째에 추가됨)
       });
 
       const res = await fetch("/orders/delete", {

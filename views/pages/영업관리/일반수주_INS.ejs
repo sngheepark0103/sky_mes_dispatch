@@ -1,36 +1,6 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
-<style>
-  /* 🔥 드롭다운 강제 표시 스타일 */
-  .custom-dropdown {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    z-index: 9999;
-    background: white;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    width: 100%;
-    max-height: 200px;
-    overflow-y: auto;
-    display: none;
-  }
-  .custom-dropdown .item {
-    padding: 6px 10px;
-    cursor: pointer;
-  }
-  .custom-dropdown .item:hover {
-    background: #f1f1f1;
-  }
-
-  .hint-text {
-    font-size: 11px;
-    color: red;
-    margin-top: 3px;
-  }
-</style>
-
 <div class="main-content p-4 d-flex justify-content-center">
   <div class="w-100" style="max-width:1000px;">
 
@@ -53,51 +23,65 @@
 
           <div class="row g-3">
 
-            <!-- Order No -->
+            <!-- 수주코드 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Order No</label>
-              <input type="text" name="order_no" class="form-control form-control-sm" placeholder="예: EST-001" required />
+              <label class="form-label fw-semibold">수주코드 <span class="text-danger">*</span></label>
+              <input type="text" name="order_code" class="form-control form-control-sm" placeholder="예: ORD-001" required />
             </div>
 
-            <!-- Part No 검색형 콤보 -->
-            <div class="col-md-6 position-relative">
-              <label class="form-label fw-semibold">Part No</label>
-
-              <input type="text" id="productSearch" class="form-control form-control-sm" placeholder="Part No 검색 (예: A0001)" autocomplete="off">
-              <input type="hidden" name="product_code" id="productCodeHidden">
-
-              <div id="productDropdown" class="custom-dropdown"></div>
-
-              <div class="hint-text">※ 검색 후 선택하여 주세요.</div>
-            </div>
-
-            <!-- 거래처코드 검색형 콤보 -->
-            <div class="col-md-6 position-relative">
-              <label class="form-label fw-semibold">거래처코드</label>
-
-              <input type="text" id="clientSearch" class="form-control form-control-sm" placeholder="거래처 검색 (예: CUST-001)" autocomplete="off">
-              <input type="hidden" name="client_code" id="clientCodeHidden">
-
-              <div id="clientDropdown" class="custom-dropdown"></div>
-
-              <div class="hint-text">※ 검색 후 선택하여 주세요.</div>
-            </div>
-
-            <!-- 영업담당자 -->
+            <!-- 제품 선택 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">영업담당자</label>
-              <input type="text" name="salesman" class="form-control form-control-sm" placeholder="예: 박소연" />
+              <label class="form-label fw-semibold">제품 <span class="text-danger">*</span></label>
+              <select name="product_code" class="form-select form-select-sm" required>
+                <option value="">-- 제품 선택 --</option>
+                <% products.forEach(p => { %>
+                <option value="<%= p.product_code %>"><%= p.product_name || p.product_code %></option>
+                <% }); %>
+              </select>
+            </div>
+
+            <!-- 거래처 선택 -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">거래처</label>
+              <select name="customer_code" class="form-select form-select-sm">
+                <option value="">-- 거래처 선택 --</option>
+                <% customers.forEach(c => { %>
+                <option value="<%= c.customer_code %>"><%= c.customer_name || c.customer_code %></option>
+                <% }); %>
+              </select>
+            </div>
+
+            <!-- 보관창고 선택 -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">보관창고</label>
+              <select name="warehouse_code" class="form-select form-select-sm">
+                <option value="">-- 창고 선택 --</option>
+                <% warehouses.forEach(w => { %>
+                <option value="<%= w.warehouse_code %>"><%= w.warehouse_code %> / <%= w.warehouse_name || '' %></option>
+                <% }); %>
+              </select>
+            </div>
+
+            <!-- 수주 담당자 선택 -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">수주 담당자 <span class="text-danger">*</span></label>
+              <select name="issue_user_id" class="form-select form-select-sm" required>
+                <option value="">-- 담당자 선택 --</option>
+                <% users.forEach(u => { %>
+                <option value="<%= u.user_id %>"><%= u.user_name || u.user_id %></option>
+                <% }); %>
+              </select>
             </div>
 
             <!-- 수량 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">수량</label>
+              <label class="form-label fw-semibold">수량 <span class="text-danger">*</span></label>
               <input type="number" name="qty" id="qty" class="form-control form-control-sm text-end" placeholder="예: 10" required />
             </div>
 
             <!-- 단가 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">단가(₩)</label>
+              <label class="form-label fw-semibold">단가(₩) <span class="text-danger">*</span></label>
               <input type="number" name="price" id="price" class="form-control form-control-sm text-end" placeholder="예: 45000" required />
             </div>
 
@@ -107,16 +91,22 @@
               <input type="text" name="total_amount" id="total" class="form-control form-control-sm text-end bg-light" readonly placeholder="자동계산" />
             </div>
 
-            <!-- 수주일 (오늘 날짜 자동 설정) -->
+            <!-- 수주(발행)일 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">수주일</label>
-              <input type="date" name="order_date" id="orderDate" class="form-control form-control-sm" required />
+              <label class="form-label fw-semibold">발행일 <span class="text-danger">*</span></label>
+              <input type="date" name="issue_dt" id="issueDt" class="form-control form-control-sm" required />
             </div>
 
-            <!-- 납기일 -->
+            <!-- 납기(마감)일 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">납기일</label>
-              <input type="date" name="delivery_date" class="form-control form-control-sm" required />
+              <label class="form-label fw-semibold">납기일 <span class="text-danger">*</span></label>
+              <input type="date" name="closing_dt" class="form-control form-control-sm" required />
+            </div>
+
+            <!-- 비고 -->
+            <div class="col-md-12">
+              <label class="form-label fw-semibold">비고</label>
+              <textarea name="remark" class="form-control form-control-sm" rows="2" placeholder="비고 입력"></textarea>
             </div>
 
           </div>
@@ -138,124 +128,31 @@
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", () => {
 
-  /* ---------------------------------------------------------
-     📌 수주일 = 오늘 날짜 디폴트
-  --------------------------------------------------------- */
-  const today = new Date().toISOString().split("T")[0];
-  document.getElementById("orderDate").value = today;
-
-
-  /* ---------------------------------------------------------
-     📌 총금액 자동 계산
-  --------------------------------------------------------- */
-  const qty = document.querySelector("#qty");
-  const price = document.querySelector("#price");
-  const total = document.querySelector("#total");
-
-  const calc = () => {
-    if (qty.value && price.value) {
-      total.value = (qty.value * price.value).toLocaleString();
-    } else {
-      total.value = "";
-    }
-  };
-  qty.addEventListener("input", calc);
-  price.addEventListener("input", calc);
+    /* ---------------------------------------------------------
+       📌 발행일 = 오늘 날짜 디폴트
+    --------------------------------------------------------- */
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("issueDt").value = today;
 
 
-  /* ---------------------------------------------------------
-     📌 제품코드 드롭다운
-  --------------------------------------------------------- */
-  const productList = <%- JSON.stringify(products) %>;
-  const productSearch = document.getElementById("productSearch");
-  const productDropdown = document.getElementById("productDropdown");
-  const productHidden = document.getElementById("productCodeHidden");
+    /* ---------------------------------------------------------
+       📌 총금액 자동 계산
+    --------------------------------------------------------- */
+    const qty = document.querySelector("#qty");
+    const price = document.querySelector("#price");
+    const total = document.querySelector("#total");
 
-  const showProductList = () => {
-    const keyword = productSearch.value.toLowerCase();
-    productDropdown.innerHTML = "";
+    const calc = () => {
+      if (qty.value && price.value) {
+        total.value = (qty.value * price.value).toLocaleString();
+      } else {
+        total.value = "";
+      }
+    };
+    qty.addEventListener("input", calc);
+    price.addEventListener("input", calc);
 
-    const filtered = productList.filter(it =>
-      it.code.toLowerCase().includes(keyword) ||
-      it.name.toLowerCase().includes(keyword)
-    );
-
-    if (filtered.length === 0) {
-      productDropdown.style.display = "none";
-      return;
-    }
-
-    filtered.forEach(it => {
-      const div = document.createElement("div");
-      div.className = "item";
-      div.textContent = `${it.code} / ${it.name}`;
-      div.onclick = () => {
-        productSearch.value = `${it.code} / ${it.name}`;
-        productHidden.value = it.code;
-        productDropdown.style.display = "none";
-      };
-      productDropdown.appendChild(div);
-    });
-
-    productDropdown.style.display = "block";
-  };
-
-  productSearch.addEventListener("input", showProductList);
-
-
-  /* ---------------------------------------------------------
-     📌 거래처 드롭다운
-  --------------------------------------------------------- */
-  const clientList = <%- JSON.stringify(clients) %>;
-  const clientSearch = document.getElementById("clientSearch");
-  const clientDropdown = document.getElementById("clientDropdown");
-  const clientHidden = document.getElementById("clientCodeHidden");
-
-  const showClientList = () => {
-    const keyword = clientSearch.value.toLowerCase();
-    clientDropdown.innerHTML = "";
-
-    const filtered = clientList.filter(it =>
-      it.code.toLowerCase().includes(keyword) ||
-      it.name.toLowerCase().includes(keyword)
-    );
-
-    if (filtered.length === 0) {
-      clientDropdown.style.display = "none";
-      return;
-    }
-
-    filtered.forEach(it => {
-      const div = document.createElement("div");
-      div.className = "item";
-      div.textContent = `${it.code} / ${it.name}`;
-      div.onclick = () => {
-        clientSearch.value = `${it.code} / ${it.name}`;
-        clientHidden.value = it.code;
-        clientDropdown.style.display = "none";
-      };
-      clientDropdown.appendChild(div);
-    });
-
-    clientDropdown.style.display = "block";
-  };
-
-  clientSearch.addEventListener("input", showClientList);
-
-
-  /* ---------------------------------------------------------
-     📌 바깥 클릭 시 드롭다운 숨기기
-  --------------------------------------------------------- */
-  document.addEventListener("click", (e) => {
-    if (!productSearch.contains(e.target) && !productDropdown.contains(e.target)) {
-      productDropdown.style.display = "none";
-    }
-    if (!clientSearch.contains(e.target) && !clientDropdown.contains(e.target)) {
-      clientDropdown.style.display = "none";
-    }
   });
-
-});
 </script>

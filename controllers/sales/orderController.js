@@ -1,5 +1,5 @@
 // controllers/sales/orderController.js
-import { TABLE } from "../../constants/constants.js";
+import { STATE, TABLE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
 import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
@@ -76,9 +76,17 @@ export const renderOrderPage = (req, res) => {
 export const getOrderList = async (req, res) => {
   try {
     const [rows] = await db_query(`
-      SELECT *
-      FROM ${TABLE.TB_ORDER}
-      ORDER BY created_at DESC
+      SELECT 
+        o.*,
+        p.product_name,
+        c.customer_name,
+        u.user_name AS issue_user_name
+      FROM ${TABLE.TB_ORDER} o
+      LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
+      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
+      LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
+      WHERE o.order_state_code >= ${STATE.일반수주_등록}
+      ORDER BY o.created_at DESC
     `);
 
     res.json({ success: true, data: rows });
@@ -102,10 +110,22 @@ export const renderOrderInsert = async (req, res) => {
       FROM ${TABLE.TB_CUSTOMER_INFO}
     `);
 
+    const [warehouses] = await db_query(`
+      SELECT *
+      FROM ${TABLE.TB_WAREHOUSE}
+    `);
+
+    const [users] = await db_query(`
+      SELECT *
+      FROM ${TABLE.TB_USER_INFO}
+    `);
+
     res.render("pages/영업관리/일반수주_INS", {
       title: "일반수주 등록",
       products,
       customers,
+      warehouses,
+      users,
     });
   } catch (err) {
     console.log("등록 페이지 로딩 오류:", err);
@@ -145,35 +165,6 @@ export const insertOrder = async (req, res) => {
       `);
     }
 
-    // 제품코드 유효성 체크
-    const [validProduct] = await db_query(`SELECT product_code FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [
-      product_code,
-    ]);
-    if (validProduct.length === 0) {
-      return res.send(`
-        <script>
-          alert("유효하지 않은 제품코드입니다.");
-          history.back();
-        </script>
-      `);
-    }
-
-    // 거래처코드 유효성 체크 (입력된 경우만)
-    if (customer_code) {
-      const [validCustomer] = await db_query(
-        `SELECT customer_code FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_code = ?`,
-        [customer_code]
-      );
-      if (validCustomer.length === 0) {
-        return res.send(`
-          <script>
-            alert("유효하지 않은 거래처코드입니다.");
-            history.back();
-          </script>
-        `);
-      }
-    }
-
     // ID 생성
     const orderId = await generateOrderId();
 
@@ -181,7 +172,7 @@ export const insertOrder = async (req, res) => {
     await db_query(
       `INSERT INTO ${TABLE.TB_ORDER}
         (id, order_code, order_state_code, product_code, customer_code, warehouse_code, qty, price, issue_user_id, issue_dt, closing_dt, remark, created_user_id)
-       VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ${STATE.일반수주_등록}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         orderId,
         order_code,
