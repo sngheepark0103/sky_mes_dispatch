@@ -442,9 +442,9 @@ export const uploadOrdersExcel = async (req, res) => {
 /* ---------------------------------------------------------
    📌 8. PDF 지시서 생성 함수
 --------------------------------------------------------- */
-const generateOrderSheetPDF = async (orderData) => {
+const generateOrderSheetPDF = async (order) => {
   const { orderId, order_code, product_code, customer_code, warehouse_code, qty, price, issue_dt, closing_dt, remark } =
-    orderData;
+    order;
 
   // EJS 템플릿 경로
   const templatePath = path.resolve(__dirname, "../../views/pages/가공생산관리/지시서_DAHER.ejs");
@@ -467,19 +467,10 @@ const generateOrderSheetPDF = async (orderData) => {
   const cur_date = new Date().toISOString().split("T")[0];
   const item = {
     id: orderId,
-    order_code,
-    order_no: order_code, // 호환성
-    product_code,
-    product_name: product.product_name || "",
-    customer_code,
-    customer_name: customer.customer_name || "",
-    warehouse_code,
-    warehouse_name: warehouse.warehouse_name || "WH01",
-    qty,
-    price,
-    issue_dt,
-    closing_dt,
-    remark,
+    order: order,
+    product: product,
+    customer: customer,
+    warehouse: warehouse,
   };
 
   // EJS 렌더링
