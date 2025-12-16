@@ -79,9 +79,6 @@
       <h6 class="fw-bold mb-3">가공생산지시 목록</h6>
 
       <div class="d-flex gap-2">
-        <button class="btn btn-primary btn-sm px-3" id="printAllBtn">
-          <i class="bi bi-printer me-1"></i> 지시서 일괄출력
-        </button>
 
         <button class="btn btn-success btn-sm px-3" id="addPlanBtn">
           <i class="bi bi-check2-square me-1"></i> 생산지시 등록
@@ -93,105 +90,67 @@
       <thead class="table-light text-center">
         <tr>
           <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
-          <th>id</th>
-          <th>Part No</th>
-          <th>Order No</th>
+          <th>수주 ID</th>
+          <th>수주코드</th>
           <th>제품명</th>
-          <th>수주수량</th>
-          <th>지시일</th>
+          <th>거래처</th>
+          <th>수량</th>
+          <th>발행일</th>
           <th>납기일</th>
           <th>상태</th>
           <th>긴급도</th>
           <th>긴급사유</th>
-          <th>지시서</th>
         </tr>
       </thead>
 
       <tbody>
         <% if (items && items.length) { %>
         <% items.forEach(function(it, idx) { %>
-        <tr class="<%= it.priority ? 'lv' + it.priority : '' %>" data-mainid="<%= it.main_id %>" data-state="<%= it.state %>">
+        <tr class="<%= it.urgency ? 'lv' + it.urgency : '' %>" data-orderid="<%= it.id %>" data-state="<%= it.order_state_code %>">
           <td><input type="checkbox" class="row-check"></td>
-          <td><%= it.main_id %></td>
-          <td><%= it.product_code || '' %></td>
-          <td><%= it.order_no || '' %></td>
-          <td><%= it.product_name || '' %></td>
+          <td><%= it.id %></td>
+          <td><%= it.order_code || '' %></td>
+          <td><%= it.product_name || it.product_code || '' %></td>
+          <td><%= it.customer_name || it.customer_code || '' %></td>
           <td class="text-end"><%= (typeof it.qty === 'number' ? it.qty.toLocaleString() : (it.qty || '0')) %></td>
-          <td><%= it.production_order_date || '' %></td>
-          <td><%= it.delivery_date ||'' %></td>
+          <td><%= it.issue_dt ? new Date(it.issue_dt).toISOString().split('T')[0] : '' %></td>
+          <td><%= it.closing_dt ? new Date(it.closing_dt).toISOString().split('T')[0] : '' %></td>
 
           <td class="text-center">
-
-            <% if (it.state === state_map.일반수주_등록 || it.state === state_map.일반수주_수정) { %>
-            <!-- 수주 단계 -->
+            <% if (it.order_state_code === state_map.일반수주_등록 || it.order_state_code === state_map.일반수주_수정) { %>
             <span class="badge bg-warning text-dark">수주등록</span>
-
-            <% } else if (it.state === state_map.생산지시_등록) { %>
-            <!-- 생산지시 완료 -->
+            <% } else if (it.order_state_code === state_map.생산지시_등록) { %>
             <span class="badge bg-info text-dark">생산지시</span>
-
-            <% } else if (it.state >= state_map.첫공정작업시작 && it.state < state_map.마지막공정작업완료) { %>
-            <!-- 공정 작업중 -->
+            <% } else if (it.order_state_code >= state_map.첫공정작업시작 && it.order_state_code < state_map.마지막공정작업완료) { %>
             <span class="badge bg-primary">작업중</span>
-
-            <% } else if (it.state === state_map.마지막공정작업완료) { %>
-            <!-- 정상 종료 생산 완료 -->
+            <% } else if (it.order_state_code === state_map.마지막공정작업완료) { %>
             <span class="badge bg-success">생산완료</span>
-
-            <% } else if (it.state === state_map.생산_강제실적처리) { %>
-            <!-- 강제 생산실적 처리 -->
+            <% } else if (it.order_state_code === state_map.생산_강제실적처리) { %>
             <span class="badge bg-purple text-light" style="background-color:#6f42c1 !important;">생산강제실적</span>
-
-            <% } else if (it.state === state_map.출하_강제실적처리) { %>
-            <!-- 강제 출하실적 처리 -->
+            <% } else if (it.order_state_code === state_map.출하_강제실적처리) { %>
             <span class="badge bg-secondary">출하강제실적</span>
-
-            <% } else if (it.state === state_map.출하_등록) { %>
-            <!-- 출하 등록 -->
+            <% } else if (it.order_state_code === state_map.출하_등록) { %>
             <span class="badge bg-teal text-dark" style="background-color:#20c997 !important;">출하등록</span>
-
-            <% } else if (it.state === state_map.출하_마감) { %>
-            <!-- 출하 마감 -->
+            <% } else if (it.order_state_code === state_map.출하_마감) { %>
             <span class="badge bg-dark">출하마감</span>
-
-            <% } else if (it.state === state_map.삭제) { %>
-            <!-- 삭제 -->
+            <% } else if (it.order_state_code === state_map.삭제) { %>
             <span class="badge bg-danger">삭제</span>
-
             <% } else { %>
-            <!-- 예외 상태 -->
-            <span class="badge bg-secondary"><%= it.state %></span>
+            <span class="badge bg-secondary"><%= it.order_state_code %></span>
             <% } %>
-
           </td>
-
 
           <!-- 긴급도 -->
           <td class="text-center">
-            <% if (it.state === state_map.일반수주_등록) { %>
-            <!-- 대기 상태 → 긴급도 버튼 없음 -->
             <span class="text-muted">-</span>
-            <% } else { %>
-            <div class="d-flex justify-content-center gap-1" style="height: 25px;">
-              <button class="btn btn-sm urgent-reset-btn text-danger fw-bold" data-level="0" style="padding: 0px 8px !important;">X</button>
-              <button class="btn btn-sm urgent-btn lv1-btn" data-level="1" style="padding: 0px 8px !important;">Lv1</button>
-              <button class="btn btn-sm urgent-btn lv2-btn" data-level="2" style="padding: 0px 8px !important;">Lv2</button>
-              <button class="btn btn-sm urgent-btn lv3-btn" data-level="3" style="padding: 0px 8px !important;">Lv3</button>
-            </div>
-            <% } %>
-
           </td>
 
-
-
-          <td class="urgent-reason text-center"><%= it.priority_reason || '' %></td>
-
-          <td><button class="btn btn-outline-primary btn-sm py-0 px-2">열기</button></td>
+          <td class="urgent-reason text-center"><%= it.urgency_reason || '' %></td>
         </tr>
         <% }); %>
         <% } else { %>
         <tr>
-          <td colspan="13" class="text-center">조회된 데이터가 없습니다.</td>
+          <td colspan="11" class="text-center">조회된 데이터가 없습니다.</td>
         </tr>
         <% } %>
       </tbody>
@@ -204,131 +163,11 @@
 
 <script>
   /* ==========================================================
-   🔵 단건 지시서 출력
-==========================================================*/
-  function openSheetPopup(row) {
-    const partNo = row.children[2].innerText.trim();
-    const orderNo = row.children[3].innerText.trim();
-    const productName = row.children[4].innerText.trim();
-
-    const width = 800;
-    const height = window.innerHeight - 40;
-    const left = (window.screen.width / 2) - (width / 2);
-    const top = (window.screen.height / 2) - (height / 2);
-
-    // const url =
-    //   `/pages/가공생산관리/시트1?part_no=${encodeURIComponent(partNo)}` +
-    //   `&order_no=${encodeURIComponent(orderNo)}` +
-    //   `&product_name=${encodeURIComponent(productName)}`;
-    const url = `/machining-plans/operation-sheet?order_no=${encodeURIComponent(orderNo)}`;
-
-    window.open(url, "_blank");
-
-    // window.open(url, "_blank",
-    //   `width=${width},height=${height},top=${top},left=${left},resizable=yes,scrollbars=yes`);
-  }
-
-
-  /* 🔵 지시서 열기 버튼 */
-  document.querySelectorAll("#datatable tbody tr").forEach(row => {
-    const openBtn = row.querySelector("button.btn-outline-primary");
-    if (openBtn) openBtn.addEventListener("click", () => openSheetPopup(row));
-  });
-
-
-
-
-  /* ==========================================================
-     🔥 긴급도 버튼 기능 (색상 + 사유 입력)
-  ==========================================================*/
-  document.querySelectorAll(".urgent-btn").forEach((btn) => {
-    btn.addEventListener("click", async function() {
-
-      const level = Number(this.dataset.level);
-      const row = this.closest("tr");
-      const mainId = row.dataset.mainid; // ✔ 올바른 main_id
-
-      // 색 초기화 후 재적용
-      row.classList.remove("lv1", "lv2", "lv3");
-      row.classList.add("lv" + level);
-
-      // 사유 입력
-      const reasonCell = row.querySelector(".urgent-reason");
-      const prevReason = reasonCell.innerText.trim();
-
-      const input = prompt("긴급 사유를 입력하세요:", prevReason);
-
-      if (input === null) return;
-
-      reasonCell.innerText = input;
-
-      // 서버 호출
-      const response = await fetch("/machining-plans/update-priority", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          main_id: mainId,
-          priority: level,
-          priority_reason: input || null
-        }),
-      });
-
-      const result = await response.json();
-      if (!result.success) {
-        alert(result.message || "긴급도 업데이트 오류");
-        return;
-      }
-
-      location.reload();
-    });
-  });
-
-  /* ==========================================================
-     🔥 긴급도 RESET 버튼 기능 (Lv0, 사유 삭제)
-  ==========================================================*/
-  document.querySelectorAll(".urgent-reset-btn").forEach((btn) => {
-    btn.addEventListener("click", async function() {
-
-      const row = this.closest("tr");
-      const mainId = row.dataset.mainid;
-
-      row.classList.remove("lv1", "lv2", "lv3");
-
-      const reasonCell = row.querySelector(".urgent-reason");
-      reasonCell.innerText = "";
-
-      const response = await fetch("/machining-plans/update-priority", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          main_id: mainId,
-          priority: 0,
-          priority_reason: null
-        }),
-      });
-
-      const result = await response.json();
-      if (!result.success) {
-        alert(result.message || "긴급도 리셋 오류");
-        return;
-      }
-
-      location.reload();
-    });
-  });
-
-
-  /* ==========================================================
      🔵 생산지시 등록 (지시일 + 상태 변경)
   ==========================================================*/
   document.getElementById("addPlanBtn").addEventListener("click", async () => {
     const checkedRows = document.querySelectorAll(".row-check:checked");
     const stateMap = <%- JSON.stringify(state_map) %>;
-
 
     if (checkedRows.length === 0) {
       alert("생산지시 등록할 항목을 선택하세요.");
@@ -338,8 +177,8 @@
     // 체크된 항목의 state 확인
     const invalidRows = Array.from(checkedRows).filter((chk) => {
       const row = chk.closest("tr");
-      const state = parseInt(row.dataset.state, 10); // state 값 가져오기
-      return state >= stateMap.생산지시_등록; // state_map.생산지시_등록 값 사용
+      const state = parseInt(row.dataset.state, 10);
+      return state >= stateMap.생산지시_등록;
     });
 
     if (invalidRows.length > 0) {
@@ -347,28 +186,31 @@
       return;
     }
 
-    // main_id 리스트 추출
-    const mainIds = Array.from(checkedRows).map((chk) => {
+    // order_id 리스트 추출
+    const orderIds = Array.from(checkedRows).map((chk) => {
       const row = chk.closest("tr");
-      return row.querySelector("td:nth-child(2)").innerText.trim(); // main_id 추출
+      return row.dataset.orderid;
     });
 
+    if (!confirm(`선택한 ${orderIds.length}건을 생산지시 등록하시겠습니까?`)) {
+      return;
+    }
+
     try {
-      // 서버로 main_id 리스트 전송
       const response = await fetch("/machining-plans/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          main_ids: mainIds
+          order_ids: orderIds
         }),
       });
 
       const result = await response.json();
       if (result.success) {
         alert("생산지시 등록이 완료되었습니다.");
-        location.reload(); // 페이지 새로고침
+        location.reload();
       } else {
         alert(result.message || "생산지시 등록 중 오류가 발생했습니다.");
       }
