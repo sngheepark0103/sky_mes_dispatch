@@ -57,7 +57,7 @@ export const insertMaterial = async (req, res) => {
         (material_code, material_name, material_type, spec, temper, created_user_id)
       VALUES (?, ?, ?, ?, ?, ?)
       `,
-    [material_code, material_name, material_type, spec, temper, req?.user?.id ?? "test_user"]
+    [material_code, material_name, material_type, spec, temper, req?.user?.id ?? "system"]
   );
 
   return res.send(`
@@ -92,7 +92,7 @@ export const updateMaterial = async (req, res) => {
       SET material_name=?, material_type=?, spec=?, temper=?, updated_user_id=?
       WHERE id=?
       `,
-    [material_name, material_type, spec, temper, req?.user?.id ?? "test_user", id]
+    [material_name, material_type, spec, temper, req?.user?.id ?? "system", id]
   );
 
   return res.send(`

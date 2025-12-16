@@ -56,7 +56,7 @@ export const insertProduct = async (req, res) => {
         (product_code, product_name, project_name, created_user_id)
       VALUES (?, ?, ?, ?)
       `,
-    [product_code, product_name, project_name, req?.user?.id ?? "test_user"]
+    [product_code, product_name, project_name, req?.user?.id ?? "system"]
   );
 
   return res.send(`
@@ -91,7 +91,7 @@ export const updateProduct = async (req, res) => {
       SET product_name=?, project_name=?, updated_user_id=?
       WHERE id=?
       `,
-    [product_name, project_name, req?.user?.id ?? "test_user", product_id]
+    [product_name, project_name, req?.user?.id ?? "system", product_id]
   );
 
   return res.send(`

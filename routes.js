@@ -152,7 +152,6 @@ import {
   getAllRoutings,
   getRoutingsByProduct,
   saveRoutingRows,
-  deleteRoutingRows,
   getProcessList,
   getFacilityList,
 } from "./controllers/basic/routingController.js";
@@ -160,7 +159,6 @@ import {
 router.get("/routings", getAllRoutings);
 router.get("/routings/:product_code", getRoutingsByProduct);
 router.post("/routings/save", saveRoutingRows);
-router.post("/routings/delete", deleteRoutingRows);
 
 // 콤보박스용 AJAX 라우트
 router.get("/processes/list", getProcessList);
@@ -286,10 +284,6 @@ router.get("/performance", (req, res) => {
 
 router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");
-});
-
-router.get("/routing-test", (req, res) => {
-  res.render("pages/기준정보/라우팅정보_퍼블리싱");
 });
 
 export default router;

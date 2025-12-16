@@ -66,7 +66,7 @@ export const insertProcess = async (req, res) => {
         (process_code, process_name, description, created_user_id)
       VALUES (?, ?, ?, ?)
       `,
-    [process_code, process_name, description, req?.user?.id ?? "test_user"]
+    [process_code, process_name, description, req?.user?.id ?? "system"]
   );
 
   return res.send(`
@@ -101,7 +101,7 @@ export const updateProcess = async (req, res) => {
       SET process_name=?, description=?, updated_user_id=?
       WHERE id=?
       `,
-    [process_name, description, req?.user?.id ?? "test_user", id]
+    [process_name, description, req?.user?.id ?? "system", id]
   );
 
   return res.send(`

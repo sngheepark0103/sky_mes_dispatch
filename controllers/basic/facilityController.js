@@ -68,7 +68,7 @@ export const insertFacility = async (req, res) => {
         (facility_code, facility_name, facility_type, location, manufacturer, model, created_user_id)
       VALUES (?, ?, ?, ?, ?, ?, ?)
       `,
-    [facility_code, facility_name, facility_type, location, manufacturer, model, req?.user?.id ?? "test_user"]
+    [facility_code, facility_name, facility_type, location, manufacturer, model, req?.user?.id ?? "system"]
   );
 
   return res.send(`
@@ -103,7 +103,7 @@ export const updateFacility = async (req, res) => {
       SET facility_name=?, facility_type=?, location=?, manufacturer=?, model=?, updated_user_id=?
       WHERE id=?
       `,
-    [facility_name, facility_type, location, manufacturer, model, req?.user?.id ?? "test_user", facility_id]
+    [facility_name, facility_type, location, manufacturer, model, req?.user?.id ?? "system", facility_id]
   );
 
   return res.send(`

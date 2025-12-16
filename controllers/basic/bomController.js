@@ -87,7 +87,7 @@ export const saveBom = async (req, res) => {
           bom_info?.ir || "",
           bom_info?.efc || "",
           bom_info?.mfc || "",
-          req?.user?.id ?? "test_user",
+          req?.user?.id ?? "system",
         ]
       );
     } else {
@@ -100,7 +100,7 @@ export const saveBom = async (req, res) => {
           bom_info?.ir || "",
           bom_info?.efc || "",
           bom_info?.mfc || "",
-          req?.user?.id ?? "test_user",
+          req?.user?.id ?? "system",
           product_code,
           rev,
         ]
