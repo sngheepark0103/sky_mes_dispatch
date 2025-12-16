@@ -1,2 +1,276 @@
-<%- include('../../layout/header.ejs') %>
-<%- include('../../layout/sidebar.ejs') %>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>MES 기준정보 / BOM / 라우팅 데모</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="p-4">
+<h2 class="mb-4">MES 기준정보 / BOM / 라우팅 (Single Page Demo)</h2>
+
+<!-- ================= 공통 데이터 ================= -->
+<script>
+/* 제품정보 */
+const products = [
+  { partNo: "P-1001", plantCode: "PLANT-01", rev: "A", description: "샘플 제품" }
+];
+
+/* 자재정보 (4건) */
+const materials = [
+  {
+    materialNo: "MAT-001",
+    materialRev: "A",
+    itemCategory: "RM",
+    specification: "AL6061",
+    uom: "EA",
+    description: "알루미늄 6061",
+    alloy: "6061",
+    temper: "T6"
+  },
+  {
+    materialNo: "MAT-002",
+    materialRev: "A",
+    itemCategory: "RM",
+    specification: "AL7075",
+    uom: "EA",
+    description: "알루미늄 7075",
+    alloy: "7075",
+    temper: "T651"
+  },
+  {
+    materialNo: "MAT-003",
+    materialRev: "A",
+    itemCategory: "RM",
+    specification: "SUS304",
+    uom: "KG",
+    description: "스테인리스 304",
+    alloy: "-",
+    temper: "-"
+  },
+  {
+    materialNo: "MAT-004",
+    materialRev: "A",
+    itemCategory: "RM",
+    specification: "STEEL-SS400",
+    uom: "KG",
+    description: "탄소강 SS400",
+    alloy: "-",
+    temper: "-"
+  }
+];
+
+/* 공정정보 */
+const processes = [
+  {
+    operNo: "OP10",
+    name: "절단",
+    workCenter: "WC-01",
+    machine: "MC-01",
+    shop: "SHOP-A"
+  }
+];
+</script>
+
+<!-- ================= 탭 메뉴 ================= -->
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#product">제품</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#material">자재</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#process">공정</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#bom">BOM</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#routing">라우팅</button></li>
+</ul>
+
+<div class="tab-content">
+
+<!-- ================= 제품정보 ================= -->
+<div class="tab-pane fade show active" id="product">
+  <table class="table table-bordered">
+    <thead>
+      <tr><th>Part No</th><th>Plant</th><th>Rev</th><th>Description</th></tr>
+    </thead>
+    <tbody id="productBody"></tbody>
+  </table>
+</div>
+
+<!-- ================= 자재정보 ================= -->
+<div class="tab-pane fade" id="material">
+  <table class="table table-bordered">
+    <thead>
+      <tr><th>Material No</th><th>Rev</th><th>Spec</th><th>Alloy</th><th>Temper</th><th>UOM</th></tr>
+    </thead>
+    <tbody id="materialBody"></tbody>
+  </table>
+</div>
+
+<!-- ================= 공정정보 ================= -->
+<div class="tab-pane fade" id="process">
+  <table class="table table-bordered">
+    <thead>
+      <tr><th>Oper No</th><th>공정명</th><th>WorkCenter</th><th>Machine</th><th>SHOP</th></tr>
+    </thead>
+    <tbody id="processBody"></tbody>
+  </table>
+</div>
+
+<div class="tab-pane fade" id="bom">
+  <h5>BOM 등록</h5>
+
+  <div class="row mb-2">
+    <div class="col">
+      <label>제품</label>
+      <select id="bomProduct" class="form-select"></select>
+    </div>
+    <div class="col">
+      <label>Rev</label>
+      <select id="bomRev" class="form-select"></select>
+    </div>
+  </div>
+
+  <button class="btn btn-sm btn-primary mb-2" onclick="addBomRow()">자재 추가</button>
+
+  <table class="table table-bordered">
+    <thead>
+      <tr>
+        <th>공정</th>
+        <th>자재</th>
+        <th>수량</th>
+        <th>Spec</th>
+        <th>UOM</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="bomBody"></tbody>
+  </table>
+
+  <button class="btn btn-success" onclick="saveBom()">BOM 저장</button>
+</div>
+
+
+<!-- ================= 라우팅 ================= -->
+<div class="tab-pane fade" id="routing">
+  <div class="mb-2">
+    <label>제품</label>
+    <select id="routingProduct" class="form-select"></select>
+  </div>
+  <div class="mb-2">
+    <label>공정</label>
+    <select id="routingProcess" class="form-select"></select>
+  </div>
+</div>
+
+</div>
+
+<!-- ================= JS 로직 ================= -->
+<script>
+/* 제품 */
+products.forEach(p => {
+  productBody.innerHTML += `
+    <tr><td>${p.partNo}</td><td>${p.plantCode}</td><td>${p.rev}</td><td>${p.description}</td></tr>`;
+  bomProduct.innerHTML += `<option>${p.partNo}</option>`;
+  routingProduct.innerHTML += `<option>${p.partNo}</option>`;
+});
+
+/* 자재 */
+materials.forEach(m => {
+  materialBody.innerHTML += `
+    <tr><td>${m.materialNo}</td><td>${m.materialRev}</td><td>${m.specification}</td>
+    <td>${m.alloy}</td><td>${m.temper}</td><td>${m.uom}</td></tr>`;
+  bomMaterial.innerHTML += `<option value="${m.materialNo}">${m.materialNo}</option>`;
+});
+
+/* 공정 */
+processes.forEach(p => {
+  processBody.innerHTML += `
+    <tr><td>${p.operNo}</td><td>${p.name}</td><td>${p.workCenter}</td>
+    <td>${p.machine}</td><td>${p.shop}</td></tr>`;
+  bomProcess.innerHTML += `<option>${p.operNo}</option>`;
+  routingProcess.innerHTML += `<option>${p.operNo}</option>`;
+});
+
+/* BOM 자재 연계 */
+bomMaterial.onchange = () => {
+  const m = materials.find(x => x.materialNo === bomMaterial.value);
+  materialInfo.innerHTML = `
+    <b>Specification</b> : ${m.specification}<br>
+    <b>Alloy</b> : ${m.alloy}<br>
+    <b>Temper</b> : ${m.temper}<br>
+    <b>UOM</b> : ${m.uom}
+  `;
+};
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+
+<script>
+/* 제품 & Rev 세팅 */
+products.forEach(p => {
+  bomProduct.innerHTML += `<option value="${p.partNo}">${p.partNo}</option>`;
+});
+
+function loadRev() {
+  bomRev.innerHTML = "";
+  const p = products.find(x => x.partNo === bomProduct.value);
+  p.revHistory.forEach(r => {
+    bomRev.innerHTML += `<option value="${r.rev}">${r.rev}</option>`;
+  });
+}
+bomProduct.onchange = loadRev;
+loadRev();
+
+/* BOM Row 추가 */
+function addBomRow() {
+  const rowId = Date.now();
+  bomBody.innerHTML += `
+    <tr id="row-${rowId}">
+      <td>
+        <select class="form-select oper">
+          ${processes.map(p => `<option>${p.operNo}</option>`).join("")}
+        </select>
+      </td>
+      <td>
+        <select class="form-select material" onchange="updateMaterialInfo(${rowId})">
+          <option value="">선택</option>
+          ${materials.map(m => `<option value="${m.materialNo}">${m.materialNo}</option>`).join("")}
+        </select>
+      </td>
+      <td><input type="number" class="form-control qty" value="1"></td>
+      <td class="spec"></td>
+      <td class="uom"></td>
+      <td><button class="btn btn-sm btn-danger" onclick="removeRow(${rowId})">X</button></td>
+    </tr>
+  `;
+}
+
+function updateMaterialInfo(rowId) {
+  const row = document.getElementById(`row-${rowId}`);
+  const matNo = row.querySelector(".material").value;
+  const m = materials.find(x => x.materialNo === matNo);
+  if (!m) return;
+  row.querySelector(".spec").innerText = m.specification;
+  row.querySelector(".uom").innerText = m.uom;
+}
+
+function removeRow(rowId) {
+  document.getElementById(`row-${rowId}`).remove();
+}
+
+/* BOM 저장 */
+function saveBom() {
+  const rows = document.querySelectorAll("#bomBody tr");
+  rows.forEach(r => {
+    bomList.push({
+      partNo: bomProduct.value,
+      rev: bomRev.value,
+      operNo: r.querySelector(".oper").value,
+      materialNo: r.querySelector(".material").value,
+      qty: r.querySelector(".qty").value
+    });
+  });
+  console.log("저장된 BOM:", bomList);
+  alert("BOM 저장 완료 (콘솔 확인)");
+}
+</script>

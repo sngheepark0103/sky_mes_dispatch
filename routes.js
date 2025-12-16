@@ -290,9 +290,13 @@ router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");
 });
 
-// 품목별공정진행현황
-router.get("/sheet1", (req, res) => {
-  res.render("pages/가공생산관리/품목별공정진행현황");
+
+router.get("/boms-test", (req, res) => {
+  res.render("pages/기준정보/BOM정보_퍼블리싱");
+});
+
+router.get("/routing-test", (req, res) => {
+  res.render("pages/기준정보/라우팅정보_퍼블리싱");
 });
 
 export default router;
