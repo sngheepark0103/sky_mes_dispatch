@@ -31,10 +31,6 @@
         <label class="form-label fw-semibold mb-1">사업명</label>
         <input type="text" name="project_name" id="project_name" class="form-control form-control-sm" placeholder="예: KAI 사업" value="<%= filters?.project_name || '' %>">
       </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">창고</label>
-        <input type="text" name="warehouse_name" id="warehouse_name" class="form-control form-control-sm" placeholder="창고명" value="<%= filters?.warehouse_name || '' %>">
-      </div>
     </form>
   </div>
 
@@ -57,7 +53,7 @@
             <th>제품코드</th>
             <th>품명</th>
             <th>사업명</th>
-            <th>보관창고</th>
+            <th>적용 BOM Rev</th>
             <th>등록일</th>
           </tr>
         </thead>
@@ -71,7 +67,7 @@
             <td><%= p.product_code %></td>
             <td><%= p.product_name %></td>
             <td><%= p.project_name || '' %></td>
-            <td><%= p.warehouse_name || '' %></td>
+            <td><%= p.bom_rev || '-' %></td>
             <td><%= p.created_at || '' %></td>
           </tr>
           <% }) %>

@@ -1,6 +1,7 @@
 export const TABLE = {
   TB_ORDER: "tb_order", // 수주 정보
   TB_ORDER_STATE_HISTORY: "tb_order_state_history", // 수주 상태 변경 이력
+
   TB_PRODUCT: "tb_product", // 제품 정보
   TB_MATERIAL: "tb_material", // 자재 정보
   TB_PROCESS: "tb_process", // 공정 정보
@@ -8,7 +9,10 @@ export const TABLE = {
   TB_FACILITY: "tb_facility", // 설비 정보
   TB_WORK_CENTER: "tb_work_center", // 작업장 정보
   TB_WAREHOUSE: "tb_warehouse", // 창고 정보
-  TB_PRODUCT_BOM: "tb_product_bom", // BOM 정보 (제품-자재 연계)
+
+  TB_BOM: "tb_bom", // BOM 정보
+  TB_BOM_MATERIAL: "tb_bom_material", // BOM 자재 목록 정보
+
   TB_PRODUCT_ROUTING: "tb_product_routing", // 라우팅 정보 (제품-공정 연계)
 
   TB_SHIPMENT_INFO: "tb_shipment_info", // 출하 정보

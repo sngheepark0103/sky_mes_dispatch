@@ -23,18 +23,6 @@
           <label class="form-label fw-semibold">사업명</label>
           <input type="text" name="project_name" value="<%= product.project_name || '' %>" class="form-control form-control-sm" />
         </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">보관창고</label>
-          <select name="warehouse_code" class="form-select form-select-sm">
-            <% if (warehouses && warehouses.length > 0) { %>
-            <% warehouses.forEach(warehouse => { %>
-            <option value="<%= warehouse.warehouse_code %>" <%= product.warehouse_code == warehouse.warehouse_code ? 'selected' : '' %>>
-              <%= warehouse.warehouse_name %>
-            </option>
-            <% }) %>
-            <% } %>
-          </select>
-        </div>
         <div class="col-12 text-end mt-3">
           <a href="/products" class="btn btn-secondary btn-sm px-4">목록</a>
           <button type="submit" class="btn btn-success btn-sm px-3">수정</button>
