@@ -17,10 +17,10 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
-          <option value="order_no">Order No</option>
-          <option value="product_code">Part No</option>
-          <option value="client_code">거래처코드</option>
-          <option value="salesman">영업담당자</option>
+          <option value="order_code">수주코드</option>
+          <option value="product_code">제품코드</option>
+          <option value="customer_code">거래처코드</option>
+          <option value="issue_user_id">발행자</option>
         </select>
       </div>
 
@@ -33,8 +33,8 @@
         <label class="form-label fw-semibold mb-1">날짜유형</label>
         <select id="filterDateType" class="form-select form-select-sm">
           <option value="all">전체</option>
-          <option value="order_date">수주일</option>
-          <option value="delivery_date">납기일</option>
+          <option value="issue_dt">발행일</option>
+          <option value="closing_dt">마감일</option>
         </select>
       </div>
 
@@ -75,41 +75,41 @@
       </div>
     </div>
     <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap">
-    <thead class="table-light text-center">
-      <tr>
-        <th><input type="checkbox" id="checkAll" /></th>
-        <th>Order No</th>
-        <th>Part No</th>
-        <th>거래처코드</th>
-        <th>수량</th>
-        <th>단가(₩)</th>
-        <th>총금액(₩)</th>
-        <th>수주일</th>
-        <th>납기일</th>
-        <th>영업담당자</th>
-        <th>등록일</th>
-      </tr>
-    </thead>
+      <thead class="table-light text-center">
+        <tr>
+          <th><input type="checkbox" id="checkAll" /></th>
+          <th>수주코드</th>
+          <th>제품코드</th>
+          <th>거래처코드</th>
+          <th>수량</th>
+          <th>단가(₩)</th>
+          <th>총금액(₩)</th>
+          <th>발행일</th>
+          <th>마감일</th>
+          <th>발행자</th>
+          <th>비고</th>
+        </tr>
+      </thead>
 
-    <!-- ❗ 반드시 비워야 함 -->
-    <tbody>
+      <!-- ❗ 반드시 비워야 함 -->
+      <tbody>
 
-    </tbody>
+      </tbody>
 
-    <tfoot>
-      <tr>
-        <td colspan="6" class="text-end fw-bold">총합계금액(₩)</td>
-        <td id="totalSum" class="text-end fw-bold text-primary">0</td>
-        <td colspan="4"></td>
-      </tr>
-    </tfoot>
-  </table>
+      <tfoot>
+        <tr>
+          <td colspan="6" class="text-end fw-bold">총합계금액(₩)</td>
+          <td id="totalSum" class="text-end fw-bold text-primary">0</td>
+          <td colspan="4"></td>
+        </tr>
+      </tfoot>
+    </table>
 
   </div>
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", async () => {
+  document.addEventListener("DOMContentLoaded", async () => {
     // 엑셀 업로드: 숨김 파일 입력 생성 및 전송
     const excelUploadBtn = document.getElementById("excelUploadBtn");
     const hiddenInput = document.createElement("input");
@@ -149,7 +149,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const successMsg = `엑셀 업로드 완료: ${json.count ?? 0}건 등록되었습니다.`;
         if (Array.isArray(json.skipped) && json.skipped.length > 0) {
           const skippedSummary = json.skipped
-            .map((s) => `행:[${s.row_index ?? "-"}] order_no:[${s.order_no ?? ""}] 사유[${s.reason ?? "업로드 실패"}]`)
+            .map((s) => `행:[${s.row_index ?? "-"}] 수주코드:[${s.order_code ?? ""}] 사유[${s.reason ?? "업로드 실패"}]`)
             .join("\n");
           alert(`${successMsg}\n\n 업로드 실패 항목 (${json.skipped.length}건):\n${skippedSummary}`);
         } else {
@@ -162,183 +162,188 @@ document.addEventListener("DOMContentLoaded", async () => {
         alert("서버 오류로 업로드에 실패했습니다.");
       }
     });
-  // 샘플 엑셀 다운로드 버튼
-  document.getElementById("getSampleExceldBtn").addEventListener("click", (e) => {
-    e.preventDefault();
-    window.location.href = "/orders/sample-excel";
-  });
-
-  let orderData = [];
-  let table = null;
-
-  // ⭐ 날짜 YYYY-MM-DD 포맷 변환 함수
-function formatDate(date) {
-  if (!date) return "";
-
-  const d = new Date(date);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-
-  // ⭐ DataTables 초기화 감지 후 실행
-  $("#datatable").on("init.dt", function () {
-    table = $("#datatable").DataTable();
-    loadOrders(); 
-  });
-
-  // 이미 초기화된 상태면 즉시 table 가져오기
-  if ($.fn.DataTable.isDataTable("#datatable")) {
-    table = $("#datatable").DataTable();
-    loadOrders();
-  }
-
-  const totalSumEl = document.querySelector("#totalSum");
-  const filterType = document.getElementById("filterType");
-  const filterKeyword = document.getElementById("filterKeyword");
-  const filterDateType = document.getElementById("filterDateType");
-  const dateStart = document.getElementById("dateStart");
-  const dateEnd = document.getElementById("dateEnd");
-
-  /** 📌 서버에서 데이터 가져오기 */
-  async function loadOrders() {
-    const res = await fetch("/orders/list");
-    const json = await res.json();
-    if (json.success) {
-      orderData = json.data;
-      renderOrders(orderData);
-    }
-  }
-
-  /** 📌 DataTables 데이터 렌더링 */
-  function renderOrders(data) {
-    if (!table) return;
-
-    table.clear();
-    let totalSum = 0;
-
-    data.forEach(d => {
-      totalSum += d.total_amount;
-
-      table.row.add([
-        `<input type="checkbox" class="row-check" />`,
-        d.order_no,
-        d.product_code,
-        d.client_code,
-        d.qty,
-        Number(d.price).toLocaleString(),
-        Number(d.total_amount).toLocaleString(),
-        formatDate(d.order_date),      // ⭐ 날짜 변환
-        formatDate(d.delivery_date),   // ⭐ 날짜 변환
-        d.salesman ?? "",
-        formatDate(d.created_at)
-      ]);
+    // 샘플 엑셀 다운로드 버튼
+    document.getElementById("getSampleExceldBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      window.location.href = "/orders/sample-excel";
     });
 
-    table.draw();
-    totalSumEl.textContent = totalSum.toLocaleString();
-  }
+    let orderData = [];
+    let table = null;
 
-  /** ✏ 더블클릭 → 수정 페이지 */
-  // $("#datatable tbody").on("dblclick", "tr", function () {
-  //   if (!table) return;
-  //   const orderNo = table.row(this).data()?.[1];
-  //   if (orderNo) window.location.href = `/orders/upd/${orderNo}`;
-  // });
+    // ⭐ 날짜 YYYY-MM-DD 포맷 변환 함수
+    function formatDate(date) {
+      if (!date) return "";
 
-  /** ➕ 등록 버튼 */
-  document.querySelector("#addOrderBtn").addEventListener("click", () => {
-    window.location.href = "/orders/ins";
-  });
-  
+      const d = new Date(date);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
 
-  /** 🗑 선택삭제 */
-document.getElementById("deleteSelectedBtn").addEventListener("click", async () => {
-
-  const checkedList = [...document.querySelectorAll(".row-check:checked")];
-
-  if (checkedList.length === 0) {
-    return alert("❗ 삭제할 항목을 선택하세요.");
-  }
-
-  if (!confirm(`🗑 선택된 ${checkedList.length}건을 삭제하시겠습니까?`)) {
-    return;
-  }
-
-  const orderNos = checkedList.map(chk => {
-    const row = chk.closest("tr");
-    return table.row(row).data()[1];  // 2번째 컬럼이 order_no
-  });
-
-  const res = await fetch("/orders/delete", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ orderNos })
-  });
-
-  const json = await res.json();
-
-  /* ---------------------------------------------------------
-     📌 실패한 경우 — 백엔드에서 전달한 message 그대로 출력
-  --------------------------------------------------------- */
-  if (!json.success) {
-    alert(`❗ 삭제 실패: ${json.message}`);
-    return;
-  }
-
-  /* ---------------------------------------------------------
-     📌 프론트 테이블에서 삭제
-  --------------------------------------------------------- */
-  checkedList.forEach(chk => {
-    const row = chk.closest("tr");
-    table.row(row).remove().draw();
-  });
-
-  alert("🗑 선택된 항목이 삭제되었습니다.");
-});
-
-
-/* ------------------------------------------------------------------
-     🔍 검색 필터 기능 구현
-  ------------------------------------------------------------------ */
-  document.getElementById("searchBtn").addEventListener("click", () => {
-    const type = document.getElementById("filterType").value;       // 검색유형
-    const keyword = document.getElementById("filterKeyword").value.trim();
-    const dateType = document.getElementById("filterDateType").value;
-    const start = document.getElementById("dateStart").value;
-    const end = document.getElementById("dateEnd").value;
-
-    let filtered = [...orderData];
-
-    // 1️⃣ 검색유형 + 검색어 필터
-    if (keyword !== "") {
-      filtered = filtered.filter(row => {
-        const fieldVal = (row[type] ?? "").toString();
-        return fieldVal.includes(keyword);
-      });
+      return `${year}-${month}-${day}`;
     }
 
-    // 2️⃣ 날짜유형 필터
-    if (dateType !== "all" && (start !== "" || end !== "")) {
-      filtered = filtered.filter(row => {
-        const dateVal = formatDate(row[dateType]); // order_date 또는 delivery_date
-        if (!dateVal) return false;
 
-        if (start && dateVal < start) return false;
-        if (end && dateVal > end) return false;
+    // ⭐ DataTables 초기화 감지 후 실행
+    $("#datatable").on("init.dt", function() {
+      table = $("#datatable").DataTable();
+      loadOrders();
+    });
 
-        return true;
-      });
+    // 이미 초기화된 상태면 즉시 table 가져오기
+    if ($.fn.DataTable.isDataTable("#datatable")) {
+      table = $("#datatable").DataTable();
+      loadOrders();
     }
 
-    // 3️⃣ 필터된 결과 렌더링
-    renderOrders(filtered);
+    const totalSumEl = document.querySelector("#totalSum");
+    const filterType = document.getElementById("filterType");
+    const filterKeyword = document.getElementById("filterKeyword");
+    const filterDateType = document.getElementById("filterDateType");
+    const dateStart = document.getElementById("dateStart");
+    const dateEnd = document.getElementById("dateEnd");
+
+    /** 📌 서버에서 데이터 가져오기 */
+    async function loadOrders() {
+      const res = await fetch("/orders/list");
+      const json = await res.json();
+      if (json.success) {
+        orderData = json.data;
+        renderOrders(orderData);
+      }
+    }
+
+    /** 📌 DataTables 데이터 렌더링 */
+    function renderOrders(data) {
+      if (!table) return;
+
+      table.clear();
+      let totalSum = 0;
+
+      data.forEach(d => {
+        const total = (d.qty || 0) * (d.price || 0);
+        totalSum += total;
+
+        table.row.add([
+          `<input type="checkbox" class="row-check" />`,
+          d.order_code,
+          d.product_code,
+          d.customer_code,
+          d.qty,
+          Number(d.price).toLocaleString(),
+          Number(total).toLocaleString(),
+          formatDate(d.issue_dt), // ⭐ 발행일
+          formatDate(d.closing_dt), // ⭐ 마감일
+          d.issue_user_id ?? "",
+          d.remark ?? ""
+        ]);
+      });
+
+      table.draw();
+      totalSumEl.textContent = totalSum.toLocaleString();
+    }
+
+    /** ✏ 더블클릭 → 수정 페이지 */
+    // $("#datatable tbody").on("dblclick", "tr", function () {
+    //   if (!table) return;
+    //   const orderNo = table.row(this).data()?.[1];
+    //   if (orderNo) window.location.href = `/orders/upd/${orderNo}`;
+    // });
+
+    /** ➕ 등록 버튼 */
+    document.querySelector("#addOrderBtn").addEventListener("click", () => {
+      window.location.href = "/orders/ins";
+    });
+
+
+    /** 🗑 선택삭제 */
+    document.getElementById("deleteSelectedBtn").addEventListener("click", async () => {
+
+      const checkedList = [...document.querySelectorAll(".row-check:checked")];
+
+      if (checkedList.length === 0) {
+        return alert("❗ 삭제할 항목을 선택하세요.");
+      }
+
+      if (!confirm(`🗑 선택된 ${checkedList.length}건을 삭제하시겠습니까?`)) {
+        return;
+      }
+
+      const orderCodes = checkedList.map(chk => {
+        const row = chk.closest("tr");
+        return table.row(row).data()[1]; // 2번째 컬럼이 order_code
+      });
+
+      const res = await fetch("/orders/delete", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          orderCodes
+        })
+      });
+
+      const json = await res.json();
+
+      /* ---------------------------------------------------------
+         📌 실패한 경우 — 백엔드에서 전달한 message 그대로 출력
+      --------------------------------------------------------- */
+      if (!json.success) {
+        alert(`❗ 삭제 실패: ${json.message}`);
+        return;
+      }
+
+      /* ---------------------------------------------------------
+         📌 프론트 테이블에서 삭제
+      --------------------------------------------------------- */
+      checkedList.forEach(chk => {
+        const row = chk.closest("tr");
+        table.row(row).remove().draw();
+      });
+
+      alert("🗑 선택된 항목이 삭제되었습니다.");
+    });
+
+
+    /* ------------------------------------------------------------------
+         🔍 검색 필터 기능 구현
+      ------------------------------------------------------------------ */
+    document.getElementById("searchBtn").addEventListener("click", () => {
+      const type = document.getElementById("filterType").value; // 검색유형
+      const keyword = document.getElementById("filterKeyword").value.trim();
+      const dateType = document.getElementById("filterDateType").value;
+      const start = document.getElementById("dateStart").value;
+      const end = document.getElementById("dateEnd").value;
+
+      let filtered = [...orderData];
+
+      // 1️⃣ 검색유형 + 검색어 필터
+      if (keyword !== "") {
+        filtered = filtered.filter(row => {
+          const fieldVal = (row[type] ?? "").toString();
+          return fieldVal.includes(keyword);
+        });
+      }
+
+      // 2️⃣ 날짜유형 필터
+      if (dateType !== "all" && (start !== "" || end !== "")) {
+        filtered = filtered.filter(row => {
+          const dateVal = formatDate(row[dateType]); // order_date 또는 delivery_date
+          if (!dateVal) return false;
+
+          if (start && dateVal < start) return false;
+          if (end && dateVal > end) return false;
+
+          return true;
+        });
+      }
+
+      // 3️⃣ 필터된 결과 렌더링
+      renderOrders(filtered);
+    });
+
+
+
   });
-
-  
-
-});
 </script>
