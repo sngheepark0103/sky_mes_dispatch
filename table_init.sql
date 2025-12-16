@@ -5,7 +5,8 @@ CREATE TABLE
         order_code VARCHAR(100) NOT NULL COMMENT '수주 코드(단순 노출용)',
         order_state_code int NOT NULL DEFAULT 0 COMMENT '수주 상태 코드',
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
-        customer_code VARCHAR(100) NOT NULL COMMENT '거래처 코드',
+        customer_code VARCHAR(100) DEFAULT NULL COMMENT '거래처 코드',
+        warehouse_code VARCHAR(100) DEFAULT NULL COMMENT '보관창고 코드',
         qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '수량',
         price FLOAT NOT NULL DEFAULT 0.0 COMMENT '단가',
         issue_user_id VARCHAR(50) NOT NULL COMMENT '수주(발행) 유저 ID',
@@ -39,8 +40,7 @@ CREATE TABLE
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
         product_name VARCHAR(255) DEFAULT '' COMMENT '제품 명',
         project_name VARCHAR(255) DEFAULT '' COMMENT '사업 명',
-        warehouse_code VARCHAR(100) DEFAULT NULL COMMENT '보관창고 코드',
-        -- 여기부터 다시생각
+        bom_rev VARCHAR(10) DEFAULT NULL COMMENT '적용된 BOM Rev',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
@@ -148,37 +148,46 @@ CREATE TABLE
         UNIQUE KEY uk_warehouse_code (warehouse_code)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '창고 정보';
 
+CREATE TABLE
+    tb_bom (
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        bom_rev VARCHAR(10) NOT NULL COMMENT 'Rev',
+        swbs VARCHAR(255) DEFAULT '' COMMENT 'SWBS',
+        tr VARCHAR(255) DEFAULT '' COMMENT 'TR',
+        ir VARCHAR(255) DEFAULT '' COMMENT 'IR',
+        efc VARCHAR(255) DEFAULT '' COMMENT 'EFC',
+        mfc VARCHAR(255) DEFAULT '' COMMENT 'MFC',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (product_code, bom_rev)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = 'BOM 정보';
+
 -- ##############################################################################################################################
 -- 여기부터  pivot 테이블
 -- ##############################################################################################################################
 CREATE TABLE
-    tb_product_bom (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    tb_bom_material (
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        bom_rev VARCHAR(10) NOT NULL COMMENT 'Rev',
         material_code VARCHAR(100) NOT NULL COMMENT '자재 코드',
         qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '소요량',
         unit VARCHAR(50) DEFAULT 'EA' COMMENT '단위',
-        description TEXT COMMENT '설명',
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
-        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
-        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
-        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
-        PRIMARY KEY (id),
-        UNIQUE KEY uk_code (product_code, material_code)
-    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = 'BOM 정보 (제품-자재 연계)';
+        PRIMARY KEY (product_code, bom_rev, material_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = 'BOM 자재 목록 정보';
 
 CREATE TABLE
     tb_product_routing (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
-        seq INT UNSIGNED NOT NULL COMMENT '공정 순서',
+        routing_seq INT UNSIGNED NOT NULL COMMENT '공정 순서',
         process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
+        facility_code VARCHAR(100) DEFAULT NULL COMMENT '설비 코드',
+        labor INT NOT NULL DEFAULT 0 COMMENT '표준공수(분)',
+        work_type VARCHAR(10) NOT NULL DEFAULT 'in' COMMENT '작업 구분 (in: 사내, out: 외주)',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
-        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
-        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
-        PRIMARY KEY (id),
-        UNIQUE KEY uk_code (product_code, seq)
+        PRIMARY KEY (product_code, routing_seq)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '라우팅 정보 (제품-공정 연계)';
 
 -- ##############################################################################################################################
