@@ -524,11 +524,37 @@ export const getOrderSheetPDF = async (req, res) => {
       return res.status(400).json({ success: false, message: "주문 ID가 필요합니다." });
     }
 
-    const pdfPath = path.join(PDF_DIR, `${orderId}.pdf`);
+    let pdfPath = path.join(PDF_DIR, `${orderId}.pdf`);
 
-    // 파일 존재 여부 확인
+    // 파일 존재 여부 확인 - 없으면 새로 생성
     if (!fs.existsSync(pdfPath)) {
-      return res.status(404).json({ success: false, message: "지시서 PDF를 찾을 수 없습니다." });
+      // DB에서 주문 정보 조회
+      const [orders] = await db_query(`SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?`, [orderId]);
+
+      if (orders.length === 0) {
+        return res.status(404).json({ success: false, message: "해당 수주 정보를 찾을 수 없습니다." });
+      }
+
+      const order = orders[0];
+
+      // PDF 생성
+      try {
+        pdfPath = await generateOrderSheetPDF({
+          orderId: order.id,
+          order_code: order.order_code,
+          product_code: order.product_code,
+          customer_code: order.customer_code,
+          warehouse_code: order.warehouse_code,
+          qty: order.qty,
+          price: order.price,
+          issue_dt: order.issue_dt,
+          closing_dt: order.closing_dt,
+          remark: order.remark,
+        });
+      } catch (pdfErr) {
+        console.error("PDF 생성 오류:", pdfErr);
+        return res.status(500).json({ success: false, message: "지시서 PDF 생성 중 오류가 발생했습니다." });
+      }
     }
 
     // PDF 파일 전송

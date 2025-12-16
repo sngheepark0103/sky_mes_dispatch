@@ -90,6 +90,7 @@
           <th>마감일</th>
           <th>발행자</th>
           <th>비고</th>
+          <th>지시서</th>
         </tr>
       </thead>
 
@@ -102,7 +103,7 @@
         <tr>
           <td colspan="7" class="text-end fw-bold">총합계금액(₩)</td>
           <td id="totalSum" class="text-end fw-bold text-primary">0</td>
-          <td colspan="4"></td>
+          <td colspan="5"></td>
         </tr>
       </tfoot>
     </table>
@@ -244,7 +245,8 @@
           formatDate(d.issue_dt), // ⭐ 발행일
           formatDate(d.closing_dt), // ⭐ 마감일
           d.issue_user_name ?? d.issue_user_id ?? "",
-          d.remark ?? ""
+          d.remark ?? "",
+          `<button class="btn btn-outline-primary btn-sm py-0 px-2" onclick="window.open('/orders/sheet/${d.id}', '_blank')">조회</button>`
         ]);
       });
 
