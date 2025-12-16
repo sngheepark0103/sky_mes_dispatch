@@ -171,10 +171,11 @@ CREATE TABLE
     tb_bom_material (
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
         bom_rev VARCHAR(10) NOT NULL COMMENT 'Rev',
+        bom_seq INT UNSIGNED NOT NULL COMMENT '순서',
         material_code VARCHAR(100) NOT NULL COMMENT '자재 코드',
         qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '소요량',
         unit VARCHAR(50) DEFAULT 'EA' COMMENT '단위',
-        PRIMARY KEY (product_code, bom_rev, material_code)
+        PRIMARY KEY (product_code, bom_rev, bom_seq)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = 'BOM 자재 목록 정보';
 
 CREATE TABLE

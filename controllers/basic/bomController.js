@@ -1,93 +1,145 @@
 import { TABLE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
+import pool from "../../database/connection.js";
 
 /** 📋 BOM 목록 + 검색 */
 export const getAllBoms = async (req, res) => {
-  const { product_code, product_name } = req.query;
+  const { product_code } = req.query;
 
-  let query = `SELECT pd.*, p.product_name, m.material_name
-    FROM ${TABLE.TB_PRODUCT_BOM} AS pd
-    JOIN ${TABLE.TB_PRODUCT} AS p ON pd.product_code = p.product_code
-    JOIN ${TABLE.TB_MATERIAL} AS m ON pd.material_code = m.material_code
-    WHERE 1=1`;
-  const params = [];
+  let product = null;
+  let bom_list = null;
+  let material_list = [];
+  let rev_material_obj = {};
+  let material_obj = {};
 
-  if (product_code?.trim()) {
-    query += " AND pd.product_code LIKE ?";
-    params.push(`%${product_code.trim()}%`);
+  product = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [product_code]);
+  product = product[0].length > 0 ? product[0][0] : null;
+
+  if (product) {
+    material_list = (await db_query(`SELECT * FROM ${TABLE.TB_MATERIAL}`))[0];
+
+    for (const material of material_list) {
+      material_obj[material.material_code] = material;
+    }
+
+    bom_list = await db_query(`SELECT * FROM ${TABLE.TB_BOM} WHERE product_code = ?`, [product_code]);
+    bom_list = bom_list[0].length > 0 ? bom_list[0] : [];
+
+    if (bom_list.length > 0) {
+      var [rows] = await db_query(
+        `SELECT * FROM ${TABLE.TB_BOM_MATERIAL} WHERE product_code = ? order by bom_rev DESC, bom_seq ASC`,
+        [product_code]
+      );
+
+      for (const row of rows) {
+        if (!rev_material_obj[row.bom_rev]) {
+          rev_material_obj[row.bom_rev] = [];
+        }
+        rev_material_obj[row.bom_rev].push({
+          ...row,
+          material_name: material_obj[row.material_code]?.material_name || "",
+        });
+      }
+    }
   }
-  if (product_name?.trim()) {
-    query += " AND p.product_name LIKE ?";
-    params.push(`%${product_name.trim()}%`);
-  }
-
-  const [rows] = await db_query(query, params);
 
   return res.render("pages/기준정보/BOM정보", {
     title: "기준정보 - BOM 관리",
-    boms: rows,
-    filters: { product_code, product_name },
+    product_code: product_code,
+    product: product,
+    bom_list: bom_list,
+    material_list: material_list,
+    rev_material_obj: rev_material_obj,
   });
 };
 
-/** 🆕 등록 페이지 */
-export const renderBomInsert = async (req, res) => {
-  const [products] = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT}`);
-  const [materials] = await db_query(`SELECT * FROM ${TABLE.TB_MATERIAL}`);
+/** 💾 BOM 저장 (트랜잭션) */
+export const saveBom = async (req, res) => {
+  let { product_code, rev, bom_list, bom_info } = req.body;
 
-  return res.render("pages/기준정보/BOM정보_INS", {
-    title: "기준정보 - BOM 등록",
-    products,
-    materials,
-  });
-};
+  const connection = await pool.getConnection();
 
-/** 🆕 등록 처리 */
-export const insertBom = async (req, res) => {
-  const { product_code, material_code, qty, unit, description } = req.body;
+  try {
+    await connection.beginTransaction();
 
-  const [exist] = await db_query(
-    `SELECT COUNT(*) AS cnt FROM ${TABLE.TB_PRODUCT_BOM}
-       WHERE product_code = ? AND material_code = ?`,
-    [product_code, material_code]
-  );
+    // 신규 Rev인 경우 다음 Rev 문자 계산
 
-  if (exist[0].cnt > 0) {
-    return res.send(`
-        <script>
-          alert('⚠️ 이미 등록된 제품-자재 입니다. 다른 제품을 선택해주세요.');
-          history.back();
-        </script>
-      `);
+    if (rev === "__NEW__") {
+      // 신규
+      var [rows] = await connection.query(
+        `select bom_rev from ${TABLE.TB_BOM} where product_code = ? order by bom_rev desc`,
+        [product_code]
+      );
+      if (rows.length === 0) {
+        rev = "A";
+      } else {
+        rev = String.fromCharCode(rows[0].bom_rev.charCodeAt(0) + 1);
+      }
+
+      // BOM 신규 등록
+      await connection.query(
+        `INSERT INTO ${TABLE.TB_BOM} (product_code, bom_rev, swbs, tr, ir, efc, mfc, created_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          product_code,
+          rev,
+          bom_info?.swbs || "",
+          bom_info?.tr || "",
+          bom_info?.ir || "",
+          bom_info?.efc || "",
+          bom_info?.mfc || "",
+          req?.user?.id ?? "test_user",
+        ]
+      );
+    } else {
+      // 업데이트
+      await connection.query(
+        `UPDATE ${TABLE.TB_BOM} SET swbs = ?, tr = ?, ir = ?, efc = ?, mfc = ?, updated_user_id = ? WHERE product_code = ? AND bom_rev = ?`,
+        [
+          bom_info?.swbs || "",
+          bom_info?.tr || "",
+          bom_info?.ir || "",
+          bom_info?.efc || "",
+          bom_info?.mfc || "",
+          req?.user?.id ?? "test_user",
+          product_code,
+          rev,
+        ]
+      );
+    }
+
+    // 기존 BOM 자재 삭제
+    await connection.query(`DELETE FROM ${TABLE.TB_BOM_MATERIAL} WHERE product_code = ? AND bom_rev = ?`, [
+      product_code,
+      rev,
+    ]);
+
+    // BOM 자재 데이터 삽입
+    let i = 0;
+    for (const item of bom_list) {
+      i += 1;
+      await connection.query(
+        `INSERT INTO ${TABLE.TB_BOM_MATERIAL} (product_code, bom_rev, bom_seq, material_code, qty, unit) VALUES (?, ?, ?, ?, ?, ?)`,
+        [product_code, rev, i, item.material_code, item.qty, item.unit]
+      );
+    }
+
+    // product 테이블 rev 업데이트
+    await connection.query(`UPDATE ${TABLE.TB_PRODUCT} SET bom_rev = ? WHERE product_code = ?`, [rev, product_code]);
+
+    await connection.commit();
+
+    return res.json({
+      success: true,
+      message: `저장이 완료되었습니다.`,
+    });
+  } catch (error) {
+    await connection.rollback();
+    console.error("BOM 저장 오류:", error);
+    return res.json({
+      success: false,
+      message: `BOM 저장 중 오류가 발생했습니다: ${error.message}`,
+    });
+  } finally {
+    connection.release();
   }
-
-  await db_query(
-    `
-      INSERT INTO ${TABLE.TB_PRODUCT_BOM} 
-        (product_code, material_code, qty, unit, description, created_user_id)
-      VALUES (?, ?, ?, ?, ?, ?)
-      `,
-    [product_code, material_code, qty, unit, description, req?.user?.id ?? "test_user"]
-  );
-
-  return res.send(`
-      <script>
-        alert('✅ BOM이 성공적으로 등록되었습니다.');
-        window.location.href='/boms';
-      </script>
-    `);
-};
-
-/** 🗑 선택 삭제 */
-export const deleteBom = async (req, res) => {
-  const ids = req.body.delete_ids;
-  if (!ids || ids.length === 0) return res.redirect("/boms");
-
-  const idArray = Array.isArray(ids) ? ids : [ids];
-
-  for (const bomId of idArray) {
-    await db_query(`DELETE FROM ${TABLE.TB_PRODUCT_BOM} WHERE id = ?`, [bomId]);
-  }
-
-  return res.redirect("/boms");
 };

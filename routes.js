@@ -142,12 +142,10 @@ router.post("/customers/upd/:customer_id", updateCustomer);
 router.post("/customers/delete", batchDeleteCustomers);
 
 /* 🧾 기준정보 - BOM정보 */
-import { getAllBoms, renderBomInsert, insertBom, deleteBom } from "./controllers/basic/bomController.js";
+import { getAllBoms, saveBom } from "./controllers/basic/bomController.js";
 
 router.get("/boms", getAllBoms);
-router.get("/boms/ins", renderBomInsert);
-router.post("/boms/ins", insertBom);
-router.post("/boms/delete", deleteBom);
+router.post("/boms/save", saveBom);
 
 /* ⚙ 기준정보 - 라우팅정보 */
 import {
@@ -288,11 +286,6 @@ router.get("/performance", (req, res) => {
 
 router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");
-});
-
-
-router.get("/boms-test", (req, res) => {
-  res.render("pages/기준정보/BOM정보_퍼블리싱");
 });
 
 router.get("/routing-test", (req, res) => {
