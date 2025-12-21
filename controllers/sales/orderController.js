@@ -13,27 +13,24 @@ const __dirname = path.dirname(__filename);
 const PDF_DIR = path.resolve(__dirname, "../../uploads/order-sheets");
 
 /* ---------------------------------------------------------
-   📌 ID 생성 함수 (ORD + YYMMDD + 4자리 시퀀스)
+   📌 ID 생성 함수 (현재년도 + 5자리 시퀀스)
+   예: 202500001, 202500002, ...
 --------------------------------------------------------- */
 const generateOrderId = async () => {
-  const today = new Date();
-  const yy = String(today.getFullYear()).slice(-2);
-  const mm = String(today.getMonth() + 1).padStart(2, "0");
-  const dd = String(today.getDate()).padStart(2, "0");
-  const prefix = `ORD${yy}${mm}${dd}`;
+  const year = String(new Date().getFullYear()); // 예: "2025"
 
   const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id LIKE ? ORDER BY id DESC LIMIT 1`, [
-    `${prefix}%`,
+    `${year}%`,
   ]);
 
   let seq = 1;
   if (rows.length > 0) {
     const lastId = rows[0].id;
-    const lastSeq = parseInt(lastId.slice(-4), 10);
+    const lastSeq = parseInt(lastId.slice(-5), 10); // 마지막 5자리 추출
     seq = lastSeq + 1;
   }
 
-  return `${prefix}${String(seq).padStart(4, "0")}`;
+  return `${year}${String(seq).padStart(5, "0")}`;
 };
 
 /* ---------------------------------------------------------
