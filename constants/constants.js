@@ -23,6 +23,7 @@ export const TABLE = {
   TB_ERROR_LOGS: "tb_error_logs", // 에러 로그
 
   TB_DOCUMENT: "tb_document", // 문서 정보
+  TB_PROCESS_DOCUMENT: "tb_process_document", // 공정-문서 연계 테이블
 };
 
 export const STATE = {

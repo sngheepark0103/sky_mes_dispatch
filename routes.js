@@ -73,6 +73,9 @@ import {
   renderProcessUpdate,
   updateProcess,
   batchDeleteProcesses,
+  addProcessDocument,
+  removeProcessDocument,
+  getProcessDocuments,
 } from "./controllers/basic/processController.js";
 
 router.get("/processes", getAllProcesses);
@@ -81,6 +84,11 @@ router.post("/processes/ins", insertProcess);
 router.get("/processes/upd/:id", renderProcessUpdate);
 router.post("/processes/upd/:id", updateProcess);
 router.post("/processes/delete", batchDeleteProcesses);
+
+// 공정-문서 연결 관리
+router.post("/processes/documents/add", addProcessDocument);
+router.post("/processes/documents/remove", removeProcessDocument);
+router.get("/processes/documents/:process_code", getProcessDocuments);
 
 // 기준정보 - 설비정보
 import {

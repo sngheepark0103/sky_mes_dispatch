@@ -208,6 +208,18 @@ CREATE TABLE
 -- 여기부터  pivot 테이블
 -- ##############################################################################################################################
 CREATE TABLE
+    tb_process_document (
+        id INT UNSIGNED AUTO_INCREMENT COMMENT '고유 ID',
+        process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
+        document_id INT UNSIGNED NOT NULL COMMENT '문서 ID',
+        remark VARCHAR(500) COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE INDEX uk_process_document (process_code, document_id)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '공정-문서 연계 테이블';
+
+CREATE TABLE
     tb_bom_material (
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
         bom_rev VARCHAR(10) NOT NULL COMMENT 'Rev',

@@ -31,15 +31,20 @@ export const getAllProcesses = async (req, res) => {
 };
 
 /** 🆕 등록 페이지 */
-export const renderProcessInsert = (req, res) => {
+export const renderProcessInsert = async (req, res) => {
+  // 전체 문서 목록 (연결용)
+  const [allDocs] = await db_query(`SELECT * FROM ${TABLE.TB_DOCUMENT} ORDER BY document_code`);
+
   res.render("pages/기준정보/공정정보_INS", {
     title: "기준정보 - 공정등록",
+    allDocs,
   });
 };
 
 /** 🆕 등록 처리 */
 export const insertProcess = async (req, res) => {
   const { process_code, process_name, description } = req.body;
+  let { document_ids, document_seqs, document_remarks } = req.body;
 
   if (!process_code || !process_name) {
     return res.send(`
@@ -69,6 +74,23 @@ export const insertProcess = async (req, res) => {
     [process_code, process_name, description, req?.user?.id ?? "system"]
   );
 
+  // 문서 연결 처리
+  if (document_ids) {
+    const docIdArray = Array.isArray(document_ids) ? document_ids : [document_ids];
+    const docSeqArray = Array.isArray(document_seqs) ? document_seqs : [document_seqs];
+    const docRemarkArray = Array.isArray(document_remarks) ? document_remarks : [document_remarks];
+
+    for (let i = 0; i < docIdArray.length; i++) {
+      if (docIdArray[i]) {
+        await db_query(
+          `INSERT INTO ${TABLE.TB_PROCESS_DOCUMENT} (process_code, document_id, seq, remark, created_user_id)
+           VALUES (?, ?, ?, ?, ?)`,
+          [process_code, docIdArray[i], docSeqArray[i] || 0, docRemarkArray[i] || "", req?.user?.id ?? "system"]
+        );
+      }
+    }
+  }
+
   return res.send(`
       <script>
         alert('✅ 공정이 등록되었습니다.');
@@ -84,9 +106,25 @@ export const renderProcessUpdate = async (req, res) => {
   if (rows.length === 0)
     return res.status(404).send(`<script>alert('해당 공정 정보를 찾을 수 없습니다.'); history.back();</script>`);
 
+  const process = rows[0];
+
+  // 해당 공정에 연결된 문서 목록 조회
+  const [linkedDocs] = await db_query(
+    `SELECT pd.id as pivot_id, pd.remark as pivot_remark, d.*
+     FROM ${TABLE.TB_PROCESS_DOCUMENT} pd
+     JOIN ${TABLE.TB_DOCUMENT} d ON pd.document_id = d.id
+     WHERE pd.process_code = ?`,
+    [process.process_code]
+  );
+
+  // 전체 문서 목록 (연결용)
+  const [allDocs] = await db_query(`SELECT * FROM ${TABLE.TB_DOCUMENT} ORDER BY document_code`);
+
   return res.render("pages/기준정보/공정정보_UPD", {
     title: "기준정보 - 공정수정",
-    process: rows[0],
+    process,
+    linkedDocs,
+    allDocs,
   });
 };
 
@@ -118,8 +156,80 @@ export const batchDeleteProcesses = async (req, res) => {
   const idArray = Array.isArray(ids) ? ids : [ids];
 
   if (idArray.length > 0) {
+    // 공정코드 조회 후 연결된 문서 관계도 삭제
+    const [processes] = await db_query(`SELECT process_code FROM ${TABLE.TB_PROCESS} WHERE id IN (?)`, [idArray]);
+    const processCodes = processes.map((p) => p.process_code);
+    if (processCodes.length > 0) {
+      await db_query(`DELETE FROM ${TABLE.TB_PROCESS_DOCUMENT} WHERE process_code IN (?)`, [processCodes]);
+    }
     await db_query(`DELETE FROM ${TABLE.TB_PROCESS} WHERE id IN (?)`, [idArray]);
   }
 
   return res.send(`<script>alert('🗑️ 선택된 공정이 삭제되었습니다.'); window.location.href='/processes';</script>`);
+};
+
+/** 📎 공정-문서 연결 추가 */
+export const addProcessDocument = async (req, res) => {
+  const { process_code, document_id, seq, remark } = req.body;
+
+  if (!process_code || !document_id) {
+    return res.status(400).json({ success: false, message: "공정코드와 문서ID는 필수입니다." });
+  }
+
+  try {
+    // 중복 체크
+    const [existing] = await db_query(
+      `SELECT id FROM ${TABLE.TB_PROCESS_DOCUMENT} WHERE process_code = ? AND document_id = ?`,
+      [process_code, document_id]
+    );
+    if (existing.length > 0) {
+      return res.status(400).json({ success: false, message: "이미 연결된 문서입니다." });
+    }
+
+    await db_query(
+      `INSERT INTO ${TABLE.TB_PROCESS_DOCUMENT} (process_code, document_id, seq, remark, created_user_id)
+       VALUES (?, ?, ?, ?, ?)`,
+      [process_code, document_id, seq || 0, remark || "", req?.user?.id ?? "system"]
+    );
+
+    return res.json({ success: true, message: "문서가 연결되었습니다." });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/** 🗑 공정-문서 연결 삭제 */
+export const removeProcessDocument = async (req, res) => {
+  const { pivot_id } = req.body;
+
+  if (!pivot_id) {
+    return res.status(400).json({ success: false, message: "삭제할 항목을 선택해주세요." });
+  }
+
+  try {
+    const idArray = Array.isArray(pivot_id) ? pivot_id : [pivot_id];
+    await db_query(`DELETE FROM ${TABLE.TB_PROCESS_DOCUMENT} WHERE id IN (?)`, [idArray]);
+    return res.json({ success: true, message: "연결이 삭제되었습니다." });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/** 📋 공정에 연결된 문서 목록 조회 (AJAX) */
+export const getProcessDocuments = async (req, res) => {
+  const { process_code } = req.params;
+
+  try {
+    const [rows] = await db_query(
+      `SELECT pd.id as pivot_id, pd.seq, pd.remark as pivot_remark, d.*
+       FROM ${TABLE.TB_PROCESS_DOCUMENT} pd
+       JOIN ${TABLE.TB_DOCUMENT} d ON pd.document_id = d.id
+       WHERE pd.process_code = ?
+       ORDER BY pd.seq ASC`,
+      [process_code]
+    );
+    return res.json({ success: true, data: rows });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
 };
