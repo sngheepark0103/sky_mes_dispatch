@@ -168,6 +168,42 @@ CREATE TABLE
         PRIMARY KEY (product_code, bom_rev)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = 'BOM 정보';
 
+CREATE TABLE
+    tb_user_info (
+        user_id varchar(50) NOT NULL COMMENT '사용자ID',
+        user_name varchar(100) NOT NULL COMMENT '사용자명',
+        department varchar(100) DEFAULT NULL COMMENT '부서명',
+        position varchar(100) DEFAULT NULL COMMENT '직급',
+        phone varchar(50) DEFAULT NULL COMMENT '연락처',
+        email varchar(100) DEFAULT NULL COMMENT '이메일',
+        created_at datetime DEFAULT current_timestamp() COMMENT '등록일',
+        password varchar(255) NOT NULL COMMENT '비밀번호',
+        PRIMARY KEY (user_id),
+        KEY idx_user_name (user_name),
+        KEY idx_department (department),
+        KEY idx_position (position)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 문서
+CREATE TABLE
+    tb_document (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        document_code VARCHAR(50) NOT NULL COMMENT '문서 코드',
+        document_type VARCHAR(50) DEFAULT NULL COMMENT '문서 유형 (SPEC, DRAWING 등)',
+        rev VARCHAR(20) DEFAULT NULL COMMENT '리비전',
+        adcn_rev VARCHAR(20) DEFAULT NULL COMMENT 'ADCN 리비전',
+        document_name VARCHAR(255) DEFAULT '' COMMENT '문서명',
+        file_path VARCHAR(512) DEFAULT NULL COMMENT '파일 경로',
+        file_name VARCHAR(255) DEFAULT NULL COMMENT '원본 파일명',
+        remark VARCHAR(512) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE INDEX uk_document_code (document_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '문서 정보';
+
 -- ##############################################################################################################################
 -- 여기부터  pivot 테이블
 -- ##############################################################################################################################
@@ -198,18 +234,3 @@ CREATE TABLE
 -- ##############################################################################################################################
 -- 여기부터 수주 이후 생성되는 테이블
 -- ##############################################################################################################################
-CREATE TABLE
-    tb_user_info (
-        user_id varchar(50) NOT NULL COMMENT '사용자ID',
-        user_name varchar(100) NOT NULL COMMENT '사용자명',
-        department varchar(100) DEFAULT NULL COMMENT '부서명',
-        position varchar(100) DEFAULT NULL COMMENT '직급',
-        phone varchar(50) DEFAULT NULL COMMENT '연락처',
-        email varchar(100) DEFAULT NULL COMMENT '이메일',
-        created_at datetime DEFAULT current_timestamp() COMMENT '등록일',
-        password varchar(255) NOT NULL COMMENT '비밀번호',
-        PRIMARY KEY (user_id),
-        KEY idx_user_name (user_name),
-        KEY idx_department (department),
-        KEY idx_position (position)
-    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;

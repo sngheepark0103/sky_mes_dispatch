@@ -21,6 +21,8 @@ export const TABLE = {
   TB_USER_HISTORY: "tb_user_history", // 유저 로그인 이력
 
   TB_ERROR_LOGS: "tb_error_logs", // 에러 로그
+
+  TB_DOCUMENT: "tb_document", // 문서 정보
 };
 
 export const STATE = {

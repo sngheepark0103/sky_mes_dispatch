@@ -36,6 +36,7 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use("/resources", express.static("./resources"));
 app.use("/pages", express.static("./views/pages"));
+app.use("/uploads", express.static("./uploads")); // 업로드 파일 정적 제공
 
 // EJS 설정
 app.set("view engine", "ejs");

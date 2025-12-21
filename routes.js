@@ -164,6 +164,27 @@ router.post("/routings/save", saveRoutingRows);
 router.get("/processes/list", getProcessList);
 router.get("/facilities/list", getFacilityList);
 
+/* 📄 기준정보 - 문서정보 */
+import {
+  getAllDocuments,
+  renderDocumentInsert,
+  insertDocument,
+  renderDocumentUpdate,
+  updateDocument,
+  batchDeleteDocuments,
+  downloadDocument,
+  viewDocument,
+} from "./controllers/basic/documentController.js";
+
+router.get("/documents", getAllDocuments);
+router.get("/documents/insert", renderDocumentInsert);
+router.post("/documents/insert", upload.single("file"), insertDocument);
+router.get("/documents/update/:id", renderDocumentUpdate);
+router.post("/documents/update/:id", upload.single("file"), updateDocument);
+router.post("/documents/batch-delete", batchDeleteDocuments);
+router.get("/documents/download/:id", downloadDocument);
+router.get("/documents/view/:id", viewDocument);
+
 /* ────────────────────────────────
    📦 자재관리 (신규 추가)
 ──────────────────────────────── */
