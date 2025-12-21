@@ -223,13 +223,13 @@ export const deleteOrders = async (req, res) => {
     }
 
     // order_state_code가 0이 아닌 데이터가 있는지 체크
-    const invalid = rows.filter((r) => r.order_state_code !== 0);
+    const invalid = rows.filter((r) => r.order_state_code > STATE.일반수주_등록);
 
     if (invalid.length > 0) {
-      const invalidList = invalid.map((i) => i.order_code).join(", ");
+      const invalidList = invalid.map((i) => `"${i.order_code}"`).join(", ");
       return res.json({
         success: false,
-        message: `수주코드: ${invalidList}는 진행 중인 수주이므로 삭제할 수 없습니다.`,
+        message: `수주코드: [${invalidList}]는 진행 중인 수주이므로 삭제할 수 없습니다.`,
       });
     }
 
@@ -415,7 +415,7 @@ export const uploadOrdersExcel = async (req, res) => {
 };
 
 //  지시서 페이지 조회 (HTML 렌더링)
-export const getOrderSheetPDF = async (req, res) => {
+export const viewOrderSheet = async (req, res) => {
   try {
     const { orderId } = req.params;
 
@@ -424,7 +424,12 @@ export const getOrderSheetPDF = async (req, res) => {
     }
 
     // DB에서 주문 정보 조회
-    const [orders] = await db_query(`SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?`, [orderId]);
+    const [orders] = await db_query(
+      `SELECT o.*,
+        (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = o.issue_user_id) AS issue_user_name
+      FROM ${TABLE.TB_ORDER} o WHERE o.id = ?`,
+      [orderId]
+    );
 
     if (orders.length === 0) {
       return res.status(404).json({ success: false, message: "해당 수주 정보를 찾을 수 없습니다." });
@@ -433,7 +438,11 @@ export const getOrderSheetPDF = async (req, res) => {
     const order = orders[0];
 
     // 제품 정보 조회
-    const [products] = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [order.product_code]);
+    const [products] = await db_query(
+      `SELECT *
+      FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`,
+      [order.product_code]
+    );
     const product = products[0] || {};
 
     // 거래처 정보 조회
@@ -448,6 +457,50 @@ export const getOrderSheetPDF = async (req, res) => {
     ]);
     const warehouse = warehouses[0] || {};
 
+    // bom
+    const [boms] = await db_query(
+      `
+      SELECT *,
+        (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = created_user_id) AS created_user_name,
+        (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = updated_user_id) AS updated_user_name
+      FROM ${TABLE.TB_BOM}
+      WHERE product_code = ?
+      ORDER BY bom_rev DESC
+      LIMIT 1
+    `,
+      [order.product_code]
+    );
+    if (boms.length === 0) {
+      return res.status(404).json({ success: false, message: "해당 제품의 BOM 정보를 찾을 수 없습니다." });
+    }
+    const bom = boms[0];
+
+    // bom material
+    const [bomMaterials] = await db_query(
+      `
+      SELECT *
+      FROM ${TABLE.TB_BOM_MATERIAL}
+        JOIN ${TABLE.TB_MATERIAL} ON ${TABLE.TB_BOM_MATERIAL}.material_code = ${TABLE.TB_MATERIAL}.material_code
+      WHERE product_code = ?
+        AND bom_rev = ?
+      ORDER BY bom_seq ASC
+    `,
+      [bom.product_code, bom.bom_rev]
+    );
+
+    // routing
+    const [routings] = await db_query(
+      `
+      SELECT *
+      FROM ${TABLE.TB_PRODUCT_ROUTING}
+        JOIN ${TABLE.TB_PROCESS} ON ${TABLE.TB_PRODUCT_ROUTING}.process_code = ${TABLE.TB_PROCESS}.process_code
+        LEFT JOIN ${TABLE.TB_FACILITY} ON ${TABLE.TB_PRODUCT_ROUTING}.facility_code = ${TABLE.TB_FACILITY}.facility_code
+      WHERE product_code = ?
+      ORDER BY routing_seq ASC
+    `,
+      [order.product_code]
+    );
+
     // EJS 데이터 준비
     const cur_date = new Date().toISOString().split("T")[0];
     const item = {
@@ -456,6 +509,12 @@ export const getOrderSheetPDF = async (req, res) => {
       product: product,
       customer: customer,
       warehouse: warehouse,
+      bom: bom,
+      bom_materials: bomMaterials,
+      routings: routings,
+
+      basic_documents: [],
+      process_documents: [],
     };
 
     // EJS 템플릿 렌더링
