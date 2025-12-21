@@ -145,7 +145,6 @@
   async function addDocument() {
     const docSelect = document.getElementById('documentSelect');
     const documentId = docSelect.value;
-    const seq = document.getElementById('docSeq').value || 0;
     const remark = document.getElementById('docRemark').value || '';
 
     if (!documentId) {
@@ -162,7 +161,6 @@
         body: JSON.stringify({
           process_code: processCode,
           document_id: documentId,
-          seq,
           remark
         })
       });

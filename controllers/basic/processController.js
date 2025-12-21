@@ -44,7 +44,7 @@ export const renderProcessInsert = async (req, res) => {
 /** 🆕 등록 처리 */
 export const insertProcess = async (req, res) => {
   const { process_code, process_name, description } = req.body;
-  let { document_ids, document_seqs, document_remarks } = req.body;
+  let { document_ids, document_remarks } = req.body;
 
   if (!process_code || !process_name) {
     return res.send(`
@@ -77,15 +77,14 @@ export const insertProcess = async (req, res) => {
   // 문서 연결 처리
   if (document_ids) {
     const docIdArray = Array.isArray(document_ids) ? document_ids : [document_ids];
-    const docSeqArray = Array.isArray(document_seqs) ? document_seqs : [document_seqs];
     const docRemarkArray = Array.isArray(document_remarks) ? document_remarks : [document_remarks];
 
     for (let i = 0; i < docIdArray.length; i++) {
       if (docIdArray[i]) {
         await db_query(
-          `INSERT INTO ${TABLE.TB_PROCESS_DOCUMENT} (process_code, document_id, seq, remark, created_user_id)
-           VALUES (?, ?, ?, ?, ?)`,
-          [process_code, docIdArray[i], docSeqArray[i] || 0, docRemarkArray[i] || "", req?.user?.id ?? "system"]
+          `INSERT INTO ${TABLE.TB_PROCESS_DOCUMENT} (process_code, document_id, remark, created_user_id)
+           VALUES (?, ?, ?, ?)`,
+          [process_code, docIdArray[i], docRemarkArray[i] || "", req?.user?.id ?? "system"]
         );
       }
     }
@@ -170,7 +169,7 @@ export const batchDeleteProcesses = async (req, res) => {
 
 /** 📎 공정-문서 연결 추가 */
 export const addProcessDocument = async (req, res) => {
-  const { process_code, document_id, seq, remark } = req.body;
+  const { process_code, document_id, remark } = req.body;
 
   if (!process_code || !document_id) {
     return res.status(400).json({ success: false, message: "공정코드와 문서ID는 필수입니다." });
@@ -187,9 +186,9 @@ export const addProcessDocument = async (req, res) => {
     }
 
     await db_query(
-      `INSERT INTO ${TABLE.TB_PROCESS_DOCUMENT} (process_code, document_id, seq, remark, created_user_id)
-       VALUES (?, ?, ?, ?, ?)`,
-      [process_code, document_id, seq || 0, remark || "", req?.user?.id ?? "system"]
+      `INSERT INTO ${TABLE.TB_PROCESS_DOCUMENT} (process_code, document_id, remark, created_user_id)
+       VALUES (?, ?, ?, ?)`,
+      [process_code, document_id, remark || "", req?.user?.id ?? "system"]
     );
 
     return res.json({ success: true, message: "문서가 연결되었습니다." });
@@ -221,11 +220,11 @@ export const getProcessDocuments = async (req, res) => {
 
   try {
     const [rows] = await db_query(
-      `SELECT pd.id as pivot_id, pd.seq, pd.remark as pivot_remark, d.*
+      `SELECT pd.id as pivot_id, pd.remark as pivot_remark, d.*
        FROM ${TABLE.TB_PROCESS_DOCUMENT} pd
        JOIN ${TABLE.TB_DOCUMENT} d ON pd.document_id = d.id
        WHERE pd.process_code = ?
-       ORDER BY pd.seq ASC`,
+       ORDER BY pd.id ASC`,
       [process_code]
     );
     return res.json({ success: true, data: rows });

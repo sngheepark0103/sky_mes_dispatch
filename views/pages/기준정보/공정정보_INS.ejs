@@ -50,7 +50,7 @@
 
         <!-- 문서 추가 UI -->
         <div class="row g-2 mb-3 align-items-end">
-          <div class="col-md-4">
+          <div class="col-md-5">
             <label class="form-label fw-semibold mb-1">문서 선택</label>
             <select id="documentSelect" class="form-select form-select-sm">
               <option value="">-- 문서 선택 --</option>
@@ -61,11 +61,7 @@
               <% }) %>
             </select>
           </div>
-          <div class="col-md-2">
-            <label class="form-label fw-semibold mb-1">순서</label>
-            <input type="number" id="docSeq" class="form-control form-control-sm" value="0" min="0" />
-          </div>
-          <div class="col-md-4">
+          <div class="col-md-5">
             <label class="form-label fw-semibold mb-1">비고</label>
             <input type="text" id="docRemark" class="form-control form-control-sm" placeholder="비고" />
           </div>
@@ -82,7 +78,6 @@
           <thead class="table-light">
             <tr>
               <th style="width:40px;"><input type="checkbox" id="checkAllDocs" /></th>
-              <th>순서</th>
               <th>문서코드</th>
               <th>문서유형</th>
               <th>REV</th>
@@ -93,7 +88,7 @@
           </thead>
           <tbody id="docsTableBody">
             <tr id="noDataRow">
-              <td colspan="8" class="text-center text-muted">추가된 문서가 없습니다.</td>
+              <td colspan="7" class="text-center text-muted">추가된 문서가 없습니다.</td>
             </tr>
           </tbody>
         </table>
@@ -135,7 +130,6 @@
     const select = document.getElementById('documentSelect');
     const option = select.options[select.selectedIndex];
     const docId = select.value;
-    const seq = document.getElementById('docSeq').value || 0;
     const remark = document.getElementById('docRemark').value || '';
 
     if (!docId) {
@@ -164,7 +158,6 @@
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td><input type="checkbox" class="doc-check" data-row="${rowIndex}" /></td>
-      <td>${seq}</td>
       <td>${docCode}</td>
       <td>${docType}</td>
       <td>${docRev}</td>
@@ -175,7 +168,6 @@
       </td>
       <td>${remark}</td>
       <input type="hidden" name="document_ids" value="${docId}" />
-      <input type="hidden" name="document_seqs" value="${seq}" />
       <input type="hidden" name="document_remarks" value="${remark}" />
     `;
     tr.dataset.rowIndex = rowIndex;
@@ -183,7 +175,6 @@
 
     // 입력 초기화
     select.value = '';
-    document.getElementById('docSeq').value = 0;
     document.getElementById('docRemark').value = '';
     rowIndex++;
   }
@@ -206,7 +197,7 @@
     if (tbody.children.length === 0) {
       const emptyRow = document.createElement('tr');
       emptyRow.id = 'noDataRow';
-      emptyRow.innerHTML = '<td colspan="8" class="text-center text-muted">추가된 문서가 없습니다.</td>';
+      emptyRow.innerHTML = '<td colspan="7" class="text-center text-muted">추가된 문서가 없습니다.</td>';
       tbody.appendChild(emptyRow);
     }
   }

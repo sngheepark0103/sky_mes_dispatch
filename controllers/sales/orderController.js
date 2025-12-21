@@ -501,6 +501,26 @@ export const viewOrderSheet = async (req, res) => {
       [order.product_code]
     );
 
+    // process documents
+    const [processDocuments] = await db_query(
+      `
+      SELECT pd.*, d.document_code, d.document_type, d.rev, d.adcn_rev, d.document_name, d.remark
+      FROM ${TABLE.TB_PROCESS_DOCUMENT} as pd
+      JOIN ${TABLE.TB_DOCUMENT} d ON pd.document_id = d.id
+      WHERE pd.process_code IN (?)
+    `,
+      [routings.map((r) => r.process_code)]
+    );
+
+    // 공정별로 문서 묶기
+    const processDocumentMap = {};
+    processDocuments.forEach((doc) => {
+      if (!processDocumentMap[doc.process_code]) {
+        processDocumentMap[doc.process_code] = [];
+      }
+      processDocumentMap[doc.process_code].push(doc);
+    });
+
     // EJS 데이터 준비
     const cur_date = new Date().toISOString().split("T")[0];
     const item = {
@@ -514,7 +534,8 @@ export const viewOrderSheet = async (req, res) => {
       routings: routings,
 
       basic_documents: [],
-      process_documents: [],
+      process_document_list: Object.values(processDocumentMap).flat(),
+      process_document_map: processDocumentMap,
     };
 
     // EJS 템플릿 렌더링
