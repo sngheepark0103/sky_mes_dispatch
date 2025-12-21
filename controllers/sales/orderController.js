@@ -1,14 +1,10 @@
 // controllers/sales/orderController.js
 import { STATE, TABLE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
-import pool from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 import path from "path";
-import fs from "fs";
 import { fileURLToPath } from "url";
 import XLSX from "xlsx";
-import ejs from "ejs";
-import puppeteer from "puppeteer";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -197,24 +193,6 @@ export const insertOrder = async (req, res) => {
         req?.user?.id ?? "system",
       ]
     );
-
-    // 📝 PDF 지시서 생성
-    try {
-      await generateOrderSheetPDF({
-        orderId,
-        order_code,
-        product_code,
-        customer_code,
-        warehouse_code,
-        qty: cleanQty,
-        price: cleanPrice,
-        issue_dt,
-        closing_dt,
-        remark,
-      });
-    } catch (pdfErr) {
-      console.error("PDF 생성 오류 (수주 등록은 완료됨):", pdfErr);
-    }
 
     return res.redirect("/orders");
   } catch (err) {
@@ -439,74 +417,7 @@ export const uploadOrdersExcel = async (req, res) => {
   }
 };
 
-/* ---------------------------------------------------------
-   📌 8. PDF 지시서 생성 함수
---------------------------------------------------------- */
-const generateOrderSheetPDF = async (order) => {
-  const { orderId, order_code, product_code, customer_code, warehouse_code, qty, price, issue_dt, closing_dt, remark } =
-    order;
-
-  // EJS 템플릿 경로
-  const templatePath = path.resolve(__dirname, "../../views/pages/가공생산관리/지시서_DAHER.ejs");
-
-  // 제품 정보 조회
-  const [products] = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [product_code]);
-  const product = products[0] || {};
-
-  // 거래처 정보 조회
-  const [customers] = await db_query(`SELECT * FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_code = ?`, [
-    customer_code,
-  ]);
-  const customer = customers[0] || {};
-
-  // 창고 정보 조회
-  const [warehouses] = await db_query(`SELECT * FROM ${TABLE.TB_WAREHOUSE} WHERE warehouse_code = ?`, [warehouse_code]);
-  const warehouse = warehouses[0] || {};
-
-  // EJS 데이터 준비
-  const cur_date = new Date().toISOString().split("T")[0];
-  const item = {
-    id: orderId,
-    order: order,
-    product: product,
-    customer: customer,
-    warehouse: warehouse,
-  };
-
-  // EJS 렌더링
-  const html = await ejs.renderFile(templatePath, { cur_date, item });
-
-  // Puppeteer로 PDF 생성
-  const browser = await puppeteer.launch({
-    headless: "new",
-    args: ["--no-sandbox", "--disable-setuid-sandbox"],
-  });
-
-  const page = await browser.newPage();
-  await page.setContent(html, { waitUntil: "networkidle0" });
-
-  // PDF 생성
-  const pdfPath = path.join(PDF_DIR, `${orderId}.pdf`);
-  await page.pdf({
-    path: pdfPath,
-    format: "A4",
-    printBackground: true,
-    margin: {
-      top: "10mm",
-      bottom: "10mm",
-      left: "10mm",
-      right: "10mm",
-    },
-  });
-
-  await browser.close();
-
-  return pdfPath;
-};
-
-/* ---------------------------------------------------------
-   📌 9. PDF 지시서 조회/다운로드
---------------------------------------------------------- */
+//  지시서 페이지 조회 (HTML 렌더링)
 export const getOrderSheetPDF = async (req, res) => {
   try {
     const { orderId } = req.params;
@@ -515,53 +426,51 @@ export const getOrderSheetPDF = async (req, res) => {
       return res.status(400).json({ success: false, message: "주문 ID가 필요합니다." });
     }
 
-    let pdfPath = path.join(PDF_DIR, `${orderId}.pdf`);
+    // DB에서 주문 정보 조회
+    const [orders] = await db_query(`SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?`, [orderId]);
 
-    // 파일 존재 여부 확인 - 없으면 새로 생성
-    if (!fs.existsSync(pdfPath)) {
-      // DB에서 주문 정보 조회
-      const [orders] = await db_query(`SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?`, [orderId]);
-
-      if (orders.length === 0) {
-        return res.status(404).json({ success: false, message: "해당 수주 정보를 찾을 수 없습니다." });
-      }
-
-      const order = orders[0];
-
-      // PDF 생성
-      try {
-        pdfPath = await generateOrderSheetPDF({
-          orderId: order.id,
-          order_code: order.order_code,
-          product_code: order.product_code,
-          customer_code: order.customer_code,
-          warehouse_code: order.warehouse_code,
-          qty: order.qty,
-          price: order.price,
-          issue_dt: order.issue_dt,
-          closing_dt: order.closing_dt,
-          remark: order.remark,
-        });
-      } catch (pdfErr) {
-        console.error("PDF 생성 오류:", pdfErr);
-        return res.status(500).json({ success: false, message: "지시서 PDF 생성 중 오류가 발생했습니다." });
-      }
+    if (orders.length === 0) {
+      return res.status(404).json({ success: false, message: "해당 수주 정보를 찾을 수 없습니다." });
     }
 
-    // PDF 파일 전송
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `inline; filename="${orderId}.pdf"`);
+    const order = orders[0];
 
-    const fileStream = fs.createReadStream(pdfPath);
-    fileStream.pipe(res);
+    // 제품 정보 조회
+    const [products] = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [order.product_code]);
+    const product = products[0] || {};
+
+    // 거래처 정보 조회
+    const [customers] = await db_query(`SELECT * FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_code = ?`, [
+      order.customer_code,
+    ]);
+    const customer = customers[0] || {};
+
+    // 창고 정보 조회
+    const [warehouses] = await db_query(`SELECT * FROM ${TABLE.TB_WAREHOUSE} WHERE warehouse_code = ?`, [
+      order.warehouse_code,
+    ]);
+    const warehouse = warehouses[0] || {};
+
+    // EJS 데이터 준비
+    const cur_date = new Date().toISOString().split("T")[0];
+    const item = {
+      id: orderId,
+      order: order,
+      product: product,
+      customer: customer,
+      warehouse: warehouse,
+    };
+
+    // EJS 템플릿 렌더링
+    res.render("pages/가공생산관리/지시서_DAHER", { cur_date, item });
   } catch (err) {
     await logError({
-      message: "PDF 지시서 조회 오류: " + (err?.message ?? String(err)),
+      message: "지시서 조회 오류: " + (err?.message ?? String(err)),
       url: req.originalUrl,
       userName: req.user?.name || req.user?.username || null,
       ip: req.ip,
       stack: err.stack,
     });
-    return res.status(500).json({ success: false, message: "PDF 조회 중 오류가 발생했습니다." });
+    return res.status(500).json({ success: false, message: "지시서 조회 중 오류가 발생했습니다." });
   }
 };
