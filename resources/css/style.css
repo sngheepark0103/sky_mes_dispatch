@@ -175,6 +175,21 @@ body {
 /* ────────────────────────────────
  📊 DataTables
 ──────────────────────────────── */
+/* ================================
+   📊 DataTable 가로 스크롤 (페이지 전용)
+================================ */
+.table-scroll-x {
+  width: 100%;
+  overflow-x: auto;     /* ⭐ 핵심 */
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+
+/* DataTables가 width 계산한 값을 존중 */
+.table-scroll-x table {
+  width: max-content;   /* ⭐ 중요 */
+  min-width: 100%;
+}
 
 
 /* ✅ 모든 체크박스 열 공통 크기 고정 */

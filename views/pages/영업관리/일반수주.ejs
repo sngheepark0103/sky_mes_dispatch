@@ -17,7 +17,7 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
-          <option value="id">ID</option>
+          <option value="id">Order no</option>
           <option value="order_code">수주코드</option>
           <option value="product_name">제품명</option>
           <option value="customer_name">거래처명</option>
@@ -79,7 +79,7 @@
       <thead class="table-light text-center">
         <tr>
           <th><input type="checkbox" id="checkAll" /></th>
-          <th>ID</th>
+          <th>Order no</th>
           <th>수주코드</th>
           <th>제품명</th>
           <th>거래처명</th>
@@ -90,7 +90,7 @@
           <th>마감일</th>
           <th>발행자</th>
           <th>비고</th>
-          <th>지시서</th>
+          <!-- <th>지시서</th> -->
         </tr>
       </thead>
 
@@ -103,7 +103,7 @@
         <tr>
           <td colspan="7" class="text-end fw-bold">총합계금액(₩)</td>
           <td id="totalSum" class="text-end fw-bold text-primary">0</td>
-          <td colspan="5"></td>
+          <td colspan="4"></td>
         </tr>
       </tfoot>
     </table>
@@ -245,8 +245,7 @@
           formatDate(d.issue_dt), // ⭐ 발행일
           formatDate(d.closing_dt), // ⭐ 마감일
           d.issue_user_name ?? d.issue_user_id ?? "",
-          d.remark ?? "",
-          `<button class="btn btn-outline-primary btn-sm py-0 px-2" onclick="window.open('/orders/sheet/${d.id}', '_blank')">조회</button>`
+          d.remark ?? ""
         ]);
       });
 
@@ -255,11 +254,11 @@
     }
 
     /** ✏ 더블클릭 → 수정 페이지 */
-    // $("#datatable tbody").on("dblclick", "tr", function () {
-    //   if (!table) return;
-    //   const orderNo = table.row(this).data()?.[1];
-    //   if (orderNo) window.location.href = `/orders/upd/${orderNo}`;
-    // });
+    $("#datatable tbody").on("dblclick", "tr", function () {
+      if (!table) return;
+      const orderNo = table.row(this).data()?.[1];
+      if (orderNo) window.location.href = `/orders/upd/${orderNo}`;
+    });
 
     /** ➕ 등록 버튼 */
     document.querySelector("#addOrderBtn").addEventListener("click", () => {

@@ -1,0 +1,174 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+
+  <!-- 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-box-seam fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">원자재 재고현황</h2>
+    </div>
+    <small class="text-secondary fw-semibold">자재관리 ＞ 원자재 재고현황</small>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form method="get" class="row g-2 align-items-end">
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">자재 TAG</label>
+        <input type="text" name="tag_no" value="<%= query.tag_no || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">자재 CODE</label>
+        <input type="text" name="material_code" value="<%= query.material_code || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">MATERIAL</label>
+        <input type="text" name="material" value="<%= query.material || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">M TYPE</label>
+        <input type="text" name="m_type" value="<%= query.m_type || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">ALLOY</label>
+        <input type="text" name="alloy" value="<%= query.alloy || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">TEMPER</label>
+        <input type="text" name="temper" value="<%= query.temper || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">SHAPE</label>
+        <input type="text" name="shape" value="<%= query.shape || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">OD</label>
+        <input type="text" name="od" value="<%= query.od || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">WT</label>
+        <input type="text" name="wt" value="<%= query.wt || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">T</label>
+        <input type="text" name="t" value="<%= query.t || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">W</label>
+        <input type="text" name="w" value="<%= query.w || '' %>"
+              class="form-control form-control-sm">
+      </div>
+
+      <div class="col-md-12 text-end mt-2">
+        <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
+      </div>
+
+    </form>
+  </div>
+
+
+  <!-- 📋 재고 테이블 -->
+  <div class="card p-3 shadow-sm">
+    <div class="table-scroll-x">
+      <table class="table table-bordered table-hover align-middle datatable nowrap">
+  <thead class="table-light">
+    <tr>
+      <th>No</th>
+      <th>사업</th>
+      <th>PO</th>
+      <th>자재 CODE</th>
+      <th>MATERIAL</th>
+      <th>M TYPE</th>
+      <th>ALLOY</th>
+      <th>TEMPER</th>
+      <th>SPEC(1)</th>
+      <th>SPEC(2)</th>
+      <th>SHAPE</th>
+      <th>UI</th>
+      <th>REMARK</th>
+      <th>OD</th>
+      <th>WT</th>
+      <th>T</th>
+      <th>W</th>
+      <th>L</th>
+      <th>구매 수량</th>
+      <th>단위</th>
+      <th>실자재 입고일</th>
+      <th>자재 TAG</th>
+      <th>자재 Lot No</th>
+      <th>자재 Location</th>
+      <th>재고 현황</th>
+      <th>잉여 현황</th>
+      <th>총 재고</th>
+      <th>비고</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% if (!list || list.length === 0) { %>
+      <tr>
+        <td colspan="28" class="text-center">조회된 데이터가 없습니다.</td>
+      </tr>
+    <% } else { %>
+      <% list.forEach(row => { %>
+        <tr>
+          <td><%= row.no %></td>
+          <td><%= row.project || '' %></td>
+          <td><%= row.po || '' %></td>
+          <td><%= row.material_code %></td>
+          <td><%= row.material %></td>
+          <td><%= row.m_type %></td>
+          <td><%= row.alloy %></td>
+          <td><%= row.temper %></td>
+          <td><%= row.spec1 %></td>
+          <td><%= row.spec2 %></td>
+          <td><%= row.shape %></td>
+          <td><%= row.ui %></td>
+          <td><%= row.remark %></td>
+          <td><%= row.od %></td>
+          <td><%= row.wt %></td>
+          <td><%= row.t %></td>
+          <td><%= row.w %></td>
+          <td><%= row.l %></td>
+          <td class="text-end"><%= row.purchase_qty %></td>
+          <td><%= row.unit %></td>
+          <td><%= row.in_date %></td>
+          <td><%= row.tag_no %></td>
+          <td><%= row.lot_no %></td>
+          <td><%= row.location %></td>
+          <td class="text-end"><%= row.stock_qty %></td>
+          <td class="text-end"><%= row.surplus_qty %></td>
+          <td class="text-end"><%= row.total_qty %></td>
+          <td><%= row.memo %></td>
+        </tr>
+      <% }) %>
+    <% } %>
+  </tbody>
+      </table>
+
+    </div>
+  </div>
+
+</div>

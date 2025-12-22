@@ -100,6 +100,7 @@
           <th>상태</th>
           <th>긴급도</th>
           <th>긴급사유</th>
+          <th>지시서</th>
         </tr>
       </thead>
 
@@ -141,16 +142,36 @@
           </td>
 
           <!-- 긴급도 -->
-          <td class="text-center">
-            <span class="text-muted">-</span>
-          </td>
+            <td class="text-center">
+              <% if (it.state === state_map.일반수주_등록) { %>
+                  <!-- 대기 상태 → 긴급도 버튼 없음 -->
+                  <span class="text-muted">-</span>
+              <% } else { %>
+                  <div class="mt-1 d-flex justify-content-center gap-1">
+                    <button class="btn btn-sm urgent-reset-btn text-danger fw-bold" data-level="0">X</button>
+                    <button class="btn btn-sm urgent-btn lv1-btn" data-level="1">Lv1</button>
+                    <button class="btn btn-sm urgent-btn lv2-btn" data-level="2">Lv2</button>
+                    <button class="btn btn-sm urgent-btn lv3-btn" data-level="3">Lv3</button>
+                  </div>
+              <% } %>
+
+            </td>
 
           <td class="urgent-reason text-center"><%= it.urgency_reason || '' %></td>
+          <td class="text-center">
+              <button
+                type="button"
+                class="btn btn-outline-primary btn-sm py-0 px-2"
+                onclick="window.open('/orders/sheet/<%= it.id %>', '_blank')">
+                조회
+              </button>
+          </td>
+
         </tr>
         <% }); %>
         <% } else { %>
         <tr>
-          <td colspan="11" class="text-center">조회된 데이터가 없습니다.</td>
+          <td colspan="12" class="text-center">조회된 데이터가 없습니다.</td>
         </tr>
         <% } %>
       </tbody>
@@ -219,4 +240,85 @@
       alert("서버와 통신 중 오류가 발생했습니다.");
     }
   });
+
+/* ==========================================================
+   🔥 긴급도 버튼 기능 (수주 ID 기준 + 사유)
+==========================================================*/
+document.querySelectorAll(".urgent-btn").forEach((btn) => {
+  btn.addEventListener("click", async function () {
+
+    const level = Number(this.dataset.level);
+    const row = this.closest("tr");
+    const orderId = row.dataset.orderid; // ✅ 수주 ID
+
+    // 색 초기화 후 재적용
+    row.classList.remove("lv1", "lv2", "lv3");
+    row.classList.add("lv" + level);
+
+    // 기존 사유
+    const reasonCell = row.querySelector(".urgent-reason");
+    const prevReason = reasonCell.innerText.trim();
+
+    // 사유 입력
+    const input = prompt("긴급 사유를 입력하세요:", prevReason);
+    if (input === null) return;
+
+    // 화면 즉시 반영
+    reasonCell.innerText = input;
+
+    // 서버 호출
+    const response = await fetch("/machining-plans/update-priority", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        order_id: orderId,
+        priority: level,
+        priority_reason: input || null
+      }),
+    });
+
+    const result = await response.json();
+    if (!result.success) {
+      alert(result.message || "긴급도 업데이트 오류");
+      return;
+    }
+
+    location.reload();
+  });
+});
+
+/* ==========================================================
+   🔥 긴급도 RESET 버튼 (Lv0)
+==========================================================*/
+document.querySelectorAll(".urgent-reset-btn").forEach((btn) => {
+  btn.addEventListener("click", async function () {
+
+    const row = this.closest("tr");
+    const orderId = row.dataset.orderid;
+
+    row.classList.remove("lv1", "lv2", "lv3");
+
+    const reasonCell = row.querySelector(".urgent-reason");
+    reasonCell.innerText = "";
+
+    const response = await fetch("/machining-plans/update-priority", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        order_id: orderId,
+        priority: 0,
+        priority_reason: null
+      }),
+    });
+
+    const result = await response.json();
+    if (!result.success) {
+      alert(result.message || "긴급도 리셋 오류");
+      return;
+    }
+
+    location.reload();
+  });
+});
+
 </script>

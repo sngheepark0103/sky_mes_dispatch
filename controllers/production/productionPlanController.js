@@ -18,7 +18,6 @@ export const renderPlanPage = async (req, res) => {
       LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
       LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
       LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
-      WHERE o.order_state_code = ${STATE.일반수주_등록}
       ORDER BY o.created_at DESC
     `);
 
@@ -99,6 +98,7 @@ export const registerMachiningPlans = async (req, res) => {
         `SELECT order_state_code FROM ${TABLE.TB_ORDER} WHERE id = ?`,
         [order_id]
       );
+      
 
       if (!check || check.order_state_code >= STATE.생산지시_등록) {
         continue;
@@ -160,10 +160,10 @@ export const registerMachiningPlans = async (req, res) => {
 export const updatePriority = async (req, res) => {
   let queryText = "";
   try {
-    const { order_id, urgency, urgency_reason } = req.body;
-
+    const { order_id, priority, priority_reason } = req.body;
+console.log(order_id+'/'+priority_reason)
     // order_id는 필수, urgency는 0 포함 숫자 OK
-    if (!order_id || urgency === undefined) {
+    if (!order_id || priority_reason === undefined) {
       return res.status(400).json({ success: false, message: "필수 데이터가 누락되었습니다." });
     }
 
@@ -173,7 +173,7 @@ export const updatePriority = async (req, res) => {
       WHERE id = ?
     `;
 
-    const params = [urgency || null, urgency_reason || null, order_id];
+    const params = [priority || null, priority_reason || null, order_id];
     queryText = `${query} || params :: ${params.join(", ")}`;
 
     await db_query(query, params);

@@ -196,25 +196,26 @@ router.get("/documents/view/:id", viewDocument);
 /* ────────────────────────────────
    📦 자재관리 (신규 추가)
 ──────────────────────────────── */
-router.get("/receiving", (req, res) => {
-  res.render("pages/자재관리/입고등록", { title: "자재관리 - 입고등록" });
-});
 
-router.get("/issue", (req, res) => {
-  res.render("pages/자재관리/출고등록", { title: "자재관리 - 출고등록" });
-});
+/* 📦 자재관리 - 원자재 재고현황 */
+import {
+  renderRawMaterialStockPage,
+} from "./controllers/material/materialStockController.js";
 
-router.get("/usage-history", (req, res) => {
-  res.render("pages/자재관리/투입이력", { title: "자재관리 - 투입이력" });
-});
+router.get("/materials/raw-stock", renderRawMaterialStockPage);
 
-router.get("/stock-status", (req, res) => {
-  res.render("pages/자재관리/재고현황", { title: "자재관리 - 재고현황" });
-});
+/* 📦 자재관리 - 부자재 재고현황 */
+import { renderSubMaterialStockPage } 
+  from "./controllers/material/subMaterialStockController.js";
 
-router.get("/op-management", (req, res) => {
-  res.render("pages/자재관리/OP관리", { title: "자재관리 - OP관리" });
-});
+router.get("/materials/sub-stock", renderSubMaterialStockPage);
+
+/* 📦 자재관리 - 하드웨어 재고현황 */
+import { renderHardwareStockPage } 
+  from "./controllers/material/materialHwStockPageController.js";
+
+router.get("/materials/hw-stock", renderHardwareStockPage);
+
 
 /* ────────────────────────────────
    📊 영업관리 - 일반수주
@@ -224,6 +225,8 @@ import {
   getOrderList,
   renderOrderInsert,
   insertOrder,
+  renderOrderUpdate,
+  updateOrder,
   deleteOrders,
   getProductList,
   getCustomerList,
@@ -239,6 +242,10 @@ router.get("/orders/api/customers", getCustomerList);
 router.get("/orders/ins", renderOrderInsert);
 router.post("/orders/ins", insertOrder);
 router.post("/orders/delete", deleteOrders);
+// 수정
+router.get("/orders/upd/:id", renderOrderUpdate);
+router.post("/orders/upd/:id", updateOrder);
+
 // 샘플 엑셀 다운로드
 router.get("/orders/sample-excel", downloadSampleExcel);
 // 엑셀 업로드 (field name: file)

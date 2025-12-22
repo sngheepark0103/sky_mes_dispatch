@@ -199,6 +199,112 @@ export const insertOrder = async (req, res) => {
 };
 
 /* ---------------------------------------------------------
+   📌 일반수주 수정 페이지
+--------------------------------------------------------- */
+export const renderOrderUpdate = async (req, res) => {
+  try {
+    const { id } = req.params;
+    // 수주 단건 조회
+    const [orders] = await db_query(`
+      select a.id,
+        a.product_code ,
+        a. qty,
+        a.price ,
+        a.issue_user_id,
+        a.issue_dt,
+        a.closing_dt,
+        a.customer_code,
+        b.user_name 
+        from ${TABLE.TB_ORDER} a
+        inner join ${TABLE.TB_USER_INFO} b
+        on a.issue_user_id = b.user_id 
+         WHERE a.id = ?
+          `, [id]);
+    if (orders.length === 0) {
+      return res.send(`<script>alert("수주 정보를 찾을 수 없습니다."); history.back();</script>`);
+    }
+
+    const order = orders[0];
+
+    // 공통 마스터 데이터 (등록 페이지와 동일)
+    
+    res.render("pages/영업관리/일반수주_UPD", {
+      title: "일반수주 수정",
+      order
+    });
+  } catch (err) {
+    console.error("수정 페이지 오류:", err);
+    res.send(`<pre>${err.message}</pre>`);
+  }
+};
+
+
+/* ---------------------------------------------------------
+   📌 일반수주 수정 처리
+--------------------------------------------------------- */
+/* ---------------------------------------------------------
+   📌 일반수주 수정 처리 (ID 기준)
+--------------------------------------------------------- */
+export const updateOrder = async (req, res) => {
+  try {
+    const {
+      id,
+      product_code,
+      customer_code,
+      qty,
+      price,
+      issue_dt,
+      closing_dt,
+    } = req.body;
+
+    const cleanQty = Number(qty) || 0;
+    const cleanPrice = Number(price) || 0;
+
+    if (!id) {
+      throw new Error("ID 누락");
+    }
+
+    if (cleanQty <= 0 || cleanPrice <= 0) {
+      return res.send(`
+        <script>
+          alert("수량과 단가를 확인해주세요.");
+          history.back();
+        </script>
+      `);
+    }
+
+    await db_query(`
+      UPDATE ${TABLE.TB_ORDER}
+      SET
+        product_code   = ?,
+        customer_code  = ?,
+        qty            = ?,
+        price          = ?,
+        issue_dt       = ?,
+        closing_dt     = ?,
+        updated_user_id = ?,
+        updated_at     = NOW()
+      WHERE id = ?
+    `, [
+      product_code,
+      customer_code || null,
+      cleanQty,
+      cleanPrice,
+      issue_dt,
+      closing_dt,
+      req?.user?.id ?? "system",
+      id,
+    ]);
+
+    return res.redirect("/orders");
+  } catch (err) {
+    console.error("수주 수정 오류:", err);
+    return res.send(`<pre>${err.message}</pre>`);
+  }
+};
+
+
+/* ---------------------------------------------------------
    📌 5. 일반수주 선택삭제
 --------------------------------------------------------- */
 export const deleteOrders = async (req, res) => {
@@ -241,6 +347,8 @@ export const deleteOrders = async (req, res) => {
     return res.json({ success: false, message: err.message });
   }
 };
+
+
 
 /* ---------------------------------------------------------
    📌 6. 샘플 엑셀 다운로드

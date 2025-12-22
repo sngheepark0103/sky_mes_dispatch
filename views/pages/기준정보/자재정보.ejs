@@ -44,7 +44,7 @@
         <a href="/materials/ins" class="btn btn-success btn-sm px-3">등록</a>
         <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
       </div>
-
+    <div class="table-scroll-x">
       <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
         <thead class="table-light">
           <tr>
@@ -53,8 +53,21 @@
             <th>자재코드</th>
             <th>자재명</th>
             <th>자재구분</th>
-            <th>사양</th>
+            <th>SPEC1</th>
+            <th>SPEC2</th>
             <th>열처리조건</th>
+            <th>열처리시작조건</th>
+            <th>열처리종료조건</th>
+            <th>합금정보</th>
+            <th>M TYPE</th>
+            <th>SHAPE</th>
+            <th>UI</th>
+            <th>REMARK</th>
+            <th>OD</th>
+            <th>WT</th>
+            <th>T</th>
+            <th>W</th>
+            <th>L</th>
             <th>등록일</th>
           </tr>
         </thead>
@@ -68,7 +81,20 @@
             <td><%= m.material_name %></td>
             <td><%= m.material_type || '' %></td>
             <td><%= m.spec || '' %></td>
+            <td><%= m.spec2 || '' %></td>
             <td><%= m.temper || '' %></td>
+            <td><%= m.temper_s || '' %></td>
+            <td><%= m.temper_e || '' %></td>
+            <td><%= m.alloy || '' %></td>
+            <td><%= m.m_type || '' %></td>
+            <td><%= m.shape || '' %></td>
+            <td><%= m.ui || '' %></td>
+            <td><%= m.remark || '' %></td>
+            <td><%= m.od || '' %></td>
+            <td><%= m.wt || '' %></td>
+            <td><%= m.t || '' %></td>
+            <td><%= m.w || '' %></td>
+            <td><%= m.l || '' %></td>
             <td><%= m.created_at || '' %></td>
           </tr>
           <% }) %>
@@ -79,6 +105,7 @@
           <% } %>
         </tbody>
       </table>
+      </div>
     </div>
   </form>
 </div>
