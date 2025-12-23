@@ -16,8 +16,8 @@
   <div class="card p-3 shadow-sm mb-3">
     <form method="GET" action="/boms" class="row g-3 align-items-end">
       <div class="col-md-4">
-        <label for="product_code" class="form-label fw-semibold">제품코드</label>
-        <input type="text" class="form-control" id="product_code" name="product_code" placeholder="제품코드를 입력하세요" value="<%= product_code || '' %>">
+        <label for="product_code" class="form-label fw-semibold">Part o</label>
+        <input type="text" class="form-control" id="product_code" name="product_code" placeholder="Part o를 입력하세요" value="<%= product_code || '' %>">
       </div>
       <div class="col-md-2">
         <button type="submit" class="btn btn-primary w-100">
@@ -32,7 +32,7 @@
   <div class="alert alert-warning d-flex align-items-center" role="alert">
     <i class="bi bi-exclamation-triangle-fill me-2"></i>
     <div>
-      일치하는 제품코드가 없습니다. (<strong><%= product_code %></strong>)
+      일치하는 Part o가 없습니다. (<strong><%= product_code %></strong>)
     </div>
   </div>
   <% } %>
@@ -43,11 +43,11 @@
     <h6 class="fw-bold mb-3 pb-2 border-bottom">제품 정보</h6>
     <div class="row g-3">
       <div class="col-md-3">
-        <label class="form-label fw-semibold text-muted small">제품코드</label>
+        <label class="form-label fw-semibold text-muted small">Part o</label>
         <div class="fw-bold"><%= product.product_code %></div>
       </div>
       <div class="col-md-3">
-        <label class="form-label fw-semibold text-muted small">제품명</label>
+        <label class="form-label fw-semibold text-muted small">Part name</label>
         <div class="fw-bold"><%= product.product_name || '' %></div>
       </div>
       <div class="col-md-3">

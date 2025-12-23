@@ -406,7 +406,7 @@ export const uploadOrdersExcel = async (req, res) => {
     // 열 매핑
     const parsed = rows.map((r, idx) => {
       const order_code = String(r["수주코드"] ?? "").trim();
-      const product_code = String(r["제품코드"] ?? "").trim();
+      const product_code = String(r["Part o"] ?? "").trim();
       const customer_code = String(r["거래처코드"] ?? "").trim();
       const qty = Number(String(r["수량"] ?? "0").replace(/[,]/g, "")) || 0;
       const price = Number(String(r["단가(₩)"] ?? "0").replace(/[,]/g, "")) || 0;
@@ -455,7 +455,7 @@ export const uploadOrdersExcel = async (req, res) => {
         continue;
       }
 
-      // 제품코드 유효성 체크
+      // Part o 유효성 체크
       const [validProduct] = await db_query(`SELECT product_code FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [
         p.product_code,
       ]);
@@ -463,7 +463,7 @@ export const uploadOrdersExcel = async (req, res) => {
         skipped.push({
           row_index: p.row_index,
           order_code: p.order_code,
-          reason: "유효하지 않은 제품코드입니다.",
+          reason: "유효하지 않은 Part o입니다.",
         });
         continue;
       }

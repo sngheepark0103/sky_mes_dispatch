@@ -21,9 +21,9 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select name="filter_type" class="form-select form-select-sm">
-          <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>Part No</option>
-          <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>Order No</option>
-          <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>제품명</option>
+          <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>Part o</option>
+          <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>order no</option>
+          <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>Part name</option>
           <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>고객사</option>
         </select>
       </div>
@@ -87,9 +87,9 @@
       <thead class="table-light text-center">
         <tr>
           <th style="width:40px"><input type="checkbox" id="checkAll"></th>
-          <th>Part No</th>
-          <th>Order No</th>
-          <th>제품명</th>
+          <th>order no</th>
+          <th>Part o</th>
+          <th>Part name</th>
           <th>수량</th>
           <th>지시일</th>
           <th>납기일</th>
@@ -106,8 +106,8 @@
             <tr class="<%= it.priority ? 'lv' + it.priority : '' %>">
 
               <td><input type="checkbox" class="row-check"></td>
-              <td><%= it.product_code %></td>
               <td><%= it.order_no %></td>
+              <td><%= it.product_code %></td>
               <td><%= it.product_name %></td>
               <td class="text-end"><%= it.qty %></td>
               <td><%= it.production_order_date || '' %></td>

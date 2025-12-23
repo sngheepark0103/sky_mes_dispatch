@@ -47,7 +47,7 @@ export const insertProduct = async (req, res) => {
   const { product_code, product_name, project_name } = req.body;
 
   if (!product_code || !product_name) {
-    return res.send(`<script>alert('제품코드와 제품명은 필수 입력 항목입니다.'); history.back();</script>`);
+    return res.send(`<script>alert('Part o와 Part name은 필수 입력 항목입니다.'); history.back();</script>`);
   }
 
   await db_query(

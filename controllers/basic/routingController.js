@@ -61,7 +61,7 @@ export const getAllRoutings = async (req, res) => {
 /** 📦 특정 제품의 라우팅 목록 조회 */
 export const getRoutingsByProduct = async (req, res) => {
   const { product_code } = req.params;
-  if (!product_code) return res.json({ success: false, message: "제품코드 누락" });
+  if (!product_code) return res.json({ success: false, message: "Part o 누락" });
 
   const [rows] = await db_query(
     `

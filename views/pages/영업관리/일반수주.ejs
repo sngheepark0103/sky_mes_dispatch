@@ -17,9 +17,9 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
-          <option value="id">Order no</option>
+          <option value="id">order no</option>
           <option value="order_code">수주코드</option>
-          <option value="product_name">제품명</option>
+          <option value="product_name">Part name</option>
           <option value="customer_name">거래처명</option>
           <option value="issue_user_name">발행자</option>
         </select>
@@ -79,9 +79,10 @@
       <thead class="table-light text-center">
         <tr>
           <th><input type="checkbox" id="checkAll" /></th>
-          <th>Order no</th>
+          <th>order no</th>
+          <th>Part o</th>
+          <th>Part name</th>
           <th>수주코드</th>
-          <th>제품명</th>
           <th>거래처명</th>
           <th>수량</th>
           <th>단가(₩)</th>
@@ -103,7 +104,7 @@
         <tr>
           <td colspan="7" class="text-end fw-bold">총합계금액(₩)</td>
           <td id="totalSum" class="text-end fw-bold text-primary">0</td>
-          <td colspan="4"></td>
+          <td colspan="5"></td>
         </tr>
       </tfoot>
     </table>
@@ -236,9 +237,10 @@
         table.row.add([
           `<input type="checkbox" class="row-check" />`,
           d.id,
+          d.product_code,
+          d.product_name,
           d.order_code,
-          d.product_name ?? d.product_code,
-          d.customer_name ?? d.customer_code ?? "",
+          d.customer_name ?? "",
           d.qty,
           Number(d.price).toLocaleString(),
           Number(total).toLocaleString(),

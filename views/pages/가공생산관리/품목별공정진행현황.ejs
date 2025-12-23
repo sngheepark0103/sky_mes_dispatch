@@ -76,8 +76,8 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select class="form-select form-select-sm">
-          <option value="product_code">Part No</option>
-          <option value="order_no">Order No</option>
+          <option value="product_code">Part o</option>
+          <option value="order_no">order no</option>
         </select>
       </div>
 
@@ -157,8 +157,9 @@
         <thead class="table-light">
           <tr>
             <th style="width:40px"><input type="checkbox" id="checkAll"></th>
-            <th>Part No</th>
-            <th>Order No</th>
+            <th>order no</th>
+            <th>Part o</th>
+            <th>Part name</th>
             <th>전체공정수</th>
             <th>완료공정</th>
             <th>진행률(%)</th>
@@ -181,6 +182,7 @@
             <td><input type="checkbox" class="row-check"></td>
             <td>P-20231001</td>
             <td><span class="order-link" data-orderno="O-20241201">O-20241201</span></td>
+            <td>Part name@</td>
             <td>8</td>
             <td>3</td>
             <td>37.5%</td>
@@ -238,7 +240,7 @@
 
   <!-- ▼ 상세 공정 GRID ▼ -->
   <div id="detailArea" class="card p-3 shadow-sm mt-4" style="display:none;">
-    <h6 class="fw-bold mb-3">🔍 선택한 Order No 상세 공정 이력</h6>
+    <h6 class="fw-bold mb-3">🔍 선택한 order no 상세 공정 이력</h6>
 
     <table class="table table-bordered table-hover align-middle text-center" id="detailTable">
       <thead class="table-light">
