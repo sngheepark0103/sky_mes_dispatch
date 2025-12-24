@@ -172,7 +172,7 @@ router.post("/routings/save", saveRoutingRows);
 router.get("/processes/list", getProcessList);
 router.get("/facilities/list", getFacilityList);
 
-/* 📄 기준정보 - 문서정보 */
+/* 📄 기술관리 - 도면관리대장 */
 import {
   getAllDocuments,
   renderDocumentInsert,
@@ -324,5 +324,51 @@ router.get("/performance", (req, res) => {
 router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");
 });
+
+
+// 설비수리이력
+import {
+  renderFacilityRepairPage,
+  insertFacilityCheck,
+} from "./controllers/facilityRepair/facilityRepairController.js";
+router.get("/facility-repair", renderFacilityRepairPage);
+router.post("/api/facility-checks", upload.single("file"),insertFacilityCheck);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 export default router;

@@ -82,7 +82,7 @@
               <th>문서유형</th>
               <th>REV</th>
               <th>문서명</th>
-              <th>파일</th>
+              <!-- <th>파일</th> -->
               <th>비고</th>
             </tr>
           </thead>
@@ -162,10 +162,6 @@
       <td>${docType}</td>
       <td>${docRev}</td>
       <td>${docName}</td>
-      <td class="text-center">
-        ${filePath ? `<span class="file-icon" title="미리보기" onclick="viewFile(${docId})">👁</span>
-        <span class="file-icon" title="다운로드" onclick="downloadFile(${docId})">📥</span>` : '-'}
-      </td>
       <td>${remark}</td>
       <input type="hidden" name="document_ids" value="${docId}" />
       <input type="hidden" name="document_remarks" value="${remark}" />

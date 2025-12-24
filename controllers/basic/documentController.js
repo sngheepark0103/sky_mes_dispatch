@@ -40,7 +40,7 @@ export const getAllDocuments = async (req, res) => {
 
   const [rows] = await db_query(query, params);
 
-  return res.render("pages/기준정보/문서정보", {
+  return res.render("pages/기술관리/문서정보", {
     title: "기준정보 - 문서정보",
     documents: rows,
     filters: { document_code, document_type, document_name },
@@ -49,11 +49,12 @@ export const getAllDocuments = async (req, res) => {
 
 /** 🆕 등록 페이지 */
 export const renderDocumentInsert = async (req, res) => {
-  return res.render("pages/기준정보/문서정보_INS", {
+  return res.render("pages/기술관리/문서정보_INS", {
     title: "기준정보 - 문서등록",
   });
 };
 
+/** 🆕 등록 처리 */
 /** 🆕 등록 처리 */
 export const insertDocument = async (req, res) => {
   try {
@@ -65,7 +66,10 @@ export const insertDocument = async (req, res) => {
     }
 
     // 중복 체크
-    const [existRows] = await db_query(`SELECT id FROM ${TABLE.TB_DOCUMENT} WHERE document_code = ?`, [document_code]);
+    const [existRows] = await db_query(
+      `SELECT id FROM ${TABLE.TB_DOCUMENT} WHERE document_code = ?`,
+      [document_code]
+    );
     if (existRows.length > 0) {
       return res.send(`<script>alert('이미 사용 중인 문서코드입니다.'); history.back();</script>`);
     }
@@ -73,20 +77,26 @@ export const insertDocument = async (req, res) => {
     let filePath = null;
     let fileName = null;
 
-    // 파일 저장
+    // 📌 파일 저장
     if (file) {
-      const ext = path.extname(file.originalname);
-      const savedFileName = `${document_code}_${Date.now()}${ext}`;
-      filePath = path.join(UPLOAD_DIR, savedFileName);
-      fileName = file.originalname;
+      // ✅ 한글 파일명 인코딩 복구
+      const originalName = Buffer.from(file.originalname, 'latin1').toString('utf8');
 
-      fs.writeFileSync(filePath, file.buffer);
-      filePath = `/uploads/documents/${savedFileName}`; // 저장 경로는 상대 경로로
+      const ext = path.extname(originalName);
+      const savedFileName = `${document_code}_${Date.now()}${ext}`;
+
+      const fullPath = path.join(UPLOAD_DIR, savedFileName);
+
+      fs.writeFileSync(fullPath, file.buffer);
+
+      filePath = `/uploads/documents/${savedFileName}`; // DB 저장용
+      fileName = originalName;                          // 원본 파일명 (한글 정상)
     }
 
     await db_query(
       `INSERT INTO ${TABLE.TB_DOCUMENT}
-        (document_code, document_type, rev, adcn_rev, document_name, file_path, file_name, remark, created_user_id)
+        (document_code, document_type, rev, adcn_rev, document_name,
+         file_path, file_name, remark, created_user_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         document_code,
@@ -119,6 +129,7 @@ export const insertDocument = async (req, res) => {
   }
 };
 
+
 /** ✏️ 수정 페이지 */
 export const renderDocumentUpdate = async (req, res) => {
   const { id } = req.params;
@@ -128,7 +139,7 @@ export const renderDocumentUpdate = async (req, res) => {
     return res.status(404).send(`<script>alert('해당 문서 정보를 찾을 수 없습니다.'); history.back();</script>`);
   }
 
-  return res.render("pages/기준정보/문서정보_UPD", {
+  return res.render("pages/기술관리/문서정보_UPD", {
     title: "기준정보 - 문서수정",
     document: rows[0],
   });

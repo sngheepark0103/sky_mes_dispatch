@@ -11,14 +11,6 @@
     color: #fff;
     font-weight: 600;
   }
-
-  /* 설비 상태 색상 */
-  .st-check   { background-color: #ffc107; color:#000; } /* 점검중 */
-  .st-repair  { background-color: #fd7e14; }            /* 수리중 */
-  .st-run     { background-color: #198754; }            /* 가동중 */
-  .st-stop    { background-color: #6c757d; }            /* 비가동 */
-
-  /* 점검 상태 */
   .st-done { background-color: #198754; }
   .st-plan { background-color: #0d6efd; }
   .st-ing  { background-color: #ffc107; color:#000; }
@@ -27,8 +19,6 @@
     background-color: #d0ebff !important;
   }
 </style>
-
-
 
 <!-- 📘 페이지 헤더 -->
 <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
@@ -39,303 +29,211 @@
   <small class="text-secondary fw-semibold">설비관리 ＞ 설비수리점검이력</small>
 </div>
 
-
-
-<!-- 🔍 검색 필터 -->
-<div class="card p-3 shadow-sm mb-4">
-  <form class="row g-2 align-items-end">
-
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">설비코드</label>
-      <input type="text" class="form-control form-control-sm" placeholder="설비코드 입력">
-    </div>
-
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">상태</label>
-      <select class="form-select form-select-sm">
-        <option value="">전체</option>
-        <option value="점검중">점검중</option>
-        <option value="수리중">수리중</option>
-        <option value="가동중">가동중</option>
-        <option value="비가동">비가동</option>
-      </select>
-    </div>
-
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">점검일자</label>
-      <input type="date" class="form-control form-control-sm">
-    </div>
-
-    <div class="col-md-1 ms-auto text-end">
-      <button class="btn btn-primary btn-sm px-4">
-        <i class="bi bi-search me-1"></i> 조회
-      </button>
-    </div>
-
-  </form>
-</div>
-
-
-
-
-<!-- 🟦 1. 상단 설비 목록 -->
+<!-- 🟦 설비 목록 -->
 <div class="card p-3 shadow-sm mb-4">
   <h6 class="fw-bold mb-3">설비 목록</h6>
+  <!-- 선택된 설비 ID 저장 -->
+  <input type="hidden" id="selectedFacilityId" value="<%= selectedFacilityId || '' %>">
 
-  <table id="equipTable" class="table table-bordered table-hover text-center align-middle datatable nowrap">
-    <thead class="table-light">
-      <tr>
-        <th><input type="checkbox" id="checkAll" /></th>
-        <th>설비코드</th>
-        <th>유형</th>
-        <th>상태</th>
-        <th>점검내역</th>
-      </tr>
-    </thead>
+    <table class="table table-bordered table-hover text-center align-middle datatable nowrap">
+      <thead class="table-light">
+        <tr>
+          <th>No</th>
+          <th>설비코드</th>
+          <th>유형</th>
+          <th>설비명</th>
+        </tr>
+      </thead>
+          <tbody>
+          <% facilities.forEach((f, idx) => { %>
+            <tr class="<%= selectedFacilityId === f.id ? 'selected-row' : '' %>">
+              <td><%= idx + 1 %></td>
+              <td>
+                <a id="facilityId" href="/facility-repair?facilityId=<%= f.id %>" class="fw-semibold text-decoration-none">
+                  <%= f.facility_code %>
+                </a>
+              </td>
+              <td><%= f.facility_type || '' %></td>
+              <td><%= f.facility_name %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+    </table>
 
-    <tbody id="equipTbody"></tbody>
-  </table>
 </div>
 
-
-
-
-<!-- 🟦 2. 설비 점검이력 -->
+<!-- 🟦 점검이력 -->
 <div class="card p-3 shadow-sm">
-
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h6 class="fw-bold mb-0">
-      설비 점검이력  
-      <span id="selectedEquipTitle" class="text-primary ms-2"></span>
+      설비 점검이력
+      <% if (selectedFacility) { %>
+        <span class="text-primary ms-2">(<%= selectedFacility.facility_code %>)</span>
+      <% } %>
     </h6>
 
     <div class="d-flex gap-2">
-      <button id="btnAdd" class="btn btn-outline-primary btn-sm">
+      <button type="button" id="btnAdd" class="btn btn-outline-primary btn-sm">
         <i class="bi bi-plus-circle me-1"></i> 점검추가
       </button>
-
-      <button id="btnSave" class="btn btn-success btn-sm">
+      <button type="button" id="btnSave" class="btn btn-success btn-sm">
         <i class="bi bi-check2-circle me-1"></i> 점검등록
       </button>
     </div>
   </div>
 
-  <table id="checkTable" class="table table-bordered table-hover text-center align-middle datatable nowrap">
-    <thead class="table-light">
-      <tr>
-        <th><input type="checkbox" id="checkAll" /></th>
-        <th>점검구분</th>
-        <th>점검상태</th>
-        <th>점검일시</th>
-        <th>점검자</th>
-        <th>점검내역</th>
-        <th>첨부파일</th>
-      </tr>
-    </thead>
+  <form id="checkForm" method="POST" action="/api/facility-checks" enctype="multipart/form-data">
+    <input type="hidden" name="facility_id" value="<%= selectedFacilityId || '' %>">
 
-    <tbody id="checkTbody"></tbody>
-  </table>
+    <table class="table table-bordered table-hover text-center align-middle datatable nowrap">
+      <thead class="table-light">
+        <tr>
+          <th>No</th>
+          <th>점검구분</th>
+          <th>점검상태</th>
+          <th>점검일시</th>
+          <th>점검자</th>
+          <th>점검내역</th>
+          <th>첨부파일</th>
+        </tr>
+      </thead>
+
+      <tbody id="checkTbody">
+        <% if (checks.length > 0) { %>
+          <% checks.forEach((c, idx) => { %>
+            <tr>
+              <td><%= idx + 1 %></td>
+              <td><%= c.check_type %></td>
+              <td>
+                <% if (c.check_status === 'done') { %>
+                  <span class="status-badge st-done">완료</span>
+                <% } else if (c.check_status === 'ing') { %>
+                  <span class="status-badge st-ing">진행중</span>
+                <% } else { %>
+                  <span class="status-badge st-plan">예정</span>
+                <% } %>
+              </td>
+              <td><%= c.check_datetime %></td>
+              <td><%= c.worker || '' %></td>
+              <td><%= c.check_note || '' %></td>
+              <td>
+                <% if (c.file_path) { %>
+                  <a href="<%= c.file_path %>" download="<%= c.file_name %>">
+                    <i class="bi bi-paperclip"></i> <%= c.file_name %>
+                  </a>
+                <% } else { %>
+                  <span class="text-secondary">파일 없음</span>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
+  </form>
 </div>
 
-
-
-
-
 <script>
-/* -----------------------------------------------------------
-    📌 1) 설비목록 20건 생성 + 상태 정렬
------------------------------------------------------------ */
-
-const types = ["CNC", "MC", "LATHE", "PRESS"];
-const orderedStatus = ["점검중", "수리중", "가동중", "비가동"]; // 정렬순
-
-let equipSample = [];
-
-/* 샘플 20건 생성 */
-for (let i = 1; i <= 20; i++) {
-  equipSample.push({
-    code: `${types[i % 4]}-${String(i).padStart(2, "0")}`,
-    type: types[i % 4],
-    status: orderedStatus[(i - 1) % 4],
-    note: `점검내역 ${i}`,
-  });
-}
-
-/* 상태 정렬 */
-equipSample.sort((a, b) => {
-  return orderedStatus.indexOf(a.status) - orderedStatus.indexOf(b.status);
-});
-
-/* 렌더링 */
-const equipTbody = document.getElementById("equipTbody");
-equipSample.forEach(it => {
-  const tr = document.createElement("tr");
-  tr.setAttribute("data-code", it.code);
-
-  tr.innerHTML = `
-    <td><input type="checkbox" class="row-check"></td>
-    <td>${it.code}</td>
-    <td>${it.type}</td>
-    <td>${renderStatusEquip(it.status)}</td>
-    <td>${it.note}</td>
-  `;
-  equipTbody.appendChild(tr);
-});
-
-function renderStatusEquip(st) {
-  switch (st) {
-    case "점검중": return `<span class="status-badge st-check">점검중</span>`;
-    case "수리중": return `<span class="status-badge st-repair">수리중</span>`;
-    case "가동중": return `<span class="status-badge st-run">가동중</span>`;
-    case "비가동": return `<span class="status-badge st-stop">비가동</span>`;
-  }
-}
-
-
-
-/* -----------------------------------------------------------
-    📌 2) 점검이력 샘플 데이터 (첨부파일 없음)
------------------------------------------------------------ */
-function getCheckSample() {
-  return [
-    { type: "정기점검", status: "done", datetime: "2025-11-01 13:20", worker: "김기술", note: "정상", file: "" },
-    { type: "특별점검", status: "ing",  datetime: "2025-11-20 09:10", worker: "박정비", note: "진행중", file: "" },
-    { type: "정기점검", status: "plan", datetime: "2025-12-01 08:00", worker: "최정비", note: "예정", file: "" },
-    { type: "정기점검", status: "done", datetime: "2025-11-15 14:50", worker: "최정비", note: "부품교체", file: "" },
-    { type: "특별점검", status: "done", datetime: "2025-10-28 10:30", worker: "이정비", note: "조정완료", file: "" },
-  ];
-}
-
-function renderStatusCheck(st) {
-  switch (st) {
-    case "done": return `<span class="status-badge st-done">점검완료</span>`;
-    case "ing":  return `<span class="status-badge st-ing">점검중</span>`;
-    case "plan": return `<span class="status-badge st-plan">점검예정</span>`;
-  }
-}
-
-
-
-/* -----------------------------------------------------------
-    📌 3) 설비 클릭 → 점검이력 로드
------------------------------------------------------------ */
-document.querySelectorAll("#equipTable tbody tr").forEach(row => {
-  row.addEventListener("click", () => {
-
-    document.querySelectorAll("#equipTable tbody tr")
-      .forEach(r => r.classList.remove("selected-row"));
-    row.classList.add("selected-row");
-
-    const code = row.getAttribute("data-code");
-    document.getElementById("selectedEquipTitle").innerHTML = `(${code})`;
-
-    const list = getCheckSample();
-    const tbody = document.getElementById("checkTbody");
-    tbody.innerHTML = "";
-
-    list.forEach(it => {
-      const tr = document.createElement("tr");
-      tr.innerinnerHTML = `
-        <td><input type="checkbox" class="row-check"></td>
-        <td>${it.type}</td>
-        <td>${renderStatusCheck(it.status)}</td>
-        <td>${it.datetime}</td>
-        <td>${it.worker}</td>
-        <td>${it.note}</td>
-
-        <td>
-          ${it.file 
-            ? `<a href="${it.file}" download><i class="bi bi-paperclip"></i> ${it.file}</a>`
-            : `<span class="text-secondary">파일 없음</span>`
-          }
-        </td>
-      `;
-      tbody.appendChild(tr);
-    });
-  });
-});
-
-
-
-/* -----------------------------------------------------------
-    📌 4) 점검추가 (파일 업로드 포함)
------------------------------------------------------------ */
-document.getElementById("btnAdd").addEventListener("click", () => {
+/* ➕ 점검 1건만 추가 */
+document.getElementById("btnAdd").onclick = () => {
   const tbody = document.getElementById("checkTbody");
+   const facilityId = document.getElementById("selectedFacilityId").value;
+
+
+  if (!facilityId) {
+    alert("설비를 선택하여주세요.");
+    return;
+  }
+
+  if (tbody.querySelector(".new-row")) {
+    alert("점검은 한 건씩만 추가할 수 있습니다.");
+    return;
+  }
 
   const tr = document.createElement("tr");
+  tr.classList.add("new-row");
+
   tr.innerHTML = `
-    <td><input type="checkbox" class="row-check"></td>
+    <td>신규</td>
 
     <td>
-      <select class="form-select form-select-sm">
+      <select name="check_type[]" class="form-select form-select-sm" required>
+        <option value="">선택</option>
         <option>정기점검</option>
         <option>특별점검</option>
+        <option>수리</option>
       </select>
     </td>
 
     <td>
-      <select class="form-select form-select-sm">
-        <option value="plan">점검예정</option>
-        <option value="ing">점검중</option>
-        <option value="done">점검완료</option>
+      <select name="check_status[]" class="form-select form-select-sm" required>
+        <option value="">선택</option>
+        <option value="plan">예정</option>
+        <option value="ing">진행</option>
+        <option value="done">완료</option>
       </select>
     </td>
 
-    <td><input type="datetime-local" class="form-control form-control-sm"></td>
-    <td><input type="text" class="form-control form-control-sm" placeholder="점검자"></td>
-    <td><input type="text" class="form-control form-control-sm" placeholder="점검내역"></td>
+    <td>
+      <input type="datetime-local" name="check_datetime[]" class="form-control form-control-sm" required>
+    </td>
 
     <td>
-      <input type="file" class="form-control form-control-sm file-input">
-      <div class="mt-1 file-name text-primary small"></div>
+      <input name="worker[]" class="form-control form-control-sm" required>
+    </td>
+
+    <td>
+      <input name="check_note[]" class="form-control form-control-sm" required>
+    </td>
+
+    <td>
+      <input type="file" name="file" class="form-control form-control-sm">
     </td>
   `;
 
-  // 파일명 표시
-  tr.querySelector(".file-input").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    const fileNameDiv = tr.querySelector(".file-name");
-    if (file) {
-      fileNameDiv.innerHTML = `<i class="bi bi-paperclip"></i> ${file.name}`;
-    } else {
-      fileNameDiv.innerHTML = "";
-    }
-  });
-
   tbody.prepend(tr);
-});
+};
 
+/* 💾 등록 전 필수값 검증 */
+document.getElementById("btnSave").onclick = () => {
+  const row = document.querySelector(".new-row");
 
+  
+  
+  if (!row) {
+    alert("등록할 점검 내역이 없습니다.");
+    return;
+  }
 
-/* -----------------------------------------------------------
-    📌 5) 점검등록 (파일명 포함 데이터 수집)
------------------------------------------------------------ */
-document.getElementById("btnSave").addEventListener("click", () => {
-  const rows = document.querySelectorAll("#checkTbody tr");
-  const data = [];
+  const requiredInputs = row.querySelectorAll("select, input[required]");
+  for (const el of requiredInputs) {
+    if (!el.value) {
+      alert("모든 항목을 입력해야 등록할 수 있습니다.");
+      el.focus();
+      return;
+    }
+  }
 
-  rows.forEach(tr => {
-    const tds = tr.querySelectorAll("td");
-    const checked = tds[0].querySelector("input").checked;
-    if (!checked) return;
+  document.getElementById("checkForm").submit();
+};
 
-    const fileInput = tds[6].querySelector("input[type=file]");
-    const file = fileInput ? fileInput.files[0] : null;
+// 설비 행 클릭 → 선택 처리
+document.querySelectorAll("#facilityTbody tr").forEach(tr => {
+  tr.addEventListener("click", () => {
 
-    data.push({
-      type: tds[1].querySelector("select")?.value || tds[1].innerText,
-      status: tds[2].querySelector("select")?.value || tds[2].innerText,
-      datetime: tds[3].querySelector("input")?.value || tds[3].innerText,
-      worker: tds[4].querySelector("input")?.value || tds[4].innerText,
-      note: tds[5].querySelector("input")?.value || tds[5].innerText,
-      fileName: file ? file.name : ""
-    });
+    // 기존 선택 해제
+    document.querySelectorAll("#facilityTbody tr")
+      .forEach(r => r.classList.remove("table-primary"));
+
+    // 현재 행 선택
+    tr.classList.add("table-primary");
+
+    // hidden input에 설비 ID 저장
+    document.getElementById("selectedFacilityId").value = tr.dataset.id;
   });
-
-  console.log("점검등록 데이터:", data);
-  alert("점검등록 완료 (파일 포함) — 서버 API 연동 가능");
 });
+
+
 </script>
 
 </div>

@@ -47,7 +47,7 @@
           <div class="d-flex align-items-center gap-2">
             <span class="badge bg-success"><%= document.file_name || '파일 있음' %></span>
             <a href="/documents/download/<%= document.id %>" class="btn btn-outline-primary btn-sm">📥 다운로드</a>
-            <button type="button" class="btn btn-outline-info btn-sm" onclick="viewCurrentFile()">👁 미리보기</button>
+            <!-- <button type="button" class="btn btn-outline-info btn-sm" onclick="viewCurrentFile()">👁 미리보기</button> -->
           </div>
           <% } else { %>
           <div class="text-muted">업로드된 파일 없음</div>

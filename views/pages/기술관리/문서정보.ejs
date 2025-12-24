@@ -62,9 +62,9 @@
             <th>REV</th>
             <th>ADCN REV</th>
             <th>문서명</th>
-            <th>파일</th>
             <th>비고</th>
             <th>등록일</th>
+            <th>파일</th>
           </tr>
         </thead>
         <tbody>
@@ -78,16 +78,15 @@
             <td><%= doc.rev || '' %></td>
             <td><%= doc.adcn_rev || '' %></td>
             <td><%= doc.document_name || '' %></td>
+            <td><%= doc.remark || '' %></td>
+            <td><%= doc.created_at ? new Date(doc.created_at).toLocaleDateString('ko-KR') : '' %></td>
             <td class="text-center">
               <% if (doc.file_path) { %>
-              <span class="file-icon" title="미리보기" onclick="event.stopPropagation(); viewFile(<%= doc.id %>)">👁</span>
               <span class="file-icon" title="다운로드" onclick="event.stopPropagation(); downloadFile(<%= doc.id %>)">📥</span>
               <% } else { %>
               -
               <% } %>
             </td>
-            <td><%= doc.remark || '' %></td>
-            <td><%= doc.created_at ? new Date(doc.created_at).toLocaleDateString('ko-KR') : '' %></td>
           </tr>
           <% }) %>
           <% } else { %>

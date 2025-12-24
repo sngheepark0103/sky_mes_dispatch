@@ -85,8 +85,8 @@
             <th>문서유형</th>
             <th>REV</th>
             <th>문서명</th>
-            <th>파일</th>
             <th>비고</th>
+            <th>파일</th>
           </tr>
         </thead>
         <tbody>
@@ -98,13 +98,12 @@
             <td><%= doc.document_type || '' %></td>
             <td><%= doc.rev || '' %></td>
             <td><%= doc.document_name || '' %></td>
+            <td><%= doc.pivot_remark || '' %></td>
             <td class="text-center">
               <% if (doc.file_path) { %>
-              <span class="file-icon" title="미리보기" onclick="viewFile(<%= doc.id %>)">👁</span>
               <span class="file-icon" title="다운로드" onclick="downloadFile(<%= doc.id %>)">📥</span>
               <% } else { %>-<% } %>
             </td>
-            <td><%= doc.pivot_remark || '' %></td>
           </tr>
           <% }) %>
           <% } else { %>
