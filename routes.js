@@ -335,4 +335,11 @@ import {
 router.get("/facility-repair", renderFacilityRepairPage);
 router.post("/api/facility-checks", upload.single("file"), insertFacilityCheck);
 
+router.get("/test_111", (req, res) => {
+  res.render("pages/현장단말기/생산실적등록_origin");
+});
+router.get("/test_222", (req, res) => {
+  res.render("pages/가공생산관리/생산실적등록(다중)_origin");
+});
+
 export default router;
