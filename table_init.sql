@@ -44,6 +44,7 @@ CREATE TABLE
         product_name VARCHAR(255) DEFAULT '' COMMENT '제품 명',
         project_name VARCHAR(255) DEFAULT '' COMMENT '사업 명',
         bom_rev VARCHAR(10) DEFAULT NULL COMMENT '적용된 BOM Rev',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
