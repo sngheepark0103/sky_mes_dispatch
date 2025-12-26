@@ -528,6 +528,8 @@ export const viewOrderSheet = async (req, res) => {
     const warehouse = warehouses[0] || {};
 
     // bom
+    let bom = {};
+    let bomMaterials = [];
     const [boms] = await db_query(
       `
       SELECT *,
@@ -540,14 +542,11 @@ export const viewOrderSheet = async (req, res) => {
     `,
       [order.product_code]
     );
-    if (boms.length === 0) {
-      return res.status(404).json({ success: false, message: "해당 제품의 BOM 정보를 찾을 수 없습니다." });
-    }
-    const bom = boms[0];
-
-    // bom material
-    const [bomMaterials] = await db_query(
-      `
+    if (boms.length > 0) {
+      bom = boms[0];
+      // bom material
+      [bomMaterials] = await db_query(
+        `
       SELECT *
       FROM ${TABLE.TB_BOM_MATERIAL}
         JOIN ${TABLE.TB_MATERIAL} ON ${TABLE.TB_BOM_MATERIAL}.material_code = ${TABLE.TB_MATERIAL}.material_code
@@ -555,8 +554,9 @@ export const viewOrderSheet = async (req, res) => {
         AND bom_rev = ?
       ORDER BY bom_seq ASC
     `,
-      [bom.product_code, bom.bom_rev]
-    );
+        [bom.product_code, bom.bom_rev]
+      );
+    }
 
     // routing
     const [routings] = await db_query(
@@ -574,24 +574,27 @@ export const viewOrderSheet = async (req, res) => {
     );
 
     // process documents
-    const [processDocuments] = await db_query(
-      `
+    let processDocuments = [];
+    const processDocumentMap = {};
+    if (routings.length > 0) {
+      [processDocuments] = await db_query(
+        `
       SELECT pd.*, d.document_code, d.document_type, d.rev, d.adcn_rev, d.document_name, d.remark
       FROM ${TABLE.TB_PROCESS_DOCUMENT} as pd
       JOIN ${TABLE.TB_DOCUMENT} d ON pd.document_id = d.id
       WHERE pd.process_code IN (?)
     `,
-      [routings.map((r) => r.process_code)]
-    );
+        [routings.map((r) => r.process_code)]
+      );
 
-    // 공정별로 문서 묶기
-    const processDocumentMap = {};
-    processDocuments.forEach((doc) => {
-      if (!processDocumentMap[doc.process_code]) {
-        processDocumentMap[doc.process_code] = [];
-      }
-      processDocumentMap[doc.process_code].push(doc);
-    });
+      // 공정별로 문서 묶기
+      processDocuments.forEach((doc) => {
+        if (!processDocumentMap[doc.process_code]) {
+          processDocumentMap[doc.process_code] = [];
+        }
+        processDocumentMap[doc.process_code].push(doc);
+      });
+    }
 
     // EJS 데이터 준비
     const cur_date = new Date().toISOString().split("T")[0];
