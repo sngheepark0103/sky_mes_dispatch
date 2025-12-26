@@ -23,18 +23,15 @@ export const endWork = async (req, res) => {
       [PERFORMANCE_STATE.작업_완료, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
     );
 
-    // 2. 해당 order_id의 모든 실적이 작업_완료 상태인지 확인
-    const [allRows] = await conn.query(
-      `SELECT COUNT(*) AS total, SUM(state_code = ?) AS done
-         FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-         WHERE order_id = ?`,
-      [PERFORMANCE_STATE.작업_완료, orderIdStr]
+    // 2. 해당 order_id의 모든 실적 state_code를 받아서 반복문으로 작업완료 상태인지 판단
+    const [rows] = await conn.query(
+      `SELECT state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} WHERE order_id = ?`,
+      [orderIdStr]
     );
-    const total = allRows[0]?.total ?? 0;
-    const done = allRows[0]?.done ?? 0;
+    const allDone = rows.length > 0 && rows.every((r) => r.state_code === PERFORMANCE_STATE.작업_완료);
 
     // 3. 모두 완료면 tb_order 상태 변경 및 이력 기록
-    if (total > 0 && total === done) {
+    if (allDone) {
       await conn.query(
         `UPDATE ${TABLE.TB_ORDER}
          SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
@@ -43,7 +40,7 @@ export const endWork = async (req, res) => {
       );
       await conn.query(
         `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY}
-           (order_id, state_code, created_at, created_user_id)
+           (order_id, order_state_code, created_at, created_user_id)
          VALUES (?, ?, NOW(), ?)`,
         [orderIdStr, STATE.생산_공정완료, req?.user?.id ?? "system"]
       );
