@@ -158,57 +158,6 @@
     const mainTable = document.querySelector('#mainTable');
 
 
-    async function refreshDetailForSelected(useChecked) {
-      const detailTbody = document.getElementById("detailTbody");
-      detailTbody.innerHTML = "";
-
-      let selectedRows;
-      if (useChecked) {
-        // 체크된 row-check 기준
-        selectedRows = Array.from(document.querySelectorAll("#mainTbody .row-check:checked")).map(chk => chk.closest("tr"));
-      } else {
-        // .main-row.selected 기준(단일 선택)
-        selectedRows = Array.from(document.querySelectorAll("#mainTbody .main-row.selected"));
-      }
-      const orderList = selectedRows.map(row => ({
-        order_id: row.dataset.orderid,
-        part: row.dataset.part,
-        order: row.dataset.order
-      }));
-
-      if (orderList.length === 0) return;
-
-      for (const item of orderList) {
-        try {
-          const res = await fetch(`/performance/search?order_id=${encodeURIComponent(item.order_id)}`);
-          const json = await res.json();
-          if (json.success && Array.isArray(json.performances)) {
-            json.performances.forEach((p, idx) => {
-              detailTbody.innerHTML += `
-                  <tr class="detail-row" data-order_id="${p.order_id}" data-part_code="${p.product_code}"  data-routing_seq="${p.routing_seq}">
-                    <td><input type="checkbox" class="row-check"></td>
-                    <td>${p.order_id}</td>
-                    <td>${p.product_code}</td>
-                    <td>${p.routing_seq}</td>
-                    <td>${p.process_name}</td>
-                    <td>${p.facility_name}</td>
-                    <td>${p.labor}</td>
-                    <td>${getPerfBadge(p.state_code)}</td>
-                    <td>${p.worker_user_name}</td>
-                    <td>${p.sub_worker_user_name}</td>
-                    <td>${formatDateTime(p.start_dt)}</td>
-                    <td>${formatDateTime(p.end_dt)}</td>
-                    <td>${p.qty}</td>
-                  </tr>
-                `;
-            });
-          }
-        } catch (err) {
-          console.error('상세공정 조회 오류:', err);
-        }
-      }
-    }
-
     // 조회 버튼 클릭 이벤트 (각 행의 버튼)
     document.getElementById("mainTbody").addEventListener("click", async function(e) {
       const btn = e.target.closest(".btn-view-detail");

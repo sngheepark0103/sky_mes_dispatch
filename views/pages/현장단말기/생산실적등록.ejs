@@ -136,6 +136,25 @@
   <div class="card p-3 shadow-sm mb-3">
     <h6 class="fw-bold mb-2">작업 실적정보</h6>
 
+    <!-- 작업 버튼 영역 -->
+    <div class="d-flex justify-content-center gap-3 mb-3">
+      <button type="button" id="btnWorkStart" class="btn btn-success btn-lg px-4">
+        <i class="bi bi-play-fill me-1"></i> 작업 시작
+      </button>
+      <button type="button" id="btnWorkEnd" class="btn btn-primary btn-lg px-4">
+        <i class="bi bi-stop-fill me-1"></i> 작업 종료
+      </button>
+      <button type="button" id="btnWorkPause" class="btn btn-warning btn-lg px-4">
+        <i class="bi bi-pause-fill me-1"></i> 일시정지
+      </button>
+      <button type="button" id="btnWorkResume" class="btn btn-info btn-lg px-4">
+        <i class="bi bi-play me-1"></i> 재시작
+      </button>
+      <button type="button" id="btnWorkNg" class="btn btn-danger btn-lg px-4">
+        <i class="bi bi-x-circle me-1"></i> 불량등록
+      </button>
+    </div>
+
     <div class="table-responsive-wrapper">
       <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
         <thead class="table-light">
@@ -153,10 +172,6 @@
             <th>종료시간</th>
             <th>요청수량</th>
             <th>불량수량</th>
-            <th></th>
-            <th></th>
-            <th></th>
-            <th></th>
           </tr>
         </thead>
 
@@ -304,59 +319,81 @@
       return `${year}.${month}.${day} ${hour}:${min}:${sec}`;
     }
 
+    // 현재 조회된 실적 데이터 저장
+    let currentPerformance = null;
+
     // 테이블 렌더링
     function renderPerformanceTable(performances) {
       const tbody = document.getElementById('performanceTableBody');
 
       if (!performances || performances.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="17" class="text-center text-muted">데이터가 없습니다.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="13" class="text-center text-muted">데이터가 없습니다.</td></tr>';
+        currentPerformance = null;
+        updateButtonState(null);
         return;
       }
 
-      let html = '';
-      performances.forEach((p, idx) => {
-        const isHighlight = p.state_code === PERFORMANCE_STATE.작업_시작 ? 'highlight-row' : '';
+      // 1건만 저장
+      const p = performances[0];
+      currentPerformance = p;
 
-        // 버튼 조건부 렌더링
-        const btnStart = p.state_code === PERFORMANCE_STATE.작업_대기 ?
-          '<button class="btn btn-success btn-sm px-1 btnStart">작업 시작</button>' : '';
-        const btnEnd = p.state_code === PERFORMANCE_STATE.작업_시작 ?
-          '<button class="btn btn-primary btn-sm px-1 btnEnd">작업 종료</button>' : '';
-        // 일시정지 버튼: 작업중일 때 표시
-        const btnPause = p.state_code === PERFORMANCE_STATE.작업_시작 ?
-          '<button class="btn btn-warning btn-sm px-1 btnPause">일시정지</button>' : '';
-        // 재시작 버튼: 일시정지 상태일 때 표시
-        const btnResume = p.state_code === PERFORMANCE_STATE.작업_일시정지 ?
-          '<button class="btn btn-info btn-sm px-1 btnResume">재시작</button>' : '';
-        const btnNg = (p.state_code !== PERFORMANCE_STATE.작업_대기 && p.state_code !== PERFORMANCE_STATE.작업_완료 && p.state_code !== PERFORMANCE_STATE.작업_강제완료) ?
-          '<button class="btn btn-danger btn-sm px-1 btnNg">불량등록</button>' : '';
+      const isHighlight = p.state_code === PERFORMANCE_STATE.작업_시작 ? 'highlight-row' : '';
 
-        html += `
-          <tr class="${isHighlight}" data-order-id="${p.order_id}" data-routing-seq="${p.routing_seq}" data-performance-id="${p.performance_id || ''}">
-            <td>${p.order_id}</td>
-            <td>${p.product_code}</td>
-            <td>${p.routing_seq}</td>
-            <td>${p.process_name}</td>
-            <td>${p.facility_name}</td>
-            <td>${p.labor}</td>
-            <td>${getStatusBadge(p.state_code)}</td>
-            <td>${p.worker_user_name}</td>
-            <td>${p.sub_worker_user_name}</td>
-            <td>${formatDateTime(p.start_dt)}</td>
-            <td>${formatDateTime(p.end_dt)}</td>
-            <td>${p.qty}</td>
-            <td>${p.defect_qty}</td>
-            <td>${btnStart}</td>
-            <td>${btnEnd}</td>
-            <td>${btnPause}${btnResume}</td>
-            <td>${btnNg}</td>
-          </tr>
-        `;
-      });
+      const html = `
+        <tr class="${isHighlight}" data-order-id="${p.order_id}" data-routing-seq="${p.routing_seq}" data-performance-id="${p.performance_id || ''}">
+          <td>${p.order_id}</td>
+          <td>${p.product_code}</td>
+          <td>${p.routing_seq}</td>
+          <td>${p.process_name}</td>
+          <td>${p.facility_name}</td>
+          <td>${p.labor}</td>
+          <td>${getStatusBadge(p.state_code)}</td>
+          <td>${p.worker_user_name}</td>
+          <td>${p.sub_worker_user_name}</td>
+          <td>${formatDateTime(p.start_dt)}</td>
+          <td>${formatDateTime(p.end_dt)}</td>
+          <td>${p.qty}</td>
+          <td>${p.defect_qty}</td>
+        </tr>
+      `;
       tbody.innerHTML = html;
+
+      // 버튼 상태 업데이트
+      updateButtonState(p.state_code);
     }
 
-    // QR코드 검색
+    // 버튼 활성화/비활성화 상태 업데이트
+    function updateButtonState(stateCode) {
+      const btnStart = document.getElementById('btnWorkStart');
+      const btnEnd = document.getElementById('btnWorkEnd');
+      const btnPause = document.getElementById('btnWorkPause');
+      const btnResume = document.getElementById('btnWorkResume');
+      const btnNg = document.getElementById('btnWorkNg');
+
+      // 모두 비활성화
+      btnStart.disabled = true;
+      btnEnd.disabled = true;
+      btnPause.disabled = true;
+      btnResume.disabled = true;
+      btnNg.disabled = true;
+
+      if (stateCode === null) return;
+
+      // 상태에 따른 버튼 활성화
+      if (stateCode === PERFORMANCE_STATE.작업_대기) {
+        btnStart.disabled = false;
+      } else if (stateCode === PERFORMANCE_STATE.작업_시작) {
+        btnEnd.disabled = false;
+        btnPause.disabled = false;
+        btnNg.disabled = false;
+      } else if (stateCode === PERFORMANCE_STATE.작업_일시정지) {
+        btnResume.disabled = false;
+        btnNg.disabled = false;
+      }
+      // 완료/강제완료 상태는 모든 버튼 비활성화
+    }
+
+    // QR코드 검색 (order_id-routing_seq 형식만 허용)
     async function searchByQr() {
       const qrCode = document.getElementById('qrInput').value.trim();
       const errorMsg = document.getElementById('qrErrorMsg');
@@ -369,17 +406,57 @@
         errorMsg.textContent = '⚠ QR코드를 입력해주세요.';
         errorMsg.style.display = 'block';
         tbody.innerHTML = '';
+        currentPerformance = null;
+        updateButtonState(null);
+        return;
+      }
+
+      // 하이픈이 없으면 에러
+      if (!qrCode.includes('-')) {
+        errorMsg.textContent = '⚠ 올바른 형식으로 입력해주세요. (예: 202500005-10)';
+        errorMsg.style.display = 'block';
+        tbody.innerHTML = '';
+        currentPerformance = null;
+        updateButtonState(null);
+        return;
+      }
+
+      const lastHyphenIdx = qrCode.lastIndexOf('-');
+      const orderId = qrCode.substring(0, lastHyphenIdx);
+      const routingSeq = qrCode.substring(lastHyphenIdx + 1);
+
+      // order_id가 비어있으면 에러
+      if (!orderId) {
+        errorMsg.textContent = '⚠ order_id가 올바르지 않습니다. (예: 202500005-10)';
+        errorMsg.style.display = 'block';
+        tbody.innerHTML = '';
+        currentPerformance = null;
+        updateButtonState(null);
+        return;
+      }
+
+      // routing_seq가 숫자가 아니거나 비어있으면 에러
+      if (!routingSeq || isNaN(routingSeq) || Number(routingSeq) <= 0) {
+        errorMsg.textContent = '⚠ routing_seq가 올바르지 않습니다. 숫자를 입력해주세요. (예: 202500005-10)';
+        errorMsg.style.display = 'block';
+        tbody.innerHTML = '';
+        currentPerformance = null;
+        updateButtonState(null);
         return;
       }
 
       try {
-        const res = await fetch(`/performance/search?order_id=${encodeURIComponent(qrCode)}`);
+        const apiUrl = `/performance/search-single?order_id=${encodeURIComponent(orderId)}&routing_seq=${encodeURIComponent(routingSeq)}`;
+
+        const res = await fetch(apiUrl);
         const json = await res.json();
 
         if (!json.success) {
           errorMsg.textContent = `⚠ ${json.message}`;
           errorMsg.style.display = 'block';
           tbody.innerHTML = '';
+          currentPerformance = null;
+          updateButtonState(null);
           return;
         }
 
@@ -389,6 +466,8 @@
         errorMsg.textContent = '⚠ 검색 중 오류가 발생했습니다.';
         errorMsg.style.display = 'block';
         tbody.innerHTML = '';
+        currentPerformance = null;
+        updateButtonState(null);
       }
     }
 
@@ -403,22 +482,29 @@
       }
     });
 
-    // 모달 열기
-    $("#performanceTableBody").on("click", ".btnNg", function() {
-      const row = $(this).closest("tr");
-      $("#ngModal").data("orderId", row.data("order-id"));
-      $("#ngModal").data("routingSeq", row.data("routing-seq"));
-      $("#ngModal").data("performanceId", row.data("performance-id"));
-      $("#ngModal").data("requestQty", row.find("td").eq(11).text()); // 요청수량
-      $("#ngModal").data("currentDefectQty", row.find("td").eq(12).text()); // 불량수량
+    // 불량등록 모달 열기 버튼
+    document.getElementById('btnWorkNg').addEventListener('click', function() {
+      if (!currentPerformance) {
+        alert('⚠ 조회된 데이터가 없습니다.');
+        return;
+      }
+      $("#ngModal").data("orderId", currentPerformance.order_id);
+      $("#ngModal").data("routingSeq", currentPerformance.routing_seq);
+      $("#ngModal").data("performanceId", currentPerformance.performance_id);
+      $("#ngModal").data("requestQty", currentPerformance.qty);
+      $("#ngModal").data("currentDefectQty", currentPerformance.defect_qty);
       $("#ngModal").modal("show");
     });
 
-    // 작업 시작
-    $("#performanceTableBody").on("click", ".btnStart", async function() {
-      const row = $(this).closest("tr");
-      const orderId = row.data("order-id");
-      const routingSeq = row.data("routing-seq");
+    // 작업 시작 버튼
+    document.getElementById('btnWorkStart').addEventListener('click', async function() {
+      if (!currentPerformance) {
+        alert('⚠ 조회된 데이터가 없습니다.');
+        return;
+      }
+
+      const orderId = currentPerformance.order_id;
+      const routingSeq = currentPerformance.routing_seq;
       const workerId = $("#workerSelect").val();
       const subWorkerId = $("#workerSelectSub").val();
 
@@ -458,11 +544,16 @@
       }
     });
 
-    // 작업 종료
-    $("#performanceTableBody").on("click", ".btnEnd", async function() {
-      const row = $(this).closest("tr");
-      const orderId = row.data("order-id");
-      const routingSeq = row.data("routing-seq");
+    // 작업 종료 버튼
+    document.getElementById('btnWorkEnd').addEventListener('click', async function() {
+      if (!currentPerformance) {
+        alert('⚠ 조회된 데이터가 없습니다.');
+        return;
+      }
+
+      const orderId = currentPerformance.order_id;
+      const routingSeq = currentPerformance.routing_seq;
+
       if (!confirm(`작업을 종료하시겠습니까?\nOrder: ${orderId}\nRouting: ${routingSeq}`)) {
         return;
       }
@@ -492,11 +583,15 @@
       }
     });
 
-    // 일시정지
-    $("#performanceTableBody").on("click", ".btnPause", async function() {
-      const row = $(this).closest("tr");
-      const orderId = row.data("order-id");
-      const routingSeq = row.data("routing-seq");
+    // 일시정지 버튼
+    document.getElementById('btnWorkPause').addEventListener('click', async function() {
+      if (!currentPerformance) {
+        alert('⚠ 조회된 데이터가 없습니다.');
+        return;
+      }
+
+      const orderId = currentPerformance.order_id;
+      const routingSeq = currentPerformance.routing_seq;
 
       if (!confirm(`작업을 일시정지하시겠습니까?\nOrder: ${orderId}\nRouting: ${routingSeq}`)) {
         return;
@@ -527,11 +622,15 @@
       }
     });
 
-    // 재시작
-    $("#performanceTableBody").on("click", ".btnResume", async function() {
-      const row = $(this).closest("tr");
-      const orderId = row.data("order-id");
-      const routingSeq = row.data("routing-seq");
+    // 재시작 버튼
+    document.getElementById('btnWorkResume').addEventListener('click', async function() {
+      if (!currentPerformance) {
+        alert('⚠ 조회된 데이터가 없습니다.');
+        return;
+      }
+
+      const orderId = currentPerformance.order_id;
+      const routingSeq = currentPerformance.routing_seq;
 
       if (!confirm(`작업을 재시작하시겠습니까?\nOrder: ${orderId}\nRouting: ${routingSeq}`)) {
         return;

@@ -309,6 +309,7 @@ router.get("/ships/closed", renderShipClosedPage);
 import {
   renderPerformancePage,
   searchByOrderId,
+  searchByOrderIdAndRoutingSeq,
   startWork,
   pauseWork,
   resumeWork,
@@ -317,6 +318,7 @@ import {
 } from "./controllers/production/productionPerformanceController.js";
 router.get("/performance", renderPerformancePage);
 router.get("/performance/search", searchByOrderId);
+router.get("/performance/search-single", searchByOrderIdAndRoutingSeq);
 router.post("/performance/start", startWork);
 router.post("/performance/pause", pauseWork);
 router.post("/performance/resume", resumeWork);

@@ -111,6 +111,101 @@ export const searchByOrderId = async (req, res) => {
 };
 
 /* ==========================================================
+   검색 API - order_id + routing_seq로 단건 조회
+========================================================== */
+export const searchByOrderIdAndRoutingSeq = async (req, res) => {
+  try {
+    const { order_id, routing_seq } = req.query;
+
+    if (!order_id || !order_id.trim()) {
+      return res.json({ success: false, message: "order_id를 입력해주세요." });
+    }
+
+    if (!routing_seq) {
+      return res.json({ success: false, message: "routing_seq를 입력해주세요." });
+    }
+
+    const finalOrderId = order_id.trim();
+    const finalRoutingSeq = Number(routing_seq);
+
+    // tb_order 테이블에서 유효성 검증
+    const [orders] = await db_query(
+      `SELECT o.*, p.product_name 
+       FROM ${TABLE.TB_ORDER} o
+       LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
+       WHERE o.id = ?
+         AND o.order_state_code >= ${STATE.생산_지시등록}
+         AND o.order_state_code < ${STATE.출하_등록}
+         `,
+      [finalOrderId]
+    );
+
+    if (orders.length === 0) {
+      return res.json({ success: false, message: "올바르지 않은 order id입니다. 유효한 수주 정보가 없습니다." });
+    }
+
+    const order = orders[0];
+
+    // tb_order_production_performance에서 order_id + routing_seq로 단건 조회
+    const [performances] = await db_query(
+      `SELECT pp.*, 
+              pr.process_name,
+              f.facility_name,
+              r.labor,
+              u1.user_name AS worker_user_name,
+              u2.user_name AS sub_worker_user_name
+       FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
+       LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
+       LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON pp.order_id = ? AND r.product_code = ? AND r.routing_seq = pp.routing_seq
+       LEFT JOIN ${TABLE.TB_FACILITY} f ON r.facility_code = f.facility_code
+       LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON pp.worker_user_id = u1.user_id
+       LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON pp.sub_worker_user_id = u2.user_id
+       WHERE pp.order_id = ? AND pp.routing_seq = ?
+       LIMIT 1`,
+      [finalOrderId, order.product_code, finalOrderId, finalRoutingSeq]
+    );
+
+    if (performances.length === 0) {
+      return res.json({ success: false, message: "해당 공정 실적 정보를 찾을 수 없습니다." });
+    }
+
+    const p = performances[0];
+    const result = {
+      order_id: finalOrderId,
+      product_code: order.product_code,
+      product_name: order.product_name,
+      routing_seq: p.routing_seq,
+      process_code: p.process_code,
+      process_name: p.process_name || "",
+      facility_name: p.facility_name || "",
+      labor: p.labor || 0,
+      state_code: p.state_code ?? 0,
+      start_dt: p.start_dt || null,
+      end_dt: p.end_dt || null,
+      qty: p.qty || 0,
+      defect_qty: p.defect_qty || 0,
+      performance_id: p.id || null,
+      worker_user_name: p.worker_user_name || "",
+      sub_worker_user_name: p.sub_worker_user_name || "",
+    };
+
+    return res.json({
+      success: true,
+      order: {
+        id: order.id,
+        product_code: order.product_code,
+        product_name: order.product_name,
+        qty: order.qty,
+      },
+      performances: [result], // 배열로 반환 (프론트엔드 호환성)
+    });
+  } catch (err) {
+    console.log(err);
+    return res.json({ success: false, message: "order id + routing_seq 검색 중 오류가 발생했습니다." });
+  }
+};
+
+/* ==========================================================
    작업 종료 API
 ========================================================== */
 export const endWork = async (req, res) => {
@@ -124,6 +219,20 @@ export const endWork = async (req, res) => {
     }
     const orderIdStr = String(order_id);
     const routingSeqNum = Number(routing_seq);
+
+    // isForce가 false일 때만 이전 공정 완료 여부 체크
+    if (!isForce) {
+      const [prevPerformances] = await conn.query(
+        `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+         WHERE order_id = ? AND routing_seq < ?`,
+        [orderIdStr, routingSeqNum]
+      );
+      const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
+      if (hasIncompletePrev) {
+        conn.release();
+        return res.json({ success: false, message: "이전 공정을 완료해야 가능합니다." });
+      }
+    }
 
     let order;
 
@@ -270,6 +379,20 @@ export const startWork = async (req, res) => {
       return res.json({ success: false, message: "작업자를 선택해주세요." });
     }
 
+    const routingSeqNum = Number(routing_seq);
+
+    // 이전 공정 완료 여부 체크
+    const [prevPerformances] = await conn.query(
+      `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq < ?`,
+      [order_id, routingSeqNum]
+    );
+    const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
+    if (hasIncompletePrev) {
+      conn.release();
+      return res.json({ success: false, message: "이전 공정을 완료해야 가능합니다." });
+    }
+
     // 0. 수주 정보 확인
     const [[order]] = await conn.query(
       `SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ? 
@@ -378,6 +501,18 @@ export const pauseWork = async (req, res) => {
     const orderIdStr = String(order_id);
     const routingSeqNum = Number(routing_seq);
 
+    // 이전 공정 완료 여부 체크
+    const [prevPerformances] = await conn.query(
+      `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq < ?`,
+      [orderIdStr, routingSeqNum]
+    );
+    const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
+    if (hasIncompletePrev) {
+      conn.release();
+      return res.json({ success: false, message: "이전 공정을 완료해야 가능합니다." });
+    }
+
     // 1. 현재 실적 상태 확인
     const [[performance]] = await conn.query(
       `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} WHERE order_id = ? AND routing_seq = ?`,
@@ -438,6 +573,18 @@ export const resumeWork = async (req, res) => {
 
     const orderIdStr = String(order_id);
     const routingSeqNum = Number(routing_seq);
+
+    // 이전 공정 완료 여부 체크
+    const [prevPerformances] = await conn.query(
+      `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq < ?`,
+      [orderIdStr, routingSeqNum]
+    );
+    const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
+    if (hasIncompletePrev) {
+      conn.release();
+      return res.json({ success: false, message: "이전 공정을 완료해야 가능합니다." });
+    }
 
     // 1. 현재 실적 상태 확인
     const [[performance]] = await conn.query(
@@ -510,6 +657,18 @@ export const registerDefect = async (req, res) => {
     const orderIdStr = String(order_id);
     const routingSeqNum = Number(routing_seq);
     const defectQtyNum = Number(defect_qty);
+
+    // 이전 공정 완료 여부 체크
+    const [prevPerformances] = await conn.query(
+      `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq < ?`,
+      [orderIdStr, routingSeqNum]
+    );
+    const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
+    if (hasIncompletePrev) {
+      conn.release();
+      return res.json({ success: false, message: "이전 공정을 완료해야 가능합니다." });
+    }
 
     // 1. 현재 실적 정보 확인
     const [[performance]] = await conn.query(
