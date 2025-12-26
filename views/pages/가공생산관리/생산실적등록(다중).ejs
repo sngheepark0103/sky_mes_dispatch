@@ -29,22 +29,6 @@
         <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력">
       </div>
 
-      <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">공정</label>
-        <select id="process" class="form-select form-select-sm">
-          <option value="">전체</option>
-        </select>
-      </div>
-
-      <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">상태</label>
-        <select id="status" class="form-select form-select-sm">
-          <option value="">전체</option>
-          <option value="waiting">대기</option>
-          <option value="run">작업중</option>
-          <option value="done">완료</option>
-        </select>
-      </div>
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">날짜유형</label>
@@ -115,8 +99,8 @@
         <tr>
           <th style="width:40px;"></th>
           <th>No</th>
-          <th>Part o</th>      <!-- 추가 -->
-          <th>order no</th>     <!-- 추가 -->
+          <th>Part o</th> <!-- 추가 -->
+          <th>order no</th> <!-- 추가 -->
           <th>공정명</th>
           <th>작업시작</th>
           <th>작업종료</th>
@@ -129,46 +113,79 @@
 </div>
 
 <script>
-/* --------------------------
+  /* --------------------------
    더미 데이터
 -------------------------- */
-const mainItems = [
-  { main_id: 1, product_code: "PN-001", order_no: "ORD-001", state: 100 },
-  { main_id: 2, product_code: "PN-002", order_no: "ORD-002", state: 300 },
-  { main_id: 3, product_code: "PN-003", order_no: "ORD-003", state: 900 }
-];
+  const mainItems = [{
+      main_id: 1,
+      product_code: "PN-001",
+      order_no: "ORD-001",
+      state: 100
+    },
+    {
+      main_id: 2,
+      product_code: "PN-002",
+      order_no: "ORD-002",
+      state: 300
+    },
+    {
+      main_id: 3,
+      product_code: "PN-003",
+      order_no: "ORD-003",
+      state: 900
+    }
+  ];
 
-const processItems = {
-  1: [
-    { process_id: 11, process_name: "절단", start: "", end: "", state: 100 },
-    { process_id: 12, process_name: "가공", start: "", end: "", state: 300 }
-  ],
-  2: [
-    { process_id: 21, process_name: "용접", start: "2025-12-01", end: "", state: 300 }
-  ],
-  3: [
-    { process_id: 31, process_name: "검사", start: "2025-12-02", end: "2025-12-03", state: 900 }
-  ]
-};
+  const processItems = {
+    1: [{
+        process_id: 11,
+        process_name: "절단",
+        start: "",
+        end: "",
+        state: 100
+      },
+      {
+        process_id: 12,
+        process_name: "가공",
+        start: "",
+        end: "",
+        state: 300
+      }
+    ],
+    2: [{
+      process_id: 21,
+      process_name: "용접",
+      start: "2025-12-01",
+      end: "",
+      state: 300
+    }],
+    3: [{
+      process_id: 31,
+      process_name: "검사",
+      start: "2025-12-02",
+      end: "2025-12-03",
+      state: 900
+    }]
+  };
 
-/* --------------------------
-   상태 배지
--------------------------- */
-function getStateBadge(state) {
-  if (state < 200) return `<span class="badge bg-warning text-dark">대기</span>`;
-  if (state < 900) return `<span class="badge bg-primary">작업중</span>`;
-  return `<span class="badge bg-success">완료</span>`;
-}
+  /* --------------------------
+     상태 배지
+  -------------------------- */
+  function getStateBadge(state) {
+    if (state < 200) return `<span class="badge bg-warning text-dark">생산지시</span>`;
+    if (state < 900) return `<span class="badge bg-primary">공정 작업중</span>`;
+    return `<span class="badge bg-success">공정 완료</span>`;
+  }
 
-/* --------------------------
-   상단 그리드 로딩
--------------------------- */
-function loadMainTable() {
-  const tbody = document.getElementById("mainTbody");
-  tbody.innerHTML = "";
+  /* --------------------------
+     상단 그리드 로딩
+  -------------------------- */
+  function loadMainTable() {
+    const tbody = document.getElementById("mainTbody");
+    tbody.innerHTML = "";
 
-  mainItems.forEach((it, idx) => {
-    tbody.innerHTML += `
+    mainItems.forEach((it, idx) => {
+      tbody.innerHTML += `
       <tr class="main-row" data-mainid="${it.main_id}" data-part="${it.product_code}" data-order="${it.order_no}">
         <td><input type="checkbox" class="row-check"></td>
         <td>${idx + 1}</td>
@@ -177,36 +194,36 @@ function loadMainTable() {
         <td>${getStateBadge(it.state)}</td>
       </tr>
     `;
-  });
-
-  bindMainRowClick();
-}
-
-/* --------------------------
-   row 클릭 → 상세 공정 로딩
--------------------------- */
-function bindMainRowClick() {
-  document.querySelectorAll(".main-row").forEach(row => {
-    row.addEventListener("click", () => {
-      const mainId = row.dataset.mainid;
-      const part = row.dataset.part;
-      const order = row.dataset.order;
-
-      loadDetailTable(mainId, part, order);
     });
-  });
-}
 
-/* --------------------------
-   하단 그리드 데이터 로딩
--------------------------- */
-function loadDetailTable(mainId, part, order) {
-  const list = processItems[mainId] || [];
-  const tbody = document.getElementById("detailTbody");
-  tbody.innerHTML = "";
+    bindMainRowClick();
+  }
 
-  list.forEach((it, idx) => {
-    tbody.innerHTML += `
+  /* --------------------------
+     row 클릭 → 상세 공정 로딩
+  -------------------------- */
+  function bindMainRowClick() {
+    document.querySelectorAll(".main-row").forEach(row => {
+      row.addEventListener("click", () => {
+        const mainId = row.dataset.mainid;
+        const part = row.dataset.part;
+        const order = row.dataset.order;
+
+        loadDetailTable(mainId, part, order);
+      });
+    });
+  }
+
+  /* --------------------------
+     하단 그리드 데이터 로딩
+  -------------------------- */
+  function loadDetailTable(mainId, part, order) {
+    const list = processItems[mainId] || [];
+    const tbody = document.getElementById("detailTbody");
+    tbody.innerHTML = "";
+
+    list.forEach((it, idx) => {
+      tbody.innerHTML += `
       <tr class="detail-row" data-procid="${it.process_id}">
         <td><input type="radio" name="procSelect"></td>
         <td>${idx + 1}</td>
@@ -218,24 +235,24 @@ function loadDetailTable(mainId, part, order) {
         <td>${getStateBadge(it.state)}</td>
       </tr>
     `;
+    });
+  }
+
+  /* --------------------------
+     버튼 테스트용 기능
+  -------------------------- */
+  document.getElementById("detailStartBtn").addEventListener("click", () => {
+    if (!document.querySelector("input[name='procSelect']:checked"))
+      return alert("공정을 선택하세요.");
+    alert("작업시작 (프론트 테스트)");
   });
-}
 
-/* --------------------------
-   버튼 테스트용 기능
--------------------------- */
-document.getElementById("detailStartBtn").addEventListener("click", () => {
-  if (!document.querySelector("input[name='procSelect']:checked"))
-    return alert("공정을 선택하세요.");
-  alert("작업시작 (프론트 테스트)");
-});
+  document.getElementById("detailEndBtn").addEventListener("click", () => {
+    if (!document.querySelector("input[name='procSelect']:checked"))
+      return alert("공정을 선택하세요.");
+    alert("작업종료 (프론트 테스트)");
+  });
 
-document.getElementById("detailEndBtn").addEventListener("click", () => {
-  if (!document.querySelector("input[name='procSelect']:checked"))
-    return alert("공정을 선택하세요.");
-  alert("작업종료 (프론트 테스트)");
-});
-
-/* 초기 실행 */
-loadMainTable();
+  /* 초기 실행 */
+  loadMainTable();
 </script>
