@@ -111,8 +111,12 @@ export const getOrderList = async (req, res) => {
 export const renderOrderInsert = async (req, res) => {
   try {
     const [products] = await db_query(`
-      SELECT *
-      FROM ${TABLE.TB_PRODUCT}
+      SELECT t1.*
+      FROM ${TABLE.TB_PRODUCT} AS t1
+      LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS t2
+        ON t1.product_code = t2.product_code
+      WHERE t2.routing_seq IS NOT NULL
+      GROUP BY t1.id
     `);
 
     const [customers] = await db_query(`
