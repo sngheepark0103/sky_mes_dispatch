@@ -342,8 +342,8 @@
           </tr>
           <tr>
             <td class="text-center"><%= item.order.issue_user_name %></td>
-            <td class="text-center">라우팅등록시 App. By 추가 </td>
-            <td class="text-center">라우팅등록시 QA App. By 추가</td>
+            <td class="text-center"><%= item.routings.length > 0 ? item.routings[0].app_by_user_name : '' %> </td>
+            <td class="text-center"><%= item.routings.length > 0 ? item.routings[0].qa_app_by_user_name : '' %></td>
           </tr>
         </table>
       </div>

@@ -553,7 +553,9 @@ export const viewOrderSheet = async (req, res) => {
     // routing
     const [routings] = await db_query(
       `
-      SELECT *
+      SELECT *,
+        (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = app_by_user_id) AS app_by_user_name,
+        (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = qa_app_by_user_id) AS qa_app_by_user_name
       FROM ${TABLE.TB_PRODUCT_ROUTING}
         JOIN ${TABLE.TB_PROCESS} ON ${TABLE.TB_PRODUCT_ROUTING}.process_code = ${TABLE.TB_PROCESS}.process_code
         LEFT JOIN ${TABLE.TB_FACILITY} ON ${TABLE.TB_PRODUCT_ROUTING}.facility_code = ${TABLE.TB_FACILITY}.facility_code
