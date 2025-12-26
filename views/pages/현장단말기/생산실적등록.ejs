@@ -372,7 +372,7 @@
       }
 
       try {
-        const res = await fetch(`/performance/search?qr_code=${encodeURIComponent(qrCode)}`);
+        const res = await fetch(`/performance/search?order_id=${encodeURIComponent(qrCode)}`);
         const json = await res.json();
 
         if (!json.success) {
