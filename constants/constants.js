@@ -1,6 +1,8 @@
 export const TABLE = {
   TB_ORDER: "tb_order", // 수주 정보
   TB_ORDER_STATE_HISTORY: "tb_order_state_history", // 수주 상태 변경 이력
+  TB_ORDER_PRODUCTION_PERFORMANCE: "tb_order_production_performance", // 수주-라우팅 이력 테이블
+  TB_ORDER_DEFECT_HISTORY: "tb_order_defect_history", // 수주 불량 이력 테이블
 
   TB_PRODUCT: "tb_product", // 제품 정보
   TB_MATERIAL: "tb_material", // 자재 정보
@@ -29,8 +31,8 @@ export const TABLE = {
 export const STATE = {
   일반수주_등록: 100,
   생산지시_등록: 200,
-  첫공정작업시작: 210, // 다음공정 갈때마다 10씩 증가. 예)5번째 공정 시작시 250 / 최대 29번의 공정까지 가능하도록.
-  마지막공정작업완료: 500,
+  첫공정작업시작: 210,
+  마지막공정작업완료: 250,
   생산_강제실적처리: 510, // 생산실적등록(다중) 에서 생산강제실적처리
   출하_강제실적처리: 520,
   출하_등록: 600,
@@ -38,7 +40,12 @@ export const STATE = {
   삭제: 900, // 200미만 일때만 삭제 가능.
 };
 
-
+export const PERFORMANCE_STATE = {
+  작업_대기: 10,
+  작업_시작: 20,
+  작업_일시정지: 50,
+  작업_완료: 90,
+};
 
 export const ACTION = {
   로그인: "login",

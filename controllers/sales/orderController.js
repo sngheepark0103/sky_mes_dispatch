@@ -95,6 +95,7 @@ export const getOrderList = async (req, res) => {
       LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
       LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
       WHERE o.order_state_code >= ${STATE.일반수주_등록}
+        AND o.order_state_code != ${STATE.삭제}
       ORDER BY o.created_at DESC
     `);
 
@@ -214,6 +215,7 @@ export const renderOrderUpdate = async (req, res) => {
         inner join ${TABLE.TB_USER_INFO} b
         on a.issue_user_id = b.user_id 
          WHERE a.id = ?
+          AND a.order_state_code != ${STATE.삭제}
           `,
       [id]
     );
@@ -301,7 +303,8 @@ export const deleteOrders = async (req, res) => {
     const [rows] = await db_query(
       `SELECT id, order_state_code 
        FROM ${TABLE.TB_ORDER}
-       WHERE id IN (${placeholders})`,
+       WHERE id IN (${placeholders})
+         AND order_state_code != ${STATE.삭제}`,
       orderIds
     );
 
@@ -320,8 +323,17 @@ export const deleteOrders = async (req, res) => {
       });
     }
 
-    // 삭제 처리
-    await db_query(`DELETE FROM ${TABLE.TB_ORDER} WHERE id IN (${placeholders})`, orderIds);
+    // Soft Delete 처리 - order_state_code를 STATE.삭제(900)로 변경
+    const validIds = rows.map((r) => r.id);
+    const updatePlaceholders = validIds.map(() => "?").join(",");
+    await db_query(
+      `UPDATE ${TABLE.TB_ORDER} 
+       SET order_state_code = ${STATE.삭제},
+           updated_at = NOW(),
+           updated_user_id = ?
+       WHERE id IN (${updatePlaceholders})`,
+      [req?.user?.id ?? "system", ...validIds]
+    );
 
     return res.json({ success: true });
   } catch (err) {
@@ -497,7 +509,9 @@ export const viewOrderSheet = async (req, res) => {
     const [orders] = await db_query(
       `SELECT o.*,
         (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = o.issue_user_id) AS issue_user_name
-      FROM ${TABLE.TB_ORDER} o WHERE o.id = ?`,
+      FROM ${TABLE.TB_ORDER} o 
+      WHERE o.id = ?
+        AND o.order_state_code != ${STATE.삭제}`,
       [orderId]
     );
 

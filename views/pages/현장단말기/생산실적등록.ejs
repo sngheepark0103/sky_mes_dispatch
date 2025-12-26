@@ -3,435 +3,445 @@
 
 <div class="main-content p-4">
 
-<!-- ───────────────────────────────────────
+  <!-- ───────────────────────────────────────
       페이지 전용 스타일
 ──────────────────────────────────────── -->
-<style>
-  .status-badge {
-    padding: 3px 8px;
-    border-radius: 6px;
-    font-size: 0.76rem;
-    color: #fff;
-    font-weight: 600;
-  }
-  .status-wait  { background-color: #6c757d; }  /* 대기 */
-  .status-run   { background-color: #0d6efd; }  /* 작업중 */
-  .status-end   { background-color: #198754; }  /* 완료 */
-  .status-hold  { background-color: #ff9800; }  /* 일시중지 */
-  .status-ng    { background-color: #dc3545; }  /* 불량 */
+  <style>
+    .status-badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      color: #fff;
+      font-weight: 600;
+    }
 
-  .highlight-row {
-    background-color: #eaecef !important;
-    font-weight: 600;
-  }
+    .status-wait {
+      background-color: #6c757d;
+    }
 
-  /* 페이지 제목 스타일 */
-  .page-title {
-    font-size: 1.3rem;
-    font-weight: 700;
-  }
-  
-  .main-content{
-    width: 1300px;
-    margin-left: 22%;
-  }
-</style>
+    /* 대기 */
+    .status-run {
+      background-color: #0d6efd;
+    }
+
+    /* 작업중 */
+    .status-end {
+      background-color: #198754;
+    }
+
+    /* 완료 */
+    .status-hold {
+      background-color: #ff9800;
+    }
+
+    /* 일시중지 */
+    .status-ng {
+      background-color: #dc3545;
+    }
+
+    /* 불량 */
+
+    .highlight-row {
+      background-color: #eaecef !important;
+      font-weight: 600;
+    }
+
+    /* 페이지 제목 스타일 */
+    .page-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .main-content {
+      width: 1300px;
+      margin-left: 22%;
+    }
+  </style>
 
 
-<!-- 📘 페이지 헤더 -->
-<div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-  <div class="d-flex align-items-center gap-2">
-    <i class="bi bi-clipboard-check fs-4 text-primary"></i>
-    <h2 class="fw-bold mb-0 text-dark">작업자 실적등록</h2>
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-clipboard-check fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">작업자 실적등록</h2>
+    </div>
+    <small class="text-secondary fw-semibold">생산관리 ＞ 작업자 실적등록</small>
   </div>
-  <small class="text-secondary fw-semibold">생산관리 ＞ 작업자 실적등록</small>
-</div>
 
 
 
-<!-- ───────────────────────────────────────
+  <!-- ───────────────────────────────────────
       ■ 작업자 선택 영역
 ──────────────────────────────────────── -->
-<div class="card p-3 shadow-sm mb-3">
-  <div class="d-flex flex-wrap justify-content-between align-items-center">
+  <div class="card p-3 shadow-sm mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center">
 
-    <div class="fw-bold fs-6">작업자 선택</div>
+      <div class="fw-bold fs-6">작업자 선택</div>
 
-    <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center gap-3">
 
-      <div>
-        <label class="fw-semibold me-1">작업자</label>
-        <select id="workerSelect" class="form-select form-select-sm" style="width:150px;">
-          <option value="">선택</option>
-          <option>김철수</option>
-          <option>박영희</option>
-          <option>이민호</option>
-          <option>정은주</option>
-        </select>
+        <div>
+          <label class="fw-semibold me-1">작업자</label>
+          <select id="workerSelect" class="form-select form-select-sm" style="width:150px;">
+            <option value="">선택</option>
+            <% users.forEach(u => { %>
+            <option value="<%= u.user_id %>"><%= u.user_name %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div>
+          <label class="fw-semibold me-1">보조작업자</label>
+          <select id="workerSelectSub" class="form-select form-select-sm" style="width:150px;">
+            <option value="">선택</option>
+            <% users.forEach(u => { %>
+            <option value="<%= u.user_id %>"><%= u.user_name %></option>
+            <% }) %>
+          </select>
+        </div>
+
       </div>
-
-      <div>
-        <label class="fw-semibold me-1">보조작업자</label>
-        <select id="workerSelectSub" class="form-select form-select-sm" style="width:150px;">
-          <option value="">선택</option>
-          <option>김철수</option>
-          <option>박영희</option>
-          <option>이민호</option>
-          <option>정은주</option>
-        </select>
-      </div>
-
     </div>
   </div>
-</div>
 
 
 
-<!-- ───────────────────────────────────────
+  <!-- ───────────────────────────────────────
       ■ QR 코드 입력
 ──────────────────────────────────────── -->
-<div class="card p-3 shadow-sm mb-3">
-  <label class="form-label fw-bold mb-1">QR코드 스캔</label>
-  <input type="text" id="qrInput" class="form-control form-control-sm" placeholder="공정 QR을 스캔하세요." value="PROC-20" />
-</div>
-
-
-
-<!-- ───────────────────────────────────────
-      ■ 공정정보
-──────────────────────────────────────── -->
-<div class="card p-3 shadow-sm mb-3">
-  <h6 class="fw-bold mb-3">공정정보</h6>
-
-  <div class="row g-2">
-    <div class="col-md-4"><strong>공정명:</strong> <span id="procName">가공</span></div>
-    <div class="col-md-4"><strong>설비:</strong>   <span id="facilityName">CNC-01</span></div>
-    <div class="col-md-4"><strong>Part o:</strong> <span id="productCode">KAI-2025-120</span></div>
+  <div class="card p-3 shadow-sm mb-3">
+    <label class="form-label fw-bold mb-1">QR코드 스캔</label>
+    <div class="d-flex gap-2">
+      <input type="text" id="qrInput" class="form-control form-control-sm" placeholder="202500005-10" style="flex:1;" />
+      <button type="button" id="btnSearch" class="btn btn-primary btn-sm px-4">검색</button>
+    </div>
+    <div id="qrErrorMsg" class="text-danger mt-2" style="display:none;"></div>
   </div>
-</div>
 
 
 
-<!-- ───────────────────────────────────────
-      ■ 버튼 영역
-──────────────────────────────────────── -->
-<div class="d-flex justify-content-center gap-2 mb-3">
-  <button class="btn btn-success btn-sm px-4" id="btnStart">작업 시작</button>
-  <button class="btn btn-primary btn-sm px-4" id="btnEnd">작업 종료</button>
-  <button class="btn btn-warning btn-sm px-4" id="btnPause">일시중지</button>
-  <button class="btn btn-danger btn-sm px-4" id="btnNg">불량등록</button>
-</div>
+
+
+  <div class="card p-3 shadow-sm mb-3">
+    <h6 class="fw-bold mb-2">작업 실적정보</h6>
+
+    <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
+      <thead class="table-light">
+        <tr>
+          <th>order no</th>
+          <th>Part o</th>
+          <th>routing_seq</th>
+          <th>process_code</th>
+          <th>process_name</th>
+          <th>facility_name</th>
+          <th>표준공수(분)</th>
+          <th>상태</th>
+          <th>시작시간</th>
+          <th>종료시간</th>
+          <th>불량수량</th>
+          <th></th>
+          <th></th>
+          <th></th>
+          <th></th>
+        </tr>
+      </thead>
+
+      <tbody id="performanceTableBody">
+        <!-- 검색 결과가 여기에 표시됩니다 -->
+      </tbody>
+    </table>
+  </div>
 
 
 
-<!-- ───────────────────────────────────────
-      ■ 작업 실적정보
-──────────────────────────────────────── -->
-<div class="card p-3 shadow-sm mb-3">
-  <h6 class="fw-bold mb-2">작업 실적정보</h6>
-
-  <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
-    <thead class="table-light">
-      <tr>
-        <th>Part o</th>
-        <th>order no</th>
-        <th>Part name</th>
-        <th>공정번호</th>
-        <th>공정명</th>
-        <th>상태</th>
-        <th>시작시간</th>
-        <th>종료시간</th>
-        <th>완료수량</th>
-        <th>불량수량</th>
-      </tr>
-    </thead>
-
-    <tbody>
-      <tr class="highlight-row">
-        <td>KAI-2025-120</td>
-        <td>ORD-AINSSKY-020</td>
-        <td>기어하우징</td>
-        <td>20</td>
-        <td>가공</td>
-        <td><span class="status-badge status-run">작업중</span></td>
-        <td>11:10</td>
-        <td>-</td>
-        <td>0</td>
-        <td>0</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
-
-
-
-<!-- ───────────────────────────────────────
+  <!-- ───────────────────────────────────────
       ■ 작업 예상 현황
 ──────────────────────────────────────── -->
-<div class="card p-3 shadow-sm mb-3">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h6 class="fw-bold mb-0">작업 예상 현황</h6>
+  <!-- <div class="card p-3 shadow-sm mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-bold mb-0">작업 예상 현황</h6>
 
-    <div class="d-flex align-items-center gap-2">
-      <select id="dateType" class="form-select form-select-sm" style="width:110px;">
-        <option value="order">지시일</option>
-        <option value="due">납기일</option>
-      </select>
-
-      <input type="date" class="form-control form-control-sm" style="width:150px;">
-      <span class="fw-bold">~</span>
-      <input type="date" class="form-control form-control-sm" style="width:150px;">
-
-      <select class="form-select form-select-sm" style="width:130px;">
-        <option>공정 전체</option>
-        <option selected>가공</option>
-      </select>
-
-      <button class="btn btn-secondary btn-sm px-3">조회</button>
-    </div>
-  </div>
-
-
-  <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
-    <thead class="table-light">
-      <tr>
-        <th><input type="checkbox" id="chkAll" /></th>
-        <th>Part o</th>
-        <th>order no</th>
-        <th>Part name</th>
-        <th>공정번호</th>
-        <th>공정명</th>
-        <th>상태</th>
-        <th>계획수량</th>
-        <th>지시일</th>
-        <th>목표일</th>
-        <th>공정완료일</th>
-        <th>표준공수(분)</th>
-        <th>설비</th>
-      </tr>
-    </thead>
-
-    <tbody id="planTableBody">
-
-      <tr>
-        <td><input type="checkbox" class="rowChk"></td>
-        <td>KAI-2025-121</td>
-        <td>ORD-AINSSKY-021</td>
-        <td>샤프트커버</td>
-        <td>20</td>
-        <td>가공</td>
-        <td><span class="status-badge status-wait">대기</span></td>
-        <td>50</td>
-        <td>2025-11-14</td>
-        <td>2025-11-14</td>
-        <td>2025-11-17</td>
-        <td>45</td>
-        <td>CNC-01</td>
-      </tr>
-
-      <tr>
-        <td><input type="checkbox" class="rowChk"></td>
-        <td>KAI-2025-122</td>
-        <td>ORD-AINSSKY-022</td>
-        <td>브라켓암</td>
-        <td>20</td>
-        <td>가공</td>
-        <td><span class="status-badge status-wait">대기</span></td>
-        <td>40</td>
-        <td>2025-11-14</td>
-        <td>2025-11-14</td>
-        <td>2025-11-18</td>
-        <td>30</td>
-        <td>CNC-01</td>
-      </tr>
-
-      <tr>
-        <td><input type="checkbox" class="rowChk"></td>
-        <td>KAI-2025-123</td>
-        <td>ORD-AINSSKY-023</td>
-        <td>터빈커넥터</td>
-        <td>20</td>
-        <td>가공</td>
-        <td><span class="status-badge status-wait">대기</span></td>
-        <td>60</td>
-        <td>2025-11-14</td>
-        <td>2025-11-15</td>
-        <td>2025-11-19</td>
-        <td>75</td>
-        <td>CNC-01</td>
-      </tr>
-
-      <tr>
-        <td><input type="checkbox" class="rowChk"></td>
-        <td>KAI-2025-124</td>
-        <td>ORD-AINSSKY-024</td>
-        <td>엔진마운트베이스</td>
-        <td>20</td>
-        <td>가공</td>
-        <td><span class="status-badge status-wait">대기</span></td>
-        <td>80</td>
-        <td>2025-11-14</td>
-        <td>2025-11-15</td>
-        <td>2025-11-20</td>
-        <td>90</td>
-        <td>CNC-01</td>
-      </tr>
-
-    </tbody>
-  </table>
-</div>
-
-
-
-<!-- ───────────────────────────────────────
-      ■ 모달들
-──────────────────────────────────────── -->
-
-<!-- 일시중지 모달 -->
-<div class="modal fade" id="pauseModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header bg-warning">
-        <h6 class="modal-title fw-bold">일시중지 사유 선택</h6>
-        <button type="button" class="btn-close"></button>
-      </div>
-
-      <div class="modal-body">
-        <select id="pauseReason" class="form-select">
-          <option value="">사유 선택</option>
-          <option>설비 점검</option>
-          <option>도구 부족</option>
-          <option>작업자 교대</option>
-          <option>자재 지연</option>
-          <option>기타</option>
-        </select>
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
-        <button class="btn btn-warning btn-sm" id="savePause">등록</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-<!-- 불량등록 모달 -->
-<div class="modal fade" id="ngModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-
-      <div class="modal-header bg-danger text-white">
-        <h6 class="modal-title fw-bold">불량등록</h6>
-        <button type="button" class="btn-close btn-close-white"></button>
-      </div>
-
-      <div class="modal-body">
-
-        <label class="form-label fw-bold mb-1">불량수량</label>
-        <input type="number" id="ngQty" class="form-control mb-3" placeholder="수량 입력">
-
-        <label class="form-label fw-bold mb-1">불량사유</label>
-        <select id="ngReason" class="form-select">
-          <option value="">사유 선택</option>
-          <option>치수 불량</option>
-          <option>표면 손상</option>
-          <option>가공오차</option>
-          <option>공구 파손</option>
-          <option>기타</option>
+      <div class="d-flex align-items-center gap-2">
+        <select id="dateType" class="form-select form-select-sm" style="width:110px;">
+          <option value="order">지시일</option>
+          <option value="due">납기일</option>
         </select>
 
-      </div>
+        <input type="date" class="form-control form-control-sm" style="width:150px;">
+        <span class="fw-bold">~</span>
+        <input type="date" class="form-control form-control-sm" style="width:150px;">
 
-      <div class="modal-footer">
-        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
-        <button class="btn btn-danger btn-sm" id="saveNg">등록</button>
-      </div>
+        <select class="form-select form-select-sm" style="width:130px;">
+          <option>공정 전체</option>
+          <option selected>가공</option>
+        </select>
 
+        <button class="btn btn-secondary btn-sm px-3">조회</button>
+      </div>
+    </div>
+
+
+    <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
+      <thead class="table-light">
+        <tr>
+          <th><input type="checkbox" id="chkAll" /></th>
+          <th>Part o</th>
+          <th>order no</th>
+          <th>Part name</th>
+          <th>공정번호</th>
+          <th>공정명</th>
+          <th>상태</th>
+          <th>계획수량</th>
+          <th>지시일</th>
+          <th>목표일</th>
+          <th>공정완료일</th>
+          <th>표준공수(분)</th>
+          <th>설비</th>
+        </tr>
+      </thead>
+
+      <tbody id="planTableBody">
+
+        <tr>
+          <td><input type="checkbox" class="rowChk"></td>
+          <td>KAI-2025-121</td>
+          <td>ORD-AINSSKY-021</td>
+          <td>샤프트커버</td>
+          <td>20</td>
+          <td>가공</td>
+          <td><span class="status-badge status-wait">대기</span></td>
+          <td>50</td>
+          <td>2025-11-14</td>
+          <td>2025-11-14</td>
+          <td>2025-11-17</td>
+          <td>45</td>
+          <td>CNC-01</td>
+        </tr>
+
+
+      </tbody>
+    </table>
+  </div> -->
+
+
+
+
+  <!-- 불량등록 모달 -->
+  <div class="modal fade" id="ngModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+
+        <div class="modal-header bg-danger text-white">
+          <h6 class="modal-title fw-bold">불량등록</h6>
+          <button type="button" class="btn-close btn-close-white"></button>
+        </div>
+
+        <div class="modal-body">
+
+          <label class="form-label fw-bold mb-1">불량수량</label>
+          <input type="number" id="ngQty" class="form-control mb-3" placeholder="수량 입력">
+
+          <label class="form-label fw-bold mb-1">불량사유</label>
+          <select id="ngReason" class="form-select">
+            <option value="">사유 선택</option>
+            <option>치수 불량</option>
+            <option>표면 손상</option>
+            <option>가공오차</option>
+            <option>공구 파손</option>
+            <option>기타</option>
+          </select>
+
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
+          <button class="btn btn-danger btn-sm" id="saveNg">등록</button>
+        </div>
+
+      </div>
     </div>
   </div>
-</div>
 
 
 
 
 
-
-<!-- ───────────────────────────────────────
+  <!-- ───────────────────────────────────────
       ■ 스크립트
 ──────────────────────────────────────── -->
-<script>
+  <script>
+    // PERFORMANCE_STATE 상수
+    const PERFORMANCE_STATE = <%- JSON.stringify(PERFORMANCE_STATE) %>;
 
-  // 선택된 행 리스트 가져오기
-  function getSelectedRows() {
-    const rows = [];
-    $("#planTableBody tr").each(function () {
-      const chk = $(this).find(".rowChk");
-      if (chk.is(":checked")) {
-        const tds = $(this).find("td");
-        rows.push({
-          partNo: tds.eq(1).text(),
-          orderNo: tds.eq(2).text(),
-          name: tds.eq(3).text(),
-          procNo: tds.eq(4).text(),
-          procName: tds.eq(5).text()
-        });
+    // 상태코드에 따른 배지 생성
+    function getStatusBadge(stateCode) {
+      if (stateCode === PERFORMANCE_STATE.작업_대기) return '<span class="status-badge status-wait">대기</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_시작) return '<span class="status-badge status-run">작업중</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_일시정지) return '<span class="status-badge status-hold">일시중지</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_완료) return '<span class="status-badge status-end">완료</span>';
+      return '<span class="status-badge status-wait">대기</span>';
+    }
+
+    // 날짜 포맷
+    function formatDateTime(dt) {
+      if (!dt) return '-';
+      const d = new Date(dt);
+      return d.toLocaleString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    // 테이블 렌더링
+    function renderPerformanceTable(performances) {
+      const tbody = document.getElementById('performanceTableBody');
+
+      if (!performances || performances.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="15" class="text-center text-muted">데이터가 없습니다.</td></tr>';
+        return;
+      }
+
+      let html = '';
+      performances.forEach((p, idx) => {
+        const isHighlight = p.state_code === 10 ? 'highlight-row' : '';
+        html += `
+          <tr class="${isHighlight}" data-order-id="${p.order_id}" data-routing-seq="${p.routing_seq}" data-performance-id="${p.performance_id || ''}">
+            <td>${p.order_id}</td>
+            <td>${p.product_code}</td>
+            <td>${p.routing_seq}</td>
+            <td>${p.process_code}</td>
+            <td>${p.process_name}</td>
+            <td>${p.facility_name}</td>
+            <td>${p.labor}</td>
+            <td>${getStatusBadge(p.state_code)}</td>
+            <td>${formatDateTime(p.start_dt)}</td>
+            <td>${formatDateTime(p.end_dt)}</td>
+            <td>${p.defect_qty}</td>
+            <td><button class="btn btn-success btn-sm px-1 btnStart" ${p.state_code >= 10 ? 'disabled' : ''}>작업 시작</button></td>
+            <td><button class="btn btn-primary btn-sm px-1 btnEnd" ${p.state_code !== 10 ? 'disabled' : ''}>작업 종료</button></td>
+            <td><button class="btn btn-warning btn-sm px-1 btnPause" ${p.state_code !== 10 ? 'disabled' : ''}>일시중지</button></td>
+            <td><button class="btn btn-danger btn-sm px-1 btnNg" ${p.state_code === 0 ? 'disabled' : ''}>불량등록</button></td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    }
+
+    // QR코드 검색
+    async function searchByQr() {
+      const qrCode = document.getElementById('qrInput').value.trim();
+      const errorMsg = document.getElementById('qrErrorMsg');
+      const tbody = document.getElementById('performanceTableBody');
+
+      errorMsg.style.display = 'none';
+      errorMsg.textContent = '';
+
+      if (!qrCode) {
+        errorMsg.textContent = '⚠ QR코드를 입력해주세요.';
+        errorMsg.style.display = 'block';
+        tbody.innerHTML = '';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/performance/search?qr_code=${encodeURIComponent(qrCode)}`);
+        const json = await res.json();
+
+        if (!json.success) {
+          errorMsg.textContent = `⚠ ${json.message}`;
+          errorMsg.style.display = 'block';
+          tbody.innerHTML = '';
+          return;
+        }
+
+        renderPerformanceTable(json.performances);
+      } catch (err) {
+        console.error('검색 오류:', err);
+        errorMsg.textContent = '⚠ 검색 중 오류가 발생했습니다.';
+        errorMsg.style.display = 'block';
+        tbody.innerHTML = '';
+      }
+    }
+
+    // 검색 버튼 클릭
+    document.getElementById('btnSearch').addEventListener('click', searchByQr);
+
+    // QR입력창에서 엔터키
+    document.getElementById('qrInput').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchByQr();
       }
     });
-    return rows;
-  }
 
-  // 전체 선택
-  $("#chkAll").on("change", function () {
-    $(".rowChk").prop("checked", $(this).is(":checked"));
-  });
+    // 모달 열기
+    $("#performanceTableBody").on("click", ".btnNg", function() {
+      const row = $(this).closest("tr");
+      $("#ngModal").data("orderId", row.data("order-id"));
+      $("#ngModal").data("routingSeq", row.data("routing-seq"));
+      $("#ngModal").data("performanceId", row.data("performance-id"));
+      $("#ngModal").modal("show");
+    });
 
-  // 모달 열기
-  $("#btnPause").on("click", () => $("#pauseModal").modal("show"));
-  $("#btnNg").on("click", () => $("#ngModal").modal("show"));
+    // 작업 시작
+    $("#performanceTableBody").on("click", ".btnStart", async function() {
+      const row = $(this).closest("tr");
+      const orderId = row.data("order-id");
+      const routingSeq = row.data("routing-seq");
+      const workerId = $("#workerSelect").val();
+      const subWorkerId = $("#workerSelectSub").val();
 
-  // 작업 시작
-  $("#btnStart").on("click", function () {
-    const selected = getSelectedRows();
-    if (!selected.length) return alert("⚠ 체크한 작업이 없습니다.");
-    alert("✅ 작업 시작:\n" + selected.map(r => r.orderNo).join("\n"));
-  });
+      if (!workerId) {
+        alert("⚠ 작업자를 선택해주세요.");
+        return;
+      }
 
-  // 작업 종료
-  $("#btnEnd").on("click", function () {
-    const selected = getSelectedRows();
-    if (!selected.length) return alert("⚠ 체크한 작업이 없습니다.");
-    alert("🔵 작업 종료:\n" + selected.map(r => r.orderNo).join("\n"));
-  });
+      alert(`✅ 작업 시작\nOrder: ${orderId}\nRouting: ${routingSeq}\n작업자: ${workerId}`);
+      // TODO: API 호출하여 실제 작업 시작 처리
+    });
 
-  // 일시중지 저장
-  $("#savePause").on("click", function () {
-    const reason = $("#pauseReason").val();
-    const selected = getSelectedRows();
-    if (!selected.length) return alert("⚠ 체크한 작업이 없습니다.");
-    if (!reason) return alert("일시중지 사유를 선택하세요.");
+    // 작업 종료
+    $("#performanceTableBody").on("click", ".btnEnd", async function() {
+      const row = $(this).closest("tr");
+      const orderId = row.data("order-id");
+      const routingSeq = row.data("routing-seq");
 
-    alert(`⏸ 일시중지: ${reason}\n대상:\n${selected.map(r => r.orderNo).join("\n")}`);
-    $("#pauseModal").modal("hide");
-    $("#pauseReason").val("");
-  });
+      alert(`🔵 작업 종료\nOrder: ${orderId}\nRouting: ${routingSeq}`);
+      // TODO: API 호출하여 실제 작업 종료 처리
+    });
 
-  // 불량 저장
-  $("#saveNg").on("click", function () {
-    const qty = $("#ngQty").val();
-    const reason = $("#ngReason").val();
-    const selected = getSelectedRows();
+    // 일시중지
+    $("#performanceTableBody").on("click", ".btnPause", async function() {
+      const row = $(this).closest("tr");
+      const orderId = row.data("order-id");
+      const routingSeq = row.data("routing-seq");
 
-    if (!selected.length) return alert("⚠ 체크한 작업이 없습니다.");
-    if (!qty || !reason) return alert("불량수량과 사유를 모두 입력하세요.");
+      alert(`⏸ 일시중지\nOrder: ${orderId}\nRouting: ${routingSeq}`);
+      // TODO: API 호출하여 실제 일시중지 처리
+    });
 
-    alert(`❌ 불량등록 완료\n수량: ${qty}\n사유: ${reason}\n대상:\n${selected.map(r => r.orderNo).join("\n")}`);
+    // 불량 저장
+    $("#saveNg").on("click", function() {
+      const qty = $("#ngQty").val();
+      const reason = $("#ngReason").val();
+      const orderId = $("#ngModal").data("orderId");
+      const routingSeq = $("#ngModal").data("routingSeq");
 
-    $("#ngModal").modal("hide");
-    $("#ngQty").val("");
-    $("#ngReason").val("");
-  });
+      if (!qty || !reason) {
+        alert("불량수량과 사유를 모두 입력하세요.");
+        return;
+      }
 
-</script>
+      alert(`❌ 불량등록 완료\nOrder: ${orderId}\nRouting: ${routingSeq}\n수량: ${qty}\n사유: ${reason}`);
+      // TODO: API 호출하여 실제 불량등록 처리
+
+      $("#ngModal").modal("hide");
+      $("#ngQty").val("");
+      $("#ngReason").val("");
+    });
+  </script>
 
 </div>

@@ -266,12 +266,10 @@ import {
   renderPlanPage,
   registerMachiningPlans,
   updatePriority,
-  renderOperationSheet,
 } from "./controllers/production/productionPlanController.js";
 router.get("/machining-plans", renderPlanPage);
 router.post("/machining-plans/register", registerMachiningPlans);
 router.post("/machining-plans/update-priority", updatePriority);
-router.get("/machining-plans/operation-sheet", renderOperationSheet);
 
 /* 생산관리 > 생산실적등록(다중) */
 import {
@@ -280,9 +278,9 @@ import {
   completeMultiplePerformances,
 } from "./controllers/production/productionPerformanceController.js";
 
-router.get("/performances", renderMultiplePerformancePage);
-router.get("/performances/list", fetchMultiplePerformanceList);
-router.post("/performances/complete", completeMultiplePerformances);
+router.get("/multiple-performance", renderMultiplePerformancePage);
+router.get("/multiple-performance/list", fetchMultiplePerformanceList);
+router.post("/multiple-performance/complete", completeMultiplePerformances);
 
 // 가공생산지시 현황
 import { renderMachiningPlanListPage } from "./controllers/production/machiningPlanStatusController.js.js";
@@ -310,8 +308,9 @@ router.post("/ships/close", closeShipments);
 router.get("/ships/closed", renderShipClosedPage);
 
 /* 현장단말기 > 생산실적등록 */
-import { renderPerformancePage } from "./controllers/production/productionPerformanceController.js";
+import { renderPerformancePage, searchByQrCode } from "./controllers/production/productionPerformanceController.js";
 router.get("/performance", renderPerformancePage);
+router.get("/performance/search", searchByQrCode);
 
 router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");

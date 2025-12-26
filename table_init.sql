@@ -13,6 +13,7 @@ CREATE TABLE
         closing_dt DATE NOT NULL COMMENT '납기(마감) 일자',
         instruction_dt DATE DEFAULT NULL COMMENT '생산 지시일',
         instruction_user_id VARCHAR(50) DEFAULT NULL COMMENT '지시 유저 ID',
+        current_routing_seq INT UNSIGNED DEFAULT NULL COMMENT '진행중인 공정 순서',
         urgency INT DEFAULT NULL COMMENT '긴급도 (NULL, 1, 2, 3)',
         urgency_reason VARCHAR(510) DEFAULT NULL COMMENT '긴급 사유',
         remark VARCHAR(510) DEFAULT '' COMMENT '비고',
@@ -20,7 +21,8 @@ CREATE TABLE
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
         updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
-        PRIMARY KEY (id)
+        PRIMARY KEY (id),
+        KEY idx_order_state_code (order_state_code)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '수주 정보';
 
 -- 수주 이력
@@ -28,7 +30,6 @@ CREATE TABLE
     tb_order_state_history (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '이력 ID',
         order_id VARCHAR(20) NOT NULL COMMENT '수주 ID',
-        prev_order_state_code INT DEFAULT NULL COMMENT '이전 수주 상태 코드',
         order_state_code INT NOT NULL COMMENT '변경된 수주 상태 코드',
         remark VARCHAR(510) DEFAULT '' COMMENT '비고',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '이력 생성 일시',
@@ -246,5 +247,38 @@ CREATE TABLE
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '라우팅 정보 (제품-공정 연계)';
 
 -- ##############################################################################################################################
--- 여기부터 수주 이후 생성되는 테이블
 -- ##############################################################################################################################
+-- 수주 생산 실적
+CREATE TABLE
+    tb_order_production_performance (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        order_id VARCHAR(20) NOT NULL COMMENT '수주 ID',
+        routing_seq INT UNSIGNED NOT NULL COMMENT '공정 순서',
+        process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
+        state_code INT NOT NULL DEFAULT 0 COMMENT '상태코드',
+        start_dt DATETIME DEFAULT NULL COMMENT '시작 일시',
+        end_dt DATETIME DEFAULT NULL COMMENT '종료 일시',
+        defect_qty FLOAT DEFAULT 0.0 COMMENT '불량 수량',
+        worker_user_id VARCHAR(50) DEFAULT NULL COMMENT '작업자 ID',
+        sub_worker_user_id VARCHAR(50) DEFAULT NULL COMMENT '보조작업자 ID',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        INDEX idx_order_routing (order_id, routing_seq)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '수주 생산 실적';
+
+-- 수주 생산 실적 불량 이력
+CREATE TABLE
+    tb_order_defect_history (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        order_id VARCHAR(20) NOT NULL COMMENT '수주 ID',
+        production_performance_id BIGINT UNSIGNED NOT NULL COMMENT '생산 실적 ID',
+        defect_qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '불량 수량',
+        defect_reason VARCHAR(510) DEFAULT '' COMMENT '불량 사유',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        PRIMARY KEY (id),
+        INDEX idx_order_id (order_id)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '수주 생산 실적 불량 이력';
