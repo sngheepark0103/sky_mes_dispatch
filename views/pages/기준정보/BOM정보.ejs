@@ -16,7 +16,7 @@
   <div class="card p-3 shadow-sm mb-3">
     <form method="GET" action="/boms" class="row g-3 align-items-end">
       <div class="col-md-4">
-        <label for="product_code" class="form-label fw-semibold">Part o</label>
+        <label for="product_code" class="form-label fw-semibold">Part No</label>
         <input type="text" class="form-control" id="product_code" name="product_code" placeholder="Part o를 입력하세요" value="<%= product_code || '' %>">
       </div>
       <div class="col-md-2">
@@ -43,7 +43,7 @@
     <h6 class="fw-bold mb-3 pb-2 border-bottom">제품 정보</h6>
     <div class="row g-3">
       <div class="col-md-3">
-        <label class="form-label fw-semibold text-muted small">Part o</label>
+        <label class="form-label fw-semibold text-muted small">Part No</label>
         <div class="fw-bold"><%= product.product_code %></div>
       </div>
       <div class="col-md-3">

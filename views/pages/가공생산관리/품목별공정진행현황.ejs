@@ -9,21 +9,51 @@
     font-size: 14px;
   }
 
-  .legend-item { display: flex; align-items: center; gap: 5px; }
-  .legend-box {
-    width: 18px; height: 18px;
-    border-radius: 4px; border: 1px solid #ccc;
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
   }
 
-  .legend-running { background: #d4f7d4; }
-  .legend-done    { background: #d7eafe; }
-  .legend-hold    { background: #ffd6d6; }
-  .legend-none    { background: #f5f5f5; }
+  .legend-box {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+  }
 
-  .proc-running { background: #d4f7d4 !important; }
-  .proc-done    { background: #d7eafe !important; }
-  .proc-hold    { background: #ffd6d6 !important; }
-  .proc-none    { background: #f5f5f5 !important; color:#999; }
+  .legend-running {
+    background: #d4f7d4;
+  }
+
+  .legend-done {
+    background: #d7eafe;
+  }
+
+  .legend-hold {
+    background: #ffd6d6;
+  }
+
+  .legend-none {
+    background: #f5f5f5;
+  }
+
+  .proc-running {
+    background: #d4f7d4 !important;
+  }
+
+  .proc-done {
+    background: #d7eafe !important;
+  }
+
+  .proc-hold {
+    background: #ffd6d6 !important;
+  }
+
+  .proc-none {
+    background: #f5f5f5 !important;
+    color: #999;
+  }
 
   .order-link {
     cursor: pointer;
@@ -76,7 +106,7 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select class="form-select form-select-sm">
-          <option value="product_code">Part o</option>
+          <option value="product_code">Part No</option>
           <option value="order_no">order no</option>
         </select>
       </div>
@@ -144,10 +174,18 @@
       <h6 class="fw-bold mb-0">품목별 공정진행현황</h6>
 
       <div class="process-legend">
-        <div class="legend-item"><div class="legend-box legend-none"></div> 시작전</div>
-        <div class="legend-item"><div class="legend-box legend-running"></div> 작업중</div>
-        <div class="legend-item"><div class="legend-box legend-done"></div> 완료</div>
-        <div class="legend-item"><div class="legend-box legend-hold"></div> 일시정지</div>
+        <div class="legend-item">
+          <div class="legend-box legend-none"></div> 시작전
+        </div>
+        <div class="legend-item">
+          <div class="legend-box legend-running"></div> 작업중
+        </div>
+        <div class="legend-item">
+          <div class="legend-box legend-done"></div> 완료
+        </div>
+        <div class="legend-item">
+          <div class="legend-box legend-hold"></div> 일시정지
+        </div>
       </div>
     </div>
 
@@ -158,14 +196,14 @@
           <tr>
             <th style="width:40px"><input type="checkbox" id="checkAll"></th>
             <th>order no</th>
-            <th>Part o</th>
+            <th>Part No</th>
             <th>Part name</th>
             <th>전체공정수</th>
             <th>완료공정</th>
             <th>진행률(%)</th>
 
             <% for (let i = 1; i <= 10; i++) { %>
-              <th>공정 <%= i %></th>
+            <th>공정 <%= i %></th>
             <% } %>
 
             <th>현재공정명</th>
@@ -220,7 +258,7 @@
             <td class="proc-none">검사</td>
             <td class="proc-none">포장</td>
             <% for (let i = 7; i <= 10; i++) { %>
-              <td class="proc-none">-</td>
+            <td class="proc-none">-</td>
             <% } %>
 
             <td>절단</td>
@@ -260,45 +298,67 @@
 
 
 <script>
-
-window.disableRowSelect = true;
-
-
-/* 🔥 샘플 데이터 */
-const sampleData = {
-  "O-20241201": [
-    { process_name: "절단", start_time: "2024-12-01 09:00", end_time: "2024-12-01 09:20", worker_name: "김철수" },
-    { process_name: "밀링 가공", start_time: "2024-12-01 10:00", end_time: "2024-12-01 11:10", worker_name: "박영희" },
-    { process_name: "연마", start_time: "2024-12-01 13:00", end_time: "2024-12-01 13:40", worker_name: "최준호" }
-  ],
-  "O-20241202": [
-    { process_name: "절단", start_time: "2024-12-02 14:00", end_time: "2024-12-02 14:40", worker_name: "이영희" },
-    { process_name: "가공", start_time: "2024-12-02 15:00", end_time: "2024-12-02 16:20", worker_name: "박지훈" }
-  ]
-};
+  window.disableRowSelect = true;
 
 
-/* 상세 그리드 로직 */
-document.addEventListener("DOMContentLoaded", () => {
+  /* 🔥 샘플 데이터 */
+  const sampleData = {
+    "O-20241201": [{
+        process_name: "절단",
+        start_time: "2024-12-01 09:00",
+        end_time: "2024-12-01 09:20",
+        worker_name: "김철수"
+      },
+      {
+        process_name: "밀링 가공",
+        start_time: "2024-12-01 10:00",
+        end_time: "2024-12-01 11:10",
+        worker_name: "박영희"
+      },
+      {
+        process_name: "연마",
+        start_time: "2024-12-01 13:00",
+        end_time: "2024-12-01 13:40",
+        worker_name: "최준호"
+      }
+    ],
+    "O-20241202": [{
+        process_name: "절단",
+        start_time: "2024-12-02 14:00",
+        end_time: "2024-12-02 14:40",
+        worker_name: "이영희"
+      },
+      {
+        process_name: "가공",
+        start_time: "2024-12-02 15:00",
+        end_time: "2024-12-02 16:20",
+        worker_name: "박지훈"
+      }
+    ]
+  };
 
-  const table = document.querySelector(".datatable");
-  if (!table) return;
 
-  table.addEventListener("click", (e) => {
-    const target = e.target;
-    if (!target.classList.contains("order-link")) return;
+  /* 상세 그리드 로직 */
+  document.addEventListener("DOMContentLoaded", () => {
 
-    const orderNo = target.dataset.orderno;
-    const items = sampleData[orderNo] || [];
+    const table = document.querySelector(".datatable");
+    if (!table) return;
 
-    const tbody = document.querySelector("#detailTable tbody");
-    tbody.innerHTML = "";
+    table.addEventListener("click", (e) => {
+      const target = e.target;
+      if (!target.classList.contains("order-link")) return;
 
-    if (items.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5">상세 공정 정보 없음</td></tr>`;
-    } else {
-      items.forEach((item, index) => {
-        tbody.innerHTML += `
+      const orderNo = target.dataset.orderno;
+      const items = sampleData[orderNo] || [];
+
+      const tbody = document.querySelector("#detailTable tbody");
+      tbody.innerHTML = "";
+
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5">상세 공정 정보 없음</td></tr>`;
+      } else {
+        items.forEach((item, index) => {
+          tbody.innerHTML += `
           <tr>
             <td>${index + 1}</td>
             <td>${item.process_name}</td>
@@ -306,13 +366,15 @@ document.addEventListener("DOMContentLoaded", () => {
             <td>${item.end_time}</td>
             <td>${item.worker_name}</td>
           </tr>`;
+        });
+      }
+
+      const detail = document.getElementById("detailArea");
+      detail.style.display = "block";
+      detail.scrollIntoView({
+        behavior: "smooth"
       });
-    }
+    });
 
-    const detail = document.getElementById("detailArea");
-    detail.style.display = "block";
-    detail.scrollIntoView({ behavior: "smooth" });
   });
-
-});
 </script>

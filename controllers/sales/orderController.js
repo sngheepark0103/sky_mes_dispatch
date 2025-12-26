@@ -400,7 +400,7 @@ export const uploadOrdersExcel = async (req, res) => {
 
     // 열 매핑
     const parsed = rows.map((r, idx) => {
-      const product_code = String(r["Part o"] ?? "").trim();
+      const product_code = String(r["Part No"] ?? "").trim();
       const customer_code = String(r["거래처코드"] ?? "").trim();
       const qty = Number(String(r["수량"] ?? "0").replace(/[,]/g, "")) || 0;
       const price = Number(String(r["단가(₩)"] ?? "0").replace(/[,]/g, "")) || 0;
@@ -436,7 +436,7 @@ export const uploadOrdersExcel = async (req, res) => {
         continue;
       }
 
-      // Part o 유효성 체크
+      // Part No 유효성 체크
       const [validProduct] = await db_query(`SELECT product_code FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [
         p.product_code,
       ]);

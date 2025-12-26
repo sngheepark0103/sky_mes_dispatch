@@ -17,13 +17,16 @@
         <form>
           <div class="row g-3">
             <div class="col-md-6"><label class="form-label fw-semibold">order no</label><input type="text" class="form-control form-control-sm" readonly /></div>
-            <div class="col-md-6"><label class="form-label fw-semibold">Part o</label><input type="text" class="form-control form-control-sm" /></div>
+            <div class="col-md-6"><label class="form-label fw-semibold">Part No</label><input type="text" class="form-control form-control-sm" /></div>
             <div class="col-md-6"><label class="form-label fw-semibold">Part name</label><input type="text" class="form-control form-control-sm" /></div>
             <div class="col-md-6"><label class="form-label fw-semibold">거래처명</label><input type="text" class="form-control form-control-sm" /></div>
             <div class="col-md-6"><label class="form-label fw-semibold">담당자</label><input type="text" class="form-control form-control-sm" /></div>
             <div class="col-md-6"><label class="form-label fw-semibold">진행상태</label>
               <select class="form-select form-select-sm">
-                <option value="">선택</option><option value="대기">대기</option><option value="진행중">진행중</option><option value="완료">완료</option>
+                <option value="">선택</option>
+                <option value="대기">대기</option>
+                <option value="진행중">진행중</option>
+                <option value="완료">완료</option>
               </select>
             </div>
             <div class="col-md-6"><label class="form-label fw-semibold">수주일</label><input type="date" class="form-control form-control-sm" /></div>
@@ -44,12 +47,12 @@
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-  const qty = document.querySelectorAll('input[type="number"]')[0];
-  const price = document.querySelectorAll('input[type="number"]')[1];
-  const total = document.querySelectorAll('input[type="number"]')[2];
-  const calc = () => total.value = (qty.value * price.value || 0).toLocaleString();
-  qty.addEventListener("input", calc);
-  price.addEventListener("input", calc);
-});
+  document.addEventListener("DOMContentLoaded", () => {
+    const qty = document.querySelectorAll('input[type="number"]')[0];
+    const price = document.querySelectorAll('input[type="number"]')[1];
+    const total = document.querySelectorAll('input[type="number"]')[2];
+    const calc = () => total.value = (qty.value * price.value || 0).toLocaleString();
+    qty.addEventListener("input", calc);
+    price.addEventListener("input", calc);
+  });
 </script>

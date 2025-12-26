@@ -34,97 +34,62 @@
         <form action="/orders/upd/<%= order.id %>" method="POST">
 
           <!-- PK -->
-          <input type="hidden" name="id" value="<%= order.id %>"/>
+          <input type="hidden" name="id" value="<%= order.id %>" />
 
           <div class="row g-3">
 
             <!-- order no -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">order no</label>
-              <input type="text"
-                     class="form-control form-control-sm bg-light"
-                     value="<%= order.id %>"
-                     readonly>
+              <input type="text" class="form-control form-control-sm bg-light" value="<%= order.id %>" readonly>
             </div>
 
-            <!-- Part o -->
+            <!-- Part No -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Part o</label>
-              <input type="text"
-                     name="product_code"
-                     class="form-control form-control-sm bg-light"
-                     value="<%= order.product_code %>"
-                     readonly>
+              <label class="form-label fw-semibold">Part No</label>
+              <input type="text" name="product_code" class="form-control form-control-sm bg-light" value="<%= order.product_code %>" readonly>
             </div>
 
             <!-- 거래처코드 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">거래처코드</label>
-              <input type="text"
-                     name="customer_code"
-                     class="form-control form-control-sm bg-light"
-                     value="<%= order.customer_code %>"
-                     readonly>
+              <input type="text" name="customer_code" class="form-control form-control-sm bg-light" value="<%= order.customer_code %>" readonly>
             </div>
 
             <!-- 영업담당자 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">영업담당자</label>
-              <input type="text"
-                     class="form-control form-control-sm bg-light"
-                     value="<%= order.user_name %>"
-                     readonly>
+              <input type="text" class="form-control form-control-sm bg-light" value="<%= order.user_name %>" readonly>
             </div>
 
             <!-- 수량 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">수량</label>
-              <input type="number"
-                     name="qty"
-                     id="qty"
-                     class="form-control form-control-sm text-end"
-                     value="<%= order.qty %>"
-                     required>
+              <input type="number" name="qty" id="qty" class="form-control form-control-sm text-end" value="<%= order.qty %>" required>
             </div>
 
             <!-- 단가 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">단가(₩)</label>
-              <input type="number"
-                     name="price"
-                     id="price"
-                     class="form-control form-control-sm text-end"
-                     value="<%= order.price %>"
-                     required>
+              <input type="number" name="price" id="price" class="form-control form-control-sm text-end" value="<%= order.price %>" required>
             </div>
 
             <!-- 총금액 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">총금액(₩)</label>
-              <input type="text"
-                     id="total"
-                     class="form-control form-control-sm text-end bg-light"
-                     readonly>
+              <input type="text" id="total" class="form-control form-control-sm text-end bg-light" readonly>
             </div>
 
             <!-- 수주일 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">수주일</label>
-              <input type="date"
-                     name="issue_dt"
-                     class="form-control form-control-sm"
-                     value="<%= formatDate(order.issue_dt) %>"
-                     required>
+              <input type="date" name="issue_dt" class="form-control form-control-sm" value="<%= formatDate(order.issue_dt) %>" required>
             </div>
 
             <!-- 납기일 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">납기일</label>
-              <input type="date"
-                     name="closing_dt"
-                     class="form-control form-control-sm"
-                     value="<%= formatDate(order.closing_dt) %>"
-                     required>
+              <input type="date" name="closing_dt" class="form-control form-control-sm" value="<%= formatDate(order.closing_dt) %>" required>
             </div>
 
           </div>
@@ -148,19 +113,19 @@
 
 <!-- 💰 금액 자동 계산 -->
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-  const qty = document.getElementById("qty");
-  const price = document.getElementById("price");
-  const total = document.getElementById("total");
+  document.addEventListener("DOMContentLoaded", () => {
+    const qty = document.getElementById("qty");
+    const price = document.getElementById("price");
+    const total = document.getElementById("total");
 
-  const calc = () => {
-    const q = Number(qty.value) || 0;
-    const p = Number(price.value) || 0;
-    total.value = (q * p).toLocaleString();
-  };
+    const calc = () => {
+      const q = Number(qty.value) || 0;
+      const p = Number(price.value) || 0;
+      total.value = (q * p).toLocaleString();
+    };
 
-  qty.addEventListener("input", calc);
-  price.addEventListener("input", calc);
-  calc();
-});
+    qty.addEventListener("input", calc);
+    price.addEventListener("input", calc);
+    calc();
+  });
 </script>

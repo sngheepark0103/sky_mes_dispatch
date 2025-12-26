@@ -18,7 +18,7 @@
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
           <option value="order_no">order no</option>
-          <option value="part_no">Part o</option>
+          <option value="part_no">Part No</option>
           <option value="product_name">Part name</option>
           <option value="vendor_name">외주업체</option>
         </select>
@@ -64,7 +64,7 @@
           <th style="width:35px;"><input type="checkbox" id="checkAll" /></th>
           <th>No</th>
           <th>order no</th>
-          <th>Part o</th>
+          <th>Part No</th>
           <th>Part name</th>
           <th>외주업체</th>
           <th>반출수량</th>
@@ -80,7 +80,9 @@
       </thead>
 
       <tbody>
-        <tr><td colspan="15" class="text-center text-muted">외주 실적 데이터가 없습니다.</td></tr>
+        <tr>
+          <td colspan="15" class="text-center text-muted">외주 실적 데이터가 없습니다.</td>
+        </tr>
       </tbody>
 
       <tfoot>
@@ -96,64 +98,63 @@
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", () => {
 
-  /* ---------------------------------------
-      더미 데이터(수주비용 계산용 데이터 포함)
-  --------------------------------------- */
-  const outsourcingData = [
-    {
-      no: 1,
-      order_no: "ORD-20251101-001",
-      part_no: "P-001",
-      product_name: "기어하우징",
-      vendor_name: "삼화정밀",
-      qty_out: 200,
-      qty_in: 200,
-      send_date: "2025-11-02",
-      receive_date: "2025-11-05",
-      unit_price: 1500,         // 외주단가
-      order_unit_price: 3200,   // 수주단가
-      remark: "정상입고"
-    },
-    {
-      no: 2,
-      order_no: "ORD-20251102-003",
-      part_no: "P-003",
-      product_name: "터빈케이스",
-      vendor_name: "한빛테크",
-      qty_out: 150,
-      qty_in: 145,
-      send_date: "2025-11-03",
-      receive_date: "2025-11-06",
-      unit_price: 1800,
-      order_unit_price: 3500,
-      remark: "불량 5EA"
-    }
-  ];
+    /* ---------------------------------------
+        더미 데이터(수주비용 계산용 데이터 포함)
+    --------------------------------------- */
+    const outsourcingData = [{
+        no: 1,
+        order_no: "ORD-20251101-001",
+        part_no: "P-001",
+        product_name: "기어하우징",
+        vendor_name: "삼화정밀",
+        qty_out: 200,
+        qty_in: 200,
+        send_date: "2025-11-02",
+        receive_date: "2025-11-05",
+        unit_price: 1500, // 외주단가
+        order_unit_price: 3200, // 수주단가
+        remark: "정상입고"
+      },
+      {
+        no: 2,
+        order_no: "ORD-20251102-003",
+        part_no: "P-003",
+        product_name: "터빈케이스",
+        vendor_name: "한빛테크",
+        qty_out: 150,
+        qty_in: 145,
+        send_date: "2025-11-03",
+        receive_date: "2025-11-06",
+        unit_price: 1800,
+        order_unit_price: 3500,
+        remark: "불량 5EA"
+      }
+    ];
 
-  const tbody = document.querySelector("#outsourcingTable tbody");
-  const totalSumEl = document.querySelector("#totalSum");
+    const tbody = document.querySelector("#outsourcingTable tbody");
+    const totalSumEl = document.querySelector("#totalSum");
 
-  /* ---------------------------------------
-      렌더링 함수
-  --------------------------------------- */
-  const renderOutsourcing = (data) => {
-    tbody.innerHTML = "";
-    if (data.length === 0) {
-      tbody.innerHTML = "<tr><td colspan='15' class='text-center text-muted'>외주 실적 데이터가 없습니다.</td></tr>";
-      totalSumEl.textContent = "0";
-      return;
-    }
+    /* ---------------------------------------
+        렌더링 함수
+    --------------------------------------- */
+    const renderOutsourcing = (data) => {
+      tbody.innerHTML = "";
+      if (data.length === 0) {
+        tbody.innerHTML = "<tr><td colspan='15' class='text-center text-muted'>외주 실적 데이터가 없습니다.</td></tr>";
+        totalSumEl.textContent = "0";
+        return;
+      }
 
-    let totalSum = 0;
+      let totalSum = 0;
 
-    data.forEach((d) => {
-      const outsourcingCost = d.qty_in * d.unit_price;          // 외주비용
-      const orderCost = d.qty_in * d.order_unit_price;          // 수주비용 ⭐추가
-      totalSum += outsourcingCost;
+      data.forEach((d) => {
+        const outsourcingCost = d.qty_in * d.unit_price; // 외주비용
+        const orderCost = d.qty_in * d.order_unit_price; // 수주비용 ⭐추가
+        totalSum += outsourcingCost;
 
-      tbody.insertAdjacentHTML("beforeend", `
+        tbody.insertAdjacentHTML("beforeend", `
         <tr data-id="${d.no}">
           <td class="text-center"><input type="checkbox" class="row-check" /></td>
           <td>${d.no}</td>
@@ -172,63 +173,63 @@ document.addEventListener("DOMContentLoaded", () => {
           <td>${d.remark || ""}</td>
         </tr>
       `);
+      });
+
+      totalSumEl.textContent = totalSum.toLocaleString();
+    };
+
+    renderOutsourcing(outsourcingData);
+
+    /* ---------------------------------------
+        검색 기능
+    --------------------------------------- */
+    document.querySelector("#searchBtn").addEventListener("click", () => {
+      const type = document.querySelector("#filterType").value;
+      const keyword = document.querySelector("#filterKeyword").value.trim().toLowerCase();
+      const dateType = document.querySelector("#filterDateType").value;
+      const start = document.querySelector("#dateStart").value;
+      const end = document.querySelector("#dateEnd").value;
+
+      let filtered = [...outsourcingData];
+
+      if (keyword) filtered = filtered.filter(d => d[type]?.toLowerCase().includes(keyword));
+
+      if (dateType !== "all") {
+        const field = dateType === "send_date" ? "send_date" : "receive_date";
+        if (start) filtered = filtered.filter(d => d[field] >= start);
+        if (end) filtered = filtered.filter(d => d[field] <= end);
+      }
+
+      renderOutsourcing(filtered);
     });
 
-    totalSumEl.textContent = totalSum.toLocaleString();
-  };
+    /* ---------------------------------------
+        더블클릭 수정 이동
+    --------------------------------------- */
+    tbody.addEventListener("dblclick", (e) => {
+      const tr = e.target.closest("tr");
+      if (!tr || !tr.dataset.id) return;
+      window.location.href = "/pages/생산관리/외주실적현황_UPD";
+    });
 
-  renderOutsourcing(outsourcingData);
+    /* ---------------------------------------
+        전체 선택
+    --------------------------------------- */
+    document.getElementById("checkAll").addEventListener("change", (e) => {
+      document.querySelectorAll(".row-check").forEach(chk => chk.checked = e.target.checked);
+    });
 
-  /* ---------------------------------------
-      검색 기능
-  --------------------------------------- */
-  document.querySelector("#searchBtn").addEventListener("click", () => {
-    const type = document.querySelector("#filterType").value;
-    const keyword = document.querySelector("#filterKeyword").value.trim().toLowerCase();
-    const dateType = document.querySelector("#filterDateType").value;
-    const start = document.querySelector("#dateStart").value;
-    const end = document.querySelector("#dateEnd").value;
+    /* ---------------------------------------
+        선택삭제
+    --------------------------------------- */
+    document.getElementById("deleteSelectedBtn").addEventListener("click", () => {
+      const selected = [...document.querySelectorAll(".row-check:checked")];
+      if (selected.length === 0) return alert("삭제할 항목을 선택하세요.");
+      if (!confirm(`${selected.length}건을 삭제하시겠습니까?`)) return;
 
-    let filtered = [...outsourcingData];
+      selected.forEach(chk => chk.closest("tr").remove());
+      alert("선택된 항목이 삭제되었습니다.");
+    });
 
-    if (keyword) filtered = filtered.filter(d => d[type]?.toLowerCase().includes(keyword));
-
-    if (dateType !== "all") {
-      const field = dateType === "send_date" ? "send_date" : "receive_date";
-      if (start) filtered = filtered.filter(d => d[field] >= start);
-      if (end)   filtered = filtered.filter(d => d[field] <= end);
-    }
-
-    renderOutsourcing(filtered);
   });
-
-  /* ---------------------------------------
-      더블클릭 수정 이동
-  --------------------------------------- */
-  tbody.addEventListener("dblclick", (e) => {
-    const tr = e.target.closest("tr");
-    if (!tr || !tr.dataset.id) return;
-    window.location.href = "/pages/생산관리/외주실적현황_UPD";
-  });
-
-  /* ---------------------------------------
-      전체 선택
-  --------------------------------------- */
-  document.getElementById("checkAll").addEventListener("change", (e) => {
-    document.querySelectorAll(".row-check").forEach(chk => chk.checked = e.target.checked);
-  });
-
-  /* ---------------------------------------
-      선택삭제
-  --------------------------------------- */
-  document.getElementById("deleteSelectedBtn").addEventListener("click", () => {
-    const selected = [...document.querySelectorAll(".row-check:checked")];
-    if (selected.length === 0) return alert("삭제할 항목을 선택하세요.");
-    if (!confirm(`${selected.length}건을 삭제하시겠습니까?`)) return;
-
-    selected.forEach(chk => chk.closest("tr").remove());
-    alert("선택된 항목이 삭제되었습니다.");
-  });
-
-});
 </script>

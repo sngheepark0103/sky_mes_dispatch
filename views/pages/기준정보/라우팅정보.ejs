@@ -22,12 +22,12 @@
     <small class="text-secondary fw-semibold">기준정보 ＞ 라우팅정보</small>
   </div>
 
-  <!-- 🔍 Part o 검색 -->
+  <!-- 🔍 Part No 검색 -->
   <div class="card p-3 mb-3 shadow-sm">
     <form id="searchForm" class="row g-2 align-items-end">
       <div class="col-md-4">
-        <label class="form-label fw-semibold mb-1">Part o</label>
-        <input type="text" id="searchProductCode" class="form-control form-control-sm" placeholder="Part o 입력" value="<%= product_code || '' %>" />
+        <label class="form-label fw-semibold mb-1">Part No</label>
+        <input type="text" id="searchProductCode" class="form-control form-control-sm" placeholder="Part No 입력" value="<%= product_code || '' %>" />
       </div>
       <div class="col-md-8 text-end align-self-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
@@ -48,7 +48,7 @@
     <h6 class="fw-bold mb-2">제품 정보</h6>
     <div class="row g-3">
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">Part o</label>
+        <label class="form-label fw-semibold mb-1">Part No</label>
         <input type="text" class="form-control form-control-sm" value="<%= product.product_code %>" disabled />
       </div>
       <div class="col-md-3">
@@ -62,7 +62,7 @@
   <div class="card p-3 shadow-sm">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <h6 class="fw-bold mb-0">라우팅 구성</h6>
-      <span id="selectedProductLabel" class="fw-bold text-danger">[Part o : <%= product.product_code %>]</span>
+      <span id="selectedProductLabel" class="fw-bold text-danger">[Part No : <%= product.product_code %>]</span>
       <div class="d-flex gap-2">
         <button type="button" id="btnAddRow" class="btn btn-outline-secondary btn-sm">행추가</button>
         <button type="button" id="btnDeleteRow" class="btn btn-danger btn-sm">삭제</button>

@@ -21,15 +21,15 @@ export const renderMultiplePerformancePage = async (req, res) => {
       params.push(`%${filter_keyword}%`);
     }
 
-    // 날짜 필터 (예시: created_at)
-    if (date_type === "start" && date_from) {
-      where += " AND created_at >= ?";
-      params.push(date_from);
-    }
-    if (date_type === "end" && date_to) {
-      where += " AND created_at <= ?";
-      params.push(date_to);
-    }
+    // // 날짜 필터 (예시: created_at)
+    // if (date_type === "start" && date_from) {
+    //   where += " AND created_at >= ?";
+    //   params.push(date_from);
+    // }
+    // if (date_type === "end" && date_to) {
+    //   where += " AND created_at <= ?";
+    //   params.push(date_to);
+    // }
 
     const [rows] = await db_query(`SELECT * FROM ${TABLE.TB_ORDER} ${where} ORDER BY created_at DESC`, params);
 

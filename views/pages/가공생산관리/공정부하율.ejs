@@ -3,27 +3,57 @@
 
 <style>
   /* 범례 스타일 */
-  .load-legend { 
-    display:flex; 
-    gap:20px; 
-    font-size:13px; 
-    align-items:center;
+  .load-legend {
+    display: flex;
+    gap: 20px;
+    font-size: 13px;
+    align-items: center;
   }
-  .legend-item { display:flex; gap:5px; align-items:center; }
-  .legend-dot { 
-    width:14px; 
-    height:14px; 
-    border-radius:3px; 
-    display:inline-block;
+
+  .legend-item {
+    display: flex;
+    gap: 5px;
+    align-items: center;
   }
-  .lg-normal { background:#2e7d32; }
-  .lg-warning { background:#ff9800; }
-  .lg-over { background:#d32f2f; }
+
+  .legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .lg-normal {
+    background: #2e7d32;
+  }
+
+  .lg-warning {
+    background: #ff9800;
+  }
+
+  .lg-over {
+    background: #d32f2f;
+  }
 
   /* 퍼센트 색상 */
-  .rate-normal { color:#2e7d32; font-weight:600; }  /* green */
-  .rate-warning { color:#ff9800; font-weight:600; } /* orange */
-  .rate-over { color:#d32f2f; font-weight:700; }    /* red */
+  .rate-normal {
+    color: #2e7d32;
+    font-weight: 600;
+  }
+
+  /* green */
+  .rate-warning {
+    color: #ff9800;
+    font-weight: 600;
+  }
+
+  /* orange */
+  .rate-over {
+    color: #d32f2f;
+    font-weight: 700;
+  }
+
+  /* red */
 </style>
 
 <div class="main-content p-4">
@@ -63,7 +93,7 @@
       <!-- 검색어 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색어</label>
-        <input type="text" class="form-control form-control-sm" placeholder="공정명 / Part o">
+        <input type="text" class="form-control form-control-sm" placeholder="공정명 / Part No">
       </div>
 
       <!-- 날짜 유형 -->
@@ -289,5 +319,5 @@
 
 
 <script>
-window.disableRowSelect = true;
+  window.disableRowSelect = true;
 </script>
