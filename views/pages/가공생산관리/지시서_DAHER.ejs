@@ -278,7 +278,7 @@
           </tr>
           <tr>
             <th class="col-header">Description</th>
-            <td colspan="5">제품정보:비고 추가</td>
+            <td colspan="5"><%= item.product.remark %></td>
           </tr>
         </table>
 
@@ -412,8 +412,8 @@
       </div>
 
       <div class="section-layer basic-documents">
-        <div class="section-header">
-          <h2>Basic</h2>&nbsp;&nbsp;Documents (@어떤 문서들인지 확인 필요)
+        <div class="section-header" style="background-color: red;">
+          <h2>Basic</h2>&nbsp;&nbsp;Documents (@어떤 문서들인지 확인요청)
         </div>
         <table>
           <thead>
@@ -624,7 +624,7 @@
                       </tr>
                       <tr>
                         <td class="text-center">00<%= routing.routing_seq %></td>
-                        <td class="text-center">@</td>
+                        <td class="text-center">확인요청</td>
                         <td rowspan="3"></td>
                         <td rowspan="3"></td>
                         <td rowspan="3"></td>
@@ -664,7 +664,7 @@
                         <td>N/A</td>
                         <td><%= mat.spec %></td>
                         <td><%= mat.qty %></td>
-                        <td>자재정보 비고 추가</td>
+                        <td><%= mat.remark %></td>
                       </tr>
                       <% } %>
                     </table>
