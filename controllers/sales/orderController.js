@@ -36,7 +36,7 @@ const generateOrderId = async (customerCode) => {
       seq = lastSeq + 1;
     }
 
-    return `L3${String(seq).padStart(9, "0")}`;
+    return `L3${String(seq).padStart(8, "0")}`;
   }
 };
 
