@@ -13,7 +13,6 @@ CREATE TABLE
         closing_dt DATE NOT NULL COMMENT '납기(마감) 일자',
         instruction_dt DATE DEFAULT NULL COMMENT '생산 지시일',
         instruction_user_id VARCHAR(50) DEFAULT NULL COMMENT '지시 유저 ID',
-        current_routing_seq INT UNSIGNED DEFAULT NULL COMMENT '진행중인 공정 순서',
         urgency INT DEFAULT NULL COMMENT '긴급도 (NULL, 1, 2, 3)',
         urgency_reason VARCHAR(510) DEFAULT NULL COMMENT '긴급 사유',
         remark VARCHAR(510) DEFAULT '' COMMENT '비고',

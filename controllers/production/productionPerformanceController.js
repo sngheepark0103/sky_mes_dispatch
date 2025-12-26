@@ -263,7 +263,6 @@ export const searchByQrCode = async (req, res) => {
         product_code: order.product_code,
         product_name: order.product_name,
         qty: order.qty,
-        current_routing_seq: order.current_routing_seq,
       },
       performances: resultList,
     });
