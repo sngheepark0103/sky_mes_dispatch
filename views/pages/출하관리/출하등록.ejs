@@ -41,7 +41,6 @@
           <option value="<%= state_map.생산_지시등록 %>" <%= filters?.filter_state == state_map.생산_지시등록 ? "selected" : "" %>>생산지시등록</option>
           <option value="ing" <%= filters?.filter_state == "ing" ? "selected" : "" %>>작업중</option>
           <option value="<%= state_map.생산_공정완료 %>" <%= filters?.filter_state == state_map.생산_공정완료 ? "selected" : "" %>>생산완료</option>
-          <option value="<%= state_map.생산_강제공정완료 %>" <%= filters?.filter_state == state_map.생산_강제공정완료 ? "selected" : "" %>>생산처리완료</option>
           <option value="<%= state_map.출하_강제실적처리 %>" <%= filters?.filter_state == state_map.출하_강제실적처리 ? "selected" : "" %>>실적척리완료</option>
           <option value="<%= state_map.출하_등록 %>" <%= filters?.filter_state == state_map.출하_등록 ? "selected" : "" %>>출하등록</option>
           <option value="<%= state_map.출하_마감_등록 %>" <%= filters?.filter_state == state_map.출하_마감_등록 ? "selected" : "" %>>출하마감</option>
@@ -157,10 +156,6 @@
 
                 } else if (item.order_state_code === state_map.생산_공정완료) {
                   label = "생산(실적) 완료 (출하대기)";
-                  badgeClass = "bg-primary";
-
-                } else if (item.order_state_code === state_map.생산_강제공정완료) {
-                  label = "생산(실적) 강제완료 (출하대기)";
                   badgeClass = "bg-primary";
 
                 } else if (item.order_state_code === state_map.출하_등록) {

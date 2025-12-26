@@ -116,7 +116,8 @@ export const searchByOrderId = async (req, res) => {
 export const endWork = async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const { order_id, routing_seq } = req.body;
+    const { order_id, routing_seq, is_force } = req.body;
+    const isForce = is_force ? true : false;
     if (!order_id || !routing_seq) {
       conn.release();
       return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
@@ -124,27 +125,51 @@ export const endWork = async (req, res) => {
     const orderIdStr = String(order_id);
     const routingSeqNum = Number(routing_seq);
 
+    let order;
+
     // 0. 수주 정보 확인
-    const [[order]] = await conn.query(
-      `SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?
-        AND order_state_code >= ? AND order_state_code <= ?
+    if (isForce) {
+      [[order]] = await conn.query(
+        `SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?
+        AND order_state_code >= ? AND order_state_code < ?
       `,
-      [order_id, STATE.생산_지시등록, STATE.생산_공정시작]
-    );
+        [order_id, STATE.생산_지시등록, STATE.출하_등록]
+      );
+    } else {
+      [[order]] = await conn.query(
+        `SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?
+        AND order_state_code = ?
+      `,
+        [order_id, STATE.생산_공정시작]
+      );
+    }
+
     if (!order) {
       conn.release();
       return res.json({ success: false, message: "수주 정보가 올바르지 않거나 작업을 시작할 수 없는 상태입니다." });
     }
 
-    const [[performance]] = await conn.query(
-      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+    let performance;
+    if (isForce) {
+      // 강제 생산 작업 처리
+      [[performance]] = await conn.query(
+        `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+      WHERE order_id = ?
+        AND routing_seq = ?
+        `,
+        [order_id, routing_seq]
+      );
+    } else {
+      [[performance]] = await conn.query(
+        `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
       WHERE order_id = ?
         AND routing_seq = ?
         AND state_code >= ${PERFORMANCE_STATE.작업_시작}
         AND state_code < ${PERFORMANCE_STATE.작업_완료}
         `,
-      [order_id, routing_seq]
-    );
+        [order_id, routing_seq]
+      );
+    }
     if (!performance) {
       conn.release();
       return res.json({ success: false, message: "작업 중인 실적이 없습니다." });
@@ -154,19 +179,50 @@ export const endWork = async (req, res) => {
     await conn.beginTransaction();
 
     // 1. 해당 실적의 상태를 작업_완료로 변경
-    await conn.query(
-      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+
+    if (isForce) {
+      // 3. tb_order 상태 확인 및 업데이트 (첫 공정 작업 시작 시)
+      if (order && order.order_state_code === STATE.생산_지시등록) {
+        // tb_order 상태를 "생산_공정시작"으로 변경
+        await conn.query(
+          `UPDATE ${TABLE.TB_ORDER}
+         SET order_state_code = ?,
+             updated_at = NOW(),
+             updated_user_id = ?
+         WHERE id = ?`,
+          [STATE.생산_공정시작, "system", order.id]
+        );
+        // tb_order_state_history에 이력 추가
+        await conn.query(
+          `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY}
+          (order_id, order_state_code, remark, created_user_id)
+         VALUES (?, ?, ?, ?)`,
+          [order_id, STATE.생산_공정시작, `공정 ${routing_seq} 작업 (강제)시작`, "system"]
+        );
+      }
+
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+       SET state_code = ?, start_dt = NOW(), end_dt = NOW(), updated_at = NOW()
+       , worker_user_id = ?, sub_worker_user_id = ?, updated_user_id = ?
+       WHERE order_id = ? AND routing_seq = ?`,
+        [PERFORMANCE_STATE.작업_강제완료, "system", "system", "system", orderIdStr, routingSeqNum]
+      );
+    } else {
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?, end_dt = NOW(), updated_at = NOW(), updated_user_id = ?
        WHERE order_id = ? AND routing_seq = ?`,
-      [PERFORMANCE_STATE.작업_완료, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
-    );
+        [PERFORMANCE_STATE.작업_완료, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+      );
+    }
 
     // 2. 해당 order_id의 모든 실적 state_code를 받아서 반복문으로 작업완료 상태인지 판단
     const [rows] = await conn.query(
       `SELECT state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} WHERE order_id = ?`,
       [orderIdStr]
     );
-    const allDone = rows.length > 0 && rows.every((r) => r.state_code === PERFORMANCE_STATE.작업_완료);
+    const allDone = rows.length > 0 && rows.every((r) => r.state_code >= PERFORMANCE_STATE.작업_완료);
 
     // 3. 모두 완료면 tb_order 상태 변경 및 이력 기록
     if (allDone) {

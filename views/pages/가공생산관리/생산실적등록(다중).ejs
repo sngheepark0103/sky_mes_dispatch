@@ -59,9 +59,6 @@
   <!-- 🔼 상단 그리드 -->
   <div class="card p-3 shadow-sm mb-4">
     <h6 class="fw-bold mb-3">생산지시 목록</h6>
-    <button class="btn btn-outline-primary btn-sm px-3" id="btnCheckedOrders">
-      <i class="bi bi-list-check me-1"></i> 체크된 "생산지시 목록"으로 "세부 공정 목록" 조회
-    </button>
 
     <table id="mainTable" class="table table-bordered table-hover align-middle datatable nowrap">
       <thead class="table-light text-center">
@@ -70,6 +67,7 @@
           <th>order no</th>
           <th>Part No</th>
           <th>상태</th>
+          <th style="width:20%;">세부 공정 목록 조회</th>
         </tr>
       </thead>
 
@@ -89,6 +87,11 @@
             <span class="badge bg-success">공정 완료</span>
             <% } %>
           </td>
+          <td class="text-center">
+            <button type="button" class="btn btn-sm btn-outline-primary btn-view-detail">
+              <i class="bi bi-search"></i>
+            </button>
+          </td>
         </tr>
         <% }); %>
         <% } else { %>
@@ -106,42 +109,9 @@
       <h6 class="fw-bold mb-0">세부 공정 목록</h6>
 
       <div class="d-flex gap-2">
-        <button class="btn btn-warning btn-sm px-3" id="detailStartBtn">
-          <i class="bi bi-play-fill me-1"></i> 작업시작
-        </button>
         <button class="btn btn-success btn-sm px-3" id="detailEndBtn">
-          <i class="bi bi-stop-circle me-1"></i> 작업종료
+          <i class="bi bi-stop-circle me-1"></i> 작업종료(강제 처리)
         </button>
-      </div>
-    </div>
-
-    <!-- 작업자 선택 영역 (세부 공정 목록 상단) -->
-    <div class="card p-2 mb-3">
-      <div class="d-flex align-items-center gap-3">
-        <div>
-          <label class="form-label fw-semibold mb-1">작업자</label>
-          <select id="detailWorkerSelect" class="form-select form-select-sm" style="width:180px;">
-            <option value="">선택</option>
-            <% if (typeof users !== 'undefined' && users && users.length) { %>
-            <% users.forEach(function(u){ %>
-            <option value="<%= u.user_id %>"><%= u.user_name %></option>
-            <% }) %>
-            <% } %>
-          </select>
-        </div>
-
-        <div>
-          <label class="form-label fw-semibold mb-1">보조작업자</label>
-          <select id="detailWorkerSelectSub" class="form-select form-select-sm" style="width:180px;">
-            <option value="">선택</option>
-            <% if (typeof users !== 'undefined' && users && users.length) { %>
-            <% users.forEach(function(u){ %>
-            <option value="<%= u.user_id %>"><%= u.user_name %></option>
-            <% }) %>
-            <% } %>
-          </select>
-        </div>
-
       </div>
     </div>
 
@@ -149,8 +119,8 @@
       <thead class="table-light text-center">
         <tr>
           <th style="width:40px;"></th>
-          <th>order no</th> <!-- 추가 -->
-          <th>Part No</th> <!-- 추가 -->
+          <th>order no</th>
+          <th>Part No</th>
           <th>routing_seq</th>
           <th>공정명</th>
           <th>설비명</th>
@@ -179,7 +149,6 @@
     if (state = STATE.생산_지시등록) return `<span class="badge bg-warning text-dark">생산지시</span>`;
     if (state >= STATE.생산_공정시작 && state < STATE.생산_공정완료) return `<span class="badge bg-primary">공정 작업중</span>`;
     if (state = STATE.생산_공정완료) return `<span class="badge bg-success">공정 완료</span>`;
-    if (state = STATE.생산_강제공정완료) return `<span class="badge bg-primary">강제 공정완료</span>`;
     return `<span class="badge bg-success">상태코드 : ${state}</span>`;
   }
 
@@ -240,77 +209,72 @@
       }
     }
 
-    // 체크된 생산지시로 조회 버튼 이벤트
-    document.getElementById("btnCheckedOrders").addEventListener("click", function() {
-      refreshDetailForSelected(true);
+    // 조회 버튼 클릭 이벤트 (각 행의 버튼)
+    document.getElementById("mainTbody").addEventListener("click", async function(e) {
+      const btn = e.target.closest(".btn-view-detail");
+      if (!btn) return;
+
+      const row = btn.closest("tr");
+      if (!row) return;
+
+      const orderId = row.dataset.orderid;
+      await loadDetailForOrder(orderId);
+
+      // 선택 표시
+      document.querySelectorAll("#mainTbody .main-row").forEach(r => r.classList.remove("table-active"));
+      row.classList.add("table-active");
     });
 
-    // 하단 세부공정의 작업시작 버튼 (선택된 세부공정들에 대해 시작 호출)
-    document.getElementById('detailStartBtn').addEventListener('click', async function() {
-      const workerId = document.getElementById('detailWorkerSelect').value;
-      const subWorkerId = document.getElementById('detailWorkerSelectSub').value || null;
+    // 단일 주문에 대한 세부 공정 조회
+    async function loadDetailForOrder(orderId) {
+      const detailTbody = document.getElementById("detailTbody");
+      detailTbody.innerHTML = "";
 
-      if (!workerId) {
-        alert('⚠ 작업자를 선택해주세요.');
-        return;
-      }
-
-      const checkedRows = Array.from(document.querySelectorAll('#detailTbody .row-check:checked')).map(chk => chk.closest('tr'));
-      if (checkedRows.length === 0) {
-        alert('⚠ 작업을 시작할 공정을 선택하세요.');
-        return;
-      }
-
-      if (!confirm(`선택한 ${checkedRows.length}건의 공정을 작업시작하시겠습니까?`)) return;
-
-      let success = 0;
-      const errors = [];
-
-      for (const tr of checkedRows) {
-        const order_id = tr.getAttribute('data-order_id') || tr.dataset.order_id;
-        const routing_seq = tr.getAttribute('data-routing_seq') || tr.dataset.routing_seq;
-        try {
-          const res = await fetch('/performance/start', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              order_id: order_id,
-              routing_seq: routing_seq,
-              worker_user_id: workerId,
-              sub_worker_user_id: subWorkerId || null
-            })
+      try {
+        const res = await fetch(`/performance/search?order_id=${encodeURIComponent(orderId)}`);
+        const json = await res.json();
+        if (json.success && Array.isArray(json.performances)) {
+          json.performances.forEach((p, idx) => {
+            detailTbody.innerHTML += `
+              <tr class="detail-row" data-order_id="${p.order_id}" data-part_code="${p.product_code}" data-routing_seq="${p.routing_seq}">
+                <td><input type="checkbox" class="row-check"></td>
+                <td>${p.order_id}</td>
+                <td>${p.product_code}</td>
+                <td>${p.routing_seq}</td>
+                <td>${p.process_name}</td>
+                <td>${p.facility_name}</td>
+                <td>${p.labor}</td>
+                <td>${getPerfBadge(p.state_code)}</td>
+                <td>${p.worker_user_name}</td>
+                <td>${p.sub_worker_user_name}</td>
+                <td>${formatDateTime(p.start_dt)}</td>
+                <td>${formatDateTime(p.end_dt)}</td>
+                <td>${p.qty}</td>
+              </tr>
+            `;
           });
-          const json = await res.json();
-          if (json.success) {
-            success++;
-          } else {
-            errors.push(`${order_id}-${routing_seq}: ${json.message}`);
-          }
-        } catch (err) {
-          console.error('작업시작 오류:', err);
-          errors.push(`${order_id}-${routing_seq}: 요청 실패`);
         }
+      } catch (err) {
+        console.error('상세공정 조회 오류:', err);
       }
+    }
 
-      let msg = `작업시작 완료. 성공: ${success}, 실패: ${errors.length}`;
-      if (errors.length) msg += '\n' + errors.join('\n');
-      alert(msg);
+    // 현재 선택된 order_id 가져오기
+    function getCurrentSelectedOrderId() {
+      const activeRow = document.querySelector("#mainTbody .main-row.table-active");
+      return activeRow ? activeRow.dataset.orderid : null;
+    }
 
-      // 갱신: 체크된 생산지시 기준으로 다시 로드
-      refreshDetailForSelected(true);
-    });
 
     // 하단 세부공정의 작업종료 버튼 (선택된 세부공정들에 대해 종료 호출)
     document.getElementById('detailEndBtn').addEventListener('click', async function() {
       const checkedRows = Array.from(document.querySelectorAll('#detailTbody .row-check:checked')).map(chk => chk.closest('tr'));
       if (checkedRows.length === 0) {
-        alert('⚠ 작업을 종료할 공정을 선택하세요.');
+        alert('⚠ 강제 작업을 종료할 공정을 선택하세요.');
         return;
       }
 
-      if (!confirm(`선택한 ${checkedRows.length}건의 공정을 작업종료하시겠습니까?`)) return;
+      if (!confirm(`선택한 ${checkedRows.length}건의 공정을 강제 작업종료하시겠습니까?`)) return;
 
       let success = 0;
       const errors = [];
@@ -326,7 +290,8 @@
             },
             body: JSON.stringify({
               order_id: order_id,
-              routing_seq: routing_seq
+              routing_seq: routing_seq,
+              is_force: true
             })
           });
           const json = await res.json();
@@ -336,17 +301,18 @@
             errors.push(`${order_id}-${routing_seq}: ${json.message}`);
           }
         } catch (err) {
-          console.error('작업종료 오류:', err);
+          console.error('강제 작업종료 오류:', err);
           errors.push(`${order_id}-${routing_seq}: 요청 실패`);
         }
       }
 
-      let msg = `작업종료 완료. 성공: ${success}, 실패: ${errors.length}`;
+      let msg = `강제 작업종료 완료. 성공: ${success}, 실패: ${errors.length}`;
       if (errors.length) msg += '\n' + errors.join('\n');
       alert(msg);
 
-      // 갱신
-      refreshDetailForSelected(true);
+      // 갱신: 현재 선택된 order로 다시 로드
+      const currentOrderId = getCurrentSelectedOrderId();
+      if (currentOrderId) await loadDetailForOrder(currentOrderId);
     });
 
     /* --------------------------
@@ -358,6 +324,7 @@
       if (stateCode === PERFORMANCE_STATE.작업_시작) return '<span class="badge bg-primary">공정 진행중</span>';
       if (stateCode === PERFORMANCE_STATE.작업_일시정지) return '<span class="badge bg-warning text-dark">공정 일시중지</span>';
       if (stateCode === PERFORMANCE_STATE.작업_완료) return '<span class="badge bg-success">공정 완료</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_강제완료) return '<span class="badge bg-success">공정 완료(강제)</span>';
       return `<span class="badge bg-secondary">상태:${stateCode}</span>`;
     }
 

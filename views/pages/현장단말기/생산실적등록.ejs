@@ -287,6 +287,7 @@
       if (stateCode === PERFORMANCE_STATE.작업_시작) return '<span class="status-badge status-run">작업중</span>';
       if (stateCode === PERFORMANCE_STATE.작업_일시정지) return '<span class="status-badge status-hold">일시중지</span>';
       if (stateCode === PERFORMANCE_STATE.작업_완료) return '<span class="status-badge status-end">완료</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_강제완료) return '<span class="status-badge status-end">완료(강제)</span>';
       return '<span class="status-badge status-wait">대기</span>';
     }
 
@@ -327,7 +328,7 @@
         // 재시작 버튼: 일시정지 상태일 때 표시
         const btnResume = p.state_code === PERFORMANCE_STATE.작업_일시정지 ?
           '<button class="btn btn-info btn-sm px-1 btnResume">재시작</button>' : '';
-        const btnNg = (p.state_code !== PERFORMANCE_STATE.작업_대기 && p.state_code !== PERFORMANCE_STATE.작업_완료) ?
+        const btnNg = (p.state_code !== PERFORMANCE_STATE.작업_대기 && p.state_code !== PERFORMANCE_STATE.작업_완료 && p.state_code !== PERFORMANCE_STATE.작업_강제완료) ?
           '<button class="btn btn-danger btn-sm px-1 btnNg">불량등록</button>' : '';
 
         html += `

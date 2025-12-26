@@ -33,13 +33,9 @@ export const renderMultiplePerformancePage = async (req, res) => {
 
     const [rows] = await db_query(`SELECT * FROM ${TABLE.TB_ORDER} ${where} ORDER BY created_at DESC`, params);
 
-    // 사용자 목록 조회
-    const [users] = await db_query(`SELECT user_id, user_name FROM ${TABLE.TB_USER_INFO}`);
-
     res.render("pages/가공생산관리/생산실적등록(다중)", {
       title: "생산관리 - 생산실적등록(다중)",
       items: rows,
-      users,
       STATE,
       PERFORMANCE_STATE,
       filter_type: filter_type || "",
