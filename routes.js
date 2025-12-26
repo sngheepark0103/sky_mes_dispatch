@@ -198,24 +198,19 @@ router.get("/documents/view/:id", viewDocument);
 ──────────────────────────────── */
 
 /* 📦 자재관리 - 원자재 재고현황 */
-import {
-  renderRawMaterialStockPage,
-} from "./controllers/material/materialStockController.js";
+import { renderRawMaterialStockPage } from "./controllers/material/materialStockController.js";
 
 router.get("/materials/raw-stock", renderRawMaterialStockPage);
 
 /* 📦 자재관리 - 부자재 재고현황 */
-import { renderSubMaterialStockPage } 
-  from "./controllers/material/subMaterialStockController.js";
+import { renderSubMaterialStockPage } from "./controllers/material/subMaterialStockController.js";
 
 router.get("/materials/sub-stock", renderSubMaterialStockPage);
 
 /* 📦 자재관리 - 하드웨어 재고현황 */
-import { renderHardwareStockPage } 
-  from "./controllers/material/materialHwStockPageController.js";
+import { renderHardwareStockPage } from "./controllers/material/materialHwStockPageController.js";
 
 router.get("/materials/hw-stock", renderHardwareStockPage);
-
 
 /* ────────────────────────────────
    📊 영업관리 - 일반수주
@@ -280,14 +275,14 @@ router.get("/machining-plans/operation-sheet", renderOperationSheet);
 
 /* 생산관리 > 생산실적등록(다중) */
 import {
-  renderPerformancePage,
-  fetchPerformanceList,
-  completePerformances,
+  renderMultiplePerformancePage,
+  fetchMultiplePerformanceList,
+  completeMultiplePerformances,
 } from "./controllers/production/productionPerformanceController.js";
 
-router.get("/performances", renderPerformancePage);
-router.get("/performances/list", fetchPerformanceList);
-router.post("/performances/complete", completePerformances);
+router.get("/performances", renderMultiplePerformancePage);
+router.get("/performances/list", fetchMultiplePerformanceList);
+router.post("/performances/complete", completeMultiplePerformances);
 
 // 가공생산지시 현황
 import { renderMachiningPlanListPage } from "./controllers/production/machiningPlanStatusController.js.js";
@@ -315,16 +310,12 @@ router.post("/ships/close", closeShipments);
 router.get("/ships/closed", renderShipClosedPage);
 
 /* 현장단말기 > 생산실적등록 */
-router.get("/performance", (req, res) => {
-  res.render("pages/현장단말기/생산실적등록", {
-    title: "현장단말기 - 생산실적등록",
-  });
-});
+import { renderPerformancePage } from "./controllers/production/productionPerformanceController.js";
+router.get("/performance", renderPerformancePage);
 
 router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");
 });
-
 
 // 설비수리이력
 import {
@@ -332,43 +323,6 @@ import {
   insertFacilityCheck,
 } from "./controllers/facilityRepair/facilityRepairController.js";
 router.get("/facility-repair", renderFacilityRepairPage);
-router.post("/api/facility-checks", upload.single("file"),insertFacilityCheck);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+router.post("/api/facility-checks", upload.single("file"), insertFacilityCheck);
 
 export default router;

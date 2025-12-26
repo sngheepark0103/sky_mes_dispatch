@@ -1,11 +1,11 @@
 import { STATE } from "../../constants/constants.js";
-import pool from "../../database/connection.js";
+import { db_query } from "../../database/connection.js";
 import { insertMainHistory } from "../../utils/mainHisotry.js";
 
 /* ==========================================================
-   📌 생산실적등록 페이지 렌더링
+   📌 다중 생산실적등록 페이지 렌더링
 ========================================================== */
-export const renderPerformancePage = async (req, res) => {
+export const renderMultiplePerformancePage = async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT 
@@ -41,7 +41,7 @@ export const renderPerformancePage = async (req, res) => {
 /* ==========================================================
    📌 리스트 조회 API (검색 필터)
 ========================================================== */
-export const fetchPerformanceList = async (req, res) => {
+export const fetchMultiplePerformanceList = async (req, res) => {
   try {
     const { filter_type, filter_keyword, status, date_type, date_from, date_to } = req.query;
 
@@ -127,7 +127,7 @@ export const fetchPerformanceList = async (req, res) => {
 /* ==========================================================
    📌 다중 작업완료 → state = 510
 ========================================================== */
-export const completePerformances = async (req, res) => {
+export const completeMultiplePerformances = async (req, res) => {
   try {
     const { main_ids } = req.body;
 
@@ -157,5 +157,18 @@ export const completePerformances = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.json({ success: false, message: "강제실적처리 중 오류 발생" });
+  }
+};
+
+export const renderPerformancePage = async (req, res) => {
+  try {
+    res.render("pages/현장단말기/생산실적등록", {
+      title: "현장단말기 - 생산실적등록",
+      // items: rows,
+      STATE,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("페이지 로딩 오류");
   }
 };
