@@ -53,8 +53,19 @@
     }
 
     .main-content {
-      width: 1300px;
-      margin-left: 22%;
+      width: calc(100% - 250px);
+      max-width: 1800px;
+      margin-left: 250px;
+    }
+
+    /* 테이블 가로 스크롤 */
+    .table-responsive-wrapper {
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    .table-responsive-wrapper table {
+      min-width: 1400px;
     }
   </style>
 
@@ -125,31 +136,34 @@
   <div class="card p-3 shadow-sm mb-3">
     <h6 class="fw-bold mb-2">작업 실적정보</h6>
 
-    <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
-      <thead class="table-light">
-        <tr>
-          <th>order no</th>
-          <th>Part o</th>
-          <th>routing_seq</th>
-          <th>process_code</th>
-          <th>process_name</th>
-          <th>facility_name</th>
-          <th>표준공수(분)</th>
-          <th>상태</th>
-          <th>시작시간</th>
-          <th>종료시간</th>
-          <th>불량수량</th>
-          <th></th>
-          <th></th>
-          <th></th>
-          <th></th>
-        </tr>
-      </thead>
+    <div class="table-responsive-wrapper">
+      <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
+        <thead class="table-light">
+          <tr>
+            <th>order no</th>
+            <th>Part o</th>
+            <th>routing_seq</th>
+            <th>process_name</th>
+            <th>facility_name</th>
+            <th>표준공수(분)</th>
+            <th>상태</th>
+            <th>작업자</th>
+            <th>보조작업자</th>
+            <th>시작시간</th>
+            <th>종료시간</th>
+            <th>불량수량</th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+          </tr>
+        </thead>
 
-      <tbody id="performanceTableBody">
-        <!-- 검색 결과가 여기에 표시됩니다 -->
-      </tbody>
-    </table>
+        <tbody id="performanceTableBody">
+          <!-- 검색 결과가 여기에 표시됩니다 -->
+        </tbody>
+      </table>
+    </div>
   </div>
 
 
@@ -282,17 +296,17 @@
       return '<span class="status-badge status-wait">대기</span>';
     }
 
-    // 날짜 포맷
+    // 날짜 포맷 (Y.m.d H:i:s)
     function formatDateTime(dt) {
       if (!dt) return '-';
       const d = new Date(dt);
-      return d.toLocaleString('ko-KR', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hour = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      const sec = String(d.getSeconds()).padStart(2, '0');
+      return `${year}.${month}.${day} ${hour}:${min}:${sec}`;
     }
 
     // 테이블 렌더링
@@ -300,7 +314,7 @@
       const tbody = document.getElementById('performanceTableBody');
 
       if (!performances || performances.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="15" class="text-center text-muted">데이터가 없습니다.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="17" class="text-center text-muted">데이터가 없습니다.</td></tr>';
         return;
       }
 
@@ -313,8 +327,12 @@
           '<button class="btn btn-success btn-sm px-1 btnStart">작업 시작</button>' : '';
         const btnEnd = p.state_code === PERFORMANCE_STATE.작업_시작 ?
           '<button class="btn btn-primary btn-sm px-1 btnEnd">작업 종료</button>' : '';
+        // 일시정지 버튼: 작업중일 때 표시
         const btnPause = p.state_code === PERFORMANCE_STATE.작업_시작 ?
-          '<button class="btn btn-warning btn-sm px-1 btnPause">일시중지</button>' : '';
+          '<button class="btn btn-warning btn-sm px-1 btnPause">일시정지</button>' : '';
+        // 재시작 버튼: 일시정지 상태일 때 표시
+        const btnResume = p.state_code === PERFORMANCE_STATE.작업_일시정지 ?
+          '<button class="btn btn-info btn-sm px-1 btnResume">재시작</button>' : '';
         const btnNg = p.state_code !== PERFORMANCE_STATE.작업_대기 ?
           '<button class="btn btn-danger btn-sm px-1 btnNg">불량등록</button>' : '';
 
@@ -323,17 +341,18 @@
             <td>${p.order_id}</td>
             <td>${p.product_code}</td>
             <td>${p.routing_seq}</td>
-            <td>${p.process_code}</td>
             <td>${p.process_name}</td>
             <td>${p.facility_name}</td>
             <td>${p.labor}</td>
             <td>${getStatusBadge(p.state_code)}</td>
+            <td>${p.worker_user_name}</td>
+            <td>${p.sub_worker_user_name}</td>
             <td>${formatDateTime(p.start_dt)}</td>
             <td>${formatDateTime(p.end_dt)}</td>
             <td>${p.defect_qty}</td>
             <td>${btnStart}</td>
             <td>${btnEnd}</td>
-            <td>${btnPause}</td>
+            <td>${btnPause}${btnResume}</td>
             <td>${btnNg}</td>
           </tr>
         `;
@@ -451,14 +470,74 @@
       // TODO: API 호출하여 실제 작업 종료 처리
     });
 
-    // 일시중지
+    // 일시정지
     $("#performanceTableBody").on("click", ".btnPause", async function() {
       const row = $(this).closest("tr");
       const orderId = row.data("order-id");
       const routingSeq = row.data("routing-seq");
 
-      alert(`⏸ 일시중지\nOrder: ${orderId}\nRouting: ${routingSeq}`);
-      // TODO: API 호출하여 실제 일시중지 처리
+      if (!confirm(`작업을 일시정지하시겠습니까?\nOrder: ${orderId}\nRouting: ${routingSeq}`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch('/performance/pause', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            order_id: orderId,
+            routing_seq: routingSeq
+          })
+        });
+        const json = await res.json();
+
+        if (json.success) {
+          alert('⏸ ' + json.message);
+          searchByQr(); // 테이블 새로고침
+        } else {
+          alert('⚠ ' + json.message);
+        }
+      } catch (err) {
+        console.error('일시정지 오류:', err);
+        alert('⚠ 일시정지 중 오류가 발생했습니다.');
+      }
+    });
+
+    // 재시작
+    $("#performanceTableBody").on("click", ".btnResume", async function() {
+      const row = $(this).closest("tr");
+      const orderId = row.data("order-id");
+      const routingSeq = row.data("routing-seq");
+
+      if (!confirm(`작업을 재시작하시겠습니까?\nOrder: ${orderId}\nRouting: ${routingSeq}`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch('/performance/resume', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            order_id: orderId,
+            routing_seq: routingSeq
+          })
+        });
+        const json = await res.json();
+
+        if (json.success) {
+          alert('▶️ ' + json.message);
+          searchByQr(); // 테이블 새로고침
+        } else {
+          alert('⚠ ' + json.message);
+        }
+      } catch (err) {
+        console.error('재시작 오류:', err);
+        alert('⚠ 재시작 중 오류가 발생했습니다.');
+      }
     });
 
     // 불량 저장

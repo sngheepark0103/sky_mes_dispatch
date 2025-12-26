@@ -312,10 +312,14 @@ import {
   renderPerformancePage,
   searchByQrCode,
   startWork,
+  pauseWork,
+  resumeWork,
 } from "./controllers/production/productionPerformanceController.js";
 router.get("/performance", renderPerformancePage);
 router.get("/performance/search", searchByQrCode);
 router.post("/performance/start", startWork);
+router.post("/performance/pause", pauseWork);
+router.post("/performance/resume", resumeWork);
 
 router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");

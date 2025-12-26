@@ -179,7 +179,7 @@ export const renderPerformancePage = async (req, res) => {
 };
 
 /* ==========================================================
-   📌 QR코드 검색 API - 수주 및 라우팅 정보 조회
+   QR코드 검색 API - 수주 및 라우팅 정보 조회
 ========================================================== */
 export const searchByQrCode = async (req, res) => {
   try {
@@ -221,11 +221,15 @@ export const searchByQrCode = async (req, res) => {
       `SELECT pp.*, 
               pr.process_name,
               f.facility_name,
-              r.labor
+              r.labor,
+              u1.user_name AS worker_user_name,
+              u2.user_name AS sub_worker_user_name
        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
        LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
        LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON pp.order_id = ? AND r.product_code = ? AND r.routing_seq = pp.routing_seq
        LEFT JOIN ${TABLE.TB_FACILITY} f ON r.facility_code = f.facility_code
+       LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON pp.worker_user_id = u1.user_id
+       LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON pp.sub_worker_user_id = u2.user_id
        WHERE pp.order_id = ?
        ORDER BY pp.routing_seq ASC`,
       [finalOrderId, order.product_code, finalOrderId]
@@ -247,6 +251,8 @@ export const searchByQrCode = async (req, res) => {
         end_dt: p.end_dt || null,
         defect_qty: p.defect_qty || 0,
         performance_id: p.id || null,
+        worker_user_name: p.worker_user_name || "",
+        sub_worker_user_name: p.sub_worker_user_name || "",
       };
     });
 
@@ -268,7 +274,7 @@ export const searchByQrCode = async (req, res) => {
 };
 
 /* ==========================================================
-   📌 작업 시작 API
+   작업 시작 API
 ========================================================== */
 export const startWork = async (req, res) => {
   const conn = await pool.getConnection();
@@ -338,10 +344,6 @@ export const startWork = async (req, res) => {
     );
 
     // 3. tb_order 상태 확인 및 업데이트 (첫 공정 작업 시작 시)
-
-    console.log(order_id);
-    console.log(order);
-
     if (order && order.order_state_code === STATE.생산_지시등록) {
       // tb_order 상태를 "생산_공정시작"으로 변경
       await conn.query(
@@ -374,5 +376,127 @@ export const startWork = async (req, res) => {
 
     console.error("작업 시작 오류:", err);
     return res.json({ success: false, message: "작업 시작 중 오류가 발생했습니다." });
+  }
+};
+
+/* ==========================================================
+   작업 일시정지 API
+========================================================== */
+export const pauseWork = async (req, res) => {
+  const conn = await pool.getConnection();
+
+  try {
+    const { order_id, routing_seq } = req.body;
+
+    if (!order_id || !routing_seq) {
+      conn.release();
+      return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
+    }
+
+    const orderIdStr = String(order_id);
+    const routingSeqNum = Number(routing_seq);
+
+    // 1. 현재 실적 상태 확인
+    const [[performance]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} WHERE order_id = ? AND routing_seq = ?`,
+      [orderIdStr, routingSeqNum]
+    );
+
+    if (!performance) {
+      conn.release();
+      return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
+    }
+
+    if (performance.state_code !== PERFORMANCE_STATE.작업_시작) {
+      conn.release();
+      return res.json({ success: false, message: "작업 중 상태에서만 일시정지할 수 있습니다." });
+    }
+
+    // 트랜잭션 시작
+    await conn.beginTransaction();
+
+    // 2. tb_order_production_performance 업데이트
+    await conn.query(
+      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+       SET state_code = ?,
+           updated_at = NOW(),
+           updated_user_id = ?
+       WHERE order_id = ? AND routing_seq = ?`,
+      [PERFORMANCE_STATE.작업_일시정지, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
+
+    // 트랜잭션 커밋
+    await conn.commit();
+    conn.release();
+
+    return res.json({ success: true, message: "작업이 일시정지되었습니다." });
+  } catch (err) {
+    // 트랜잭션 롤백
+    await conn.rollback();
+    conn.release();
+
+    console.error("작업 일시정지 오류:", err);
+    return res.json({ success: false, message: "작업 일시정지 중 오류가 발생했습니다." });
+  }
+};
+
+/* ==========================================================
+   작업 재시작 API
+========================================================== */
+export const resumeWork = async (req, res) => {
+  const conn = await pool.getConnection();
+
+  try {
+    const { order_id, routing_seq } = req.body;
+
+    if (!order_id || !routing_seq) {
+      conn.release();
+      return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
+    }
+
+    const orderIdStr = String(order_id);
+    const routingSeqNum = Number(routing_seq);
+
+    // 1. 현재 실적 상태 확인
+    const [[performance]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} WHERE order_id = ? AND routing_seq = ?`,
+      [orderIdStr, routingSeqNum]
+    );
+
+    if (!performance) {
+      conn.release();
+      return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
+    }
+
+    if (performance.state_code !== PERFORMANCE_STATE.작업_일시정지) {
+      conn.release();
+      return res.json({ success: false, message: "일시정지 상태에서만 재시작할 수 있습니다." });
+    }
+
+    // 트랜잭션 시작
+    await conn.beginTransaction();
+
+    // 2. tb_order_production_performance 업데이트
+    await conn.query(
+      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+       SET state_code = ?,
+           updated_at = NOW(),
+           updated_user_id = ?
+       WHERE order_id = ? AND routing_seq = ?`,
+      [PERFORMANCE_STATE.작업_시작, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
+
+    // 트랜잭션 커밋
+    await conn.commit();
+    conn.release();
+
+    return res.json({ success: true, message: "작업이 재시작되었습니다." });
+  } catch (err) {
+    // 트랜잭션 롤백
+    await conn.rollback();
+    conn.release();
+
+    console.error("작업 재시작 오류:", err);
+    return res.json({ success: false, message: "작업 재시작 중 오류가 발생했습니다." });
   }
 };
