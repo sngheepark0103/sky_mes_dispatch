@@ -73,23 +73,23 @@
     <!-- ✅ 승인 정보 영역 -->
     <div class="row g-3 mb-3">
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">App. By</label>
-        <input
-          type="text"
-          id="approvedBy"
-          class="form-control form-control-sm"
-          placeholder="승인자"
-          value="">
+        <label class="form-label fw-semibold mb-1">App. By <span class="text-danger">*</span></label>
+        <select id="appByUserId" class="form-select form-select-sm" required>
+          <option value="">-- 선택 --</option>
+          <% user_list.forEach(u => { %>
+          <option value="<%= u.user_id %>" <%= routing_list.length > 0 && routing_list[0].app_by_user_id === u.user_id ? 'selected' : '' %>><%= u.user_name %></option>
+          <% }) %>
+        </select>
       </div>
 
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">QA App. By</label>
-        <input
-          type="text"
-          id="qaApprovedBy"
-          class="form-control form-control-sm"
-          placeholder="QA 승인자"
-          value="">
+        <label class="form-label fw-semibold mb-1">QA App. By <span class="text-danger">*</span></label>
+        <select id="qaAppByUserId" class="form-select form-select-sm" required>
+          <option value="">-- 선택 --</option>
+          <% user_list.forEach(u => { %>
+          <option value="<%= u.user_id %>" <%= routing_list.length > 0 && routing_list[0].qa_app_by_user_id === u.user_id ? 'selected' : '' %>><%= u.user_name %></option>
+          <% }) %>
+        </select>
       </div>
     </div>
 
@@ -296,6 +296,15 @@
           return;
         }
 
+        // App. By, QA App. By 필수 검증
+        const appByUserId = document.getElementById("appByUserId")?.value;
+        const qaAppByUserId = document.getElementById("qaAppByUserId")?.value;
+
+        if (!appByUserId || !qaAppByUserId) {
+          alert("App. By와 QA App. By는 필수 입력 항목입니다.");
+          return;
+        }
+
         // 필수 입력 체크
         let isValid = true;
         let errorRowNum = 0;
@@ -339,7 +348,9 @@
             },
             body: JSON.stringify({
               product_code: productCode,
-              routing_list: routingData
+              routing_list: routingData,
+              app_by_user_id: appByUserId,
+              qa_app_by_user_id: qaAppByUserId
             })
           });
 

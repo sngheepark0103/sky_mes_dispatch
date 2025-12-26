@@ -238,6 +238,8 @@ CREATE TABLE
         facility_code VARCHAR(100) DEFAULT NULL COMMENT '설비 코드',
         labor INT NOT NULL DEFAULT 0 COMMENT '표준공수(분)',
         work_type VARCHAR(10) NOT NULL DEFAULT 'in' COMMENT '작업 구분 (in: 사내, out: 외주)',
+        app_by_user_id VARCHAR(50) DEFAULT NULL COMMENT '승인자 ID',
+        qa_app_by_user_id VARCHAR(50) DEFAULT NULL COMMENT 'QA 승인자 ID',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
         PRIMARY KEY (product_code, routing_seq)

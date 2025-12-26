@@ -12,8 +12,12 @@ export const getAllRoutings = async (req, res) => {
   let routing_list = [];
   let process_list = [];
   let facility_list = [];
+  let user_list = [];
   let process_obj = {};
   let facility_obj = {};
+
+  // 사용자 목록 조회
+  user_list = (await db_query(`SELECT user_id, user_name FROM ${TABLE.TB_USER_INFO}`))[0];
 
   if (product_code && product_code.trim() !== "") {
     const productResult = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [product_code]);
@@ -55,6 +59,7 @@ export const getAllRoutings = async (req, res) => {
     routing_list: routing_list,
     process_list: process_list,
     facility_list: facility_list,
+    user_list: user_list,
   });
 };
 
@@ -78,10 +83,14 @@ export const getRoutingsByProduct = async (req, res) => {
 
 /** 💾 라우팅 저장 (트랜잭션) */
 export const saveRoutingRows = async (req, res) => {
-  const { product_code, routing_list } = req.body;
+  const { product_code, routing_list, app_by_user_id, qa_app_by_user_id } = req.body;
 
   if (!product_code || !Array.isArray(routing_list)) {
     return res.json({ success: false, message: "저장할 데이터가 없습니다." });
+  }
+
+  if (!app_by_user_id || !qa_app_by_user_id) {
+    return res.json({ success: false, message: "App. By와 QA App. By는 필수 입력 항목입니다." });
   }
 
   const connection = await pool.getConnection();
@@ -101,8 +110,8 @@ export const saveRoutingRows = async (req, res) => {
 
       await connection.query(
         `INSERT INTO ${TABLE.TB_PRODUCT_ROUTING} 
-          (product_code, routing_seq, process_code, facility_code, labor, work_type, created_user_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          (product_code, routing_seq, process_code, facility_code, labor, work_type, app_by_user_id, qa_app_by_user_id, created_user_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           product_code,
           item.routing_seq,
@@ -110,6 +119,8 @@ export const saveRoutingRows = async (req, res) => {
           item.facility_code || null,
           item.std_time || 0,
           workType || "in",
+          app_by_user_id,
+          qa_app_by_user_id,
           req?.user?.id ?? "system",
         ]
       );
