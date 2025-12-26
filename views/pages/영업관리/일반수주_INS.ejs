@@ -25,11 +25,11 @@
 
             <!-- 제품 선택 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">제품 <span class="text-danger">*</span></label>
+              <label class="form-label fw-semibold">Part o <span class="text-danger">*</span></label>
               <select name="product_code" class="form-select form-select-sm" required>
                 <option value="">-- 제품 선택 --</option>
                 <% products.forEach(p => { %>
-                <option value="<%= p.product_code %>"><%= p.product_name || p.product_code %></option>
+                <option value="<%= p.product_code %>"><%= p.product_code %></option>
                 <% }); %>
               </select>
             </div>

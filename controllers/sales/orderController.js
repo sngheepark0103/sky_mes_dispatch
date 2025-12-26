@@ -140,7 +140,8 @@ export const renderOrderInsert = async (req, res) => {
 --------------------------------------------------------- */
 export const insertOrder = async (req, res) => {
   try {
-    const { product_code, customer_code, warehouse_code, qty, price, issue_dt, closing_dt, remark } = req.body;
+    const { product_code, customer_code, warehouse_code, qty, price, issue_dt, closing_dt, remark, issue_user_id } =
+      req.body;
 
     const cleanQty = Number(qty) || 0;
     const cleanPrice = Number(price) || 0;
@@ -169,7 +170,7 @@ export const insertOrder = async (req, res) => {
         warehouse_code || null,
         cleanQty,
         cleanPrice,
-        req?.user?.id ?? "system",
+        issue_user_id,
         issue_dt,
         closing_dt,
         remark || "",
