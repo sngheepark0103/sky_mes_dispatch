@@ -308,9 +308,14 @@ router.post("/ships/close", closeShipments);
 router.get("/ships/closed", renderShipClosedPage);
 
 /* 현장단말기 > 생산실적등록 */
-import { renderPerformancePage, searchByQrCode } from "./controllers/production/productionPerformanceController.js";
+import {
+  renderPerformancePage,
+  searchByQrCode,
+  startWork,
+} from "./controllers/production/productionPerformanceController.js";
 router.get("/performance", renderPerformancePage);
 router.get("/performance/search", searchByQrCode);
+router.post("/performance/start", startWork);
 
 router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");

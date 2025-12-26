@@ -80,9 +80,9 @@ export const renderMachiningPlanListPage = async (req, res) => {
     //   if (status === "wait") {
     //     query += ` AND t1.state = ${STATE.일반수주_등록}`;
     //   } else if (status === "run") {
-    //     query += ` AND t1.state >= ${STATE.생산지시_등록} AND t1.state < ${STATE.마지막공정작업완료}`;
+    //     query += ` AND t1.state >= ${STATE.생산_지시등록} AND t1.state < ${STATE.생산_공정완료}`;
     //   } else if (status === "done") {
-    //     query += ` AND t1.state = ${STATE.마지막공정작업완료}`;
+    //     query += ` AND t1.state = ${STATE.생산_공정완료}`;
     //   }
     // }
 

@@ -12,76 +12,72 @@
   </div>
 
   <!-- 🔍 검색 필터 영역 -->
-<div class="card p-3 mb-3 shadow-sm">
-  <form id="searchForm" method="get" action="/ships" class="row g-2 align-items-end">
+  <div class="card p-3 mb-3 shadow-sm">
+    <form id="searchForm" method="get" action="/ships" class="row g-2 align-items-end">
 
-    <!-- 검색유형 -->
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">검색유형</label>
-      <select name="filter_type" class="form-select form-select-sm">
-        <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>order no</option>
-        <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>Part name</option>
-        <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>거래처명</option>
-        <option value="part_no" <%= filters?.filter_type === "part_no" ? "selected" : "" %>>Part o</option>
-      </select>
-    </div>
+      <!-- 검색유형 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select name="filter_type" class="form-select form-select-sm">
+          <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>order no</option>
+          <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>Part name</option>
+          <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>거래처명</option>
+          <option value="part_no" <%= filters?.filter_type === "part_no" ? "selected" : "" %>>Part o</option>
+        </select>
+      </div>
 
-    <!-- 검색어 -->
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">검색어</label>
-      <input type="text" name="filter_keyword" class="form-control form-control-sm"
-        placeholder="검색어 입력"
-        value="<%= filters?.filter_keyword || '' %>">
-    </div>
+      <!-- 검색어 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" name="filter_keyword" class="form-control form-control-sm" placeholder="검색어 입력" value="<%= filters?.filter_keyword || '' %>">
+      </div>
 
-    <!-- 진행상태 -->
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">진행상태</label>
-      <select name="filter_state" class="form-select form-select-sm">
-        <option value="">전체</option>
-        <option value="<%= state_map.일반수주_등록 %>" <%= filters?.filter_state == state_map.일반수주_등록 ? "selected" : "" %>>수주등록</option>
-        <option value="<%= state_map.생산지시_등록 %>" <%= filters?.filter_state == state_map.생산지시_등록 ? "selected" : "" %>>생산지시등록</option>
-        <option value="ing" <%= filters?.filter_state == "ing" ? "selected" : "" %>>작업중</option>
-        <option value="<%= state_map.마지막공정작업완료 %>" <%= filters?.filter_state == state_map.마지막공정작업완료 ? "selected" : "" %>>생산완료</option>
-        <option value="<%= state_map.생산_강제실적처리 %>" <%= filters?.filter_state == state_map.생산_강제실적처리 ? "selected" : "" %>>생산처리완료</option>
-        <option value="<%= state_map.출하_강제실적처리 %>" <%= filters?.filter_state == state_map.출하_강제실적처리 ? "selected" : "" %>>실적척리완료</option>
-        <option value="<%= state_map.출하_등록 %>" <%= filters?.filter_state == state_map.출하_등록 ? "selected" : "" %>>출하등록</option>
-        <option value="<%= state_map.출하_마감 %>" <%= filters?.filter_state == state_map.출하_마감 ? "selected" : "" %>>출하마감</option>
-      </select>
-    </div>
+      <!-- 진행상태 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">진행상태</label>
+        <select name="filter_state" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="<%= state_map.일반수주_등록 %>" <%= filters?.filter_state == state_map.일반수주_등록 ? "selected" : "" %>>수주등록</option>
+          <option value="<%= state_map.생산_지시등록 %>" <%= filters?.filter_state == state_map.생산_지시등록 ? "selected" : "" %>>생산지시등록</option>
+          <option value="ing" <%= filters?.filter_state == "ing" ? "selected" : "" %>>작업중</option>
+          <option value="<%= state_map.생산_공정완료 %>" <%= filters?.filter_state == state_map.생산_공정완료 ? "selected" : "" %>>생산완료</option>
+          <option value="<%= state_map.생산_강제공정완료 %>" <%= filters?.filter_state == state_map.생산_강제공정완료 ? "selected" : "" %>>생산처리완료</option>
+          <option value="<%= state_map.출하_강제실적처리 %>" <%= filters?.filter_state == state_map.출하_강제실적처리 ? "selected" : "" %>>실적척리완료</option>
+          <option value="<%= state_map.출하_등록 %>" <%= filters?.filter_state == state_map.출하_등록 ? "selected" : "" %>>출하등록</option>
+          <option value="<%= state_map.출하_마감 %>" <%= filters?.filter_state == state_map.출하_마감 ? "selected" : "" %>>출하마감</option>
+        </select>
+      </div>
 
-    <!-- 날짜구분 -->
-    <div class="col-md-2">
-      <label class="form-label fw-semibold mb-1">날짜유형</label>
-      <select name="date_type" class="form-select form-select-sm">
-        <option value="">전체</option>
-        <option value="order" <%= filters?.date_type === "order" ? "selected" : "" %>>수주일</option>
-        <option value="shipment_order" <%= filters?.date_type === "shipment_order" ? "selected" : "" %>>지시일</option>
-        <option value="delivery" <%= filters?.date_type === "delivery" ? "selected" : "" %>>납기일</option>
-      </select>
-    </div>
+      <!-- 날짜구분 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select name="date_type" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="order" <%= filters?.date_type === "order" ? "selected" : "" %>>수주일</option>
+          <option value="shipment_order" <%= filters?.date_type === "shipment_order" ? "selected" : "" %>>지시일</option>
+          <option value="delivery" <%= filters?.date_type === "delivery" ? "selected" : "" %>>납기일</option>
+        </select>
+      </div>
 
-    <!-- 기간 -->
+      <!-- 기간 -->
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">기간</label>
         <div class="d-flex align-items-center">
-          <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;"
-            value="<%= filters?.date_from || '' %>">
+          <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;" value="<%= filters?.date_from || '' %>">
           <span class="mx-1">~</span>
-          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;"
-            value="<%= filters?.date_to || '' %>">
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;" value="<%= filters?.date_to || '' %>">
         </div>
       </div>
 
-    <!-- 조회버튼 -->
-    <div class="col-md-1 text-end">
-      <button type="submit" class="btn btn-primary btn-sm px-4" id="searchBtn">
-        <i class="bi bi-search me-1"></i> 조회
-      </button>
-    </div>
+      <!-- 조회버튼 -->
+      <div class="col-md-1 text-end">
+        <button type="submit" class="btn btn-primary btn-sm px-4" id="searchBtn">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
 
-  </form>
-</div>
+    </form>
+  </div>
 
   <!-- 📋 출하등록 목록 -->
   <div class="card p-3 shadow-sm">
@@ -124,7 +120,7 @@
           <th><input type="checkbox" id="checkAll" /></th>
           <th>Part o</th>
           <th>order no</th>
-          
+
           <th>Part name</th>
           <th>거래처명</th>
           <th>생산공정</th>
@@ -138,15 +134,15 @@
 
       <tbody>
         <% if (items && items.length) { %>
-          <% items.forEach(function (item) { %>
-            <tr data-mainid="<%= item.main_id %>" data-state="<%= item.state %>">
-              <td><input type="checkbox" class="row-check" /></td>
-              <td><%= item.product_code %></td>
-              <td><%= item.order_no || '' %></td>
-              <td><%= item.product_name || '' %></td>
-              <td><%= item.customer_name || '' %></td>
-              <td>???</td>
-              <%
+        <% items.forEach(function (item) { %>
+        <tr data-mainid="<%= item.main_id %>" data-state="<%= item.state %>">
+          <td><input type="checkbox" class="row-check" /></td>
+          <td><%= item.product_code %></td>
+          <td><%= item.order_no || '' %></td>
+          <td><%= item.product_name || '' %></td>
+          <td><%= item.customer_name || '' %></td>
+          <td>???</td>
+          <%
                 let label = "";
                 let badgeClass = "";
 
@@ -156,21 +152,21 @@
                   badgeClass = "bg-secondary";
 
                 // 200: 생산지시등록
-                } else if (item.state === state_map.생산지시_등록) {
+                } else if (item.state === state_map.생산_지시등록) {
                   label = "생산지시등록";
                   badgeClass = "bg-info";
 
                 // 210 ~ 490: 작업중
-                } else if (item.state > state_map.생산지시_등록 && item.state < state_map.마지막공정작업완료) {
+                } else if (item.state > state_map.생산_지시등록 && item.state < state_map.생산_공정완료) {
                   label = "작업중";
                   badgeClass = "bg-warning text-dark";
 
                 // 500: 생산완료(출하대기)
-                } else if (item.state === state_map.마지막공정작업완료) {
+                } else if (item.state === state_map.생산_공정완료) {
                   label = "생산완료";   // ← 여기 수정됨
                   badgeClass = "bg-primary";
                 // 510: 생산처리완료(출하대기)
-                } else if (item.state === state_map.생산_강제실적처리) {
+                } else if (item.state === state_map.생산_강제공정완료) {
                   label = "생산처리완료";   // ← 여기 수정됨
                   badgeClass = "bg-primary";
                 // 520: 실적처리완료(출하대기)
@@ -196,17 +192,17 @@
               %>
 
 
-              <td><span class="badge <%= badgeClass %>"><%= label %></span></td>
-              <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
-              <td><%= item.order_date || '' %></td>
-              <td><%= item.shipment_order_date || '' %></td>
-              <td><%= item.delivery_date ||'' %></td>
-            </tr>
-          <% }); %>
+          <td><span class="badge <%= badgeClass %>"><%= label %></span></td>
+          <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
+          <td><%= item.order_date || '' %></td>
+          <td><%= item.shipment_order_date || '' %></td>
+          <td><%= item.delivery_date ||'' %></td>
+        </tr>
+        <% }); %>
         <% } else { %>
-          <tr>
-            <td colspan="11" class="text-center">조회된 데이터가 없습니다.</td>
-          </tr>
+        <tr>
+          <td colspan="11" class="text-center">조회된 데이터가 없습니다.</td>
+        </tr>
         <% } %>
       </tbody>
     </table>
@@ -214,140 +210,143 @@
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-  const stateMap = <%- JSON.stringify(state_map) %>;
-  const shipBtn = document.getElementById("shipBtn");
-  const forceBtn = document.getElementById("forceBtn");
-  const searchBtn = document.getElementById("searchBtn");
-  const searchForm = document.getElementById("searchForm");
+  document.addEventListener("DOMContentLoaded", () => {
+    const stateMap = <%- JSON.stringify(state_map) %>;
+    const shipBtn = document.getElementById("shipBtn");
+    const forceBtn = document.getElementById("forceBtn");
+    const searchBtn = document.getElementById("searchBtn");
+    const searchForm = document.getElementById("searchForm");
 
-  // 전체 선택
-  document.getElementById("checkAll").addEventListener("change", (e) => {
-    const checked = e.target.checked;
-    document.querySelectorAll(".row-check").forEach(chk => chk.checked = checked);
-  });
+    // 전체 선택
+    document.getElementById("checkAll").addEventListener("change", (e) => {
+      const checked = e.target.checked;
+      document.querySelectorAll(".row-check").forEach(chk => chk.checked = checked);
+    });
 
-  // 출하등록 클릭 시 모달로 날짜 선택
-  shipBtn.addEventListener("click", async () => {
-    const selected = document.querySelectorAll(".row-check:checked");
+    // 출하등록 클릭 시 모달로 날짜 선택
+    shipBtn.addEventListener("click", async () => {
+      const selected = document.querySelectorAll(".row-check:checked");
 
-    if (selected.length === 0) {
-      alert("출하등록할 항목을 선택하세요.");
-      return;
-    }
-
-    // 모달 오픈 및 데이트피커 초기화
-    const modalEl = document.getElementById('shipmentDateModal');
-    const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl); // 재사용
-    const modalDateInput = document.getElementById('modalShipmentDate');
-
-
-    // 이미 열려 있으면 중복 show 방지
-    if (!modalEl.classList.contains('show')) {
-      bsModal.show();
-    }
-
-    // 확인 버튼 핸들러 (한 번만 바인드)
-    const confirmBtn = document.getElementById('confirmShipmentDate');
-    const handler = async () => {
-      const shipmentDate = modalDateInput.value.trim();
-      if (!shipmentDate) {
-        alert('출하일을 선택해주세요.');
-        modalDateInput.focus();
+      if (selected.length === 0) {
+        alert("출하등록할 항목을 선택하세요.");
         return;
       }
-      await proceedShipment(selected, shipmentDate);
-      confirmBtn.removeEventListener('click', handler);
-      bsModal.hide();
-    };
-    // 기존 핸들러 중복 방지 위해 재바인딩
-    confirmBtn.addEventListener('click', handler);
-  });
 
-  // 출하 실행 함수 (상태/요청 검증 포함)
-  async function proceedShipment(selected, shipmentDate) {
+      // 모달 오픈 및 데이트피커 초기화
+      const modalEl = document.getElementById('shipmentDateModal');
+      const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl); // 재사용
+      const modalDateInput = document.getElementById('modalShipmentDate');
 
 
-    // 출하 가능한 상태 목록 (500, 510, 520)
-    const allowStates = [
-      stateMap.마지막공정작업완료,   // 500
-      stateMap.생산_강제실적처리,    // 510
-      stateMap.출하_강제실적처리     // 520
-    ];
+      // 이미 열려 있으면 중복 show 방지
+      if (!modalEl.classList.contains('show')) {
+        bsModal.show();
+      }
 
-  // 체크된 항목의 state 확인
-    const invalidRows = Array.from(selected).filter((chk) => {
-      const row = chk.closest("tr");
-      const state = parseInt(row.dataset.state, 10);
-      return !allowStates.includes(state);  // 포함되지 않으면 invalid
+      // 확인 버튼 핸들러 (한 번만 바인드)
+      const confirmBtn = document.getElementById('confirmShipmentDate');
+      const handler = async () => {
+        const shipmentDate = modalDateInput.value.trim();
+        if (!shipmentDate) {
+          alert('출하일을 선택해주세요.');
+          modalDateInput.focus();
+          return;
+        }
+        await proceedShipment(selected, shipmentDate);
+        confirmBtn.removeEventListener('click', handler);
+        bsModal.hide();
+      };
+      // 기존 핸들러 중복 방지 위해 재바인딩
+      confirmBtn.addEventListener('click', handler);
     });
 
-    if (invalidRows.length > 0) {
-      alert("생산완료 또는 강제실적처리된 항목만 출하등록이 가능합니다.");
-      return;
-    }
-    
-    // main_id 리스트 추출
-    const mainIds = [...new Set(Array.from(selected).map((chk) => {
-      const row = chk.closest("tr");
-      return Number(row.dataset.mainid);
-    }))];
+    // 출하 실행 함수 (상태/요청 검증 포함)
+    async function proceedShipment(selected, shipmentDate) {
 
 
-    try {
-      // 서버로 main_id 리스트 전송
-      const response = await fetch("/ships/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ main_ids: mainIds, shipment_oreder_date: shipmentDate }),
+      // 출하 가능한 상태 목록 (500, 510, 520)
+      const allowStates = [
+        stateMap.생산_공정완료, // 500
+        stateMap.생산_강제공정완료, // 510
+        stateMap.출하_강제실적처리 // 520
+      ];
+
+      // 체크된 항목의 state 확인
+      const invalidRows = Array.from(selected).filter((chk) => {
+        const row = chk.closest("tr");
+        const state = parseInt(row.dataset.state, 10);
+        return !allowStates.includes(state); // 포함되지 않으면 invalid
       });
 
-      const result = await response.json();
-      if (result.success) {
-        alert("출하 등록이 완료되었습니다.");
-        location.reload(); // 페이지 새로고침
-      } else {
-        alert(result.message || "출하 등록 중 오류가 발생했습니다.");
+      if (invalidRows.length > 0) {
+        alert("생산완료 또는 강제실적처리된 항목만 출하등록이 가능합니다.");
+        return;
       }
-    } catch (err) {
-      console.error(err);
-      alert("서버와 통신 중 오류가 발생했습니다.");
+
+      // main_id 리스트 추출
+      const mainIds = [...new Set(Array.from(selected).map((chk) => {
+        const row = chk.closest("tr");
+        return Number(row.dataset.mainid);
+      }))];
+
+
+      try {
+        // 서버로 main_id 리스트 전송
+        const response = await fetch("/ships/register", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            main_ids: mainIds,
+            shipment_oreder_date: shipmentDate
+          }),
+        });
+
+        const result = await response.json();
+        if (result.success) {
+          alert("출하 등록이 완료되었습니다.");
+          location.reload(); // 페이지 새로고침
+        } else {
+          alert(result.message || "출하 등록 중 오류가 발생했습니다.");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("서버와 통신 중 오류가 발생했습니다.");
+      }
     }
-  }
 
-  // 강제실적처리 → 상태를 '강제실적처리'로 변경
-  forceBtn.addEventListener("click", () => {
-    // TODO::
-    return;
-    const selected = document.querySelectorAll(".row-check:checked");
-
-    if (selected.length === 0) {
-      alert("강제실적처리할 항목을 선택하세요.");
+    // 강제실적처리 → 상태를 '강제실적처리'로 변경
+    forceBtn.addEventListener("click", () => {
+      // TODO::
       return;
-    }
+      const selected = document.querySelectorAll(".row-check:checked");
 
-    if (!confirm("⚠ 선택한 항목을 강제실적처리 하시겠습니까?")) return;
+      if (selected.length === 0) {
+        alert("강제실적처리할 항목을 선택하세요.");
+        return;
+      }
 
-    selected.forEach(chk => {
-      const row = chk.closest("tr");
+      if (!confirm("⚠ 선택한 항목을 강제실적처리 하시겠습니까?")) return;
 
-      // 진행상태 컬럼(index 6)
-      row.children[6].innerHTML =
-        `<span class="badge bg-danger">강제실적처리</span>`;
+      selected.forEach(chk => {
+        const row = chk.closest("tr");
+
+        // 진행상태 컬럼(index 6)
+        row.children[6].innerHTML =
+          `<span class="badge bg-danger">강제실적처리</span>`;
+      });
+
+      alert("🚨 강제실적처리가 완료되었습니다.");
     });
 
-    alert("🚨 강제실적처리가 완료되었습니다.");
-  });
+    const confirmBtn = document.getElementById('confirmShipmentDate');
+    const modalEl = document.getElementById('shipmentDateModal');
+    const modalDateInput = document.getElementById('modalShipmentDate');
 
-  const confirmBtn = document.getElementById('confirmShipmentDate');
-  const modalEl = document.getElementById('shipmentDateModal');
-  const modalDateInput = document.getElementById('modalShipmentDate');
-
-  // 모달 닫힐 때 입력 초기화(선택사항)
-  modalEl.addEventListener('hidden.bs.modal', () => {
-    modalDateInput.value = '';
+    // 모달 닫힐 때 입력 초기화(선택사항)
+    modalEl.addEventListener('hidden.bs.modal', () => {
+      modalDateInput.value = '';
+    });
   });
-});
 </script>

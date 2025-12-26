@@ -52,7 +52,7 @@ export const registerMachiningPlans = async (req, res) => {
         [order_id]
       );
 
-      if (!check || check.order_state_code >= STATE.생산지시_등록) {
+      if (!check || check.order_state_code >= STATE.생산_지시등록) {
         continue;
       }
 
@@ -67,7 +67,7 @@ export const registerMachiningPlans = async (req, res) => {
           updated_user_id = ?
         WHERE id = ?
       `;
-      const params = [STATE.생산지시_등록, today, req?.user?.id ?? "system", req?.user?.id ?? "system", order_id];
+      const params = [STATE.생산_지시등록, today, req?.user?.id ?? "system", req?.user?.id ?? "system", order_id];
       await db_query(query, params);
 
       // 2) 히스토리 저장 (tb_order_state_history)
@@ -75,7 +75,7 @@ export const registerMachiningPlans = async (req, res) => {
         `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY} 
           (order_id,  order_state_code, remark, created_user_id)
          VALUES (?, ?, ?, ?)`,
-        [order_id, STATE.생산지시_등록, "생산지시 등록", req.user?.user_id ?? req.user?.id ?? "system"]
+        [order_id, STATE.생산_지시등록, "생산지시 등록", req.user?.user_id ?? req.user?.id ?? "system"]
       );
 
       // 3. 생산 실적(tb_order_production_performance) 초기 데이터 생성

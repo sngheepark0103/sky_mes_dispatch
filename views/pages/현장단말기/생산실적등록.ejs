@@ -306,7 +306,18 @@
 
       let html = '';
       performances.forEach((p, idx) => {
-        const isHighlight = p.state_code === 10 ? 'highlight-row' : '';
+        const isHighlight = p.state_code === PERFORMANCE_STATE.작업_시작 ? 'highlight-row' : '';
+
+        // 버튼 조건부 렌더링
+        const btnStart = p.state_code === PERFORMANCE_STATE.작업_대기 ?
+          '<button class="btn btn-success btn-sm px-1 btnStart">작업 시작</button>' : '';
+        const btnEnd = p.state_code === PERFORMANCE_STATE.작업_시작 ?
+          '<button class="btn btn-primary btn-sm px-1 btnEnd">작업 종료</button>' : '';
+        const btnPause = p.state_code === PERFORMANCE_STATE.작업_시작 ?
+          '<button class="btn btn-warning btn-sm px-1 btnPause">일시중지</button>' : '';
+        const btnNg = p.state_code !== PERFORMANCE_STATE.작업_대기 ?
+          '<button class="btn btn-danger btn-sm px-1 btnNg">불량등록</button>' : '';
+
         html += `
           <tr class="${isHighlight}" data-order-id="${p.order_id}" data-routing-seq="${p.routing_seq}" data-performance-id="${p.performance_id || ''}">
             <td>${p.order_id}</td>
@@ -320,10 +331,10 @@
             <td>${formatDateTime(p.start_dt)}</td>
             <td>${formatDateTime(p.end_dt)}</td>
             <td>${p.defect_qty}</td>
-            <td><button class="btn btn-success btn-sm px-1 btnStart" ${p.state_code >= 10 ? 'disabled' : ''}>작업 시작</button></td>
-            <td><button class="btn btn-primary btn-sm px-1 btnEnd" ${p.state_code !== 10 ? 'disabled' : ''}>작업 종료</button></td>
-            <td><button class="btn btn-warning btn-sm px-1 btnPause" ${p.state_code !== 10 ? 'disabled' : ''}>일시중지</button></td>
-            <td><button class="btn btn-danger btn-sm px-1 btnNg" ${p.state_code === 0 ? 'disabled' : ''}>불량등록</button></td>
+            <td>${btnStart}</td>
+            <td>${btnEnd}</td>
+            <td>${btnPause}</td>
+            <td>${btnNg}</td>
           </tr>
         `;
       });
@@ -399,8 +410,35 @@
         return;
       }
 
-      alert(`✅ 작업 시작\nOrder: ${orderId}\nRouting: ${routingSeq}\n작업자: ${workerId}`);
-      // TODO: API 호출하여 실제 작업 시작 처리
+      if (!confirm(`작업을 시작하시겠습니까?\nOrder: ${orderId}\nRouting: ${routingSeq}`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch('/performance/start', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            order_id: orderId,
+            routing_seq: routingSeq,
+            worker_user_id: workerId,
+            sub_worker_user_id: subWorkerId || null
+          })
+        });
+        const json = await res.json();
+
+        if (json.success) {
+          alert('✅ ' + json.message);
+          searchByQr(); // 테이블 새로고침
+        } else {
+          alert('⚠ ' + json.message);
+        }
+      } catch (err) {
+        console.error('작업 시작 오류:', err);
+        alert('⚠ 작업 시작 중 오류가 발생했습니다.');
+      }
     });
 
     // 작업 종료

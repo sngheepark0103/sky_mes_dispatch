@@ -45,7 +45,7 @@ export const renderShipPage = async (req, res) => {
     if (filter_state) {
       if (filter_state === "ing") {
         query += " AND t1.state >= ? AND t1.state < ? ";
-        params.push(STATE.첫공정작업시작, STATE.마지막공정작업완료);
+        params.push(STATE.생산_공정시작, STATE.생산_공정완료);
       } else {
         query += " AND t1.state = ?";
         params.push(filter_state);
