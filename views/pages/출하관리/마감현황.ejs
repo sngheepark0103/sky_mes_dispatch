@@ -30,19 +30,9 @@
       <!-- 검색어 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색어</label>
-        <input type="text" name="filter_keyword" class="form-control form-control-sm"
-          placeholder="검색어 입력"
-          value="<%= filters?.filter_keyword || '' %>">
+        <input type="text" name="filter_keyword" class="form-control form-control-sm" placeholder="검색어 입력" value="<%= filters?.filter_keyword || '' %>">
       </div>
 
-      <!-- 진행상태 -->
-      <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">진행상태</label>
-        <select name="filter_state" class="form-select form-select-sm">
-          <option value="">전체</option>
-          <option value="finish" <%= filters?.filter_state == 'finish' ? "selected" : "" %>>마감완료</option>
-        </select>
-      </div>
 
       <!-- 날짜구분 -->
       <div class="col-md-2">
@@ -60,11 +50,9 @@
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">기간</label>
         <div class="d-flex align-items-center">
-          <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;"
-            value="<%= filters?.date_from || '' %>">
+          <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;" value="<%= filters?.date_from || '' %>">
           <span class="mx-1">~</span>
-          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;"
-            value="<%= filters?.date_to || '' %>">
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;" value="<%= filters?.date_to || '' %>">
         </div>
       </div>
 
@@ -86,11 +74,10 @@
       <thead class="table-light text-center">
         <tr>
           <th><input type="checkbox" id="checkAll" /></th>
-          <th>Part o</th>
           <th>order no</th>
+          <th>Part o</th>
           <th>Part name</th>
           <th>거래처명</th>
-          <th>생산공정</th>
           <th>진행상태</th> <!-- 항상 마감완료 -->
           <th>출하수량</th>
           <th>단가(₩)</th>
@@ -102,26 +89,43 @@
         </tr>
       </thead>
 
-      <tbody>
+      <%
+  function formatDateOnly(dt) {
+    if (!dt) return '';
+    try {
+      if (typeof dt === 'string') return dt.substring(0, 10);
+      if (dt instanceof Date) return dt.toISOString().substring(0, 10);
+      return String(dt).substring(0, 10);
+    } catch (e) {
+      return '';
+    }
+  }
+%>
 
+      <tbody>
+        <% if (items && items.length) { %>
         <% items.forEach(function (item) { %>
-            <tr data-mainid="<%= item.main_id %>" data-state="<%= item.state %>">
-              <td><input type="checkbox" class="row-check" /></td>
-              <td><%= item.product_code || '' %></td>
-              <td><%= item.order_no || '' %></td>
-              <td><%= item.product_name || '' %></td>
-              <td><%= item.customer_name || '' %></td>
-              <td>???</td>
-              <td><span class="badge bg-dark">마감완료</span></td>
-              <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
-              <td class="text-end"><%= item.price ? item.price.toLocaleString() : '0' %></td>
-              <td class="text-end"><%= item.total_amount ? item.total_amount.toLocaleString() : '0' %></td>
-              <td><%= item.order_date || '' %></td>
-              <td><%= item.delivery_date || '' %></td>
-              <td><%= item.shipment_order_date || '' %></td>
-              <td><%= item.shipment_close_date || '' %></td>
-            </tr>
-          <% }); %>
+        <tr data-order_id="<%= item.id %>" data-state="<%= item.order_state_code %>">
+          <td><input type="checkbox" class="row-check" /></td>
+          <td><%= item.id || '' %></td>
+          <td><%= item.product_code || '' %></td>
+          <td><%= item.product_name || '' %></td>
+          <td><%= item.customer_name || '' %></td>
+          <td><span class="badge bg-success">마감완료</span></td>
+          <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
+          <td class="text-end"><%= item.price ? item.price.toLocaleString() : '0' %></td>
+          <td class="text-end"><%= (item.qty && item.price) ? (item.qty * item.price).toLocaleString() : '0' %></td>
+          <td><%= item.issue_dt || '' %></td>
+          <td><%= item.closing_dt || '' %></td>
+          <td><%= formatDateOnly(item.shipped_at) %></td>
+          <td><%= formatDateOnly(item.closed_at) %></td>
+        </tr>
+        <% }); %>
+        <% } else { %>
+        <tr>
+          <td colspan="14" class="text-center">조회된 데이터가 없습니다.</td>
+        </tr>
+        <% } %>
 
       </tbody>
 
@@ -138,25 +142,25 @@
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", () => {
 
-  // 총금액 합계 계산
-  const rows = document.querySelectorAll("#closeTable tbody tr");
-  let total = 0;
+    // 총금액 합계 계산
+    const rows = document.querySelectorAll("#closeTable tbody tr");
+    let total = 0;
 
-  rows.forEach(row => {
-    const money = row.children[9].textContent.replace(/,/g, "");
-    total += parseInt(money) || 0;
-  });
-
-  document.getElementById("totalSum").textContent = total.toLocaleString();
-
-  // 전체 선택
-  document.getElementById("checkAll").addEventListener("change", (e) => {
-    document.querySelectorAll(".row-check").forEach(chk => {
-      chk.checked = e.target.checked;
+    rows.forEach(row => {
+      const money = row.children[9].textContent.replace(/,/g, "");
+      total += parseInt(money) || 0;
     });
-  });
 
-});
+    document.getElementById("totalSum").textContent = total.toLocaleString();
+
+    // 전체 선택
+    document.getElementById("checkAll").addEventListener("change", (e) => {
+      document.querySelectorAll(".row-check").forEach(chk => {
+        chk.checked = e.target.checked;
+      });
+    });
+
+  });
 </script>
