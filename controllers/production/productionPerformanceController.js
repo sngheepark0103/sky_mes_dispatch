@@ -1,3 +1,64 @@
+/* ==========================================================
+   작업 종료 API
+========================================================== */
+export const endWork = async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { order_id, routing_seq } = req.body;
+    if (!order_id || !routing_seq) {
+      conn.release();
+      return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
+    }
+    const orderIdStr = String(order_id);
+    const routingSeqNum = Number(routing_seq);
+
+    // 트랜잭션 시작
+    await conn.beginTransaction();
+
+    // 1. 해당 실적의 상태를 작업_완료로 변경
+    await conn.query(
+      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+       SET state_code = ?, end_dt = NOW(), updated_at = NOW(), updated_user_id = ?
+       WHERE order_id = ? AND routing_seq = ?`,
+      [PERFORMANCE_STATE.작업_완료, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
+
+    // 2. 해당 order_id의 모든 실적이 작업_완료 상태인지 확인
+    const [allRows] = await conn.query(
+      `SELECT COUNT(*) AS total, SUM(state_code = ?) AS done
+         FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+         WHERE order_id = ?`,
+      [PERFORMANCE_STATE.작업_완료, orderIdStr]
+    );
+    const total = allRows[0]?.total ?? 0;
+    const done = allRows[0]?.done ?? 0;
+
+    // 3. 모두 완료면 tb_order 상태 변경 및 이력 기록
+    if (total > 0 && total === done) {
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER}
+         SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
+         WHERE id = ?`,
+        [STATE.생산_공정완료, req?.user?.id ?? "system", orderIdStr]
+      );
+      await conn.query(
+        `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY}
+           (order_id, state_code, created_at, created_user_id)
+         VALUES (?, ?, NOW(), ?)`,
+        [orderIdStr, STATE.생산_공정완료, req?.user?.id ?? "system"]
+      );
+    }
+
+    await conn.commit();
+    conn.release();
+    return res.json({ success: true, message: "작업이 종료되었습니다." });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("작업 종료 오류:", err);
+    return res.json({ success: false, message: "작업 종료 중 오류가 발생했습니다." });
+  }
+};
 import { STATE, TABLE, PERFORMANCE_STATE } from "../../constants/constants.js";
 import pool, { db_query } from "../../database/connection.js";
 import { insertMainHistory } from "../../utils/mainHisotry.js";

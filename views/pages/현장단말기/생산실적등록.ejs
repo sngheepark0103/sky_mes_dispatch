@@ -327,7 +327,7 @@
         // 재시작 버튼: 일시정지 상태일 때 표시
         const btnResume = p.state_code === PERFORMANCE_STATE.작업_일시정지 ?
           '<button class="btn btn-info btn-sm px-1 btnResume">재시작</button>' : '';
-        const btnNg = p.state_code !== PERFORMANCE_STATE.작업_대기 ?
+        const btnNg = (p.state_code !== PERFORMANCE_STATE.작업_대기 && p.state_code !== PERFORMANCE_STATE.작업_완료) ?
           '<button class="btn btn-danger btn-sm px-1 btnNg">불량등록</button>' : '';
 
         html += `
@@ -462,9 +462,33 @@
       const row = $(this).closest("tr");
       const orderId = row.data("order-id");
       const routingSeq = row.data("routing-seq");
+      if (!confirm(`작업을 종료하시겠습니까?\nOrder: ${orderId}\nRouting: ${routingSeq}`)) {
+        return;
+      }
 
-      alert(`🔵 작업 종료\nOrder: ${orderId}\nRouting: ${routingSeq}`);
-      // TODO: API 호출하여 실제 작업 종료 처리
+      try {
+        const res = await fetch('/performance/end', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            order_id: orderId,
+            routing_seq: routingSeq
+          })
+        });
+        const json = await res.json();
+
+        if (json.success) {
+          alert('✅ ' + json.message);
+          searchByQr(); // 테이블 새로고침
+        } else {
+          alert('⚠ ' + json.message);
+        }
+      } catch (err) {
+        console.error('작업 종료 오류:', err);
+        alert('⚠ 작업 종료 중 오류가 발생했습니다.');
+      }
     });
 
     // 일시정지
