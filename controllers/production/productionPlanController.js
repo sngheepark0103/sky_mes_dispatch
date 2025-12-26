@@ -81,13 +81,14 @@ export const registerMachiningPlans = async (req, res) => {
       // 3. 생산 실적(tb_order_production_performance) 초기 데이터 생성
       await db_query(
         `INSERT INTO ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
-          (order_id, routing_seq, process_code, state_code, created_user_id)
+          (order_id, routing_seq, process_code, state_code, created_user_id, qty)
         SELECT 
           o.id AS order_id,
           pr.routing_seq,
           pr.process_code,
           ${PERFORMANCE_STATE.작업_대기} AS state_code,
-          ? AS created_user_id
+          ? AS created_user_id,
+          o.qty AS qty
         FROM ${TABLE.TB_PRODUCT_ROUTING} pr
         JOIN ${TABLE.TB_ORDER} o ON pr.product_code = o.product_code
         WHERE o.id = ?

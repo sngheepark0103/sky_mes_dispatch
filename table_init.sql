@@ -257,6 +257,7 @@ CREATE TABLE
         state_code INT NOT NULL DEFAULT 0 COMMENT '상태코드',
         start_dt DATETIME DEFAULT NULL COMMENT '시작 일시',
         end_dt DATETIME DEFAULT NULL COMMENT '종료 일시',
+        qty FLOAT DEFAULT 0.0 COMMENT '수량',
         defect_qty FLOAT DEFAULT 0.0 COMMENT '불량 수량',
         worker_user_id VARCHAR(50) DEFAULT NULL COMMENT '작업자 ID',
         sub_worker_user_id VARCHAR(50) DEFAULT NULL COMMENT '보조작업자 ID',

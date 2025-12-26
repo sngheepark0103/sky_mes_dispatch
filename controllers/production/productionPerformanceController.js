@@ -249,6 +249,7 @@ export const searchByQrCode = async (req, res) => {
         state_code: p.state_code ?? 0,
         start_dt: p.start_dt || null,
         end_dt: p.end_dt || null,
+        qty: p.qty || 0,
         defect_qty: p.defect_qty || 0,
         performance_id: p.id || null,
         worker_user_name: p.worker_user_name || "",
@@ -497,5 +498,93 @@ export const resumeWork = async (req, res) => {
 
     console.error("작업 재시작 오류:", err);
     return res.json({ success: false, message: "작업 재시작 중 오류가 발생했습니다." });
+  }
+};
+
+/* ==========================================================
+   불량등록 API
+========================================================== */
+export const registerDefect = async (req, res) => {
+  const conn = await pool.getConnection();
+
+  try {
+    const { order_id, routing_seq, defect_qty, defect_reason } = req.body;
+
+    if (!order_id || !routing_seq) {
+      conn.release();
+      return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
+    }
+
+    if (!defect_qty || Number(defect_qty) <= 0) {
+      conn.release();
+      return res.json({ success: false, message: "불량수량을 입력해주세요." });
+    }
+
+    if (!defect_reason || !defect_reason.trim()) {
+      conn.release();
+      return res.json({ success: false, message: "불량사유를 입력해주세요." });
+    }
+
+    const orderIdStr = String(order_id);
+    const routingSeqNum = Number(routing_seq);
+    const defectQtyNum = Number(defect_qty);
+
+    // 1. 현재 실적 정보 확인
+    const [[performance]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} WHERE order_id = ? AND routing_seq = ?`,
+      [orderIdStr, routingSeqNum]
+    );
+
+    if (!performance) {
+      conn.release();
+      return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
+    }
+
+    if (performance.state_code === PERFORMANCE_STATE.작업_대기) {
+      conn.release();
+      return res.json({ success: false, message: "작업 대기 상태에서는 불량등록을 할 수 없습니다." });
+    }
+
+    // 요청수량 초과 불가 체크
+    const requestQty = Number(performance.request_qty ?? performance.qty ?? 0);
+    const currentDefectQty = Number(performance.defect_qty ?? 0);
+    if (defectQtyNum + currentDefectQty > requestQty) {
+      conn.release();
+      return res.json({ success: false, message: `불량수량 합계가 요청수량(${requestQty})을 초과할 수 없습니다.` });
+    }
+
+    // 트랜잭션 시작
+    await conn.beginTransaction();
+
+    // 2. tb_order_defect_history에 불량 이력 추가
+    await conn.query(
+      `INSERT INTO ${TABLE.TB_ORDER_DEFECT_HISTORY}
+        (order_id, production_performance_id, defect_qty, defect_reason, created_user_id)
+       VALUES (?, ?, ?, ?, ?)`,
+      [orderIdStr, performance.id, defectQtyNum, defect_reason.trim(), req?.user?.id ?? "system"]
+    );
+
+    // 3. tb_order_production_performance의 defect_qty 증가
+    await conn.query(
+      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+       SET defect_qty = defect_qty + ?,
+           updated_at = NOW(),
+           updated_user_id = ?
+       WHERE order_id = ? AND routing_seq = ?`,
+      [defectQtyNum, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
+
+    // 트랜잭션 커밋
+    await conn.commit();
+    conn.release();
+
+    return res.json({ success: true, message: "불량이 등록되었습니다." });
+  } catch (err) {
+    // 트랜잭션 롤백
+    await conn.rollback();
+    conn.release();
+
+    console.error("불량등록 오류:", err);
+    return res.json({ success: false, message: "불량등록 중 오류가 발생했습니다." });
   }
 };

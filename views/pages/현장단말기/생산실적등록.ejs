@@ -151,6 +151,7 @@
             <th>보조작업자</th>
             <th>시작시간</th>
             <th>종료시간</th>
+            <th>요청수량</th>
             <th>불량수량</th>
             <th></th>
             <th></th>
@@ -247,23 +248,16 @@
 
         <div class="modal-header bg-danger text-white">
           <h6 class="modal-title fw-bold">불량등록</h6>
-          <button type="button" class="btn-close btn-close-white"></button>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
 
         <div class="modal-body">
 
           <label class="form-label fw-bold mb-1">불량수량</label>
-          <input type="number" id="ngQty" class="form-control mb-3" placeholder="수량 입력">
+          <input type="number" id="ngQty" class="form-control mb-3" placeholder="수량 입력" min="1">
 
           <label class="form-label fw-bold mb-1">불량사유</label>
-          <select id="ngReason" class="form-select">
-            <option value="">사유 선택</option>
-            <option>치수 불량</option>
-            <option>표면 손상</option>
-            <option>가공오차</option>
-            <option>공구 파손</option>
-            <option>기타</option>
-          </select>
+          <input type="text" id="ngReason" class="form-control" placeholder="불량 사유를 입력하세요">
 
         </div>
 
@@ -349,6 +343,7 @@
             <td>${p.sub_worker_user_name}</td>
             <td>${formatDateTime(p.start_dt)}</td>
             <td>${formatDateTime(p.end_dt)}</td>
+            <td>${p.qty}</td>
             <td>${p.defect_qty}</td>
             <td>${btnStart}</td>
             <td>${btnEnd}</td>
@@ -413,6 +408,8 @@
       $("#ngModal").data("orderId", row.data("order-id"));
       $("#ngModal").data("routingSeq", row.data("routing-seq"));
       $("#ngModal").data("performanceId", row.data("performance-id"));
+      $("#ngModal").data("requestQty", row.find("td").eq(11).text()); // 요청수량
+      $("#ngModal").data("currentDefectQty", row.find("td").eq(12).text()); // 불량수량
       $("#ngModal").modal("show");
     });
 
@@ -541,23 +538,56 @@
     });
 
     // 불량 저장
-    $("#saveNg").on("click", function() {
-      const qty = $("#ngQty").val();
+    $("#saveNg").on("click", async function() {
+      const qty = Number($("#ngQty").val());
       const reason = $("#ngReason").val();
       const orderId = $("#ngModal").data("orderId");
       const routingSeq = $("#ngModal").data("routingSeq");
+      const requestQty = Number($("#ngModal").data("requestQty"));
+      const currentDefectQty = Number($("#ngModal").data("currentDefectQty"));
+      const remainQty = requestQty - currentDefectQty;
 
-      if (!qty || !reason) {
-        alert("불량수량과 사유를 모두 입력하세요.");
+      if (!qty || qty <= 0) {
+        alert("불량수량을 입력해주세요.");
+        return;
+      }
+      if (qty > remainQty) {
+        alert(`불량수량은 남은 요청수량(${remainQty}) 이하로 입력해주세요.`);
+        return;
+      }
+      if (!reason || !reason.trim()) {
+        alert("불량사유를 입력해주세요.");
         return;
       }
 
-      alert(`❌ 불량등록 완료\nOrder: ${orderId}\nRouting: ${routingSeq}\n수량: ${qty}\n사유: ${reason}`);
-      // TODO: API 호출하여 실제 불량등록 처리
+      try {
+        const res = await fetch('/performance/defect', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            order_id: orderId,
+            routing_seq: routingSeq,
+            defect_qty: qty,
+            defect_reason: reason
+          })
+        });
+        const json = await res.json();
 
-      $("#ngModal").modal("hide");
-      $("#ngQty").val("");
-      $("#ngReason").val("");
+        if (json.success) {
+          alert('❌ ' + json.message);
+          $("#ngModal").modal("hide");
+          $("#ngQty").val("");
+          $("#ngReason").val("");
+          searchByQr(); // 테이블 새로고침
+        } else {
+          alert('⚠ ' + json.message);
+        }
+      } catch (err) {
+        console.error('불량등록 오류:', err);
+        alert('⚠ 불량등록 중 오류가 발생했습니다.');
+      }
     });
   </script>
 
