@@ -7,9 +7,9 @@
   <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
     <div class="d-flex align-items-center gap-2">
       <i class="bi bi-clipboard-check fs-4 text-primary"></i>
-      <h2 class="fw-bold mb-0 text-dark">생산관리 - 생산실적등록</h2>
+      <h2 class="fw-bold mb-0 text-dark">생산관리 - 생산실적등록(다중)</h2>
     </div>
-    <small class="text-secondary fw-semibold">생산관리 ＞ 생산실적등록</small>
+    <small class="text-secondary fw-semibold">생산관리 ＞ 생산실적등록(다중)</small>
   </div>
 
   <!-- 🔍 검색 필터 -->
@@ -18,38 +18,37 @@
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
-        <select id="filterType" class="form-select form-select-sm">
-          <option value="part_no">Part o</option>
-          <option value="order_no">order no</option>
+        <select id="filterType" name="filter_type" class="form-select form-select-sm">
+          <option value="part_no" <%= filter_type === 'part_no' ? 'selected' : '' %>>Part o</option>
+          <option value="order_no" <%= filter_type === 'order_no' ? 'selected' : '' %>>order no</option>
         </select>
       </div>
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색어</label>
-        <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력">
+        <input type="text" id="filterKeyword" name="filter_keyword" class="form-control form-control-sm" placeholder="검색어 입력" value="<%= filter_keyword %>">
       </div>
-
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">날짜유형</label>
-        <select id="dateType" class="form-select form-select-sm">
-          <option value="">전체</option>
-          <option value="start">작업시작일</option>
-          <option value="end">작업종료일</option>
+        <select id="dateType" name="date_type" class="form-select form-select-sm">
+          <option value="" <%= !date_type ? 'selected' : '' %>>전체</option>
+          <option value="start" <%= date_type === 'start' ? 'selected' : '' %>>작업시작일</option>
+          <option value="end" <%= date_type === 'end' ? 'selected' : '' %>>작업종료일</option>
         </select>
       </div>
 
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">기간</label>
         <div class="d-flex align-items-center">
-          <input type="date" id="dateFrom" class="form-control form-control-sm me-1" style="width:47%;">
+          <input type="date" id="dateFrom" name="date_from" class="form-control form-control-sm me-1" style="width:47%;" value="<%= date_from %>">
           <span class="mx-1">~</span>
-          <input type="date" id="dateTo" class="form-control form-control-sm" style="width:47%;">
+          <input type="date" id="dateTo" name="date_to" class="form-control form-control-sm" style="width:47%;" value="<%= date_to %>">
         </div>
       </div>
 
       <div class="col-md-1 text-end">
-        <button type="button" id="searchBtn" class="btn btn-primary btn-sm px-4">
+        <button type="submit" id="searchBtn" class="btn btn-primary btn-sm px-4">
           <i class="bi bi-search me-1"></i> 조회
         </button>
       </div>
@@ -65,15 +64,35 @@
       <thead class="table-light text-center">
         <tr>
           <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
-          <th>No</th>
-          <th>Part o</th>
           <th>order no</th>
+          <th>Part o</th>
           <th>상태</th>
         </tr>
       </thead>
 
       <tbody id="mainTbody">
-        <!-- dummy data inserted here -->
+        <% if (items && items.length > 0) { %>
+        <% items.forEach(function(it, idx) { %>
+        <tr class="main-row" data-orderid="<%= it.id %>" data-part="<%= it.product_code %>" data-order="<%= it.id %>">
+          <td><input type="checkbox" class="row-check"></td>
+          <td><%= it.product_code %></td>
+          <td><%= it.id %></td>
+          <td>
+            <% if (it.order_state_code < STATE.생산_공정시작) { %>
+            <span class="badge bg-warning text-dark">생산지시</span>
+            <% } else if (it.order_state_code < STATE.생산_공정완료) { %>
+            <span class="badge bg-primary">공정 작업중</span>
+            <% } else { %>
+            <span class="badge bg-success">공정 완료</span>
+            <% } %>
+          </td>
+        </tr>
+        <% }); %>
+        <% } else { %>
+        <tr>
+          <td colspan="5" class="text-center text-muted">데이터가 없습니다.</td>
+        </tr>
+        <% } %>
       </tbody>
     </table>
   </div>
@@ -113,68 +132,17 @@
 </div>
 
 <script>
-  /* --------------------------
-   더미 데이터
--------------------------- */
-  const mainItems = [{
-      main_id: 1,
-      product_code: "PN-001",
-      order_no: "ORD-001",
-      state: 100
-    },
-    {
-      main_id: 2,
-      product_code: "PN-002",
-      order_no: "ORD-002",
-      state: 300
-    },
-    {
-      main_id: 3,
-      product_code: "PN-003",
-      order_no: "ORD-003",
-      state: 900
-    }
-  ];
-
-  const processItems = {
-    1: [{
-        process_id: 11,
-        process_name: "절단",
-        start: "",
-        end: "",
-        state: 100
-      },
-      {
-        process_id: 12,
-        process_name: "가공",
-        start: "",
-        end: "",
-        state: 300
-      }
-    ],
-    2: [{
-      process_id: 21,
-      process_name: "용접",
-      start: "2025-12-01",
-      end: "",
-      state: 300
-    }],
-    3: [{
-      process_id: 31,
-      process_name: "검사",
-      start: "2025-12-02",
-      end: "2025-12-03",
-      state: 900
-    }]
-  };
-
+  // 서버 상수 매핑
+  const STATE = <%- JSON.stringify(STATE) %>;
   /* --------------------------
      상태 배지
   -------------------------- */
   function getStateBadge(state) {
-    if (state < 200) return `<span class="badge bg-warning text-dark">생산지시</span>`;
-    if (state < 900) return `<span class="badge bg-primary">공정 작업중</span>`;
-    return `<span class="badge bg-success">공정 완료</span>`;
+    if (state = STATE.생산_지시등록) return `<span class="badge bg-warning text-dark">생산지시</span>`;
+    if (state >= STATE.생산_공정시작 && state < STATE.생산_공정완료) return `<span class="badge bg-primary">공정 작업중</span>`;
+    if (state = STATE.생산_공정완료) return `<span class="badge bg-success">공정 완료</span>`;
+    if (state = STATE.생산_강제공정완료) return `<span class="badge bg-primary">강제 공정완료</span>`;
+    return `<span class="badge bg-success">상태코드 : ${state}</span>`;
   }
 
   /* --------------------------
@@ -182,19 +150,6 @@
   -------------------------- */
   function loadMainTable() {
     const tbody = document.getElementById("mainTbody");
-    tbody.innerHTML = "";
-
-    mainItems.forEach((it, idx) => {
-      tbody.innerHTML += `
-      <tr class="main-row" data-mainid="${it.main_id}" data-part="${it.product_code}" data-order="${it.order_no}">
-        <td><input type="checkbox" class="row-check"></td>
-        <td>${idx + 1}</td>
-        <td>${it.product_code}</td>
-        <td>${it.order_no}</td>
-        <td>${getStateBadge(it.state)}</td>
-      </tr>
-    `;
-    });
 
     bindMainRowClick();
   }

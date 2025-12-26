@@ -308,7 +308,7 @@ router.get("/ships/closed", renderShipClosedPage);
 /* 현장단말기 > 생산실적등록 */
 import {
   renderPerformancePage,
-  searchByQrCode,
+  searchByOrderId,
   startWork,
   pauseWork,
   resumeWork,
@@ -316,7 +316,7 @@ import {
   endWork,
 } from "./controllers/production/productionPerformanceController.js";
 router.get("/performance", renderPerformancePage);
-router.get("/performance/search", searchByQrCode);
+router.get("/performance/search", searchByOrderId);
 router.post("/performance/start", startWork);
 router.post("/performance/pause", pauseWork);
 router.post("/performance/resume", resumeWork);

@@ -6,8 +6,9 @@ import { logError } from "../../utils/errorLogger.js";
 export const getAllProducts = async (req, res) => {
   const { product_code, product_name, project_name, warehouse_name } = req.query;
 
-  let query = `SELECT t1.*
+  let query = `SELECT t1.*, t2.routing_seq
     FROM ${TABLE.TB_PRODUCT} AS t1
+      LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS t2 ON t1.product_code = t2.product_code
     WHERE 1=1`;
   const params = [];
 
@@ -23,6 +24,8 @@ export const getAllProducts = async (req, res) => {
     query += " AND project_name LIKE ?";
     params.push(`%${project_name.trim()}%`);
   }
+
+  query += ` GROUP BY t1.id `;
 
   const [rows] = await db_query(query, params);
 

@@ -54,6 +54,7 @@
             <th>Part name</th>
             <th>사업명</th>
             <th>적용 BOM Rev</th>
+            <th>Routing 등록 여부 (Y/N)</th>
             <th>등록일</th>
           </tr>
         </thead>
@@ -68,6 +69,7 @@
             <td><%= p.product_name %></td>
             <td><%= p.project_name || '' %></td>
             <td><%= p.bom_rev || '-' %></td>
+            <td><%= p.routing_seq ? 'Y' : 'N' %></td>
             <td><%= p.created_at || '' %></td>
           </tr>
           <% }) %>

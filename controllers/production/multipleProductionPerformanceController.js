@@ -1,35 +1,47 @@
 import { STATE, TABLE, PERFORMANCE_STATE } from "../../constants/constants.js";
+import { db_query } from "../../database/connection.js";
 
 /* ==========================================================
    📌 다중 생산실적등록 페이지 렌더링
 ========================================================== */
 export const renderMultiplePerformancePage = async (req, res) => {
   try {
-    const rows = [];
-    //     const [rows] = await pool.query(`
-    //   SELECT
-    //     p.prod_id,
-    //     p.main_id,
-    //     m.product_code,
-    //     m.order_no,
-    //     m.qty,
-    //     m.state,
-    //     p.priority,
-    //     p.priority_reason,
-    //     p.production_order_date,
-    //     p.created_at,
-    //     m.delivery_date
-    //   FROM tb_production_info p
-    //   JOIN tb_main m ON p.main_id = m.main_id
-    //   WHERE m.state >= 200ㅅ
-    //     AND m.state < 600
-    //   ORDER BY p.prod_id DESC
-    // `);
+    // 검색 파라미터 추출
+    const { filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+    let where = `WHERE order_state_code >= ? AND order_state_code < ?`;
+    const params = [STATE.일반수주_등록, STATE.출하_등록];
+
+    // 검색유형
+    if (filter_keyword && filter_keyword.trim()) {
+      if (filter_type === "part_no") {
+        where += " AND product_code LIKE ?";
+      } else if (filter_type === "order_no") {
+        where += " AND id LIKE ?";
+      }
+      params.push(`%${filter_keyword}%`);
+    }
+
+    // 날짜 필터 (예시: created_at)
+    if (date_type === "start" && date_from) {
+      where += " AND created_at >= ?";
+      params.push(date_from);
+    }
+    if (date_type === "end" && date_to) {
+      where += " AND created_at <= ?";
+      params.push(date_to);
+    }
+
+    const [rows] = await db_query(`SELECT * FROM ${TABLE.TB_ORDER} ${where} ORDER BY created_at DESC`, params);
 
     res.render("pages/가공생산관리/생산실적등록(다중)", {
-      title: "생산관리 - 생산실적등록",
+      title: "생산관리 - 생산실적등록(다중)",
       items: rows,
       STATE,
+      filter_type: filter_type || "",
+      filter_keyword: filter_keyword || "",
+      date_type: date_type || "",
+      date_from: date_from || "",
+      date_to: date_to || "",
     });
   } catch (err) {
     console.error(err);

@@ -80,7 +80,7 @@ export const renderPerformancePage = async (req, res) => {
 /* ==========================================================
    QR코드 검색 API - 수주 및 라우팅 정보 조회
 ========================================================== */
-export const searchByQrCode = async (req, res) => {
+export const searchByOrderId = async (req, res) => {
   try {
     const { qr_code } = req.query;
 
