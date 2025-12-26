@@ -9,7 +9,7 @@ export const renderMultiplePerformancePage = async (req, res) => {
     // 검색 파라미터 추출
     const { filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
     let where = `WHERE order_state_code >= ? AND order_state_code < ?`;
-    const params = [STATE.일반수주_등록, STATE.출하_등록];
+    const params = [STATE.생산_지시등록, STATE.출하_등록];
 
     // 검색유형
     if (filter_keyword && filter_keyword.trim()) {
