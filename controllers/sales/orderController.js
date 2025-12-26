@@ -6,31 +6,38 @@ import path from "path";
 import { fileURLToPath } from "url";
 import XLSX from "xlsx";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const generateOrderId = async (customerCode) => {
+  const upperCustomerCode = (customerCode || "").toUpperCase();
 
-// PDF 저장 디렉토리
-const PDF_DIR = path.resolve(__dirname, "../../uploads/order-sheets");
+  if (upperCustomerCode === "KAI") {
+    // KAI: 년도 + 5자리 시퀀스
+    const year = String(new Date().getFullYear());
 
-/* ---------------------------------------------------------
-   📌 ID 생성 함수 (현재년도 + 5자리 시퀀스)
-   예: 202500001, 202500002, ...
---------------------------------------------------------- */
-const generateOrderId = async () => {
-  const year = String(new Date().getFullYear()); // 예: "2025"
+    const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id LIKE ? ORDER BY id DESC LIMIT 1`, [
+      `${year}%`,
+    ]);
 
-  const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id LIKE ? ORDER BY id DESC LIMIT 1`, [
-    `${year}%`,
-  ]);
+    let seq = 1;
+    if (rows.length > 0) {
+      const lastId = rows[0].id;
+      const lastSeq = parseInt(lastId.slice(-5), 10);
+      seq = lastSeq + 1;
+    }
 
-  let seq = 1;
-  if (rows.length > 0) {
-    const lastId = rows[0].id;
-    const lastSeq = parseInt(lastId.slice(-5), 10); // 마지막 5자리 추출
-    seq = lastSeq + 1;
+    return `${year}${String(seq).padStart(5, "0")}`;
+  } else {
+    // 그 외: L3 + 9자리 시퀀스
+    const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id LIKE 'L3%' ORDER BY id DESC LIMIT 1`);
+
+    let seq = 1;
+    if (rows.length > 0) {
+      const lastId = rows[0].id;
+      const lastSeq = parseInt(lastId.slice(2), 10); // "L3" 이후 9자리 추출
+      seq = lastSeq + 1;
+    }
+
+    return `L3${String(seq).padStart(9, "0")}`;
   }
-
-  return `${year}${String(seq).padStart(5, "0")}`;
 };
 
 /* ---------------------------------------------------------
@@ -156,7 +163,7 @@ export const insertOrder = async (req, res) => {
     }
 
     // ID 생성
-    const orderId = await generateOrderId();
+    const orderId = await generateOrderId(customer_code);
 
     // 저장
     await db_query(
