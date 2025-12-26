@@ -2,7 +2,6 @@
 CREATE TABLE
     tb_order (
         id VARCHAR(20) NOT NULL,
-        order_code VARCHAR(100) NOT NULL COMMENT '수주 코드(단순 노출용)',
         order_state_code int NOT NULL DEFAULT 0 COMMENT '수주 상태 코드',
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
         customer_code VARCHAR(100) DEFAULT NULL COMMENT '거래처 코드',

@@ -24,14 +24,10 @@
 
           <div class="row g-3">
 
-            <!-- 수주코드 (수정 불가) -->
+            <!-- Order No (수정 불가) -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">order no</label>
-              <input type="text"
-                     name="order_code"
-                     class="form-control form-control-sm bg-light"
-                     readonly
-                     value="<%= order.order_code %>" />
+              <input type="text" name="id" class="form-control form-control-sm bg-light" readonly value="<%= order.id %>" />
             </div>
 
             <!-- 제품 -->
@@ -39,10 +35,9 @@
               <label class="form-label fw-semibold">제품</label>
               <select name="product_code" class="form-select form-select-sm">
                 <% products.forEach(p => { %>
-                  <option value="<%= p.product_code %>"
-                    <%= p.product_code === order.product_code ? 'selected' : '' %>>
-                    <%= p.product_name %>
-                  </option>
+                <option value="<%= p.product_code %>" <%= p.product_code === order.product_code ? 'selected' : '' %>>
+                  <%= p.product_name %>
+                </option>
                 <% }) %>
               </select>
             </div>
@@ -53,10 +48,9 @@
               <select name="customer_code" class="form-select form-select-sm">
                 <option value="">선택</option>
                 <% customers.forEach(c => { %>
-                  <option value="<%= c.customer_code %>"
-                    <%= c.customer_code === order.customer_code ? 'selected' : '' %>>
-                    <%= c.customer_name %>
-                  </option>
+                <option value="<%= c.customer_code %>" <%= c.customer_code === order.customer_code ? 'selected' : '' %>>
+                  <%= c.customer_name %>
+                </option>
                 <% }) %>
               </select>
             </div>
@@ -66,10 +60,9 @@
               <label class="form-label fw-semibold">영업담당자</label>
               <select name="issue_user_id" class="form-select form-select-sm">
                 <% users.forEach(u => { %>
-                  <option value="<%= u.user_id %>"
-                    <%= u.user_id === order.issue_user_id ? 'selected' : '' %>>
-                    <%= u.user_name %>
-                  </option>
+                <option value="<%= u.user_id %>" <%= u.user_id === order.issue_user_id ? 'selected' : '' %>>
+                  <%= u.user_name %>
+                </option>
                 <% }) %>
               </select>
             </div>
@@ -77,47 +70,31 @@
             <!-- 수량 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">수량</label>
-              <input type="number"
-                     name="qty"
-                     id="qty"
-                     class="form-control form-control-sm text-end"
-                     value="<%= order.qty %>" />
+              <input type="number" name="qty" id="qty" class="form-control form-control-sm text-end" value="<%= order.qty %>" />
             </div>
 
             <!-- 단가 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">단가(₩)</label>
-              <input type="number"
-                     name="price"
-                     id="price"
-                     class="form-control form-control-sm text-end"
-                     value="<%= order.price %>" />
+              <input type="number" name="price" id="price" class="form-control form-control-sm text-end" value="<%= order.price %>" />
             </div>
 
             <!-- 총금액 (계산용) -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">총금액(₩)</label>
-              <input type="text"
-                     id="total"
-                     class="form-control form-control-sm text-end bg-light"
-                     readonly />
+              <input type="text" id="total" class="form-control form-control-sm text-end bg-light" readonly />
             </div>
 
             <!-- 예상 납기 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">예상납기</label>
-              <input type="date"
-                     name="closing_dt"
-                     class="form-control form-control-sm"
-                     value="<%= order.closing_dt ? order.closing_dt.toISOString().slice(0,10) : '' %>" />
+              <input type="date" name="closing_dt" class="form-control form-control-sm" value="<%= order.closing_dt ? order.closing_dt.toISOString().slice(0,10) : '' %>" />
             </div>
 
             <!-- 비고 -->
             <div class="col-md-12">
               <label class="form-label fw-semibold">비고</label>
-              <textarea name="remark"
-                        class="form-control form-control-sm"
-                        rows="3"><%= order.remark %></textarea>
+              <textarea name="remark" class="form-control form-control-sm" rows="3"><%= order.remark %></textarea>
             </div>
 
           </div>
@@ -140,19 +117,19 @@
 
 <!-- 💰 금액 자동 계산 -->
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-  const qty = document.getElementById("qty");
-  const price = document.getElementById("price");
-  const total = document.getElementById("total");
+  document.addEventListener("DOMContentLoaded", () => {
+    const qty = document.getElementById("qty");
+    const price = document.getElementById("price");
+    const total = document.getElementById("total");
 
-  const calc = () => {
-    const q = Number(qty.value) || 0;
-    const p = Number(price.value) || 0;
-    total.value = (q * p).toLocaleString();
-  };
+    const calc = () => {
+      const q = Number(qty.value) || 0;
+      const p = Number(price.value) || 0;
+      total.value = (q * p).toLocaleString();
+    };
 
-  qty.addEventListener("input", calc);
-  price.addEventListener("input", calc);
-  calc();
-});
+    qty.addEventListener("input", calc);
+    price.addEventListener("input", calc);
+    calc();
+  });
 </script>

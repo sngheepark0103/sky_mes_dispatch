@@ -8,16 +8,17 @@
   <!-- JsBarcode 라이브러리 -->
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
   <style>
-
-        /* 상태 강조 */
+    /* 상태 강조 */
     .text-need-check {
-      background-color: #ffe5e5 !important; /* 연한 빨강 */
+      background-color: #ffe5e5 !important;
+      /* 연한 빨강 */
       color: #c00000 !important;
       font-weight: bold;
     }
 
     .text-need-add {
-      background-color: #fff3cd !important; /* 연한 노랑 */
+      background-color: #fff3cd !important;
+      /* 연한 노랑 */
       color: #856404 !important;
       font-weight: bold;
     }
@@ -550,7 +551,7 @@
                     <th class="col-header">W/H</th>
                   </tr>
                   <tr>
-                    <td class="text-center bold" colspan="2"><%= item.order.order_code %></td>
+                    <td class="text-center bold" colspan="2"><%= item.id %></td>
                     <td class="text-center">@</td>
                     <td class="text-center bold"><%= item.order.qty %></td>
                     <td class="text-center bold"><%= item.warehouse.warehouse_name %></td>
@@ -741,28 +742,26 @@
   </script>
 
 
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-  const tds = document.querySelectorAll("td");
-  tds.forEach(td => {
-    const text = td.textContent.trim();
-    if (!text) return;
-    if (text === "확인요청") {
-      td.classList.add("text-need-check");
-      return;
-    }
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const tds = document.querySelectorAll("td");
+      tds.forEach(td => {
+        const text = td.textContent.trim();
+        if (!text) return;
+        if (text === "확인요청") {
+          td.classList.add("text-need-check");
+          return;
+        }
 
-    if (
-      text.includes("추가") &&
-      text.length <= 30  
-    ) {
-      td.classList.add("text-need-add");
-    }
-  });
-});
-
-
-</script>
+        if (
+          text.includes("추가") &&
+          text.length <= 30
+        ) {
+          td.classList.add("text-need-add");
+        }
+      });
+    });
+  </script>
 
 
 

@@ -140,8 +140,7 @@ export const renderOrderInsert = async (req, res) => {
 --------------------------------------------------------- */
 export const insertOrder = async (req, res) => {
   try {
-    const { order_code, product_code, customer_code, warehouse_code, qty, price, issue_dt, closing_dt, remark } =
-      req.body;
+    const { product_code, customer_code, warehouse_code, qty, price, issue_dt, closing_dt, remark } = req.body;
 
     const cleanQty = Number(qty) || 0;
     const cleanPrice = Number(price) || 0;
@@ -155,29 +154,16 @@ export const insertOrder = async (req, res) => {
       `);
     }
 
-    // 수주코드 중복 체크
-    const [existRows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE order_code = ?`, [order_code]);
-
-    if (existRows.length > 0) {
-      return res.send(`
-        <script>
-          alert("이미 사용 중인 수주코드입니다. 다른 코드를 입력해주세요.");
-          history.back();
-        </script>
-      `);
-    }
-
     // ID 생성
     const orderId = await generateOrderId();
 
     // 저장
     await db_query(
       `INSERT INTO ${TABLE.TB_ORDER}
-        (id, order_code, order_state_code, product_code, customer_code, warehouse_code, qty, price, issue_user_id, issue_dt, closing_dt, remark, created_user_id)
-       VALUES (?, ?, ${STATE.일반수주_등록}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, order_state_code, product_code, customer_code, warehouse_code, qty, price, issue_user_id, issue_dt, closing_dt, remark, created_user_id)
+       VALUES (?, ${STATE.일반수주_등록}, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         orderId,
-        order_code,
         product_code,
         customer_code || null,
         warehouse_code || null,
@@ -205,7 +191,8 @@ export const renderOrderUpdate = async (req, res) => {
   try {
     const { id } = req.params;
     // 수주 단건 조회
-    const [orders] = await db_query(`
+    const [orders] = await db_query(
+      `
       select a.id,
         a.product_code ,
         a. qty,
@@ -219,7 +206,9 @@ export const renderOrderUpdate = async (req, res) => {
         inner join ${TABLE.TB_USER_INFO} b
         on a.issue_user_id = b.user_id 
          WHERE a.id = ?
-          `, [id]);
+          `,
+      [id]
+    );
     if (orders.length === 0) {
       return res.send(`<script>alert("수주 정보를 찾을 수 없습니다."); history.back();</script>`);
     }
@@ -227,17 +216,16 @@ export const renderOrderUpdate = async (req, res) => {
     const order = orders[0];
 
     // 공통 마스터 데이터 (등록 페이지와 동일)
-    
+
     res.render("pages/영업관리/일반수주_UPD", {
       title: "일반수주 수정",
-      order
+      order,
     });
   } catch (err) {
     console.error("수정 페이지 오류:", err);
     res.send(`<pre>${err.message}</pre>`);
   }
 };
-
 
 /* ---------------------------------------------------------
    📌 일반수주 수정 처리
@@ -247,15 +235,7 @@ export const renderOrderUpdate = async (req, res) => {
 --------------------------------------------------------- */
 export const updateOrder = async (req, res) => {
   try {
-    const {
-      id,
-      product_code,
-      customer_code,
-      qty,
-      price,
-      issue_dt,
-      closing_dt,
-    } = req.body;
+    const { id, product_code, customer_code, qty, price, issue_dt, closing_dt } = req.body;
 
     const cleanQty = Number(qty) || 0;
     const cleanPrice = Number(price) || 0;
@@ -273,7 +253,8 @@ export const updateOrder = async (req, res) => {
       `);
     }
 
-    await db_query(`
+    await db_query(
+      `
       UPDATE ${TABLE.TB_ORDER}
       SET
         product_code   = ?,
@@ -285,16 +266,9 @@ export const updateOrder = async (req, res) => {
         updated_user_id = ?,
         updated_at     = NOW()
       WHERE id = ?
-    `, [
-      product_code,
-      customer_code || null,
-      cleanQty,
-      cleanPrice,
-      issue_dt,
-      closing_dt,
-      req?.user?.id ?? "system",
-      id,
-    ]);
+    `,
+      [product_code, customer_code || null, cleanQty, cleanPrice, issue_dt, closing_dt, req?.user?.id ?? "system", id]
+    );
 
     return res.redirect("/orders");
   } catch (err) {
@@ -303,25 +277,24 @@ export const updateOrder = async (req, res) => {
   }
 };
 
-
 /* ---------------------------------------------------------
    📌 5. 일반수주 선택삭제
 --------------------------------------------------------- */
 export const deleteOrders = async (req, res) => {
   try {
-    const { orderCodes } = req.body;
+    const { orderIds } = req.body;
 
-    if (!orderCodes?.length) {
+    if (!orderIds?.length) {
       return res.json({ success: false, message: "삭제할 항목 없음" });
     }
 
     // 삭제 가능한지 체크 (order_state_code = 0 인 경우만 삭제 가능)
-    const placeholders = orderCodes.map(() => "?").join(",");
+    const placeholders = orderIds.map(() => "?").join(",");
     const [rows] = await db_query(
-      `SELECT order_code, order_state_code 
+      `SELECT id, order_state_code 
        FROM ${TABLE.TB_ORDER}
-       WHERE order_code IN (${placeholders})`,
-      orderCodes
+       WHERE id IN (${placeholders})`,
+      orderIds
     );
 
     if (!rows.length) {
@@ -332,23 +305,21 @@ export const deleteOrders = async (req, res) => {
     const invalid = rows.filter((r) => r.order_state_code > STATE.일반수주_등록);
 
     if (invalid.length > 0) {
-      const invalidList = invalid.map((i) => `"${i.order_code}"`).join(", ");
+      const invalidList = invalid.map((i) => `"${i.id}"`).join(", ");
       return res.json({
         success: false,
-        message: `수주코드: [${invalidList}]는 진행 중인 수주이므로 삭제할 수 없습니다.`,
+        message: `Order No: [${invalidList}]는 진행 중인 수주이므로 삭제할 수 없습니다.`,
       });
     }
 
     // 삭제 처리
-    await db_query(`DELETE FROM ${TABLE.TB_ORDER} WHERE order_code IN (${placeholders})`, orderCodes);
+    await db_query(`DELETE FROM ${TABLE.TB_ORDER} WHERE id IN (${placeholders})`, orderIds);
 
     return res.json({ success: true });
   } catch (err) {
     return res.json({ success: false, message: err.message });
   }
 };
-
-
 
 /* ---------------------------------------------------------
    📌 6. 샘플 엑셀 다운로드
@@ -405,7 +376,6 @@ export const uploadOrdersExcel = async (req, res) => {
 
     // 열 매핑
     const parsed = rows.map((r, idx) => {
-      const order_code = String(r["수주코드"] ?? "").trim();
       const product_code = String(r["Part o"] ?? "").trim();
       const customer_code = String(r["거래처코드"] ?? "").trim();
       const qty = Number(String(r["수량"] ?? "0").replace(/[,]/g, "")) || 0;
@@ -415,7 +385,6 @@ export const uploadOrdersExcel = async (req, res) => {
       const remark = String(r["비고"] ?? "").trim();
 
       return {
-        order_code,
         product_code,
         customer_code,
         qty,
@@ -438,19 +407,7 @@ export const uploadOrdersExcel = async (req, res) => {
       if (cleanQty <= 0 || cleanPrice <= 0) {
         skipped.push({
           row_index: p.row_index,
-          order_code: p.order_code,
           reason: "수량 또는 단가가 0입니다.",
-        });
-        continue;
-      }
-
-      // 수주코드 중복 체크
-      const [existRows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE order_code = ?`, [p.order_code]);
-      if (existRows.length > 0) {
-        skipped.push({
-          row_index: p.row_index,
-          order_code: p.order_code,
-          reason: "이미 사용 중인 수주코드입니다.",
         });
         continue;
       }
@@ -462,7 +419,6 @@ export const uploadOrdersExcel = async (req, res) => {
       if (validProduct.length === 0) {
         skipped.push({
           row_index: p.row_index,
-          order_code: p.order_code,
           reason: "유효하지 않은 Part o입니다.",
         });
         continue;
@@ -477,7 +433,6 @@ export const uploadOrdersExcel = async (req, res) => {
         if (validCustomer.length === 0) {
           skipped.push({
             row_index: p.row_index,
-            order_code: p.order_code,
             reason: "유효하지 않은 거래처코드입니다.",
           });
           continue;
@@ -489,11 +444,10 @@ export const uploadOrdersExcel = async (req, res) => {
 
       await db_query(
         `INSERT INTO ${TABLE.TB_ORDER}
-          (id, order_code, order_state_code, product_code, customer_code, qty, price, issue_user_id, issue_dt, closing_dt, remark, created_user_id)
-         VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          (id, order_state_code, product_code, customer_code, qty, price, issue_user_id, issue_dt, closing_dt, remark, created_user_id)
+         VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           orderId,
-          p.order_code,
           p.product_code,
           p.customer_code || null,
           cleanQty,

@@ -18,7 +18,6 @@
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
           <option value="id">order no</option>
-          <option value="order_code">수주코드</option>
           <option value="product_name">Part name</option>
           <option value="customer_name">거래처명</option>
           <option value="issue_user_name">발행자</option>
@@ -82,7 +81,6 @@
           <th>order no</th>
           <th>Part o</th>
           <th>Part name</th>
-          <th>수주코드</th>
           <th>거래처명</th>
           <th>수량</th>
           <th>단가(₩)</th>
@@ -102,7 +100,7 @@
 
       <tfoot>
         <tr>
-          <td colspan="7" class="text-end fw-bold">총합계금액(₩)</td>
+          <td colspan="6" class="text-end fw-bold">총합계금액(₩)</td>
           <td id="totalSum" class="text-end fw-bold text-primary">0</td>
           <td colspan="5"></td>
         </tr>
@@ -153,7 +151,7 @@
         const successMsg = `엑셀 업로드 완료: ${json.count ?? 0}건 등록되었습니다.`;
         if (Array.isArray(json.skipped) && json.skipped.length > 0) {
           const skippedSummary = json.skipped
-            .map((s) => `행:[${s.row_index ?? "-"}] 수주코드:[${s.order_code ?? ""}] 사유[${s.reason ?? "업로드 실패"}]`)
+            .map((s) => `행:[${s.row_index ?? "-"}] ID:[${s.id ?? ""}] 사유[${s.reason ?? "업로드 실패"}]`)
             .join("\n");
           alert(`${successMsg}\n\n 업로드 실패 항목 (${json.skipped.length}건):\n${skippedSummary}`);
         } else {
@@ -239,7 +237,6 @@
           d.id,
           d.product_code,
           d.product_name,
-          d.order_code,
           d.customer_name ?? "",
           d.qty,
           Number(d.price).toLocaleString(),
@@ -256,7 +253,7 @@
     }
 
     /** ✏ 더블클릭 → 수정 페이지 */
-    $("#datatable tbody").on("dblclick", "tr", function () {
+    $("#datatable tbody").on("dblclick", "tr", function() {
       if (!table) return;
       const orderNo = table.row(this).data()?.[1];
       if (orderNo) window.location.href = `/orders/upd/${orderNo}`;
@@ -281,9 +278,9 @@
         return;
       }
 
-      const orderCodes = checkedList.map(chk => {
+      const orderIds = checkedList.map(chk => {
         const row = chk.closest("tr");
-        return table.row(row).data()[2]; // 3번째 컬럼이 order_code (ID가 2번째에 추가됨)
+        return table.row(row).data()[1]; // 2번째 컬럼이 id
       });
 
       const res = await fetch("/orders/delete", {
@@ -292,7 +289,7 @@
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          orderCodes
+          orderIds
         })
       });
 
