@@ -284,9 +284,11 @@ router.get("/multiple-performance/list", fetchMultiplePerformanceList);
 import {
   renderMachiningPlanListPage,
   renderProductProcessStatusPage,
+  renderProcessStatusPage,
 } from "./controllers/production/machiningPlanStatusController.js.js";
 router.get("/machining-plans-list", renderMachiningPlanListPage);
 router.get("/product-process-status", renderProductProcessStatusPage);
+router.get("/process-status", renderProcessStatusPage);
 
 /** 출하관리 */
 import {

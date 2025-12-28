@@ -231,3 +231,130 @@ export const renderProductProcessStatusPage = async (req, res) => {
     performance_state_map: PERFORMANCE_STATE,
   });
 };
+
+/**
+ * 공정별 진행현황 조회 페이지
+ * - 특정 공정을 선택하면 해당 공정에 해당하는 수주들의 진행 상태 표시
+ */
+export const renderProcessStatusPage = async (req, res) => {
+  const { process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+
+  /* ------------------------------------------------------
+     📌 공정 목록 조회 (콤보박스용)
+    ------------------------------------------------------ */
+  const [processList] = await db_query(`
+    SELECT process_code, process_name 
+    FROM ${TABLE.TB_PROCESS} 
+    ORDER BY process_name ASC
+  `);
+
+  /* ------------------------------------------------------
+     📌 선택된 공정이 없으면 빈 배열 반환
+    ------------------------------------------------------ */
+  if (!process_code) {
+    return res.render("pages/가공생산관리/공정별진행현황", {
+      title: "가공생산관리 - 공정별진행현황",
+      items: [],
+      processList,
+      selectedProcess: null,
+      filters: { process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+      state_map: STATE,
+      performance_state_map: PERFORMANCE_STATE,
+    });
+  }
+
+  /* ------------------------------------------------------
+     📌 선택된 공정 정보 조회
+    ------------------------------------------------------ */
+  const selectedProcess = processList.find((p) => p.process_code === process_code) || null;
+
+  /* ------------------------------------------------------
+     📌 기본 쿼리: 해당 공정에 대한 수주별 실적 조회
+     - 생산_지시등록(200) ~ 출하_등록(300) 미만만 조회
+    ------------------------------------------------------ */
+  let query = `
+    SELECT
+      o.id AS order_id,
+      o.product_code,
+      p.product_name,
+      o.qty,
+      DATE_FORMAT(o.instruction_dt, '%Y-%m-%d') AS instruction_dt,
+      DATE_FORMAT(o.closing_dt, '%Y-%m-%d') AS closing_dt,
+      o.urgency,
+      o.urgency_reason,
+      pp.routing_seq,
+      pp.process_code,
+      pr.process_name,
+      pp.state_code AS performance_state,
+      DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_dt,
+      DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_dt,
+      pp.worker_user_id,
+      u.user_name AS worker_name,
+      ptr.labor
+    FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
+    INNER JOIN ${TABLE.TB_ORDER} AS o
+      ON pp.order_id = o.id
+    LEFT JOIN ${TABLE.TB_PRODUCT} AS p
+      ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_PROCESS} AS pr
+      ON pp.process_code = pr.process_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u
+      ON pp.worker_user_id = u.user_id
+    LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr
+      ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq
+    WHERE pp.process_code = ?
+      AND o.order_state_code >= ${STATE.생산_지시등록}
+      AND o.order_state_code < ${STATE.출하_등록}
+  `;
+  const params = [process_code];
+
+  /* ------------------------------------------------------
+     📌 검색유형 필터
+    ------------------------------------------------------ */
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = `%${filter_keyword.trim()}%`;
+
+    switch (filter_type) {
+      case "product_code":
+        query += " AND o.product_code LIKE ?";
+        params.push(keyword);
+        break;
+
+      case "order_id":
+        query += " AND o.id LIKE ?";
+        params.push(keyword);
+        break;
+
+      case "product_name":
+        query += " AND p.product_name LIKE ?";
+        params.push(keyword);
+        break;
+    }
+  }
+
+  /* ------------------------------------------------------
+     📌 날짜 필터
+    ------------------------------------------------------ */
+  if (date_type && date_from && date_to) {
+    if (date_type === "instruction") {
+      query += ` AND DATE(o.instruction_dt) BETWEEN ? AND ?`;
+    } else if (date_type === "closing") {
+      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
+    }
+    params.push(date_from, date_to);
+  }
+
+  query += " ORDER BY pp.state_code ASC, o.urgency ASC, o.closing_dt ASC, o.id ASC";
+
+  const [rows] = await db_query(query, params);
+
+  return res.render("pages/가공생산관리/공정별진행현황", {
+    title: "가공생산관리 - 공정별진행현황",
+    items: rows,
+    processList,
+    selectedProcess,
+    filters: { process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+    state_map: STATE,
+    performance_state_map: PERFORMANCE_STATE,
+  });
+};
