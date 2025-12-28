@@ -3,71 +3,116 @@
 
 <style>
   /* 범례 스타일 */
-  .load-legend { 
-    display:flex; 
-    gap:20px; 
-    font-size:13px; 
-    align-items:center;
+  .load-legend {
+    display: flex;
+    gap: 20px;
+    font-size: 13px;
+    align-items: center;
   }
-  .legend-item { display:flex; gap:5px; align-items:center; }
-  .legend-dot { 
-    width:14px; 
-    height:14px; 
-    border-radius:3px; 
-    display:inline-block;
+
+  .legend-item {
+    display: flex;
+    gap: 5px;
+    align-items: center;
   }
-  .lg-normal { background:#2e7d32; }
-  .lg-warning { background:#ff9800; }
-  .lg-over { background:#d32f2f; }
+
+  .legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .lg-normal {
+    background: #2e7d32;
+  }
+
+  .lg-warning {
+    background: #ff9800;
+  }
+
+  .lg-over {
+    background: #d32f2f;
+  }
 
   /* 퍼센트 색상 */
-  .rate-normal { color:#2e7d32; font-weight:600; }  /* green */
-  .rate-warning { color:#ff9800; font-weight:600; } /* orange */
-  .rate-over { color:#d32f2f; font-weight:700; }    /* red */
+  .rate-normal {
+    color: #2e7d32;
+    font-weight: 600;
+  }
+
+  /* green */
+  .rate-warning {
+    color: #ff9800;
+    font-weight: 600;
+  }
+
+  /* orange */
+  .rate-over {
+    color: #d32f2f;
+    font-weight: 700;
+  }
+
+  /* red */
 </style>
 
 <div class="main-content p-4">
 
-  <!-- 제목 -->
-  <div class="page-header d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-2 border-primary-subtle">
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
     <div class="d-flex align-items-center gap-2">
       <i class="bi bi-gear-wide-connected fs-4 text-primary"></i>
-      <h2 class="fw-bold mb-0 text-dark">생산관리 - 설비부하율</h2>
+      <h2 class="fw-bold mb-0 text-dark">생산관리 - 설비 부하율</h2>
     </div>
+    <small class="text-secondary fw-semibold">생산관리 ＞ 설비부하율</small>
   </div>
 
 
-  <!-- 검색 필터 -->
+  <!-- 🔍 검색 필터 -->
   <div class="card p-3 shadow-sm mb-3">
-    <form class="row g-2 align-items-end">
+    <form method="GET" action="/facility-load-rate" class="row g-2 align-items-end">
 
-      <!-- 설비코드 -->
+      <!-- 설비 선택 -->
       <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">설비코드</label>
-        <input type="text" class="form-control form-control-sm" placeholder="설비코드 검색">
+        <label class="form-label fw-semibold mb-1">설비선택</label>
+        <select name="facility_code" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <% (facilityList || []).forEach(f => { %>
+          <option value="<%= f.facility_code %>" <%= filters.facility_code === f.facility_code ? 'selected' : '' %>>
+            <%= f.facility_name %>
+          </option>
+          <% }); %>
+        </select>
+      </div>
+
+      <!-- 검색어 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" name="filter_keyword" class="form-control form-control-sm" placeholder="설비명" value="<%= filters.filter_keyword || '' %>">
       </div>
 
       <!-- 날짜 유형 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">날짜유형</label>
-        <select class="form-select form-select-sm">
+        <select name="date_type" class="form-select form-select-sm">
           <option value="">전체</option>
-          <option value="order">지시일</option>
-          <option value="delivery">납기일</option>
+          <option value="order" <%= filters.date_type === 'order' ? 'selected' : '' %>>지시일</option>
+          <option value="delivery" <%= filters.date_type === 'delivery' ? 'selected' : '' %>>납기일</option>
+          <option value="sales" <%= filters.date_type === 'sales' ? 'selected' : '' %>>수주일</option>
         </select>
       </div>
 
-      <!-- 기간 -->
+      <!-- 날짜 -->
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">기간</label>
+        <label class="form-label fw-semibold mb-1">기간 선택</label>
         <div class="d-flex align-items-center">
-          <input type="date" class="form-control form-control-sm me-2" style="width:45%;">
+          <input type="date" name="date_from" class="form-control form-control-sm me-2" style="width:45%;" value="<%= filters.date_from || '' %>">
           <span class="me-2">~</span>
-          <input type="date" class="form-control form-control-sm" style="width:45%;">
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:45%;" value="<%= filters.date_to || '' %>">
         </div>
       </div>
 
-      <div class="col-md-1 text-end ms-auto">
+      <div class="col-md-1 ms-auto text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">
           <i class="bi bi-search me-1"></i> 조회
         </button>
@@ -77,14 +122,14 @@
   </div>
 
 
-  <!-- 그리드 -->
+  <!-- 📋 설비 부하율 목록 -->
   <div class="card p-3 shadow-sm">
 
     <!-- 제목 + 범례 -->
     <div class="d-flex justify-content-between align-items-center mb-3">
 
       <div>
-        <h6 class="fw-bold mb-1">설비 부하율 목록</h6>
+        <h6 class="fw-bold mb-1">설비별 부하율 목록</h6>
         <div style="color:#d9534f; font-size:13px;">
           ※ 설비에 대한 1일 처리능력(분)을 기준으로 산출
         </div>
@@ -98,91 +143,60 @@
 
     </div>
 
-    <table class="table table-bordered table-hover align-middle text-center datatable">
-      <thead class="table-light">
-        <tr>
-          <th style="width:40px"><input type="checkbox"></th>
-          <th>설비명</th>
-          <th>1일 처리능력(분)</th>
-          <th>금일 총 표준공수</th>
-          <th>금주 총 표준공수</th>
-          <th>금월 총 표준공수</th>
-          <th>총 부하율</th>
-        </tr>
-      </thead>
 
-      <tbody>
+    <div class="table-scroll-x">
+      <table class="table table-bordered table-hover align-middle datatable nowrap text-center w-100" style="width:100%;">
+        <thead class="table-light">
+          <tr>
+            <th><input type="checkbox" id="checkAll"></th>
 
-        <!-- 샘플 1 -->
-        <tr>
-          <td><input type="checkbox" class="row-check"></td>
-          <td>CNC-01</td>
-          <td>480</td>
+            <th>설비명</th>
+            <th>총 지시수량</th>
+            <th>1일 처리능력(분)</th>
 
-          <td>300 / <span class="rate-normal">62%</span></td>
-          <td>2000 / <span class="rate-warning">72%</span></td>
-          <td>8500 / <span class="rate-over">177%</span></td>
+            <th>금일 총 표준공수</th>
+            <th>금주 총 표준공수</th>
+            <th>금월 총 표준공수</th>
 
-          <td><span class="rate-warning">72%</span></td>
-        </tr>
+            <th>총 부하율 (총 부하율 정책 확정 필요)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if ((items || []).length === 0) { %>
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">조회된 데이터가 없습니다.</td>
+          </tr>
+          <% } else { %>
+          <% (items || []).forEach((item, idx) => { 
+              const getRateClass = (rate) => {
+                if (rate >= 80) return 'rate-over';
+                if (rate >= 50) return 'rate-warning';
+                return 'rate-normal';
+              };
+            %>
+          <tr>
+            <td><input type="checkbox" class="row-check"></td>
+            <td><%= item.facility_name || '-' %></td>
+            <td><%= (item.total_qty || 0).toLocaleString() %></td>
+            <td><%= (item.daily_capacity || 0).toLocaleString() %></td>
 
-        <!-- 샘플 2 -->
-        <tr>
-          <td><input type="checkbox" class="row-check"></td>
-          <td>레이저-02</td>
-          <td>600</td>
+            <td><%= (item.today_labor || 0).toLocaleString() %> / <span class="<%= getRateClass(item.today_rate) %>"><%= item.today_rate %>%</span></td>
+            <td><%= (item.week_labor || 0).toLocaleString() %> / <span class="<%= getRateClass(item.week_rate) %>"><%= item.week_rate %>%</span></td>
+            <td><%= (item.month_labor || 0).toLocaleString() %> / <span class="<%= getRateClass(item.month_rate) %>"><%= item.month_rate %>%</span></td>
 
-          <td>500 / <span class="rate-warning">83%</span></td>
-          <td>2600 / <span class="rate-warning">86%</span></td>
-          <td>9000 / <span class="rate-over">150%</span></td>
+            <td><span class="<%= getRateClass(item.total_rate) %>"><%= item.total_rate %>%</span></td>
+          </tr>
+          <% }); %>
+          <% } %>
+        </tbody>
 
-          <td><span class="rate-over">150%</span></td>
-        </tr>
 
-        <!-- 샘플 3 -->
-        <tr>
-          <td><input type="checkbox" class="row-check"></td>
-          <td>프레스-01</td>
-          <td>450</td>
-
-          <td>150 / <span class="rate-normal">33%</span></td>
-          <td>1300 / <span class="rate-warning">65%</span></td>
-          <td>4200 / <span class="rate-warning">93%</span></td>
-
-          <td><span class="rate-warning">65%</span></td>
-        </tr>
-
-        <!-- 샘플 4 -->
-        <tr>
-          <td><input type="checkbox" class="row-check"></td>
-          <td>탭핑-01</td>
-          <td>400</td>
-
-          <td>280 / <span class="rate-warning">70%</span></td>
-          <td>900 / <span class="rate-normal">45%</span></td>
-          <td>3100 / <span class="rate-warning">77%</span></td>
-
-          <td><span class="rate-warning">70%</span></td>
-        </tr>
-
-        <!-- 샘플 5 -->
-        <tr>
-          <td><input type="checkbox" class="row-check"></td>
-          <td>연마-01</td>
-          <td>300</td>
-
-          <td>50 / <span class="rate-normal">16%</span></td>
-          <td>200 / <span class="rate-normal">13%</span></td>
-          <td>900 / <span class="rate-warning">60%</span></td>
-
-          <td><span class="rate-normal">16%</span></td>
-        </tr>
-
-      </tbody>
-
-    </table>
+      </table>
+    </div>
+  </div>
 </div>
 
+
 <script>
-window.disableRowSelect = true;
+  window.disableRowSelect = true;
 </script>

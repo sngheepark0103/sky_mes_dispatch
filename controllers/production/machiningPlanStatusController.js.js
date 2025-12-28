@@ -476,3 +476,121 @@ export const renderProcessLoadRatePage = async (req, res) => {
     performance_state_map: PERFORMANCE_STATE,
   });
 };
+
+/**
+ * 설비 부하율 조회 페이지
+ * - 각 설비별 총 지시수량, 1일 처리능력, 금일/금주/금월 표준공수 및 부하율 계산
+ */
+export const renderFacilityLoadRatePage = async (req, res) => {
+  const { facility_code, filter_keyword, date_type, date_from, date_to } = req.query;
+
+  /* ------------------------------------------------------
+     📌 설비 목록 조회 (콤보박스용)
+    ------------------------------------------------------ */
+  const [facilityList] = await db_query(`
+    SELECT facility_code, facility_name 
+    FROM ${TABLE.TB_FACILITY} 
+    ORDER BY facility_name ASC
+  `);
+
+  /* ------------------------------------------------------
+     📌 날짜 계산 (금일, 금주, 금월)
+    ------------------------------------------------------ */
+  const today = new Date();
+  const todayStr = today.toISOString().split("T")[0];
+
+  // 금주 시작일 (월요일 기준)
+  const weekStart = new Date(today);
+  const dayOfWeek = today.getDay();
+  weekStart.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+  const weekStartStr = weekStart.toISOString().split("T")[0];
+  const weekEndStr = todayStr;
+
+  // 금월 시작일
+  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+  const monthStartStr = monthStart.toISOString().split("T")[0];
+  const monthEndStr = todayStr;
+
+  /* ------------------------------------------------------
+     📌 설비별 부하율 조회 쿼리
+     - 모든 설비를 기준으로 LEFT JOIN (부하율 없는 설비도 표시)
+     - 작업_시작 이상인 데이터만 집계 (금일/금주/금월 계산용)
+    ------------------------------------------------------ */
+  // 설비 필터
+  const params = [];
+  let facilityFilter = "";
+  if (facility_code) {
+    facilityFilter = " AND f.facility_code = ?";
+    params.push(facility_code);
+  }
+
+  // 검색어 필터 (설비명)
+  if (filter_keyword?.trim()) {
+    facilityFilter += ` AND (f.facility_name LIKE ? OR f.facility_code LIKE ?)`;
+    const keyword = `%${filter_keyword.trim()}%`;
+    params.push(keyword, keyword);
+  }
+
+  const query = `
+    SELECT 
+      f.facility_code,
+      f.facility_name,
+      f.daily_capacity,
+      COUNT(DISTINCT pp.order_id) AS total_order_count,
+      COALESCE(SUM(o.qty), 0) AS total_qty,
+      COALESCE(SUM(COALESCE(ptr.labor, 0) * o.qty), 0) AS total_labor,
+      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) = ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS today_labor,
+      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) BETWEEN ? AND ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS week_labor,
+      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) BETWEEN ? AND ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS month_labor
+    FROM ${TABLE.TB_FACILITY} AS f
+    LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr 
+      ON f.facility_code = ptr.facility_code
+    LEFT JOIN ${TABLE.TB_ORDER} AS o
+      ON ptr.product_code = o.product_code
+      AND o.order_state_code >= ${STATE.생산_지시등록}
+      AND o.order_state_code < ${STATE.출하_등록}
+    LEFT JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp 
+      ON o.id = pp.order_id
+      AND ptr.routing_seq = pp.routing_seq
+      AND ptr.process_code = pp.process_code
+      AND pp.state_code >= ${PERFORMANCE_STATE.작업_시작}
+    WHERE 1=1 ${facilityFilter}
+    GROUP BY f.facility_code, f.facility_name, f.daily_capacity
+    ORDER BY f.facility_name ASC
+  `;
+
+  const queryParams = [todayStr, weekStartStr, weekEndStr, monthStartStr, monthEndStr, ...params];
+  const [rows] = await db_query(query, queryParams);
+
+  /* ------------------------------------------------------
+     📌 부하율 계산 (각 설비의 daily_capacity 기준)
+    ------------------------------------------------------ */
+  const items = rows.map((row) => {
+    const dailyCapacity = row.daily_capacity || 480; // 기본값 480분
+    const weeklyCapacity = dailyCapacity * 5; // 주 5일
+    const monthlyCapacity = dailyCapacity * 20; // 월 20일
+
+    const todayRate = dailyCapacity > 0 ? Math.round((row.today_labor / dailyCapacity) * 100) : 0;
+    const weekRate = weeklyCapacity > 0 ? Math.round((row.week_labor / weeklyCapacity) * 100) : 0;
+    const monthRate = monthlyCapacity > 0 ? Math.round((row.month_labor / monthlyCapacity) * 100) : 0;
+    const totalRate = dailyCapacity > 0 ? Math.round((row.total_labor / dailyCapacity) * 100) : 0;
+
+    return {
+      ...row,
+      daily_capacity: dailyCapacity,
+      today_rate: todayRate,
+      week_rate: weekRate,
+      month_rate: monthRate,
+      total_rate: totalRate,
+    };
+  });
+
+  return res.render("pages/가공생산관리/설비부하율", {
+    title: "가공생산관리 - 설비부하율",
+    items,
+    facilityList,
+    filters: { facility_code, filter_keyword, date_type, date_from, date_to },
+    state_map: STATE,
+    performance_state_map: PERFORMANCE_STATE,
+  });
+};
