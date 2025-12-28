@@ -631,6 +631,8 @@ export const viewOrderSheet = async (req, res) => {
       process_document_map: processDocumentMap,
     };
 
+    console.log(item);
+
     if (customer.customer_code && customer.customer_code === "KAI") {
       // KAI 전용 지시서 템플릿
       return res.render("pages/가공생산관리/지시서_KAI", { cur_date, item });
