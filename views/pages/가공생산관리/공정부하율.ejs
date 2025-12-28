@@ -132,6 +132,7 @@
         <h6 class="fw-bold mb-1">공정별 부하율 목록</h6>
         <div style="color:#d9534f; font-size:13px;">
           ※ 공정에 대한 1일 처리능력(분)을 기준으로 산출
+          <br>(가공 대기 상태 이외의 공정들의 공정 시작일시 기준으로 집계함)
         </div>
       </div>
 
@@ -145,7 +146,7 @@
 
 
     <div class="table-scroll-x">
-      <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
+      <table class="table table-bordered table-hover align-middle datatable nowrap text-center w-100" style="width:100%;">
         <thead class="table-light">
           <tr>
             <th><input type="checkbox" id="checkAll"></th>
@@ -158,7 +159,7 @@
             <th>금주 총 표준공수</th>
             <th>금월 총 표준공수</th>
 
-            <th>총 부하율</th>
+            <th>총 부하율 (총 부하율 정책 확정 필요)</th>
           </tr>
         </thead>
         <tbody>

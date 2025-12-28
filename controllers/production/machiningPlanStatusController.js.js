@@ -381,9 +381,10 @@ export const renderProcessLoadRatePage = async (req, res) => {
   const today = new Date();
   const todayStr = today.toISOString().split("T")[0];
 
-  // 금주 시작일 (일요일 기준)
+  // 금주 시작일 (월요일 기준)
   const weekStart = new Date(today);
-  weekStart.setDate(today.getDate() - today.getDay());
+  const dayOfWeek = today.getDay();
+  weekStart.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
   const weekStartStr = weekStart.toISOString().split("T")[0];
   const weekEndStr = todayStr;
 
@@ -394,25 +395,20 @@ export const renderProcessLoadRatePage = async (req, res) => {
 
   /* ------------------------------------------------------
      📌 공정별 부하율 조회 쿼리
-     - 생산_지시등록(200) ~ 출하_등록(300) 미만만 조회
-     - 작업_완료/강제완료 상태는 제외 (미완료 건만)
+     - 모든 공정을 기준으로 LEFT JOIN (부하율 없는 공정도 표시)
+     - 작업_시작 이상인 데이터만 집계 (금일/금주/금월 계산용)
     ------------------------------------------------------ */
-  let whereCondition = `
-    WHERE o.order_state_code >= ${STATE.생산_지시등록}
-      AND o.order_state_code < ${STATE.출하_등록}
-      AND pp.state_code < ${PERFORMANCE_STATE.작업_완료}
-  `;
-
   // 공정 필터
   const params = [];
+  let processFilter = "";
   if (process_code) {
-    whereCondition += " AND pp.process_code = ?";
+    processFilter = " AND pr.process_code = ?";
     params.push(process_code);
   }
 
   // 검색어 필터 (공정명)
   if (filter_keyword?.trim()) {
-    whereCondition += ` AND (pr.process_name LIKE ? OR pp.process_code LIKE ?)`;
+    processFilter += ` AND (pr.process_name LIKE ? OR pr.process_code LIKE ?)`;
     const keyword = `%${filter_keyword.trim()}%`;
     params.push(keyword, keyword);
   }
@@ -421,21 +417,27 @@ export const renderProcessLoadRatePage = async (req, res) => {
     SELECT 
       pr.process_code,
       pr.process_name,
+      pr.daily_capacity,
       COUNT(DISTINCT pp.order_id) AS total_order_count,
-      SUM(o.qty) AS total_qty,
-      SUM(COALESCE(ptr.labor, 0) * o.qty) AS total_labor,
-      SUM(CASE WHEN DATE(o.closing_dt) = ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END) AS today_labor,
-      SUM(CASE WHEN DATE(o.closing_dt) BETWEEN ? AND ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END) AS week_labor,
-      SUM(CASE WHEN DATE(o.closing_dt) BETWEEN ? AND ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END) AS month_labor
-    FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
-    INNER JOIN ${TABLE.TB_ORDER} AS o ON pp.order_id = o.id
+      COALESCE(SUM(o.qty), 0) AS total_qty,
+      COALESCE(SUM(COALESCE(ptr.labor, 0) * o.qty), 0) AS total_labor,
+      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) = ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS today_labor,
+      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) BETWEEN ? AND ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS week_labor,
+      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) BETWEEN ? AND ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS month_labor
+    FROM ${TABLE.TB_PROCESS} AS pr
+    LEFT JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp 
+      ON pr.process_code = pp.process_code
+      AND pp.state_code >= ${PERFORMANCE_STATE.작업_시작}
+    LEFT JOIN ${TABLE.TB_ORDER} AS o 
+      ON pp.order_id = o.id
+      AND o.order_state_code >= ${STATE.생산_지시등록}
+      AND o.order_state_code < ${STATE.출하_등록}
     LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr 
       ON o.product_code = ptr.product_code 
       AND pp.routing_seq = ptr.routing_seq 
       AND pp.process_code = ptr.process_code
-    LEFT JOIN ${TABLE.TB_PROCESS} AS pr ON pp.process_code = pr.process_code
-    ${whereCondition}
-    GROUP BY pr.process_code, pr.process_name
+    WHERE 1=1 ${processFilter}
+    GROUP BY pr.process_code, pr.process_name, pr.daily_capacity
     ORDER BY pr.process_name ASC
   `;
 
@@ -443,21 +445,21 @@ export const renderProcessLoadRatePage = async (req, res) => {
   const [rows] = await db_query(query, queryParams);
 
   /* ------------------------------------------------------
-     📌 부하율 계산 (1일 처리능력 = 480분 기준, 8시간)
+     📌 부하율 계산 (각 공정의 daily_capacity 기준)
     ------------------------------------------------------ */
-  const DAILY_CAPACITY = 480; // 1일 8시간 = 480분
-  const WEEKLY_CAPACITY = DAILY_CAPACITY * 5; // 주 5일
-  const MONTHLY_CAPACITY = DAILY_CAPACITY * 20; // 월 20일
-
   const items = rows.map((row) => {
-    const todayRate = DAILY_CAPACITY > 0 ? Math.round((row.today_labor / DAILY_CAPACITY) * 100) : 0;
-    const weekRate = WEEKLY_CAPACITY > 0 ? Math.round((row.week_labor / WEEKLY_CAPACITY) * 100) : 0;
-    const monthRate = MONTHLY_CAPACITY > 0 ? Math.round((row.month_labor / MONTHLY_CAPACITY) * 100) : 0;
-    const totalRate = DAILY_CAPACITY > 0 ? Math.round((row.total_labor / DAILY_CAPACITY) * 100) : 0;
+    const dailyCapacity = row.daily_capacity || 480; // 기본값 480분
+    const weeklyCapacity = dailyCapacity * 5; // 주 5일
+    const monthlyCapacity = dailyCapacity * 20; // 월 20일
+
+    const todayRate = dailyCapacity > 0 ? Math.round((row.today_labor / dailyCapacity) * 100) : 0;
+    const weekRate = weeklyCapacity > 0 ? Math.round((row.week_labor / weeklyCapacity) * 100) : 0;
+    const monthRate = monthlyCapacity > 0 ? Math.round((row.month_labor / monthlyCapacity) * 100) : 0;
+    const totalRate = dailyCapacity > 0 ? Math.round((row.total_labor / dailyCapacity) * 100) : 0;
 
     return {
       ...row,
-      daily_capacity: DAILY_CAPACITY,
+      daily_capacity: dailyCapacity,
       today_rate: todayRate,
       week_rate: weekRate,
       month_rate: monthRate,
