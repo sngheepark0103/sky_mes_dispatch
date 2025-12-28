@@ -281,8 +281,12 @@ router.get("/multiple-performance", renderMultiplePerformancePage);
 router.get("/multiple-performance/list", fetchMultiplePerformanceList);
 
 // 가공생산지시 현황
-import { renderMachiningPlanListPage } from "./controllers/production/machiningPlanStatusController.js.js";
+import {
+  renderMachiningPlanListPage,
+  renderProductProcessStatusPage,
+} from "./controllers/production/machiningPlanStatusController.js.js";
 router.get("/machining-plans-list", renderMachiningPlanListPage);
+router.get("/product-process-status", renderProductProcessStatusPage);
 
 /** 출하관리 */
 import {

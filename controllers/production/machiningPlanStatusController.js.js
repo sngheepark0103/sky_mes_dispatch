@@ -1,4 +1,4 @@
-import { STATE, TABLE } from "../../constants/constants.js";
+import { STATE, TABLE, PERFORMANCE_STATE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
 
 /**
@@ -100,5 +100,134 @@ export const renderMachiningPlanListPage = async (req, res) => {
     items: rows,
     filters: { filter_type, filter_keyword, date_type, date_from, date_to, status },
     state_map: STATE,
+  });
+};
+
+/**
+ * 품목별 공정진행현황 조회 페이지
+ * - STATE: 생산_지시등록(200) ~ 출하_등록(300) 미만
+ * - 각 수주별 공정(라우팅) 진행 상태 표시
+ */
+export const renderProductProcessStatusPage = async (req, res) => {
+  const { filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+
+  /* ------------------------------------------------------
+     📌 기본 쿼리: tb_order + tb_product + tb_order_production_performance 조인
+     - 생산_지시등록(200) ~ 출하_등록(300) 미만만 조회
+    ------------------------------------------------------ */
+  let query = `
+    SELECT
+      o.id AS order_id,
+      o.product_code,
+      p.product_name,
+      o.qty,
+      DATE_FORMAT(o.instruction_dt, '%Y-%m-%d') AS instruction_dt,
+      DATE_FORMAT(o.closing_dt, '%Y-%m-%d') AS closing_dt,
+      o.order_state_code,
+      o.urgency AS urgency,
+      o.urgency_reason AS urgency_reason,
+      pp.routing_seq,
+      pp.process_code,
+      pr.process_name,
+      pp.state_code AS performance_state,
+      DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_dt,
+      DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_dt,
+      pp.worker_user_id,
+      u.user_name AS worker_name
+    FROM ${TABLE.TB_ORDER} AS o
+    LEFT JOIN ${TABLE.TB_PRODUCT} AS p
+      ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
+      ON o.id = pp.order_id
+    LEFT JOIN ${TABLE.TB_PROCESS} AS pr
+      ON pp.process_code = pr.process_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u
+      ON pp.worker_user_id = u.user_id
+    WHERE o.order_state_code >= ${STATE.생산_지시등록}
+      AND o.order_state_code < ${STATE.출하_등록}
+  `;
+  const params = [];
+
+  /* ------------------------------------------------------
+     📌 검색유형 필터
+    ------------------------------------------------------ */
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = `%${filter_keyword.trim()}%`;
+
+    switch (filter_type) {
+      case "product_code":
+        query += " AND o.product_code LIKE ?";
+        params.push(keyword);
+        break;
+
+      case "order_id":
+        query += " AND o.id LIKE ?";
+        params.push(keyword);
+        break;
+
+      case "product_name":
+        query += " AND p.product_name LIKE ?";
+        params.push(keyword);
+        break;
+    }
+  }
+
+  /* ------------------------------------------------------
+     📌 날짜 필터
+    ------------------------------------------------------ */
+  if (date_type && date_from && date_to) {
+    if (date_type === "instruction") {
+      query += ` AND DATE(o.instruction_dt) BETWEEN ? AND ?`;
+    } else if (date_type === "closing") {
+      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
+    }
+    params.push(date_from, date_to);
+  }
+
+  query += " ORDER BY o.instruction_dt DESC, o.id DESC, pp.routing_seq ASC";
+
+  const [rows] = await db_query(query, params);
+
+  /* ------------------------------------------------------
+     📌 데이터 그룹핑 (order_id 기준)
+    ------------------------------------------------------ */
+  const orderMap = new Map();
+  for (const row of rows) {
+    if (!orderMap.has(row.order_id)) {
+      orderMap.set(row.order_id, {
+        order_id: row.order_id,
+        product_code: row.product_code,
+        product_name: row.product_name,
+        qty: row.qty,
+        instruction_dt: row.instruction_dt,
+        closing_dt: row.closing_dt,
+        order_state_code: row.order_state_code,
+        urgency: row.urgency,
+        urgency_reason: row.urgency_reason,
+        processes: [],
+      });
+    }
+    if (row.routing_seq) {
+      orderMap.get(row.order_id).processes.push({
+        routing_seq: row.routing_seq,
+        process_code: row.process_code,
+        process_name: row.process_name,
+        performance_state: row.performance_state,
+        start_dt: row.start_dt,
+        end_dt: row.end_dt,
+        worker_user_id: row.worker_user_id,
+        worker_name: row.worker_name,
+      });
+    }
+  }
+
+  const items = Array.from(orderMap.values());
+
+  return res.render("pages/가공생산관리/품목별공정진행현황", {
+    title: "가공생산관리 - 품목별공정진행현황",
+    items,
+    filters: { filter_type, filter_keyword, date_type, date_from, date_to },
+    state_map: STATE,
+    performance_state_map: PERFORMANCE_STATE,
   });
 };
