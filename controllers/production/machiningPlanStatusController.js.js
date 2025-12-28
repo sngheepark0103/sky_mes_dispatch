@@ -465,9 +465,6 @@ export const renderProcessLoadRatePage = async (req, res) => {
     };
   });
 
-  console.log(items);
-  console.log(processList);
-
   return res.render("pages/가공생산관리/공정부하율", {
     title: "가공생산관리 - 공정부하율",
     items,
