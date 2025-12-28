@@ -285,10 +285,12 @@ import {
   renderMachiningPlanListPage,
   renderProductProcessStatusPage,
   renderProcessStatusPage,
+  renderProcessLoadRatePage,
 } from "./controllers/production/machiningPlanStatusController.js.js";
 router.get("/machining-plans-list", renderMachiningPlanListPage);
 router.get("/product-process-status", renderProductProcessStatusPage);
 router.get("/process-status", renderProcessStatusPage);
+router.get("/process-load-rate", renderProcessLoadRatePage);
 
 /** 출하관리 */
 import {

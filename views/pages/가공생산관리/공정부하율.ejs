@@ -70,40 +70,35 @@
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 shadow-sm mb-3">
-    <form class="row g-2 align-items-end">
+    <form method="GET" action="/process-load-rate" class="row g-2 align-items-end">
 
       <!-- 공정 선택 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">공정선택</label>
-        <select class="form-select form-select-sm">
+        <select name="process_code" class="form-select form-select-sm">
           <option value="">전체</option>
-          <option value="절단">절단</option>
-          <option value="밀링">밀링</option>
-          <option value="드릴링">드릴링</option>
-          <option value="탭가공">탭가공</option>
-          <option value="연마">연마</option>
-          <option value="샌딩">샌딩</option>
-          <option value="레이저절단">레이저절단</option>
-          <option value="프레스">프레스</option>
-          <option value="절곡">절곡</option>
-          <option value="검사">검사</option>
+          <% processList.forEach(p => { %>
+          <option value="<%= p.process_code %>" <%= filters.process_code === p.process_code ? 'selected' : '' %>>
+            <%= p.process_name %>
+          </option>
+          <% }); %>
         </select>
       </div>
 
       <!-- 검색어 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색어</label>
-        <input type="text" class="form-control form-control-sm" placeholder="공정명 / Part No">
+        <input type="text" name="filter_keyword" class="form-control form-control-sm" placeholder="공정명" value="<%= filters.filter_keyword || '' %>">
       </div>
 
       <!-- 날짜 유형 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">날짜유형</label>
-        <select class="form-select form-select-sm">
+        <select name="date_type" class="form-select form-select-sm">
           <option value="">전체</option>
-          <option value="order">지시일</option>
-          <option value="delivery">납기일</option>
-          <option value="sales">수주일</option>
+          <option value="order" <%= filters.date_type === 'order' ? 'selected' : '' %>>지시일</option>
+          <option value="delivery" <%= filters.date_type === 'delivery' ? 'selected' : '' %>>납기일</option>
+          <option value="sales" <%= filters.date_type === 'sales' ? 'selected' : '' %>>수주일</option>
         </select>
       </div>
 
@@ -111,9 +106,9 @@
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">기간 선택</label>
         <div class="d-flex align-items-center">
-          <input type="date" class="form-control form-control-sm me-2" style="width:45%;">
+          <input type="date" name="date_from" class="form-control form-control-sm me-2" style="width:45%;" value="<%= filters.date_from || '' %>">
           <span class="me-2">~</span>
-          <input type="date" class="form-control form-control-sm" style="width:45%;">
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:45%;" value="<%= filters.date_to || '' %>">
         </div>
       </div>
 
@@ -167,148 +162,32 @@
           </tr>
         </thead>
         <tbody>
-
-          <!-- 1. 절단 -->
+          <% if (items.length === 0) { %>
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">조회된 데이터가 없습니다.</td>
+          </tr>
+          <% } else { %>
+          <% items.forEach((item, idx) => { 
+              const getRateClass = (rate) => {
+                if (rate >= 80) return 'rate-over';
+                if (rate >= 50) return 'rate-warning';
+                return 'rate-normal';
+              };
+            %>
           <tr>
             <td><input type="checkbox" class="row-check"></td>
-            <td>절단</td>
-            <td>120</td>
-            <td>480</td>
+            <td><%= item.process_name || '-' %></td>
+            <td><%= (item.total_qty || 0).toLocaleString() %></td>
+            <td><%= (item.daily_capacity || 0).toLocaleString() %></td>
 
-            <td>480 / <span class="rate-normal">100%</span></td>
-            <td>2400 / <span class="rate-warning">50%</span></td>
-            <td>8500 / <span class="rate-over">177%</span></td>
+            <td><%= (item.today_labor || 0).toLocaleString() %> / <span class="<%= getRateClass(item.today_rate) %>"><%= item.today_rate %>%</span></td>
+            <td><%= (item.week_labor || 0).toLocaleString() %> / <span class="<%= getRateClass(item.week_rate) %>"><%= item.week_rate %>%</span></td>
+            <td><%= (item.month_labor || 0).toLocaleString() %> / <span class="<%= getRateClass(item.month_rate) %>"><%= item.month_rate %>%</span></td>
 
-            <!-- 총 부하율 -->
-            <td><span class="rate-over">166%</span></td>
+            <td><span class="<%= getRateClass(item.total_rate) %>"><%= item.total_rate %>%</span></td>
           </tr>
-
-          <!-- 2. 밀링 -->
-          <tr>
-            <td><input type="checkbox" class="row-check"></td>
-            <td>밀링</td>
-            <td>60</td>
-            <td>600</td>
-
-            <td>400 / <span class="rate-normal">66%</span></td>
-            <td>2500 / <span class="rate-warning">83%</span></td>
-            <td>7800 / <span class="rate-over">130%</span></td>
-
-            <td><span class="rate-warning">78%</span></td>
-          </tr>
-
-          <!-- 3. 드릴링 -->
-          <tr>
-            <td><input type="checkbox" class="row-check"></td>
-            <td>드릴링</td>
-            <td>40</td>
-            <td>300</td>
-
-            <td>120 / <span class="rate-normal">40%</span></td>
-            <td>900 / <span class="rate-normal">30%</span></td>
-            <td>3200 / <span class="rate-warning">66%</span></td>
-
-            <td><span class="rate-normal">40%</span></td>
-          </tr>
-
-          <!-- 4. 탭가공 -->
-          <tr>
-            <td><input type="checkbox" class="row-check"></td>
-            <td>탭가공</td>
-            <td>20</td>
-            <td>420</td>
-
-            <td>180 / <span class="rate-normal">42%</span></td>
-            <td>950 / <span class="rate-normal">45%</span></td>
-            <td>2800 / <span class="rate-warning">66%</span></td>
-
-            <td><span class="rate-normal">42%</span></td>
-          </tr>
-
-          <!-- 5. 연마 -->
-          <tr>
-            <td><input type="checkbox" class="row-check"></td>
-            <td>연마</td>
-            <td>45</td>
-            <td>500</td>
-
-            <td>300 / <span class="rate-normal">60%</span></td>
-            <td>1800 / <span class="rate-warning">90%</span></td>
-            <td>7000 / <span class="rate-over">140%</span></td>
-
-            <td><span class="rate-warning">60%</span></td>
-          </tr>
-
-          <!-- 6. 샌딩 -->
-          <tr>
-            <td><input type="checkbox" class="row-check"></td>
-            <td>샌딩</td>
-            <td>30</td>
-            <td>500</td>
-
-            <td>250 / <span class="rate-normal">50%</span></td>
-            <td>1400 / <span class="rate-warning">70%</span></td>
-            <td>6000 / <span class="rate-over">120%</span></td>
-
-            <td><span class="rate-warning">70%</span></td>
-          </tr>
-
-          <!-- 7. 레이저절단 -->
-          <tr>
-            <td><input type="checkbox" class="row-check"></td>
-            <td>레이저절단</td>
-            <td>80</td>
-            <td>700</td>
-
-            <td>500 / <span class="rate-normal">71%</span></td>
-            <td>3000 / <span class="rate-warning">85%</span></td>
-            <td>9000 / <span class="rate-over">128%</span></td>
-
-            <td><span class="rate-warning">71%</span></td>
-          </tr>
-
-          <!-- 8. 프레스 -->
-          <tr>
-            <td><input type="checkbox" class="row-check"></td>
-            <td>프레스</td>
-            <td>18</td>
-            <td>450</td>
-
-            <td>90 / <span class="rate-normal">20%</span></td>
-            <td>600 / <span class="rate-normal">13%</span></td>
-            <td>2500 / <span class="rate-warning">55%</span></td>
-
-            <td><span class="rate-normal">20%</span></td>
-          </tr>
-
-          <!-- 9. 절곡 -->
-          <tr>
-            <td><input type="checkbox" class="row-check"></td>
-            <td>절곡</td>
-            <td>15</td>
-            <td>350</td>
-
-            <td>200 / <span class="rate-warning">57%</span></td>
-            <td>1200 / <span class="rate-warning">68%</span></td>
-            <td>5800 / <span class="rate-over">165%</span></td>
-
-            <td><span class="rate-warning">57%</span></td>
-          </tr>
-
-          <!-- 10. 검사 -->
-          <tr>
-            <td><input type="checkbox" class="row-check"></td>
-            <td>검사</td>
-            <td>50</td>
-            <td>400</td>
-
-            <td>350 / <span class="rate-warning">87%</span></td>
-            <td>2000 / <span class="rate-warning">83%</span></td>
-            <td>7500 / <span class="rate-over">187%</span></td>
-
-            <td><span class="rate-over">87%</span></td>
-          </tr>
-
+          <% }); %>
+          <% } %>
         </tbody>
 
 
