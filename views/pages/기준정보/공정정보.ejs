@@ -44,6 +44,7 @@
             <th>No</th>
             <th>공정코드</th>
             <th>공정명</th>
+            <th>1일 처리능력(분)</th>
             <th>세부내용</th>
             <th>등록일</th>
           </tr>
@@ -56,13 +57,14 @@
             <td><%= idx+1 %></td>
             <td><%= p.process_code %></td>
             <td><%= p.process_name %></td>
+            <td><%= p.daily_capacity || 0 %></td>
             <td><%= p.description || '' %></td>
             <td><%= p.created_at ||'' %></td>
           </tr>
           <% }) %>
           <% } else { %>
           <tr>
-            <td colspan="8" class="text-center text-muted">등록된 공정이 없습니다.</td>
+            <td colspan="7" class="text-center text-muted">등록된 공정이 없습니다.</td>
           </tr>
           <% } %>
         </tbody>

@@ -37,6 +37,10 @@
             <label class="form-label fw-semibold">공정명 <span class="text-danger">*</span></label>
             <input type="text" name="process_name" class="form-control form-control-sm" required placeholder="예: 절단" />
           </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">1일 처리능력(분)</label>
+            <input type="number" name="daily_capacity" class="form-control form-control-sm" value="480" min="0" placeholder="예: 480" />
+          </div>
           <div class="col-md-12">
             <label class="form-label fw-semibold">세부내용</label>
             <textarea name="description" class="form-control form-control-sm" rows="3" placeholder="예: 절단기 1호기를 이용한 소재 절단 작업"></textarea>

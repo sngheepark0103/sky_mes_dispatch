@@ -36,6 +36,10 @@
           <label class="form-label fw-semibold">모델명</label>
           <input type="text" name="model" value="<%= facility.model || '' %>" class="form-control form-control-sm" placeholder="예: DM-4000" />
         </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">1일 처리능력(분)</label>
+          <input type="number" name="daily_capacity" value="<%= facility.daily_capacity || 0 %>" class="form-control form-control-sm" min="0" />
+        </div>
 
         <div class="col-12 text-end mt-3">
           <a href="/facilities" class="btn btn-secondary btn-sm px-4">목록</a>

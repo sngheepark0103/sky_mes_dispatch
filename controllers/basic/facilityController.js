@@ -40,7 +40,7 @@ export const renderFacilityInsert = (req, res) => {
 
 /** 🆕 설비 등록 처리 */
 export const insertFacility = async (req, res) => {
-  const { facility_code, facility_name, facility_type, location, manufacturer, model } = req.body;
+  const { facility_code, facility_name, facility_type, location, manufacturer, model, daily_capacity } = req.body;
 
   if (!facility_code || !facility_name) {
     return res.send(`
@@ -65,10 +65,19 @@ export const insertFacility = async (req, res) => {
   await db_query(
     `
       INSERT INTO ${TABLE.TB_FACILITY}
-        (facility_code, facility_name, facility_type, location, manufacturer, model, created_user_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+        (facility_code, facility_name, facility_type, location, manufacturer, model, daily_capacity, created_user_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `,
-    [facility_code, facility_name, facility_type, location, manufacturer, model, req?.user?.id ?? "system"]
+    [
+      facility_code,
+      facility_name,
+      facility_type,
+      location,
+      manufacturer,
+      model,
+      daily_capacity || 0,
+      req?.user?.id ?? "system",
+    ]
   );
 
   return res.send(`
@@ -95,15 +104,24 @@ export const renderFacilityUpdate = async (req, res) => {
 /** ✏️ 설비 수정 처리 */
 export const updateFacility = async (req, res) => {
   const { facility_id } = req.params;
-  const { facility_name, facility_type, location, manufacturer, model } = req.body;
+  const { facility_name, facility_type, location, manufacturer, model, daily_capacity } = req.body;
 
   await db_query(
     `
       UPDATE ${TABLE.TB_FACILITY}
-      SET facility_name=?, facility_type=?, location=?, manufacturer=?, model=?, updated_user_id=?
+      SET facility_name=?, facility_type=?, location=?, manufacturer=?, model=?, daily_capacity=?, updated_user_id=?
       WHERE id=?
       `,
-    [facility_name, facility_type, location, manufacturer, model, req?.user?.id ?? "system", facility_id]
+    [
+      facility_name,
+      facility_type,
+      location,
+      manufacturer,
+      model,
+      daily_capacity || 0,
+      req?.user?.id ?? "system",
+      facility_id,
+    ]
   );
 
   return res.send(`

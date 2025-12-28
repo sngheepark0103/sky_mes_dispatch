@@ -43,7 +43,7 @@ export const renderProcessInsert = async (req, res) => {
 
 /** 🆕 등록 처리 */
 export const insertProcess = async (req, res) => {
-  const { process_code, process_name, description } = req.body;
+  const { process_code, process_name, description, daily_capacity } = req.body;
   let { document_ids, document_remarks } = req.body;
 
   if (!process_code || !process_name) {
@@ -68,10 +68,10 @@ export const insertProcess = async (req, res) => {
   await db_query(
     `
       INSERT INTO ${TABLE.TB_PROCESS}
-        (process_code, process_name, description, created_user_id)
-      VALUES (?, ?, ?, ?)
+        (process_code, process_name, description, daily_capacity, created_user_id)
+      VALUES (?, ?, ?, ?, ?)
       `,
-    [process_code, process_name, description, req?.user?.id ?? "system"]
+    [process_code, process_name, description, daily_capacity || 0, req?.user?.id ?? "system"]
   );
 
   // 문서 연결 처리
@@ -130,15 +130,15 @@ export const renderProcessUpdate = async (req, res) => {
 /** ✏️ 수정 처리 */
 export const updateProcess = async (req, res) => {
   const { id } = req.params;
-  const { process_name, description } = req.body;
+  const { process_name, description, daily_capacity } = req.body;
 
   await db_query(
     `
       UPDATE ${TABLE.TB_PROCESS}
-      SET process_name=?, description=?, updated_user_id=?
+      SET process_name=?, description=?, daily_capacity=?, updated_user_id=?
       WHERE id=?
       `,
-    [process_name, description, req?.user?.id ?? "system", id]
+    [process_name, description, daily_capacity || 0, req?.user?.id ?? "system", id]
   );
 
   return res.send(`
