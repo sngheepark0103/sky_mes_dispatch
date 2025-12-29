@@ -25,7 +25,7 @@ export const getAllRoutings = async (req, res) => {
 
     if (product) {
       // 공정 목록 조회
-      process_list = (await db_query(`SELECT * FROM ${TABLE.TB_PROCESS}`))[0];
+      process_list = (await db_query(`SELECT * FROM ${TABLE.TB_PROCESS} order by process_code`))[0];
       for (const p of process_list) {
         process_obj[p.process_code] = p;
       }

@@ -98,10 +98,8 @@
         <tr>
           <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
           <th>Oper</th>
-          <th>공정코드</th>
-          <th>공정명</th>
-          <th>설비코드</th>
-          <th>설비명</th>
+          <th>공정코드 / 공정명</th>
+          <th>설비코드 / 설비명</th>
           <th>표준공수(분)</th>
           <th>구분</th>
         </tr>
@@ -111,25 +109,23 @@
         <% routing_list.forEach((r, i) => { %>
         <tr class="routing-row" data-oper="<%= r.routing_seq %>" data-id="<%= r.routing_id || '' %>">
           <td><input type="checkbox" class="row-check" /></td>
-          <td><input type="number" class="form-control form-control-sm oper-input" value="<%= r.routing_seq %>" style="width:60px;" /></td>
+          <td><input type="number" class="form-control form-control-sm oper-input" value="<%= r.routing_seq %>" style="width:60px;" disabled/></td>
           <td>
             <select class="form-select form-select-sm process-code">
               <option value="">선택</option>
               <% process_list.forEach(p => { %>
-              <option value="<%= p.process_code %>" <%= p.process_code === r.process_code ? 'selected' : '' %>><%= p.process_code %></option>
+              <option value="<%= p.process_code %>" <%= p.process_code === r.process_code ? 'selected' : '' %>><%= p.process_code %> / <%= p.process_name %></option>
               <% }) %>
             </select>
           </td>
-          <td><input class="form-control form-control-sm process-name" value="<%= r.process_name || '' %>" disabled /></td>
           <td>
             <select class="form-select form-select-sm facility-code">
               <option value="">선택</option>
               <% facility_list.forEach(f => { %>
-              <option value="<%= f.facility_code %>" <%= f.facility_code === r.facility_code ? 'selected' : '' %>><%= f.facility_code %></option>
+              <option value="<%= f.facility_code %>" <%= f.facility_code === r.facility_code ? 'selected' : '' %>><%= f.facility_code %> / <%= f.model %></option>
               <% }) %>
             </select>
           </td>
-          <td><input class="form-control form-control-sm facility-name" value="<%= r.facility_name || '' %>" disabled /></td>
           <td><input type="number" class="form-control form-control-sm std-time" value="<%= r.std_time || 0 %>" /></td>
           <td>
             <select class="form-select form-select-sm work-type">
@@ -141,7 +137,7 @@
         <% }) %>
         <% } else { %>
         <tr class="empty-row">
-          <td colspan="8" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td>
+          <td colspan="6" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td>
         </tr>
         <% } %>
       </tbody>
@@ -197,66 +193,97 @@
       }
     });
 
-    // 행추가
+     // 행추가
     const btnAddRow = document.getElementById("btnAddRow");
     if (btnAddRow) {
       btnAddRow.addEventListener("click", () => {
-        // 빈 행이 있으면 제거
+        // 빈 행 제거
         const emptyRow = routingTable.querySelector(".empty-row");
         if (emptyRow) emptyRow.remove();
 
-        // 마지막 Oper 값 계산
-        const rows = [...routingTable.querySelectorAll("tr.routing-row")];
-        let lastOper = 0;
-        rows.forEach(r => {
-          const operInput = r.querySelector(".oper-input");
-          if (operInput) {
-            const val = parseInt(operInput.value) || 0;
-            if (val > lastOper) lastOper = val;
-          }
-        });
-        const newOper = lastOper + 10;
+        const allRows = [...routingTable.querySelectorAll("tr.routing-row")];
+        const checkedRows = [...routingTable.querySelectorAll(".row-check:checked")];
 
-        // 공정 옵션 생성
+        let insertAfterRow = null;
+        let newOper = 10;
+
+        if (checkedRows.length > 0) {
+          // ✅ 가장 마지막으로 체크된 행
+          insertAfterRow = checkedRows[checkedRows.length - 1].closest("tr");
+          const baseOper = parseInt(insertAfterRow.querySelector(".oper-input").value) || 0;
+          newOper = baseOper + 10;
+
+          // ✅ 아래쪽 행 oper 10씩 밀기
+          let shift = false;
+          allRows.forEach(row => {
+            if (row === insertAfterRow) {
+              shift = true;
+              return;
+            }
+            if (shift) {
+              const operInput = row.querySelector(".oper-input");
+              operInput.value = parseInt(operInput.value) + 10;
+            }
+          });
+        } else {
+          // 체크된 행 없으면 맨 마지막
+          let lastOper = 0;
+          allRows.forEach(r => {
+            const v = parseInt(r.querySelector(".oper-input")?.value) || 0;
+            if (v > lastOper) lastOper = v;
+          });
+          newOper = lastOper + 10;
+        }
+
+        // 공정 옵션
         const processOptions = processList.map(p =>
-          `<option value="${p.process_code}">${p.process_code}</option>`
+          `<option value="${p.process_code}">${p.process_code} / ${p.process_name}</option>`
         ).join("");
 
-        // 설비 옵션 생성
+        // 설비 옵션
         const facilityOptions = facilityList.map(f =>
-          `<option value="${f.facility_code}">${f.facility_code}</option>`
+          `<option value="${f.facility_code}">${f.facility_code} / ${f.model}</option>`
         ).join("");
 
-        const newRow = `
-        <tr class="routing-row" data-oper="${newOper}" data-id="">
-          <td><input type="checkbox" class="row-check" /></td>
-          <td><input type="number" class="form-control form-control-sm oper-input" value="${newOper}" style="width:60px;" /></td>
-          <td>
-            <select class="form-select form-select-sm process-code">
-              <option value="">선택</option>
-              ${processOptions}
-            </select>
-          </td>
-          <td><input class="form-control form-control-sm process-name" disabled /></td>
-          <td>
-            <select class="form-select form-select-sm facility-code">
-              <option value="">선택</option>
-              ${facilityOptions}
-            </select>
-          </td>
-          <td><input class="form-control form-control-sm facility-name" disabled /></td>
-          <td><input type="number" class="form-control form-control-sm std-time" value="0" /></td>
-          <td>
-            <select class="form-select form-select-sm work-type">
-              <option value="사내">사내</option>
-              <option value="외주">외주</option>
-            </select>
-          </td>
-        </tr>
-      `;
-        routingTable.insertAdjacentHTML("beforeend", newRow);
+        const newRowHtml = `
+          <tr class="routing-row" data-oper="${newOper}" data-id="">
+            <td><input type="checkbox" class="row-check" /></td>
+            <td>
+              <input type="number" class="form-control form-control-sm oper-input"
+                    value="${newOper}" style="width:60px;" disabled />
+            </td>
+            <td>
+              <select class="form-select form-select-sm process-code">
+                <option value="">선택</option>
+                ${processOptions}
+              </select>
+            </td>
+            <td>
+              <select class="form-select form-select-sm facility-code">
+                <option value="">선택</option>
+                ${facilityOptions}
+              </select>
+            </td>
+            <td>
+              <input type="number" class="form-control form-control-sm std-time" value="0" />
+            </td>
+            <td>
+              <select class="form-select form-select-sm work-type">
+                <option value="사내">사내</option>
+                <option value="외주">외주</option>
+              </select>
+            </td>
+          </tr>
+        `;
+
+        if (insertAfterRow) {
+          insertAfterRow.insertAdjacentHTML("afterend", newRowHtml);
+        } else {
+          routingTable.insertAdjacentHTML("beforeend", newRowHtml);
+        }
       });
     }
+
 
     // 삭제
     const btnDeleteRow = document.getElementById("btnDeleteRow");
@@ -279,7 +306,7 @@
         if (!routingTable.querySelector("tr.routing-row")) {
           routingTable.innerHTML = `
           <tr class="empty-row">
-            <td colspan="8" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td>
+            <td colspan="6" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td>
           </tr>
         `;
         }
