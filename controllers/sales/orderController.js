@@ -323,7 +323,7 @@ export const deleteOrders = async (req, res) => {
       const invalidList = invalid.map((i) => `"${i.id}"`).join(", ");
       return res.json({
         success: false,
-        message: `Order No: [${invalidList}]는 진행 중인 수주이므로 삭제할 수 없습니다.`,
+        message: `Order no: [${invalidList}]는 진행 중인 수주이므로 삭제할 수 없습니다.`,
       });
     }
 
@@ -400,7 +400,7 @@ export const uploadOrdersExcel = async (req, res) => {
 
     // 열 매핑
     const parsed = rows.map((r, idx) => {
-      const product_code = String(r["Part No"] ?? "").trim();
+      const product_code = String(r["Part no"] ?? "").trim();
       const customer_code = String(r["거래처코드"] ?? "").trim();
       const qty = Number(String(r["수량"] ?? "0").replace(/[,]/g, "")) || 0;
       const price = Number(String(r["단가(₩)"] ?? "0").replace(/[,]/g, "")) || 0;
@@ -436,7 +436,7 @@ export const uploadOrdersExcel = async (req, res) => {
         continue;
       }
 
-      // Part No 유효성 체크
+      // Part no 유효성 체크
       const [validProduct] = await db_query(`SELECT product_code FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [
         p.product_code,
       ]);

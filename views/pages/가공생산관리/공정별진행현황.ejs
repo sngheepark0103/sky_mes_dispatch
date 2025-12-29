@@ -46,8 +46,8 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select name="filter_type" class="form-select form-select-sm">
-          <option value="product_code" <%= filters?.filter_type === 'product_code' ? 'selected' : '' %>>Part No</option>
-          <option value="order_id" <%= filters?.filter_type === 'order_id' ? 'selected' : '' %>>order no</option>
+          <option value="product_code" <%= filters?.filter_type === 'product_code' ? 'selected' : '' %>>Part no</option>
+          <option value="order_id" <%= filters?.filter_type === 'order_id' ? 'selected' : '' %>>Order no</option>
           <option value="product_name" <%= filters?.filter_type === 'product_name' ? 'selected' : '' %>>Part name</option>
         </select>
       </div>
@@ -100,8 +100,8 @@
       <thead class="table-light">
         <tr>
           <th style="width:40px"><input type="checkbox" id="checkAll"></th>
-          <th>order no</th>
-          <th>Part No</th>
+          <th>Order no</th>
+          <th>Part no</th>
           <th>Part name</th>
           <th>수량</th>
           <th>공정순서</th>
