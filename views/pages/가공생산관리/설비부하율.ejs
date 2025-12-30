@@ -151,12 +151,9 @@
             <th><input type="checkbox" id="checkAll"></th>
 
             <th>설비명</th>
-            <th>총 지시수량</th>
-            <th>리드타임</th>
-
-            <th>금일 총 표준공수</th>
-            <th>금주 총 표준공수</th>
-            <th>금월 총 표준공수</th>
+            <th>금일 부하율</th>
+            <th>금주 부하율</th>
+            <th>금월 부하율</th>
 
             <th>총 부하율 (총 부하율 정책 확정 필요)</th>
           </tr>
@@ -177,9 +174,6 @@
           <tr>
             <td><input type="checkbox" class="row-check"></td>
             <td><%= item.facility_name || '-' %></td>
-            <td><%= (item.total_qty || 0).toLocaleString() %></td>
-            <td><%= (item.daily_capacity || 0).toLocaleString() %></td>
-
             <td><%= (item.today_labor || 0).toLocaleString() %> / <span class="<%= getRateClass(item.today_rate) %>"><%= item.today_rate %>%</span></td>
             <td><%= (item.week_labor || 0).toLocaleString() %> / <span class="<%= getRateClass(item.week_rate) %>"><%= item.week_rate %>%</span></td>
             <td><%= (item.month_labor || 0).toLocaleString() %> / <span class="<%= getRateClass(item.month_rate) %>"><%= item.month_rate %>%</span></td>

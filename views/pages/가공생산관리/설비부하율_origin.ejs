@@ -1,0 +1,170 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<style>
+  .load-legend {
+    display: flex;
+    gap: 20px;
+    font-size: 13px;
+    align-items: center;
+  }
+  .legend-item { display:flex; gap:5px; align-items:center; }
+  .legend-dot { width:14px; height:14px; border-radius:3px; display:inline-block; }
+
+  .lg-normal { background:#2e7d32; }
+  .lg-warning { background:#ff9800; }
+  .lg-over { background:#d32f2f; }
+
+  .rate-normal { color:#2e7d32; font-weight:600; }
+  .rate-warning { color:#ff9800; font-weight:600; }
+  .rate-over { color:#d32f2f; font-weight:700; }
+
+  .badge-ok { background:#2e7d32; }
+  .badge-risk { background:#ff9800; }
+  .badge-bottleneck { background:#d32f2f; }
+</style>
+
+<div class="main-content p-4">
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-gear-wide-connected fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">생산관리 - 설비 부하율</h2>
+    </div>
+    <small class="text-secondary fw-semibold">생산관리 ＞ 설비부하율</small>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 shadow-sm mb-3">
+    <form class="row g-2 align-items-end">
+
+      <!-- 설비 선택 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">설비선택</label>
+        <select class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="FAC-001">FAC-001 / 프레스-01</option>
+          <option value="FAC-002">FAC-002 / CNC-02</option>
+          <option value="FAC-003">FAC-003 / 용접-라인A</option>
+        </select>
+      </div>
+
+      <!-- 날짜유형 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select class="form-select form-select-sm">
+          <option>전체</option>
+          <option>수주일</option>
+          <option>지시일</option>
+          <option>납기일</option>
+        </select>
+      </div>
+
+      <!-- 기간 -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기간 선택</label>
+        <div class="d-flex align-items-center">
+          <input type="date" id="dateFrom" class="form-control form-control-sm me-2" style="width:45%;">
+          <span class="me-2">~</span>
+          <input type="date" id="dateTo" class="form-control form-control-sm" style="width:45%;">
+        </div>
+      </div>
+
+      <div class="col-md-1 ms-auto text-end">
+        <button type="button" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- 📋 설비 부하율 목록 -->
+  <div class="card p-3 shadow-sm">
+
+    <!-- 제목 + 범례 -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h6 class="fw-bold mb-1">설비별 부하율 목록</h6>
+        <div style="color:#d9534f; font-size:13px;">
+          ※ 수주일 ~ 리드타임 기준으로 산출
+        </div>
+      </div>
+
+      <div class="load-legend">
+        <div class="legend-item"><span class="legend-dot lg-normal"></span> 정상 (≤50%)</div>
+        <div class="legend-item"><span class="legend-dot lg-warning"></span> 주의 (50~80%)</div>
+        <div class="legend-item"><span class="legend-dot lg-over"></span> 초과 (≥80%)</div>
+      </div>
+    </div>
+
+    <div class="table-scroll-x">
+      <table class="table table-bordered table-hover align-middle datatable nowrap text-center w-100">
+        <thead class="table-light">
+          <tr>
+            <th><input type="checkbox" id="checkAll"></th>
+            <th>설비코드</th>
+            <th>설비명</th>
+            <th>합산표준공수(H)</th>
+            <th>가용공수(H)</th>
+            <th>부하율</th>
+            <th>병목여부</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          <tr>
+            <td><input type="checkbox"></td>
+            <td>FAC-001</td>
+            <td>프레스-01</td>
+            <td>50</td>
+            <td>120</td>
+            <td><span class="rate-normal">42%</span></td>
+            <td><span class="badge badge-ok text-white">정상</span></td>
+          </tr>
+
+          <tr>
+            <td><input type="checkbox"></td>
+            <td>FAC-002</td>
+            <td>CNC-02</td>
+            <td>109</td>
+            <td>160</td>
+            <td><span class="rate-warning">68%</span></td>
+            <td><span class="badge badge-risk text-white">주의</span></td>
+          </tr>
+
+          <tr>
+            <td><input type="checkbox"></td>
+            <td>FAC-003</td>
+            <td>용접-라인A</td>
+            <td>174</td>
+            <td>140</td>
+            <td><span class="rate-over">124%</span></td>
+            <td><span class="badge badge-bottleneck text-white">병목</span></td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.disableRowSelect = true;
+
+  /* 기간 기본값 세팅 */
+  document.addEventListener("DOMContentLoaded", () => {
+    const fromEl = document.getElementById("dateFrom");
+    const toEl = document.getElementById("dateTo");
+
+    const today = new Date();
+    const nextWeek = new Date();
+    nextWeek.setDate(today.getDate() + 7);
+
+    const formatDate = (d) => d.toISOString().slice(0, 10);
+
+    fromEl.value = formatDate(today);
+    toEl.value = formatDate(nextWeek);
+  });
+</script>

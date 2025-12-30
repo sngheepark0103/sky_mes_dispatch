@@ -354,4 +354,8 @@ router.get("/test_222", (req, res) => {
   res.render("pages/가공생산관리/생산실적등록(다중)_origin");
 });
 
+router.get("/test_333", (req, res) => {
+  res.render("pages/가공생산관리/설비부하율_origin");
+});
+
 export default router;
