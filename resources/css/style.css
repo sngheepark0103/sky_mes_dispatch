@@ -207,7 +207,9 @@ body {
 /* 테이블 외곽 */
 table.dataTable {
   width: 100% !important;
-  border: 1px solid #b0b3b5 !important;
+  border-width: 1px 0 !important;
+  border-style: solid !important;
+  border-color: #b0b3b5 !important;
   border-radius: 6px;
   border-collapse: separate !important;
   border-spacing: 0;

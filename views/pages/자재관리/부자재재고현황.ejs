@@ -2,115 +2,177 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
-
   <!-- 페이지 헤더 -->
   <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-    <div class="d-flex align-items-center gap-2"> 
-      <i class="bi bi-boxes fs-4 text-primary"></i>
-      <h2 class="fw-bold mb-0 text-dark">부자재 재고현황</h2>
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-box-seam fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">부자재</h2>
     </div>
-    <small class="text-secondary fw-semibold">재고관리 ＞ 부자재 재고현황</small>
+    <small class="text-secondary fw-semibold">자재관리 ＞ 부자재</small>
   </div>
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form method="get" class="row g-2 align-items-end">
-
-      <div class="col-md-4">
+    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/materials">
+      <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">자재코드</label>
-        <input type="text"
-               name="material_code"
-               value="<%= query.material_code || '' %>"
-               class="form-control form-control-sm">
+        <input type="text" name="material_code" value="" class="form-control form-control-sm" placeholder="예: MAT001">
       </div>
-
-      <div class="col-md-4">
-        <label class="form-label fw-semibold mb-1">Part name</label>
-        <input type="text"
-               name="material_name"
-               value="<%= query.material_name || '' %>"
-               class="form-control form-control-sm">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">자재명</label>
+        <input type="text" name="material_name" value="" class="form-control form-control-sm" placeholder="예: 볼트">
       </div>
-
-      <div class="col-md-4">
-      <label class="form-label fw-semibold mb-1">각 제품의 명칭</label>
-      <input type="text"
-            name="product_name"   
-            value="<%= query.product_name || '' %>"
-            class="form-control form-control-sm"
-            placeholder="각 제품의 명칭">
-    </div>
-
-
-      <div class="col-md-12 text-end mt-2">
+      <div class="col-md-3">
+       
+      </div>
+      <div class="col-md-3 text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
       </div>
-
     </form>
   </div>
 
-  <!-- 📋 부자재 재고현황 테이블 -->
-  <div class="card p-3 shadow-sm">
-      <table class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+    <div class="card p-3 shadow-sm">
+      <h6 class="fw-bold mb-0">부자재 등록</h6>
+      <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
+        <a href="" class="btn btn-success btn-sm px-3">등록</a>
+        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
+      </div>
+    <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
+      <thead class="table-light">
+        <tr>
+          <th>No</th>
+          <th>사업</th>
+          <th>PO</th>
+          <th>자재코드</th>
+          <th>Part name</th>
+          <th>Description</th>
+          <th>TYPE</th>
+          <th>LOT NO</th>
+          <th>구매 수량</th>
+          <th>단위</th>
+          <th>실자재 입고일</th>
+          <th>MFG DATE</th>
+          <th>SHELF LIFE</th>
+          <th>EXPIRE DATE</th>
+          <th>MFG 업체</th>
+          <th>유해여부</th>
+          <th>각 제품의 명칭</th>
+          <th>사용량 (L / kg 환산)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>A사업</td>
+          <td>PO-2024-101</td>
+          <td>SUB-CLN-001</td>
+          <td>세척제</td>
+          <td>설비 세척용</td>
+          <td>CHEMICAL</td>
+          <td>LOT-240301</td>
+          <td class="fw-semibold text-primary">100</td>
+          <td>L</td>
+          <td>2024-03-01</td>
+          <td>2024-02-20</td>
+          <td>12개월</td>
+          <td>2025-02-20</td>
+          <td>ABC케미칼</td>
+          <td>Y</td>
+          <td>알카라인 세척제</td>
+          <td>0.5 L</td>
+        </tr>
 
-        <thead class="table-light">
-          <tr>
-            <th>No</th>
-            <th>사업</th>
-            <th>PO</th>
-            <th>자재코드</th>
-            <th>Part name</th>
-            <th>Description</th>
-            <th>TYPE</th>
-            <th>LOT NO</th>
-            <th>구매 수량</th>
-            <th>단위</th>
-            <th>실자재 입고일</th>
-            <th>재고 현황</th>
-            <th>MFG DATE</th>
-            <th>SHELF LIFE</th>
-            <th>EXPIRE DATE</th>
-            <th>MFG 업체</th>
-            <th>유해여부</th>
-            <th>각 제품의 명칭</th>
-            <th>사용량 (L / kg 환산)</th>
-          </tr>
-        </thead>
+        <tr>
+          <td>2</td>
+          <td>A사업</td>
+          <td>PO-2024-102</td>
+          <td>SUB-CLN-001</td>
+          <td>세척제</td>
+          <td>설비 세척용</td>
+          <td>CHEMICAL</td>
+          <td>LOT-240305</td>
+          <td class="fw-semibold text-primary">150</td>
+          <td>L</td>
+          <td>2024-03-05</td>
+          <td>2024-02-25</td>
+          <td>12개월</td>
+          <td>2025-02-25</td>
+          <td>ABC케미칼</td>
+          <td>Y</td>
+          <td>알카라인 세척제</td>
+          <td>0.5 L</td>
+        </tr>
 
-        <tbody>
-        <% if (!list || list.length === 0) { %>
-          <tr>
-            <td colspan="19" class="text-center">조회된 데이터가 없습니다.</td>
-          </tr>
-        <% } else { %>
-          <% list.forEach(row => { %>
-            <tr>
-              <td><%= row.no %></td>
-              <td><%= row.project || '' %></td>
-              <td><%= row.po || '' %></td>
-              <td><%= row.material_code %></td>
-              <td><%= row.material_name %></td>
-              <td><%= row.description %></td>
-              <td><%= row.type %></td>
-              <td><%= row.lot_no %></td>
-              <td class="text-end"><%= row.purchase_qty %></td>
-              <td><%= row.unit %></td>
-              <td><%= row.in_date %></td>
-              <td class="text-end"><%= row.stock_qty %></td>
-              <td><%= row.mfg_date || '' %></td>
-              <td><%= row.shelf_life ? row.shelf_life + '개월' : '' %></td>
-              <td><%= row.expire_date || '' %></td>
-              <td><%= row.manufacturer || '' %></td>
-              <td><%= row.hazardous %></td>
-              <td><%= row.product_alias || '' %></td>
-              <td><%= row.usage_qty || '' %></td>
-            </tr>
-          <% }) %>
-        <% } %>
-        </tbody>
+        <tr>
+          <td>3</td>
+          <td>A사업</td>
+          <td>PO-2024-103</td>
+          <td>SUB-CLN-001</td>
+          <td>세척제</td>
+          <td>설비 세척용</td>
+          <td>CHEMICAL</td>
+          <td>LOT-240310</td>
+          <td class="fw-semibold text-primary">250</td>
+          <td>L</td>
+          <td>2024-03-10</td>
+          <td>2024-03-01</td>
+          <td>12개월</td>
+          <td>2025-03-01</td>
+          <td>ABC케미칼</td>
+          <td>Y</td>
+          <td>알카라인 세척제</td>
+          <td>0.5 L</td>
+        </tr>
+      </tbody>
+    </table>
 
-      </table>
+    </div>
 
-  </div>
-
+    <div class="card p-3 shadow-sm  mt-5">
+    <h6 class="fw-bold mb-0">부자재 재고현황</h6>
+    <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
+      <thead class="table-light">
+        <tr>
+          <th>No</th>
+          <th>사업</th>
+          <th>PO</th>
+          <th>자재코드</th>
+          <th>Part name</th>
+          <th>Description</th>
+          <th>TYPE</th>
+          <th>LOT NO</th>
+          <th>단위</th>
+          <th>재고 현황</th>
+          <th>MFG DATE</th>
+          <th>SHELF LIFE</th>
+          <th>EXPIRE DATE</th>
+          <th>MFG 업체</th>
+          <th>유해여부</th>
+          <th>각 제품의 명칭</th>
+          <th>사용량 (L / kg 환산)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>A사업</td>
+          <td>-</td>
+          <td>SUB-CLN-001</td>
+          <td>세척제</td>
+          <td>설비 세척용</td>
+          <td>CHEMICAL</td>
+          <td>LOT-ALL</td>
+          <td>L</td>
+          <td class="fw-bold text-primary">500</td> <!-- 🔥 100 + 150 + 250 -->
+          <td>2024-02-20</td>
+          <td>12개월</td>
+          <td>2025-03-01</td>
+          <td>ABC케미칼</td>
+          <td>Y</td>
+          <td>알카라인 세척제</td>
+          <td>0.5 L</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
 </div>
