@@ -52,59 +52,55 @@
 
   <!-- 📋 하드웨어 재고현황 테이블 -->
   <div class="card p-3 shadow-sm">
+    <table class="table table-bordered table-hover align-middle datatable nowrap">
+      <thead class="table-light">
+        <tr>
+          <th>No</th>
+          <th>사업</th>
+          <th>PO</th>
+          <th>Part name</th>
+          <th>Description</th>
+          <th>자재 TAG</th>
+          <th>Lot No</th>
+          <th>구매 수량</th>
+          <th>단위</th>
+          <th>실자재 입고일</th>
+          <th>재고 현황</th>
+          <th>잉여 현황</th>
+          <th>총 재고</th>
+          <th>MFG 업체</th>
+          <th>비고</th>
+        </tr>
+      </thead>
 
-    <div class="table-scroll-x">
-      <table class="table table-bordered table-hover align-middle datatable nowrap">
-        <thead class="table-light">
+      <tbody>
+        <% if (!list || list.length === 0) { %>
           <tr>
-            <th>No</th>
-            <th>사업</th>
-            <th>PO</th>
-            <th>Part name</th>
-            <th>Description</th>
-            <th>자재 TAG</th>
-            <th>Lot No</th>
-            <th>구매 수량</th>
-            <th>단위</th>
-            <th>실자재 입고일</th>
-            <th>재고 현황</th>
-            <th>잉여 현황</th>
-            <th>총 재고</th>
-            <th>MFG 업체</th>
-            <th>비고</th>
+            <td colspan="15" class="text-center">조회된 데이터가 없습니다.</td>
           </tr>
-        </thead>
-
-        <tbody>
-          <% if (!list || list.length === 0) { %>
+        <% } else { %>
+          <% list.forEach(row => { %>
             <tr>
-              <td colspan="15" class="text-center">조회된 데이터가 없습니다.</td>
+              <td><%= row.no %></td>
+              <td><%= row.project || '' %></td>
+              <td><%= row.po || '' %></td>
+              <td><%= row.material_name %></td>
+              <td><%= row.description %></td>
+              <td><%= row.tag_no %></td>
+              <td><%= row.lot_no %></td>
+              <td class="text-end"><%= row.purchase_qty %></td>
+              <td><%= row.unit %></td>
+              <td><%= row.in_date %></td>
+              <td class="text-end"><%= row.stock_qty %></td>
+              <td class="text-end"><%= row.surplus_qty %></td>
+              <td class="text-end"><%= row.total_qty %></td>
+              <td><%= row.manufacturer || '' %></td>
+              <td><%= row.remark || '' %></td>
             </tr>
-          <% } else { %>
-            <% list.forEach(row => { %>
-              <tr>
-                <td><%= row.no %></td>
-                <td><%= row.project || '' %></td>
-                <td><%= row.po || '' %></td>
-                <td><%= row.material_name %></td>
-                <td><%= row.description %></td>
-                <td><%= row.tag_no %></td>
-                <td><%= row.lot_no %></td>
-                <td class="text-end"><%= row.purchase_qty %></td>
-                <td><%= row.unit %></td>
-                <td><%= row.in_date %></td>
-                <td class="text-end"><%= row.stock_qty %></td>
-                <td class="text-end"><%= row.surplus_qty %></td>
-                <td class="text-end"><%= row.total_qty %></td>
-                <td><%= row.manufacturer || '' %></td>
-                <td><%= row.remark || '' %></td>
-              </tr>
-            <% }) %>
-          <% } %>
-        </tbody>
-      </table>
-    </div>
-
+          <% }) %>
+        <% } %>
+      </tbody>
+    </table>
   </div>
 
 </div>

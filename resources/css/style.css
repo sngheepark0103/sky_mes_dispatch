@@ -171,148 +171,112 @@ body {
   border-radius: 6px;
   background-color: #f2f4f5;
 }
-
 /* ────────────────────────────────
- 📊 DataTables
+ 📊 DataTables (FINAL)
 ──────────────────────────────── */
+
 /* ================================
-   📊 DataTable 가로 스크롤 (페이지 전용)
+   📊 가로 스크롤 컨테이너
 ================================ */
 .table-scroll-x {
   width: 100%;
-  overflow-x: auto;     /* ⭐ 핵심 */
+  overflow-x: auto;
   overflow-y: hidden;
   white-space: nowrap;
 }
 
-/* DataTables가 width 계산한 값을 존중 */
-.table-scroll-x table {
-  width: max-content;   /* ⭐ 중요 */
-  min-width: 100%;
+/* 🔥 핵심: 테이블은 항상 부모 폭 100% 이상 */
+.table-scroll-x > table,
+.table-scroll-x > table.dataTable {
+  width: 100% !important;
+  min-width: 100% !important;   /* 컬럼 적어도 꽉 차게 */
+  table-layout: fixed;          /* 가운데 몰림 방지 */
 }
 
+/* ================================
+   📊 DataTable 기본 설정
+================================ */
+.dataTables_wrapper {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  background-color: #f2f3f4;
+  padding: 10px 0;
+  color: #212529;
+}
 
-/* ✅ 모든 체크박스 열 공통 크기 고정 */
+/* 테이블 외곽 */
+table.dataTable {
+  width: 100% !important;
+  border: 1px solid #b0b3b5 !important;
+  border-radius: 6px;
+  border-collapse: separate !important;
+  border-spacing: 0;
+  background-color: #fff;
+}
+
+/* ================================
+   📌 Header
+================================ */
+table.dataTable thead th {
+  background-color: #e7e9e9;
+  color: #000;
+  font-weight: 600;
+  text-align: center;
+  padding: 10px 8px;
+  white-space: nowrap;
+  border-bottom: 2px solid #3a3f44 !important;
+  border-right: 1px solid #b0b3b5 !important;
+  position: relative;
+}
+
+/* 마지막 헤더 border 제거 */
+table.dataTable thead th:last-child {
+  border-right: none !important;
+}
+
+/* ================================
+   📌 Body
+================================ */
+table.dataTable tbody td {
+  text-align: center;
+  padding: 7px 10px;
+  background-color: #fff;
+  color: #2d2d2d;
+  font-size: 13px;
+  vertical-align: middle;
+  white-space: nowrap;
+  border-bottom: 1px solid #e5e7ea;
+  border-right: 1px solid #e5e7ea;
+}
+
+/* 마지막 컬럼 border 제거 */
+table.dataTable tbody td:last-child {
+  border-right: none !important;
+}
+
+/* ================================
+   ✅ 체크박스 컬럼 고정
+================================ */
 .datatable input[type="checkbox"],
 #checkAll {
   width: 16px !important;
   height: 16px !important;
-  transform: scale(0.9); /* 브라우저별 일관성 */
+  transform: scale(0.9);
   cursor: pointer;
 }
 
-/* ✅ 테이블 헤더/바디 셀 정렬 맞추기 */
 .datatable th:first-child,
 .datatable td:first-child {
-  text-align: center;
   width: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  text-align: center;
   padding: 4px !important;
 }
 
-
-
-.dataTables_wrapper {
-  font-family: 'Noto Sans KR', sans-serif;
-  font-size: 13px; /* 🔹 폰트 살짝 축소 */
-  background-color: #f2f3f4;
-  padding: 10px 0;
-  color: #212529;
-  
-}
-/* 외각 전체 테두리 */
-table.dataTable {
-  border: 1px solid #b0b3b5 !important;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-/* Header */
-table.dataTable thead th {
-  background-color: #e7e9e9;
-  color: #000000;
-  font-weight: 600;
-  text-align: center;
-  padding: 10px 8px;
-  border-bottom: 2px solid #3a3f44;
-  white-space: nowrap;
-  border-right: 1px solid #b0b3b5 !important; /* ← 세로줄 색과 굵기 */
-}
-
-/* Body */
-table.dataTable tbody td {
-  text-align: center;
-  padding: 7px 10px;
-  border-bottom: 0.1px solid #f0f0f0;
-  background-color: #ffffff;
-  color: #2d2d2d;
-  vertical-align: middle;
-  font-size: 13px; /* 🔹 데이터 셀 폰트 축소 */
-}
-
-.table th,
-.table td {
-  border-right: 1px solid #e5e7ea !important; /* 🔹 아주 연한 회색 세로줄 */
-  border-left: none !important;               /* 왼쪽은 생략 (깔끔하게) */
-}
-.table th:last-child,
-.table td:last-child {
-  border-right: none !important;              /* 마지막 열은 테두리 제거 */
-}
-
-/* 드래그 아이콘 스타일 */
-.drag-icon {
-  display: inline-block;
-  margin-right: 5px;        /* ← 글자와 간격 넉넉히 띄움 */
-  cursor: move;
-  font-size: 13px;
-  opacity: 0.6;
-  transition: opacity 0.2s;
-  vertical-align: middle;
-}
-.drag-icon:hover {
-  opacity: 1;
-  color: #666;
-}
-
-/* ✅ 첫 번째 컬럼(체크박스 열)에는 아이콘 숨김 */
-table.dataTable thead th:first-child .drag-icon {
-  display: none !important;
-}
-
-
-/* 드래그 가능 아이콘 스타일 */
-th.reorder-handle {
-  position: relative;
-  padding-left: 24px !important; /* 아이콘 자리 확보 */
-  cursor: move !important;        /* 커서도 드래그 느낌 */
-}
-th.reorder-handle::before {
-  content: "≡";                  /* 드래그 아이콘 */
-  position: absolute;
-  left: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 14px;
-  color: #888;                   /* 은은한 회색 */
-  opacity: 0.6;
-}
-
-/*  드레그로 헤더 사이즈 조절 */
-table.dataTable thead th {
-  position: relative;
-}
-table.dataTable thead th::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 5px;            /* 드래그 감지 영역 */
-  height: 100%;
-  cursor: col-resize;    /* ↔ 커서 표시 */
-}
-
-
-/* 줄 색상 */
+/* ================================
+   📌 행 스타일
+================================ */
 table.dataTable.stripe tbody tr:nth-child(odd) {
   background-color: #f6f7f8;
 }
@@ -320,47 +284,67 @@ table.dataTable.stripe tbody tr:nth-child(even) {
   background-color: #ffffff;
 }
 
-/* Hover */
 table.dataTable tbody tr:hover {
   background-color: #e9ecef;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.15s ease;
 }
 
 /* 선택 행 */
 table.dataTable tbody tr.selected,
-table.dataTable tbody tr.selected > td,
-table.dataTable tbody tr.selected:hover > td {
+table.dataTable tbody tr.selected td {
   background-color: #b0d0eb !important;
   color: #2d2d2d !important;
 }
 
-/* 검색창 */
+/* ================================
+   📌 컬럼 드래그 / 리사이즈
+================================ */
+th.reorder-handle {
+  position: relative;
+  padding-left: 22px !important;
+  cursor: move !important;
+}
+th.reorder-handle::before {
+  content: "≡";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: #888;
+  opacity: 0.6;
+}
+
+/* 첫 번째 컬럼에는 드래그 아이콘 숨김 */
+table.dataTable thead th:first-child::before {
+  display: none !important;
+}
+
+/* 컬럼 리사이즈 핸들 */
+table.dataTable thead th::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 5px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+/* ================================
+   📌 검색 / 페이지네이션
+================================ */
 .dataTables_filter {
   float: right;
   margin-bottom: 10px;
-}
-.dataTables_filter label {
-  font-weight: 500;
-  color: #333;
 }
 .dataTables_filter input {
   border: 1px solid #bbb;
   border-radius: 6px;
   padding: 4px 8px;
-  margin-left: 5px;
   height: 30px;
-  background-color: #fff;
-  transition: all 0.2s;
-}
-.dataTables_filter input:focus {
-  outline: none;
-  border-color: #444;
-  box-shadow: 0 0 4px rgba(47, 142, 245, 0.35);
-  background-color: #f9fbff;
 }
 
-
-/* 페이지 당 보기 */
 .dataTables_length {
   float: left;
   margin-bottom: 10px;
@@ -369,89 +353,45 @@ table.dataTable tbody tr.selected:hover > td {
   border-radius: 6px;
   border: 1px solid #bbb;
   padding: 3px 6px;
-  margin: 0 5px;
   height: 30px;
-  background-color: #fff;
-  transition: all 0.2s ease;
-  font-size: 13px;
-}
-.dataTables_length select:focus {
-  border-color: #444;
-  box-shadow: 0 0 4px rgba(47, 142, 245, 0.35);
-  outline: none;
-  background-color: #f9fbff;
-}
-.dataTables_length label {
-  font-weight: 500;
-  color: #333;
 }
 
-/*  데이터테이블 가로 스크롤 */
-.table-scroll-x {
-  width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-}
-
-.table-scroll-x table {
-  min-width: 1400px; /* 또는 100%, 또는 auto */
-}
-
-
-/* Info */
 .dataTables_info {
   margin-top: 10px;
   font-size: 12.5px;
   color: #555;
 }
 
-/* Pagination */
 .dataTables_paginate {
   text-align: center;
-  margin-top: 15px;
+  margin-top: 12px;
 }
 .dataTables_paginate .paginate_button {
   border: 1px solid #ccc !important;
   border-radius: 5px !important;
   background: #fff !important;
-  color: #333 !important;
   margin: 0 2px !important;
   padding: 4px 10px !important;
   font-size: 13px;
 }
 .dataTables_paginate .paginate_button.current {
   background-color: #4b5258 !important;
-  color: #ffffff !important;
-}
-.dataTables_paginate .paginate_button:hover {
-  background-color: #3d4349 !important;
-  color: #000000 !important;
+  color: #fff !important;
 }
 
-/* 기타 설정 */
+/* ================================
+   📌 기타
+================================ */
 .dataTables_wrapper .dt-buttons {
   display: none !important;
 }
-.dataTables_scrollBody {
-  border-bottom: 1px solid #dee2e6;
-}
-div.dataTables_wrapper div.dataTables_paginate {
-  text-align: center !important;
-  float: none !important;
-  margin-top: 10px;
-}
 
-/* 정렬 아이콘 제거 */
 table.dataTable thead th.sorting,
 table.dataTable thead th.sorting_asc,
 table.dataTable thead th.sorting_desc {
   background-image: none !important;
-  background-repeat: no-repeat !important;
-  background-position: center right !important;
-  cursor: pointer !important;
-  padding-right: 12px !important;
 }
+
 
 /* Empty Rows */
 .empty-row td {

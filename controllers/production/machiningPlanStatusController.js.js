@@ -268,6 +268,7 @@ export const renderProcessStatusPage = async (req, res) => {
     ------------------------------------------------------ */
   const selectedProcess = processList.find((p) => p.process_code === process_code) || null;
 
+
   /* ------------------------------------------------------
      📌 기본 쿼리: 해당 공정에 대한 수주별 실적 조회
      - 생산_지시등록(200) ~ 출하_등록(300) 미만만 조회
@@ -302,11 +303,21 @@ export const renderProcessStatusPage = async (req, res) => {
       ON pp.worker_user_id = u.user_id
     LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr
       ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq
-    WHERE pp.process_code = ?
-      AND o.order_state_code >= ${STATE.생산_지시등록}
-      AND o.order_state_code < ${STATE.출하_등록}
+   
   `;
   const params = [process_code];
+
+  //전체 공정 조회시
+    if(selectedProcess == null){
+      query += `WHERE 1=1
+               AND o.order_state_code >= ${STATE.생산_지시등록}
+               AND o.order_state_code < ${STATE.출하_등록}`
+    } else{
+      query += `WHERE pp.process_code = ?
+               AND o.order_state_code >= ${STATE.생산_지시등록}
+               AND o.order_state_code < ${STATE.출하_등록}`
+    }
+
 
   /* ------------------------------------------------------
      📌 검색유형 필터
@@ -360,122 +371,103 @@ export const renderProcessStatusPage = async (req, res) => {
 };
 
 /**
- * 공정 부하율 조회 페이지
- * - 각 공정별 총 지시수량, 1일 처리능력, 금일/금주/금월 표준공수 및 부하율 계산
+ * 공정별 생산매출통계 조회 페이지
  */
-export const renderProcessLoadRatePage = async (req, res) => {
-  const { process_code, filter_keyword, date_type, date_from, date_to } = req.query;
+
+export const renderProcessSalesStatPage = async (req, res) => {
+  const {
+    process_code,
+    date_type = "instruction",
+    date_from,
+    date_to
+  } = req.query;
 
   /* ------------------------------------------------------
-     📌 공정 목록 조회 (콤보박스용)
-    ------------------------------------------------------ */
+     📌 공정 목록 (콤보박스)
+  ------------------------------------------------------ */
   const [processList] = await db_query(`
-    SELECT process_code, process_name 
-    FROM ${TABLE.TB_PROCESS} 
+    SELECT process_code, process_name
+    FROM ${TABLE.TB_PROCESS}
     ORDER BY process_name ASC
   `);
 
   /* ------------------------------------------------------
-     📌 날짜 계산 (금일, 금주, 금월)
-    ------------------------------------------------------ */
-  const today = new Date();
-  const todayStr = today.toISOString().split("T")[0];
+     📌 공정별 생산·매출 통계 (공정코드 기준 집계)
+  ------------------------------------------------------ */
+  let query = `
+    SELECT
+      pp.process_code,
+      pr.process_name,
 
-  // 금주 시작일 (월요일 기준)
-  const weekStart = new Date(today);
-  const dayOfWeek = today.getDay();
-  weekStart.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
-  const weekStartStr = weekStart.toISOString().split("T")[0];
-  const weekEndStr = todayStr;
+      COUNT(DISTINCT o.id)        AS order_count,
+      SUM(o.qty)                  AS qty_sum,
+      SUM(o.qty * p.cost)         AS sales
 
-  // 금월 시작일
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-  const monthStartStr = monthStart.toISOString().split("T")[0];
-  const monthEndStr = todayStr;
+    FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
+    INNER JOIN ${TABLE.TB_ORDER} o
+      ON pp.order_id = o.id
+    LEFT JOIN ${TABLE.TB_PRODUCT} p
+      ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_PROCESS} pr
+      ON pp.process_code = pr.process_code
+
+    WHERE 1=1
+      AND o.order_state_code >= ${STATE.생산_지시등록}
+      AND o.order_state_code < ${STATE.출하_등록}
+  `;
+
+  const params = [];
 
   /* ------------------------------------------------------
-     📌 공정별 부하율 조회 쿼리
-     - 모든 공정을 기준으로 LEFT JOIN (부하율 없는 공정도 표시)
-     - 작업_시작 이상인 데이터만 집계 (금일/금주/금월 계산용)
-    ------------------------------------------------------ */
-  // 공정 필터
-  const params = [];
-  let processFilter = "";
+     📌 공정 필터
+  ------------------------------------------------------ */
   if (process_code) {
-    processFilter = " AND pr.process_code = ?";
+    query += ` AND pp.process_code = ?`;
     params.push(process_code);
   }
 
-  // 검색어 필터 (공정명)
-  if (filter_keyword?.trim()) {
-    processFilter += ` AND (pr.process_name LIKE ? OR pr.process_code LIKE ?)`;
-    const keyword = `%${filter_keyword.trim()}%`;
-    params.push(keyword, keyword);
+  /* ------------------------------------------------------
+     📌 기간 필터
+  ------------------------------------------------------ */
+  if (date_from && date_to) {
+    if (date_type === "instruction") {
+      query += ` AND DATE(o.instruction_dt) BETWEEN ? AND ?`;
+    } else if (date_type === "closing") {
+      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
+    }
+    params.push(date_from, date_to);
   }
 
-  const query = `
-    SELECT 
-      pr.process_code,
-      pr.process_name,
-      pr.daily_capacity,
-      COUNT(DISTINCT pp.order_id) AS total_order_count,
-      COALESCE(SUM(o.qty), 0) AS total_qty,
-      COALESCE(SUM(COALESCE(ptr.labor, 0) * o.qty), 0) AS total_labor,
-      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) = ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS today_labor,
-      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) BETWEEN ? AND ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS week_labor,
-      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) BETWEEN ? AND ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS month_labor
-    FROM ${TABLE.TB_PROCESS} AS pr
-    LEFT JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp 
-      ON pr.process_code = pp.process_code
-      AND pp.state_code >= ${PERFORMANCE_STATE.작업_시작}
-    LEFT JOIN ${TABLE.TB_ORDER} AS o 
-      ON pp.order_id = o.id
-      AND o.order_state_code >= ${STATE.생산_지시등록}
-      AND o.order_state_code < ${STATE.출하_등록}
-    LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr 
-      ON o.product_code = ptr.product_code 
-      AND pp.routing_seq = ptr.routing_seq 
-      AND pp.process_code = ptr.process_code
-    WHERE 1=1 ${processFilter}
-    GROUP BY pr.process_code, pr.process_name, pr.daily_capacity
+  /* ------------------------------------------------------
+     📌 공정코드 기준 그룹핑 (🔥 핵심)
+  ------------------------------------------------------ */
+  query += `
+    GROUP BY pp.process_code, pr.process_name
     ORDER BY pr.process_name ASC
   `;
 
-  const queryParams = [todayStr, weekStartStr, weekEndStr, monthStartStr, monthEndStr, ...params];
-  const [rows] = await db_query(query, queryParams);
+  /* ------------------------------------------------------
+     📌 실행
+  ------------------------------------------------------ */
+  const [statList] = await db_query(query, params);
 
   /* ------------------------------------------------------
-     📌 부하율 계산 (각 공정의 daily_capacity 기준)
-    ------------------------------------------------------ */
-  const items = rows.map((row) => {
-    const dailyCapacity = row.daily_capacity || 480; // 기본값 480분
-    const weeklyCapacity = dailyCapacity * 5; // 주 5일
-    const monthlyCapacity = dailyCapacity * 20; // 월 20일
-
-    const todayRate = dailyCapacity > 0 ? Math.round((row.today_labor / dailyCapacity) * 100) : 0;
-    const weekRate = weeklyCapacity > 0 ? Math.round((row.week_labor / weeklyCapacity) * 100) : 0;
-    const monthRate = monthlyCapacity > 0 ? Math.round((row.month_labor / monthlyCapacity) * 100) : 0;
-    const totalRate = dailyCapacity > 0 ? Math.round((row.total_labor / dailyCapacity) * 100) : 0;
-
-    return {
-      ...row,
-      daily_capacity: dailyCapacity,
-      today_rate: todayRate,
-      week_rate: weekRate,
-      month_rate: monthRate,
-      total_rate: totalRate,
-    };
-  });
-
-  return res.render("pages/가공생산관리/공정부하율", {
-    title: "가공생산관리 - 공정부하율",
-    items,
+     📌 렌더링
+  ------------------------------------------------------ */
+  return res.render("pages/가공생산관리/공정별생산매출통계", {
+    title: "가공생산관리 - 공정별 생산·매출 통계",
     processList,
-    filters: { process_code, filter_keyword, date_type, date_from, date_to },
-    state_map: STATE,
-    performance_state_map: PERFORMANCE_STATE,
+    statList,
+    filters: {
+      process_code,
+      date_type,
+      date_from,
+      date_to
+    }
   });
 };
+
+
 
 /**
  * 설비 부하율 조회 페이지

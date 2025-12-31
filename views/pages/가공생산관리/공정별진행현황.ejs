@@ -35,9 +35,10 @@
         <label class="form-label fw-semibold mb-1">공정선택</label>
         <select name="process_code" class="form-select form-select-sm">
           <option value="">공정 선택</option>
+          <option value="all">전체 공정</option>
           <% if (processList && processList.length > 0) { %>
           <% processList.forEach(proc => { %>
-          <option value="<%= proc.process_code %>" <%= filters?.process_code === proc.process_code ? 'selected' : '' %>><%= proc.process_name %></option>
+          <option value="<%= proc.process_code %>" <%= filters?.process_code === proc.process_code ? 'selected' : '' %>><%= proc.process_code %>/<%= proc.process_name %></option>
           <% }) %>
           <% } %>
         </select>
@@ -89,12 +90,12 @@
 
   <!-- 📋 공정별 진행현황 테이블 -->
   <div class="card p-3 shadow-sm">
-    <div class="d-flex align-items-center mb-3">
-      <h6 class="fw-bold mb-0">공정별 진행현황 목록</h6>
-      <% if (selectedProcess) { %>
-      <span class="process-title-right">[<%= selectedProcess.process_name %>]</span>
-      <% } %>
-    </div>
+   <div class="d-flex align-items-center mb-3">
+    <h6 class="fw-bold mb-0">공정별 진행현황 목록</h6>
+    <span class="process-title-right">
+      [<%= selectedProcess?.process_name || '전체공정' %>]
+    </span>
+  </div>
 
     <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
       <thead class="table-light">
@@ -104,6 +105,8 @@
           <th>Part no</th>
           <th>Part name</th>
           <th>수량</th>
+          <th>공정코드</th>
+          <th>공정명</th>
           <th>공정순서</th>
           <th>상태</th>
           <th>작업자</th>
@@ -126,6 +129,8 @@
           <td><%= item.product_code %></td>
           <td><%= item.product_name %></td>
           <td><%= item.qty %></td>
+          <td><%= item.process_code %></td>
+          <td><%= item.process_name %></td>
           <td><%= item.routing_seq %></td>
           <td>
             <% if (item.performance_state === performance_state_map.작업_대기) { %>

@@ -50,10 +50,29 @@
         <label class="form-label fw-semibold mb-1">진행상태</label>
         <select name="filter_state" class="form-select form-select-sm">
           <option value="">전체</option>
-          <option value="<%= state_map.출하_등록 %>" <%= filters?.filter_state == state_map.출하_등록 ? "selected" : "" %>>출하등록</option>
-          <option value="<%= state_map.출하_강제실적처리 %>" <%= filters?.filter_state == state_map.출하_강제실적처리 ? "selected" : "" %>>출하등록(강제실적)</option>
-          <option value="<%= state_map.출하_마감_등록 %>" <%= filters?.filter_state == state_map.출하_마감_등록 ? "selected" : "" %>>출하마감</option>
+
+          <option value="<%= state_map.출하_등록 %>"
+            <%= filters?.filter_state == state_map.출하_등록 ? "selected" : "" %>>
+            출하등록
+          </option>
+
+          <option value="<%= state_map.출하_강제실적처리 %>"
+            <%= filters?.filter_state == state_map.출하_강제실적처리 ? "selected" : "" %>>
+            출하등록(강제실적)
+          </option>
+
+          <option value="<%= state_map.출하_마감_등록 %>"
+            <%= filters?.filter_state == state_map.출하_마감_등록 ? "selected" : "" %>>
+            출하마감
+          </option>
+
+          <!-- 🔥 핵심: 미마감 (가상 값) -->
+          <option value="UN_CLOSED"
+            <%= filters?.filter_state === "UN_CLOSED" ? "selected" : "" %>>
+            미마감
+          </option>
         </select>
+
       </div>
 
       <!-- 날짜구분 -->

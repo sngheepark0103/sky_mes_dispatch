@@ -72,18 +72,7 @@
   <div class="card p-3 shadow-sm mb-3">
     <form method="GET" action="/facility-load-rate" class="row g-2 align-items-end">
 
-      <!-- 설비 선택 -->
-      <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">설비선택</label>
-        <select name="facility_code" class="form-select form-select-sm">
-          <option value="">전체</option>
-          <% (facilityList || []).forEach(f => { %>
-          <option value="<%= f.facility_code %>" <%= filters.facility_code === f.facility_code ? 'selected' : '' %>>
-            <%= f.facility_name %>
-          </option>
-          <% }); %>
-        </select>
-      </div>
+
 
       <!-- 검색어 -->
       <div class="col-md-2">
@@ -142,9 +131,6 @@
       </div>
 
     </div>
-
-
-    <div class="table-scroll-x">
       <table class="table table-bordered table-hover align-middle datatable nowrap text-center w-100" style="width:100%;">
         <thead class="table-light">
           <tr>
@@ -186,7 +172,11 @@
 
 
       </table>
-    </div>
+  </div>
+    <!-- 📊 공정별 부하율 그래프 -->
+  <div class="card p-3 shadow-sm mt-4">
+    <h6 class="fw-bold mb-3">공정별 부하율 분석</h6>
+    <canvas id="processLoadChart" height="120"></canvas>
   </div>
 </div>
 

@@ -47,19 +47,19 @@ export const renderProductInsert = async (req, res) => {
 
 /** 🆕 등록 처리 */
 export const insertProduct = async (req, res) => {
-  const { product_code, product_name, project_name, remark } = req.body;
+  const { product_code, product_name, project_name, remark, cost } = req.body;
 
-  if (!product_code || !product_name) {
-    return res.send(`<script>alert('Part o와 Part name은 필수 입력 항목입니다.'); history.back();</script>`);
+  if (!product_code || !product_name || !cost) {
+    return res.send(`<script>alert('필수 입력 항목이 누락되었습니다.'); history.back();</script>`);
   }
 
   await db_query(
     `
       INSERT INTO ${TABLE.TB_PRODUCT}
-        (product_code, product_name, project_name, remark, created_user_id)
-      VALUES (?, ?, ?, ?, ?)
+        (product_code, product_name, project_name, remark, created_user_id, cost)
+      VALUES (?, ?, ?, ?, ?, ?)
       `,
-    [product_code, product_name, project_name, remark || "", req?.user?.id ?? "system"]
+    [product_code, product_name, project_name, remark || "", req?.user?.id ?? "system", cost]
   );
 
   return res.send(`
@@ -86,15 +86,15 @@ export const renderProductUpdate = async (req, res) => {
 /** ✏️ 수정 처리 */
 export const updateProduct = async (req, res) => {
   const { product_id } = req.params;
-  const { product_name, project_name, remark } = req.body;
+  const { product_name, project_name, remark, cost } = req.body;
 
   await db_query(
     `
       UPDATE ${TABLE.TB_PRODUCT}
-      SET product_name=?, project_name=?, remark=?, updated_user_id=?
+      SET product_name=?, project_name=?, remark=?, updated_user_id=?, cost=?
       WHERE id=?
       `,
-    [product_name, project_name, remark || "", req?.user?.id ?? "system", product_id]
+    [product_name, project_name, remark || "", req?.user?.id ?? "system", cost, product_id]
   );
 
   return res.send(`

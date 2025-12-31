@@ -23,6 +23,10 @@
           <label class="form-label fw-semibold">사업명</label>
           <input type="text" name="project_name" value="<%= product.project_name || '' %>" class="form-control form-control-sm" />
         </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">단가  <span class="text-danger">*</span></label>
+          <input type="text" name="cost" value="<%= product.cost || '' %>" class="form-control form-control-sm" />
+        </div>
         <div class="col-md-12">
           <label class="form-label fw-semibold">비고</label>
           <textarea name="remark" class="form-control form-control-sm" rows="2" placeholder="비고 입력"><%= product.remark || '' %></textarea>

@@ -16,16 +16,20 @@
     <div class="card p-4 shadow-sm">
       <form method="POST" action="/products/ins" class="row g-3">
         <div class="col-md-4">
-          <label class="form-label fw-semibold">Part no</label>
+          <label class="form-label fw-semibold">Part no <span class="text-danger">*</span></label>
           <input type="text" name="product_code" class="form-control form-control-sm" required />
         </div>
         <div class="col-md-4">
-          <label class="form-label fw-semibold">Part name</label>
+          <label class="form-label fw-semibold">Part name  <span class="text-danger">*</span></label>
           <input type="text" name="product_name" class="form-control form-control-sm" required />
         </div>
         <div class="col-md-4">
           <label class="form-label fw-semibold">사업명</label>
           <input type="text" name="project_name" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">단가  <span class="text-danger">*</span></label>
+          <input type="text" name="cost" class="form-control form-control-sm" />
         </div>
         <div class="col-md-12">
           <label class="form-label fw-semibold">비고</label>

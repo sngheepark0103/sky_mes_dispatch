@@ -12,6 +12,16 @@ $(document).ready(function () {
     }
 
     /* --------------------------------------------------
+ ⭐ table-scroll-x 자동 래핑
+    -------------------------------------------------- */
+    if (!$table.parent().hasClass("table-scroll-x")) {
+      $table.wrap(`
+        <div class="table-scroll-x"></div>
+      `);
+    }
+
+
+    /* --------------------------------------------------
       ⭐ DataTable 초기화
     -------------------------------------------------- */
     const table = $table.DataTable({
@@ -21,7 +31,8 @@ $(document).ready(function () {
       fixedHeader: true,
       info: true,
       lengthChange: false,
-      responsive: true,
+      responsive: false,
+      autoWidth: false,   
       colReorder: true,
       pageLength: 15,
 

@@ -285,13 +285,13 @@ import {
   renderMachiningPlanListPage,
   renderProductProcessStatusPage,
   renderProcessStatusPage,
-  renderProcessLoadRatePage,
+  renderProcessSalesStatPage,
   renderFacilityLoadRatePage,
 } from "./controllers/production/machiningPlanStatusController.js.js";
 router.get("/machining-plans-list", renderMachiningPlanListPage);
 router.get("/product-process-status", renderProductProcessStatusPage);
-router.get("/process-status", renderProcessStatusPage);
-router.get("/process-load-rate", renderProcessLoadRatePage);
+router.get("/process-status", renderProcessStatusPage); // 공정별진행현황
+router.get("/process-load-rate", renderProcessSalesStatPage); // 공정별생산매출통계
 router.get("/facility-load-rate", renderFacilityLoadRatePage);
 
 /** 출하관리 */
