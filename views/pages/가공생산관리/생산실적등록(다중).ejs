@@ -109,8 +109,14 @@
       <h6 class="fw-bold mb-0">세부 공정 목록</h6>
 
       <div class="d-flex gap-2">
+        <button class="btn btn-primary btn-sm px-3" id="detailStartBtn">
+          <i class="bi bi-play-circle me-1"></i> 작업시작
+        </button>
         <button class="btn btn-success btn-sm px-3" id="detailEndBtn">
-          <i class="bi bi-stop-circle me-1"></i> 작업종료(강제 처리)
+          <i class="bi bi-stop-circle me-1"></i> 작업종료
+        </button>
+        <button class="btn btn-secondary btn-sm px-3" id="detailCancelBtn">
+          <i class="bi bi-x-circle me-1"></i> 작업취소(롤백)
         </button>
       </div>
     </div>
@@ -186,7 +192,7 @@
           json.performances.forEach((p, idx) => {
             detailTbody.innerHTML += `
               <tr class="detail-row" data-order_id="${p.order_id}" data-part_code="${p.product_code}" data-routing_seq="${p.routing_seq}">
-                <td><input type="checkbox" class="row-check"></td>
+                <td><input type="radio" name="detailSelect" class="row-radio"></td>
                 <td>${p.order_id}</td>
                 <td>${p.product_code}</td>
                 <td>${p.routing_seq}</td>
@@ -214,54 +220,147 @@
       return activeRow ? activeRow.dataset.orderid : null;
     }
 
+    // 선택된 세부공정 행 가져오기 (라디오 버튼)
+    function getSelectedDetailRow() {
+      const selectedRadio = document.querySelector('#detailTbody .row-radio:checked');
+      return selectedRadio ? selectedRadio.closest('tr') : null;
+    }
 
-    // 하단 세부공정의 작업종료 버튼 (선택된 세부공정들에 대해 종료 호출)
-    document.getElementById('detailEndBtn').addEventListener('click', async function() {
-      const checkedRows = Array.from(document.querySelectorAll('#detailTbody .row-check:checked')).map(chk => chk.closest('tr'));
-      if (checkedRows.length === 0) {
-        alert('⚠ 강제 작업을 종료할 공정을 선택하세요.');
+    // 세부공정 테이블 행 클릭 시 라디오 버튼 선택
+    document.getElementById('detailTbody').addEventListener('click', function(e) {
+      const row = e.target.closest('tr.detail-row');
+      if (!row) return;
+
+      const radio = row.querySelector('.row-radio');
+      if (radio) {
+        radio.checked = true;
+      }
+
+      // 기존 하이라이트 모두 제거 후 현재 행만 하이라이트
+      const allRows = document.querySelectorAll('#detailTbody tr');
+      allRows.forEach(r => {
+        r.classList.remove('table-active');
+        r.classList.remove('selected');
+        r.style.backgroundColor = '';
+      });
+      row.classList.add('table-active');
+    });
+
+    // 작업시작 버튼 클릭
+    document.getElementById('detailStartBtn').addEventListener('click', async function() {
+      const selectedRow = getSelectedDetailRow();
+      if (!selectedRow) {
+        alert('⚠ 작업을 시작할 공정을 선택하세요.');
         return;
       }
 
-      if (!confirm(`선택한 ${checkedRows.length}건의 공정을 강제 작업종료하시겠습니까?`)) return;
+      const order_id = selectedRow.dataset.order_id;
+      const routing_seq = selectedRow.dataset.routing_seq;
 
-      let success = 0;
-      const errors = [];
+      if (!confirm(`선택한 공정(routing_seq: ${routing_seq})의 작업을 시작하시겠습니까?\n\n※ 이전 공정들 중 완료되지 않은 공정은 강제완료 처리됩니다.`)) return;
 
-      for (const tr of checkedRows) {
-        const order_id = tr.getAttribute('data-order_id') || tr.dataset.order_id;
-        const routing_seq = tr.getAttribute('data-routing_seq') || tr.dataset.routing_seq;
-        try {
-          const res = await fetch('/performance/end', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              order_id: order_id,
-              routing_seq: routing_seq,
-              is_force: true
-            })
-          });
-          const json = await res.json();
-          if (json.success) {
-            success++;
-          } else {
-            errors.push(`${order_id}-${routing_seq}: ${json.message}`);
-          }
-        } catch (err) {
-          console.error('강제 작업종료 오류:', err);
-          errors.push(`${order_id}-${routing_seq}: 요청 실패`);
+      try {
+        const res = await fetch('/multiple-performance/start', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            order_id,
+            routing_seq
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          alert('✅ ' + json.message);
+          // 갱신
+          const currentOrderId = getCurrentSelectedOrderId();
+          if (currentOrderId) await loadDetailForOrder(currentOrderId);
+        } else {
+          alert('❌ ' + json.message);
         }
+      } catch (err) {
+        console.error('작업시작 오류:', err);
+        alert('❌ 요청 실패');
+      }
+    });
+
+    // 하단 세부공정의 작업종료 버튼
+    document.getElementById('detailEndBtn').addEventListener('click', async function() {
+      const selectedRow = getSelectedDetailRow();
+      if (!selectedRow) {
+        alert('⚠ 작업을 종료할 공정을 선택하세요.');
+        return;
       }
 
-      let msg = `강제 작업종료 완료. 성공: ${success}, 실패: ${errors.length}`;
-      if (errors.length) msg += '\n' + errors.join('\n');
-      alert(msg);
+      const order_id = selectedRow.dataset.order_id;
+      const routing_seq = selectedRow.dataset.routing_seq;
 
-      // 갱신: 현재 선택된 order로 다시 로드
-      const currentOrderId = getCurrentSelectedOrderId();
-      if (currentOrderId) await loadDetailForOrder(currentOrderId);
+      if (!confirm(`선택한 공정(routing_seq: ${routing_seq})의 작업을 종료하시겠습니까?\n\n※ 이전 공정들 중 완료되지 않은 공정은 강제완료 처리됩니다.`)) return;
+
+      try {
+        const res = await fetch('/multiple-performance/end', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            order_id,
+            routing_seq
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          alert('✅ ' + json.message);
+          // 갱신
+          const currentOrderId = getCurrentSelectedOrderId();
+          if (currentOrderId) await loadDetailForOrder(currentOrderId);
+        } else {
+          alert('❌ ' + json.message);
+        }
+      } catch (err) {
+        console.error('작업종료 오류:', err);
+        alert('❌ 요청 실패');
+      }
+    });
+
+    // 작업취소(롤백) 버튼
+    document.getElementById('detailCancelBtn').addEventListener('click', async function() {
+      const selectedRow = getSelectedDetailRow();
+      if (!selectedRow) {
+        alert('⚠ 롤백할 공정을 선택하세요.');
+        return;
+      }
+
+      const order_id = selectedRow.dataset.order_id;
+      const routing_seq = selectedRow.dataset.routing_seq;
+
+      if (!confirm(`선택한 공정(routing_seq: ${routing_seq})의 작업을 롤백하시겠습니까?\n\n※ 작업완료/강제완료 → 작업시작\n※ 작업시작/일시정지 → 작업대기`)) return;
+
+      try {
+        const res = await fetch('/multiple-performance/rollback', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            order_id,
+            routing_seq
+          })
+        });
+        const json = await res.json();
+        if (json.success) {
+          alert('✅ ' + json.message);
+          // 갱신
+          const currentOrderId = getCurrentSelectedOrderId();
+          if (currentOrderId) await loadDetailForOrder(currentOrderId);
+        } else {
+          alert('❌ ' + json.message);
+        }
+      } catch (err) {
+        console.error('롤백 오류:', err);
+        alert('❌ 요청 실패');
+      }
     });
 
     /* --------------------------

@@ -275,10 +275,16 @@ router.post("/machining-plans/update-priority", updatePriority);
 import {
   renderMultiplePerformancePage,
   fetchMultiplePerformanceList,
+  startMultipleWork,
+  endMultipleWork,
+  rollbackWork,
 } from "./controllers/production/multipleProductionPerformanceController.js";
 
 router.get("/multiple-performance", renderMultiplePerformancePage);
 router.get("/multiple-performance/list", fetchMultiplePerformanceList);
+router.post("/multiple-performance/start", startMultipleWork);
+router.post("/multiple-performance/end", endMultipleWork);
+router.post("/multiple-performance/rollback", rollbackWork);
 
 // 가공생산지시 현황
 import {

@@ -1,5 +1,5 @@
 import { STATE, TABLE, PERFORMANCE_STATE } from "../../constants/constants.js";
-import { db_query } from "../../database/connection.js";
+import pool, { db_query } from "../../database/connection.js";
 
 /* ==========================================================
    📌 다중 생산실적등록 페이지 렌더링
@@ -133,5 +133,379 @@ export const fetchMultiplePerformanceList = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.json({ success: false, message: "조회 중 오류 발생" });
+  }
+};
+
+/* ==========================================================
+   📌 다중 작업시작 API
+   - 선택된 항목을 작업_시작 상태로 변경
+   - 선택된 항목보다 routing_seq가 낮은 항목들은 모두 작업_강제완료 처리 (기존 작업_완료 상태이면 유지)
+========================================================== */
+export const startMultipleWork = async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { order_id, routing_seq } = req.body;
+
+    if (!order_id || !routing_seq) {
+      conn.release();
+      return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
+    }
+
+    const orderIdStr = String(order_id);
+    const routingSeqNum = Number(routing_seq);
+
+    // 0. 수주 정보 확인
+    const [[order]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?
+        AND order_state_code >= ? AND order_state_code < ?
+      `,
+      [orderIdStr, STATE.생산_지시등록, STATE.출하_등록]
+    );
+
+    if (!order) {
+      conn.release();
+      return res.json({ success: false, message: "수주 정보가 올바르지 않거나 작업을 시작할 수 없는 상태입니다." });
+    }
+
+    // 1. 현재 선택된 실적 상태 확인
+    const [[performance]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq = ?`,
+      [orderIdStr, routingSeqNum]
+    );
+
+    if (!performance) {
+      conn.release();
+      return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
+    }
+
+    // 이미 작업 완료 상태인 경우 처리 불가
+    if (performance.state_code >= PERFORMANCE_STATE.작업_완료) {
+      conn.release();
+      return res.json({ success: false, message: "이미 완료된 공정입니다." });
+    }
+
+    // 트랜잭션 시작
+    await conn.beginTransaction();
+
+    // 2. 선택된 항목보다 routing_seq가 낮은 항목들 중 완료 안 된 것들을 강제완료 처리
+    const [prevPerformances] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq < ?`,
+      [orderIdStr, routingSeqNum]
+    );
+
+    for (const prev of prevPerformances) {
+      // 이미 작업_완료(90) 또는 작업_강제완료(92) 상태이면 유지
+      if (prev.state_code >= PERFORMANCE_STATE.작업_완료) {
+        continue;
+      }
+      // 그 외의 상태는 작업_강제완료로 변경
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+         SET state_code = ?, start_dt = IFNULL(start_dt, NOW()), end_dt = NOW(), updated_at = NOW(),
+             worker_user_id = IFNULL(worker_user_id, 'system'), sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'), updated_user_id = ?
+         WHERE order_id = ? AND routing_seq = ?`,
+        [PERFORMANCE_STATE.작업_강제완료, req?.user?.id ?? "system", orderIdStr, prev.routing_seq]
+      );
+    }
+
+    // 3. 선택된 항목을 작업_시작 상태로 변경
+    await conn.query(
+      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+       SET state_code = ?, start_dt = NOW(), updated_at = NOW(), updated_user_id = ?
+       WHERE order_id = ? AND routing_seq = ?`,
+      [PERFORMANCE_STATE.작업_시작, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
+
+    // 4. tb_order 상태 확인 및 업데이트 (첫 공정 작업 시작 시)
+    if (order.order_state_code === STATE.생산_지시등록) {
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER}
+         SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
+         WHERE id = ?`,
+        [STATE.생산_공정시작, req?.user?.id ?? "system", orderIdStr]
+      );
+
+      await conn.query(
+        `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY}
+          (order_id, order_state_code, remark, created_user_id)
+         VALUES (?, ?, ?, ?)`,
+        [orderIdStr, STATE.생산_공정시작, `공정 ${routingSeqNum} 작업 시작 (다중)`, req?.user?.id ?? "system"]
+      );
+    }
+
+    await conn.commit();
+    conn.release();
+    return res.json({ success: true, message: "작업이 시작되었습니다." });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("다중 작업 시작 오류:", err);
+    return res.json({ success: false, message: "작업 시작 중 오류가 발생했습니다." });
+  }
+};
+
+/* ==========================================================
+   📌 다중 작업종료 API
+   - 선택된 항목을 작업_강제완료 상태로 변경
+   - 선택된 항목보다 routing_seq가 낮은 항목들은 모두 작업_강제완료 처리 (기존 작업_완료 상태이면 유지)
+========================================================== */
+export const endMultipleWork = async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { order_id, routing_seq } = req.body;
+
+    if (!order_id || !routing_seq) {
+      conn.release();
+      return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
+    }
+
+    const orderIdStr = String(order_id);
+    const routingSeqNum = Number(routing_seq);
+
+    // 0. 수주 정보 확인
+    const [[order]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?
+        AND order_state_code >= ? AND order_state_code < ?
+      `,
+      [orderIdStr, STATE.생산_지시등록, STATE.출하_등록]
+    );
+
+    if (!order) {
+      conn.release();
+      return res.json({ success: false, message: "수주 정보가 올바르지 않거나 작업을 종료할 수 없는 상태입니다." });
+    }
+
+    // 1. 현재 선택된 실적 상태 확인
+    const [[performance]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq = ?`,
+      [orderIdStr, routingSeqNum]
+    );
+
+    if (!performance) {
+      conn.release();
+      return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
+    }
+
+    // 트랜잭션 시작
+    await conn.beginTransaction();
+
+    // 2. 선택된 항목보다 routing_seq가 낮은 항목들 중 완료 안 된 것들을 강제완료 처리
+    const [prevPerformances] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq < ?`,
+      [orderIdStr, routingSeqNum]
+    );
+
+    for (const prev of prevPerformances) {
+      // 이미 작업_완료(90) 또는 작업_강제완료(92) 상태이면 유지
+      if (prev.state_code >= PERFORMANCE_STATE.작업_완료) {
+        continue;
+      }
+      // 그 외의 상태는 작업_강제완료로 변경
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+         SET state_code = ?, start_dt = IFNULL(start_dt, NOW()), end_dt = NOW(), updated_at = NOW(),
+             worker_user_id = IFNULL(worker_user_id, 'system'), sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'), updated_user_id = ?
+         WHERE order_id = ? AND routing_seq = ?`,
+        [PERFORMANCE_STATE.작업_강제완료, req?.user?.id ?? "system", orderIdStr, prev.routing_seq]
+      );
+    }
+
+    // 3. tb_order 상태 확인 및 업데이트 (아직 공정시작 전인 경우)
+    if (order.order_state_code === STATE.생산_지시등록) {
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER}
+         SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
+         WHERE id = ?`,
+        [STATE.생산_공정시작, req?.user?.id ?? "system", orderIdStr]
+      );
+
+      await conn.query(
+        `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY}
+          (order_id, order_state_code, remark, created_user_id)
+         VALUES (?, ?, ?, ?)`,
+        [orderIdStr, STATE.생산_공정시작, `공정 ${routingSeqNum} 강제 작업 종료 (다중)`, req?.user?.id ?? "system"]
+      );
+    }
+
+    // 4. 선택된 항목을 작업_강제완료 상태로 변경
+    await conn.query(
+      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+       SET state_code = ?, start_dt = IFNULL(start_dt, NOW()), end_dt = NOW(), updated_at = NOW(),
+           worker_user_id = IFNULL(worker_user_id, 'system'), sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'), updated_user_id = ?
+       WHERE order_id = ? AND routing_seq = ?`,
+      [PERFORMANCE_STATE.작업_강제완료, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
+
+    // 5. 해당 order_id의 모든 실적 state_code를 확인하여 전체 완료 여부 판단
+    const [allPerformances] = await conn.query(
+      `SELECT state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} WHERE order_id = ?`,
+      [orderIdStr]
+    );
+    const allDone =
+      allPerformances.length > 0 && allPerformances.every((r) => r.state_code >= PERFORMANCE_STATE.작업_완료);
+
+    // 6. 모두 완료면 tb_order 상태 변경 및 이력 기록
+    if (allDone) {
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER}
+         SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
+         WHERE id = ?`,
+        [STATE.생산_공정완료, req?.user?.id ?? "system", orderIdStr]
+      );
+      await conn.query(
+        `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY}
+           (order_id, order_state_code, created_at, created_user_id)
+         VALUES (?, ?, NOW(), ?)`,
+        [orderIdStr, STATE.생산_공정완료, req?.user?.id ?? "system"]
+      );
+    }
+
+    await conn.commit();
+    conn.release();
+    return res.json({ success: true, message: "작업이 종료되었습니다." });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("다중 작업 종료 오류:", err);
+    return res.json({ success: false, message: "작업 종료 중 오류가 발생했습니다." });
+  }
+};
+
+/* ==========================================================
+   📌 작업취소(롤백) API
+   - 작업_완료(90), 작업_강제완료(92) → 작업_시작(20)으로 롤백
+   - 작업_시작(20), 작업_일시정지(50) → 작업_대기(10)로 롤백
+   - 작업_대기(10) → 아무 일도 하지 않음
+========================================================== */
+export const rollbackWork = async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    const { order_id, routing_seq } = req.body;
+
+    if (!order_id || !routing_seq) {
+      conn.release();
+      return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
+    }
+
+    const orderIdStr = String(order_id);
+    const routingSeqNum = Number(routing_seq);
+
+    // 0. 수주 정보 확인
+    const [[order]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?
+        AND order_state_code >= ? AND order_state_code < ?
+      `,
+      [orderIdStr, STATE.생산_지시등록, STATE.출하_등록]
+    );
+
+    if (!order) {
+      conn.release();
+      return res.json({ success: false, message: "수주 정보가 올바르지 않거나 롤백할 수 없는 상태입니다." });
+    }
+
+    // 1. 현재 선택된 실적 상태 확인
+    const [[performance]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq = ?`,
+      [orderIdStr, routingSeqNum]
+    );
+
+    if (!performance) {
+      conn.release();
+      return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
+    }
+
+    const currentState = performance.state_code;
+
+    // 작업_대기 상태인 경우 아무 일도 하지 않음
+    if (currentState === PERFORMANCE_STATE.작업_대기) {
+      conn.release();
+      return res.json({ success: false, message: "이미 작업 대기 상태입니다." });
+    }
+
+    // 선택된 항목보다 routing_seq가 높은 공정들 중 대기 상태가 아닌 항목 확인
+    const [nextPerformances] = await conn.query(
+      `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq > ? AND state_code != ?`,
+      [orderIdStr, routingSeqNum, PERFORMANCE_STATE.작업_대기]
+    );
+
+    if (nextPerformances.length > 0) {
+      const nextSeqs = nextPerformances.map((p) => p.routing_seq).join(", ");
+      conn.release();
+      return res.json({
+        success: false,
+        message: `routing_seq가 더 높은 공정(${nextSeqs})을 먼저 취소해주세요.`,
+      });
+    }
+
+    let newState;
+    let message;
+
+    // 작업_완료(90) 또는 작업_강제완료(92) → 작업_시작(20)
+    if (currentState >= PERFORMANCE_STATE.작업_완료) {
+      newState = PERFORMANCE_STATE.작업_시작;
+      message = "작업 완료 → 작업 시작 상태로 롤백되었습니다.";
+    }
+    // 작업_시작(20) 또는 작업_일시정지(50) → 작업_대기(10)
+    else if (currentState === PERFORMANCE_STATE.작업_시작 || currentState === PERFORMANCE_STATE.작업_일시정지) {
+      newState = PERFORMANCE_STATE.작업_대기;
+      message = "작업 시작/일시정지 → 작업 대기 상태로 롤백되었습니다.";
+    } else {
+      conn.release();
+      return res.json({ success: false, message: "롤백할 수 없는 상태입니다." });
+    }
+
+    // 트랜잭션 시작
+    await conn.beginTransaction();
+
+    // 2. 선택된 항목의 상태 변경
+    if (newState === PERFORMANCE_STATE.작업_대기) {
+      // 작업_대기로 롤백 시 start_dt, end_dt, worker_user_id, sub_worker_user_id 초기화
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+         SET state_code = ?, start_dt = NULL, end_dt = NULL, worker_user_id = NULL, sub_worker_user_id = NULL, updated_at = NOW(), updated_user_id = ?
+         WHERE order_id = ? AND routing_seq = ?`,
+        [newState, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+      );
+    } else {
+      // 작업_시작으로 롤백 시 end_dt만 초기화
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+         SET state_code = ?, end_dt = NULL, updated_at = NOW(), updated_user_id = ?
+         WHERE order_id = ? AND routing_seq = ?`,
+        [newState, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+      );
+    }
+
+    // 3. tb_order 상태 재확인 (모든 공정이 완료 상태가 아니면 생산_공정시작으로 변경)
+    if (order.order_state_code === STATE.생산_공정완료) {
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER}
+         SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
+         WHERE id = ?`,
+        [STATE.생산_공정시작, req?.user?.id ?? "system", orderIdStr]
+      );
+
+      await conn.query(
+        `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY}
+          (order_id, order_state_code, remark, created_user_id)
+         VALUES (?, ?, ?, ?)`,
+        [orderIdStr, STATE.생산_공정시작, `공정 ${routingSeqNum} 롤백 (다중)`, req?.user?.id ?? "system"]
+      );
+    }
+
+    await conn.commit();
+    conn.release();
+    return res.json({ success: true, message });
+  } catch (err) {
+    await conn.rollback();
+    conn.release();
+    console.error("작업 롤백 오류:", err);
+    return res.json({ success: false, message: "작업 롤백 중 오류가 발생했습니다." });
   }
 };
