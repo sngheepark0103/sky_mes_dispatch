@@ -1,6 +1,25 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
+<style>
+  /* 선택된 날짜 하이라이트 */
+  .calendar-selected {
+    background-color: #0d6efd !important;
+    color: #fff !important;
+    font-weight: 700;
+    border-radius: 6px;
+  }
+
+  /* 설비 테이블 row 클릭 가능 */
+  #facilityBody tr {
+    cursor: pointer;
+  }
+
+  #facilityBody tr:hover {
+    background-color: #f8f9fa;
+  }
+</style>
+
 <div class="main-content p-4 d-flex justify-content-center">
   <div style="width: 1000px;">
 
@@ -79,8 +98,10 @@
           <tr>
             <th><input type="checkbox" id="checkAllFac" /></th>
             <th>설비코드</th>
+            <th>설비명</th>
             <th>시작시간</th>
             <th>종료시간</th>
+            <th>가동시간</th>
           </tr>
         </thead>
         <tbody id="facilityBody"></tbody>
@@ -91,153 +112,269 @@
 </div>
 
 <script>
-window.disableRowSelect = true;
+  window.disableRowSelect = true;
 
-/*****************************************************
- * 0~24시 옵션 생성
- *****************************************************/
-function renderHourOptions() {
-  const startSel = document.getElementById("topStartHour");
-  const endSel   = document.getElementById("topEndHour");
+  // 선택된 날짜 저장
+  let selectedWorkDate = null;
 
-  for (let h = 0; h <= 24; h++) {
-    const opt1 = document.createElement("option");
-    opt1.value = h;
-    opt1.textContent = `${h}시`;
-    startSel.appendChild(opt1);
+  /*****************************************************
+   * 0~24시 옵션 생성
+   *****************************************************/
+  function renderHourOptions() {
+    const startSel = document.getElementById("topStartHour");
+    const endSel = document.getElementById("topEndHour");
 
-    const opt2 = document.createElement("option");
-    opt2.value = h;
-    opt2.textContent = `${h}시`;
-    endSel.appendChild(opt2);
-  }
-}
+    for (let h = 0; h <= 24; h++) {
+      const opt1 = document.createElement("option");
+      opt1.value = h;
+      opt1.textContent = `${h}시`;
+      startSel.appendChild(opt1);
 
-/*****************************************************
- * 📅 달력 렌더링
- *****************************************************/
-document.addEventListener("DOMContentLoaded", () => {
-
-  renderHourOptions();
-
-  const monthEl = document.getElementById("currentMonth");
-  const calendarBody = document.getElementById("calendarBody");
-  const today = new Date();
-
-  const renderCalendar = () => {
-    const year = today.getFullYear();
-    const month = today.getMonth();
-
-    monthEl.textContent = `${year}년 ${month + 1}월`;
-
-    const firstDay = new Date(year, month, 1).getDay();
-    const lastDate = new Date(year, month + 1, 0).getDate();
-
-    calendarBody.innerHTML = "";
-    let row = document.createElement("tr");
-
-    for (let i = 0; i < firstDay; i++) {
-      row.appendChild(document.createElement("td"));
+      const opt2 = document.createElement("option");
+      opt2.value = h;
+      opt2.textContent = `${h}시`;
+      endSel.appendChild(opt2);
     }
+  }
 
-    for (let date = 1; date <= lastDate; date++) {
-      const cell = document.createElement("td");
-      cell.textContent = date;
-      cell.classList.add("cursor-pointer", "p-2");
+  /*****************************************************
+   * 📅 달력 렌더링
+   *****************************************************/
+  document.addEventListener("DOMContentLoaded", () => {
 
-      cell.addEventListener("click", () => {
-        const selected = `${year}-${month + 1}-${date}`;
-        document.getElementById("worktimeSection").classList.remove("d-none");
-        document.getElementById("selectedDateText").textContent = selected;
-        loadFacilities();
+    renderHourOptions();
+
+    const monthEl = document.getElementById("currentMonth");
+    const calendarBody = document.getElementById("calendarBody");
+    const today = new Date();
+
+    const renderCalendar = () => {
+      const year = today.getFullYear();
+      const month = today.getMonth();
+
+      monthEl.textContent = `${year}년 ${month + 1}월`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const lastDate = new Date(year, month + 1, 0).getDate();
+
+      calendarBody.innerHTML = "";
+      let row = document.createElement("tr");
+
+      for (let i = 0; i < firstDay; i++) {
+        row.appendChild(document.createElement("td"));
+      }
+
+      for (let date = 1; date <= lastDate; date++) {
+        const cell = document.createElement("td");
+        cell.textContent = date;
+        cell.classList.add("cursor-pointer", "p-2");
+        cell.style.cursor = "pointer";
+
+        // 날짜 포맷: YYYY-MM-DD
+        const mm = String(month + 1).padStart(2, '0');
+        const dd = String(date).padStart(2, '0');
+        const cellDate = `${year}-${mm}-${dd}`;
+        cell.dataset.date = cellDate;
+
+        // 이미 선택된 날짜면 하이라이트
+        if (selectedWorkDate === cellDate) {
+          cell.classList.add("calendar-selected");
+        }
+
+        cell.addEventListener("click", () => {
+          // 기존 선택 해제
+          document.querySelectorAll("#calendarBody td.calendar-selected").forEach(el => {
+            el.classList.remove("calendar-selected");
+          });
+
+          // 새 선택 표시
+          cell.classList.add("calendar-selected");
+
+          selectedWorkDate = cellDate;
+
+          document.getElementById("worktimeSection").classList.remove("d-none");
+          document.getElementById("selectedDateText").textContent = `${year}년 ${month + 1}월 ${date}일`;
+
+          // 해당 날짜의 설비 가동시간 데이터 로드
+          loadFacilitiesWithData(selectedWorkDate);
+        });
+
+        row.appendChild(cell);
+
+        if ((firstDay + date) % 7 === 0) {
+          calendarBody.appendChild(row);
+          row = document.createElement("tr");
+        }
+      }
+      calendarBody.appendChild(row);
+    };
+
+    renderCalendar();
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      today.setMonth(today.getMonth() - 1);
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      today.setMonth(today.getMonth() + 1);
+      renderCalendar();
+    });
+  });
+
+  /*****************************************************
+   * 설비 목록 + 가동시간 데이터 로드
+   *****************************************************/
+  async function loadFacilitiesWithData(workDate) {
+    const facilityBody = document.getElementById("facilityBody");
+    facilityBody.innerHTML = '<tr><td colspan="6" class="text-center"><span class="spinner-border spinner-border-sm me-2"></span>로딩 중...</td></tr>';
+
+    try {
+      const res = await fetch(`/daily-capacity/data?work_date=${encodeURIComponent(workDate)}`);
+      const json = await res.json();
+
+      if (!json.success) {
+        facilityBody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">⚠ ${json.message}</td></tr>`;
+        return;
+      }
+
+      const data = json.data || [];
+      if (data.length === 0) {
+        facilityBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">등록된 설비가 없습니다.</td></tr>';
+        return;
+      }
+
+      facilityBody.innerHTML = "";
+      data.forEach(fac => {
+        const tr = document.createElement("tr");
+        const startHour = fac.start_hour != null ? fac.start_hour : '';
+        const endHour = fac.end_hour != null ? fac.end_hour : '';
+        const workHours = fac.work_hours != null ? fac.work_hours : '';
+
+        tr.innerHTML = `
+        <td>
+          <input type="checkbox" class="row-check" value="${fac.facility_code}">
+        </td>
+        <td>${fac.facility_code}</td>
+        <td>${fac.facility_name || ''}</td>
+        <td>
+          <input type="number" class="form-control form-control-sm start-hour text-center" 
+                 value="${startHour}" min="0" max="24" placeholder="시">
+        </td>
+        <td>
+          <input type="number" class="form-control form-control-sm end-hour text-center" 
+                 value="${endHour}" min="0" max="24" placeholder="시">
+        </td>
+        <td>
+          <span class="work-hours fw-bold">${workHours !== '' ? workHours + '시간' : '-'}</span>
+        </td>
+      `;
+        facilityBody.appendChild(tr);
       });
 
-      row.appendChild(cell);
+      // 시작/종료 시간 변경 시 가동시간 자동 계산
+      facilityBody.querySelectorAll('.start-hour, .end-hour').forEach(input => {
+        input.addEventListener('change', (e) => {
+          const row = e.target.closest('tr');
+          const startVal = Number(row.querySelector('.start-hour').value) || 0;
+          const endVal = Number(row.querySelector('.end-hour').value) || 0;
+          const diff = endVal - startVal;
+          row.querySelector('.work-hours').textContent = diff > 0 ? diff + '시간' : '-';
+        });
+      });
 
-      if ((firstDay + date) % 7 === 0) {
-        calendarBody.appendChild(row);
-        row = document.createElement("tr");
-      }
+      // row 클릭 시 체크박스 토글
+      facilityBody.querySelectorAll('tr').forEach(tr => {
+        tr.addEventListener('click', (e) => {
+          // input 요소 클릭은 제외 (number input, checkbox)
+          if (e.target.tagName === 'INPUT') return;
+
+          const checkbox = tr.querySelector('.row-check');
+          if (checkbox) {
+            checkbox.checked = !checkbox.checked;
+          }
+        });
+      });
+
+      document.getElementById("checkAllFac").checked = false;
+    } catch (err) {
+      console.error("설비 목록 로드 오류:", err);
+      facilityBody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">⚠ 로드 중 오류가 발생했습니다.</td></tr>';
     }
-    calendarBody.appendChild(row);
-  };
+  }
 
-  renderCalendar();
-
-  document.getElementById("prevMonth").addEventListener("click", () => {
-    today.setMonth(today.getMonth() - 1);
-    renderCalendar();
+  /*****************************************************
+   * 전체 체크
+   *****************************************************/
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "checkAllFac") {
+      document.querySelectorAll(".row-check")
+        .forEach(chk => chk.checked = e.target.checked);
+    }
   });
 
-  document.getElementById("nextMonth").addEventListener("click", () => {
-    today.setMonth(today.getMonth() + 1);
-    renderCalendar();
+  /*****************************************************
+   * 시간 적용 (체크된 설비에 일괄 적용 + DB 저장)
+   *****************************************************/
+  document.getElementById("applyBtn").addEventListener("click", async () => {
+    if (!selectedWorkDate) {
+      return alert("날짜를 먼저 선택해주세요.");
+    }
+
+    const s = document.getElementById("topStartHour").value;
+    const e = document.getElementById("topEndHour").value;
+
+    if (s === "" || e === "") {
+      return alert("시작시간과 종료시간을 선택하세요.");
+    }
+
+    if (Number(s) >= Number(e)) {
+      return alert("종료시간은 시작시간보다 커야 합니다.");
+    }
+
+    const checked = document.querySelectorAll(".row-check:checked");
+    if (checked.length === 0) {
+      return alert("체크된 설비가 없습니다.");
+    }
+
+    // 체크된 설비 데이터 수집
+    const facilities = [];
+    checked.forEach(chk => {
+      const row = chk.closest("tr");
+      row.querySelector(".start-hour").value = s;
+      row.querySelector(".end-hour").value = e;
+      const diff = Number(e) - Number(s);
+      row.querySelector(".work-hours").textContent = diff > 0 ? diff + '시간' : '-';
+
+      facilities.push({
+        facility_code: chk.value,
+        start_hour: Number(s),
+        end_hour: Number(e)
+      });
+    });
+
+    // DB 저장
+    try {
+      const res = await fetch('/daily-capacity/save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          work_date: selectedWorkDate,
+          facilities: facilities
+        })
+      });
+      const json = await res.json();
+
+      if (json.success) {
+        alert(`✅ 체크된 ${checked.length}개 설비에 시간이 적용 및 저장되었습니다.`);
+      } else {
+        alert('⚠ ' + json.message);
+      }
+    } catch (err) {
+      console.error("저장 오류:", err);
+      alert("⚠ 저장 중 오류가 발생했습니다.");
+    }
   });
-});
-
-/*****************************************************
- * 설비 10건 샘플
- *****************************************************/
-function loadFacilities() {
-  const facilityBody = document.getElementById("facilityBody");
-  facilityBody.innerHTML = "";
-
-  for (let i = 1; i <= 10; i++) {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>
-        <input type="checkbox" class="row-check" value="FAC${i.toString().padStart(3,'0')}">
-      </td>
-      <td>FAC${i.toString().padStart(3,'0')}</td>
-      <td>
-        <input type="text" class="form-control form-control-sm start-hour text-center" readonly placeholder="시">
-      </td>
-      <td>
-        <input type="text" class="form-control form-control-sm end-hour text-center" readonly placeholder="시">
-      </td>
-    `;
-    facilityBody.appendChild(tr);
-  }
-
-  document.getElementById("checkAllFac").checked = false;
-}
-
-/*****************************************************
- * 전체 체크
- *****************************************************/
-document.addEventListener("change", (e) => {
-  if (e.target.id === "checkAllFac") {
-    document.querySelectorAll(".row-check")
-      .forEach(chk => chk.checked = e.target.checked);
-  }
-});
-
-/*****************************************************
- * 시간 적용 (시 단위)
- *****************************************************/
-document.getElementById("applyBtn").addEventListener("click", () => {
-  const s = document.getElementById("topStartHour").value;
-  const e = document.getElementById("topEndHour").value;
-
-  if (s === "" || e === "") {
-    return alert("시작시간과 종료시간을 선택하세요.");
-  }
-
-  if (Number(s) >= Number(e)) {
-    return alert("종료시간은 시작시간보다 커야 합니다.");
-  }
-
-  const checked = document.querySelectorAll(".row-check:checked");
-  if (checked.length === 0) {
-    return alert("체크된 설비가 없습니다.");
-  }
-
-  checked.forEach(chk => {
-    const row = chk.closest("tr");
-    row.querySelector(".start-hour").value = `${s}시`;
-    row.querySelector(".end-hour").value = `${e}시`;
-  });
-
-  alert(`체크된 ${checked.length}개 설비에 시간이 적용되었습니다.`);
-});
 </script>

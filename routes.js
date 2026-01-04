@@ -98,6 +98,10 @@ import {
   renderFacilityUpdate,
   updateFacility,
   batchDeleteFacilities,
+  renderDailyCapacityPage,
+  getFacilityListApi,
+  getDailyCapacity,
+  saveDailyCapacity,
 } from "./controllers/basic/facilityController.js";
 
 router.get("/facilities", getAllFacilities);
@@ -106,6 +110,12 @@ router.post("/facilities/ins", insertFacility);
 router.get("/facilities/upd/:facility_id", renderFacilityUpdate);
 router.post("/facilities/upd/:facility_id", updateFacility);
 router.post("/facilities/delete", batchDeleteFacilities);
+
+// 기준정보 - 표준공수관리
+router.get("/daily-capacity", renderDailyCapacityPage);
+router.get("/daily-capacity/facilities", getFacilityListApi);
+router.get("/daily-capacity/data", getDailyCapacity);
+router.post("/daily-capacity/save", saveDailyCapacity);
 
 // 기준정보 - 사용자정보
 import {
