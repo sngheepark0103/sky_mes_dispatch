@@ -380,6 +380,7 @@ export const endMultipleWork = async (req, res) => {
    - 작업_완료(90), 작업_강제완료(92) → 작업_시작(20)으로 롤백
    - 작업_시작(20), 작업_일시정지(50) → 작업_대기(10)로 롤백
    - 작업_대기(10) → 아무 일도 하지 않음
+   - 선택된 항목보다 routing_seq가 높은 공정들 중 대기 상태가 아닌 항목은 모두 대기 상태로 초기화
 ========================================================== */
 export const rollbackWork = async (req, res) => {
   const conn = await pool.getConnection();
@@ -427,22 +428,6 @@ export const rollbackWork = async (req, res) => {
       return res.json({ success: false, message: "이미 작업 대기 상태입니다." });
     }
 
-    // 선택된 항목보다 routing_seq가 높은 공정들 중 대기 상태가 아닌 항목 확인
-    const [nextPerformances] = await conn.query(
-      `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
-       WHERE order_id = ? AND routing_seq > ? AND state_code != ?`,
-      [orderIdStr, routingSeqNum, PERFORMANCE_STATE.작업_대기]
-    );
-
-    if (nextPerformances.length > 0) {
-      const nextSeqs = nextPerformances.map((p) => p.routing_seq).join(", ");
-      conn.release();
-      return res.json({
-        success: false,
-        message: `routing_seq가 더 높은 공정(${nextSeqs})을 먼저 취소해주세요.`,
-      });
-    }
-
     let newState;
     let message;
 
@@ -463,7 +448,27 @@ export const rollbackWork = async (req, res) => {
     // 트랜잭션 시작
     await conn.beginTransaction();
 
-    // 2. 선택된 항목의 상태 변경
+    // 2. 선택된 항목보다 routing_seq가 높은 공정들 중 대기 상태가 아닌 항목들을 모두 대기 상태로 초기화
+    const [nextPerformances] = await conn.query(
+      `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq > ? AND state_code != ?`,
+      [orderIdStr, routingSeqNum, PERFORMANCE_STATE.작업_대기]
+    );
+
+    if (nextPerformances.length > 0) {
+      // 높은 seq의 공정들을 모두 작업_대기로 초기화 (작업자, 보조작업자, 시작시간, 종료시간 초기화)
+      await conn.query(
+        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+         SET state_code = ?, start_dt = NULL, end_dt = NULL, worker_user_id = NULL, sub_worker_user_id = NULL, updated_at = NOW(), updated_user_id = ?
+         WHERE order_id = ? AND routing_seq > ? AND state_code != ?`,
+        [PERFORMANCE_STATE.작업_대기, req?.user?.id ?? "system", orderIdStr, routingSeqNum, PERFORMANCE_STATE.작업_대기]
+      );
+
+      const resetSeqs = nextPerformances.map((p) => p.routing_seq).join(", ");
+      message += ` (후속 공정 ${resetSeqs}도 작업 대기로 초기화)`;
+    }
+
+    // 3. 선택된 항목의 상태 변경
     if (newState === PERFORMANCE_STATE.작업_대기) {
       // 작업_대기로 롤백 시 start_dt, end_dt, worker_user_id, sub_worker_user_id 초기화
       await conn.query(
@@ -482,7 +487,7 @@ export const rollbackWork = async (req, res) => {
       );
     }
 
-    // 3. tb_order 상태 재확인 (모든 공정이 완료 상태가 아니면 생산_공정시작으로 변경)
+    // 4. tb_order 상태 재확인 (모든 공정이 완료 상태가 아니면 생산_공정시작으로 변경)
     if (order.order_state_code === STATE.생산_공정완료) {
       await conn.query(
         `UPDATE ${TABLE.TB_ORDER}

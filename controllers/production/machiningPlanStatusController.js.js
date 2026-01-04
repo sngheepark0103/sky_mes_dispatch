@@ -268,7 +268,6 @@ export const renderProcessStatusPage = async (req, res) => {
     ------------------------------------------------------ */
   const selectedProcess = processList.find((p) => p.process_code === process_code) || null;
 
-
   /* ------------------------------------------------------
      📌 기본 쿼리: 해당 공정에 대한 수주별 실적 조회
      - 생산_지시등록(200) ~ 출하_등록(300) 미만만 조회
@@ -308,16 +307,15 @@ export const renderProcessStatusPage = async (req, res) => {
   const params = [process_code];
 
   //전체 공정 조회시
-    if(selectedProcess == null){
-      query += `WHERE 1=1
+  if (selectedProcess == null) {
+    query += `WHERE 1=1
                AND o.order_state_code >= ${STATE.생산_지시등록}
-               AND o.order_state_code < ${STATE.출하_등록}`
-    } else{
-      query += `WHERE pp.process_code = ?
+               AND o.order_state_code < ${STATE.출하_등록}`;
+  } else {
+    query += `WHERE pp.process_code = ?
                AND o.order_state_code >= ${STATE.생산_지시등록}
-               AND o.order_state_code < ${STATE.출하_등록}`
-    }
-
+               AND o.order_state_code < ${STATE.출하_등록}`;
+  }
 
   /* ------------------------------------------------------
      📌 검색유형 필터
@@ -375,12 +373,7 @@ export const renderProcessStatusPage = async (req, res) => {
  */
 
 export const renderProcessSalesStatPage = async (req, res) => {
-  const {
-    process_code,
-    date_type = "instruction",
-    date_from,
-    date_to
-  } = req.query;
+  const { process_code, date_type = "instruction", date_from, date_to } = req.query;
 
   /* ------------------------------------------------------
      📌 공정 목록 (콤보박스)
@@ -462,19 +455,28 @@ export const renderProcessSalesStatPage = async (req, res) => {
       process_code,
       date_type,
       date_from,
-      date_to
-    }
+      date_to,
+    },
   });
 };
-
-
 
 /**
  * 설비 부하율 조회 페이지
  * - 각 설비별 총 지시수량, 1일 처리능력, 금일/금주/금월 표준공수 및 부하율 계산
  */
 export const renderFacilityLoadRatePage = async (req, res) => {
-  const { facility_code, filter_keyword, date_type, date_from, date_to } = req.query;
+  const { facility_code, date_from, date_to } = req.query;
+
+  /* ------------------------------------------------------
+     📌 기본 날짜 설정 (오늘 ~ 일주일 후)
+    ------------------------------------------------------ */
+  const today = new Date();
+  const nextWeek = new Date();
+  nextWeek.setDate(today.getDate() + 7);
+
+  const formatDate = (d) => d.toISOString().split("T")[0];
+  const dateFromValue = date_from || formatDate(today);
+  const dateToValue = date_to || formatDate(nextWeek);
 
   /* ------------------------------------------------------
      📌 설비 목록 조회 (콤보박스용)
@@ -486,94 +488,71 @@ export const renderFacilityLoadRatePage = async (req, res) => {
   `);
 
   /* ------------------------------------------------------
-     📌 날짜 계산 (금일, 금주, 금월)
+     📌 설비별 부하율 계산
+     - 합산표준공수: tb_facility_daily_capacity의 work_hours 합계 (선택 기간)
+     - 가용공수: tb_product_routing.labor 합계 (작업_대기, 작업_시작, 작업_일시정지 상태)
+     - 부하율 = (가용공수 / 합산표준공수) * 100
     ------------------------------------------------------ */
-  const today = new Date();
-  const todayStr = today.toISOString().split("T")[0];
-
-  // 금주 시작일 (월요일 기준)
-  const weekStart = new Date(today);
-  const dayOfWeek = today.getDay();
-  weekStart.setDate(today.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
-  const weekStartStr = weekStart.toISOString().split("T")[0];
-  const weekEndStr = todayStr;
-
-  // 금월 시작일
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-  const monthStartStr = monthStart.toISOString().split("T")[0];
-  const monthEndStr = todayStr;
-
-  /* ------------------------------------------------------
-     📌 설비별 부하율 조회 쿼리
-     - 모든 설비를 기준으로 LEFT JOIN (부하율 없는 설비도 표시)
-     - 작업_시작 이상인 데이터만 집계 (금일/금주/금월 계산용)
-    ------------------------------------------------------ */
-  // 설비 필터
-  const params = [];
+  const params = [dateFromValue, dateToValue];
   let facilityFilter = "";
   if (facility_code) {
     facilityFilter = " AND f.facility_code = ?";
     params.push(facility_code);
   }
 
-  // 검색어 필터 (설비명)
-  if (filter_keyword?.trim()) {
-    facilityFilter += ` AND (f.facility_name LIKE ? OR f.facility_code LIKE ?)`;
-    const keyword = `%${filter_keyword.trim()}%`;
-    params.push(keyword, keyword);
-  }
-
   const query = `
     SELECT 
       f.facility_code,
       f.facility_name,
-      f.daily_capacity,
-      COUNT(DISTINCT pp.order_id) AS total_order_count,
-      COALESCE(SUM(o.qty), 0) AS total_qty,
-      COALESCE(SUM(COALESCE(ptr.labor, 0) * o.qty), 0) AS total_labor,
-      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) = ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS today_labor,
-      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) BETWEEN ? AND ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS week_labor,
-      COALESCE(SUM(CASE WHEN DATE(pp.start_dt) BETWEEN ? AND ? THEN COALESCE(ptr.labor, 0) * o.qty ELSE 0 END), 0) AS month_labor
+      COALESCE(cap.total_capacity_hours, 0) AS total_capacity_hours,
+      COALESCE(labor.total_labor_hours, 0) AS total_labor_hours
     FROM ${TABLE.TB_FACILITY} AS f
-    LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr 
-      ON f.facility_code = ptr.facility_code
-    LEFT JOIN ${TABLE.TB_ORDER} AS o
-      ON ptr.product_code = o.product_code
-      AND o.order_state_code >= ${STATE.생산_지시등록}
-      AND o.order_state_code < ${STATE.출하_등록}
-    LEFT JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp 
-      ON o.id = pp.order_id
-      AND ptr.routing_seq = pp.routing_seq
-      AND ptr.process_code = pp.process_code
-      AND pp.state_code >= ${PERFORMANCE_STATE.작업_시작}
+    
+    /* 합산표준공수: 선택 기간 내 tb_facility_daily_capacity의 work_hours 합계 */
+    LEFT JOIN (
+      SELECT 
+        facility_code,
+        SUM(work_hours) AS total_capacity_hours
+      FROM ${TABLE.TB_FACILITY_DAILY_CAPACITY}
+      WHERE work_date BETWEEN ? AND ?
+      GROUP BY facility_code
+    ) AS cap ON f.facility_code = cap.facility_code
+    
+    /* 가용공수: 작업_대기(10), 작업_시작(20), 작업_일시정지(50) 상태의 labor 합계 */
+    LEFT JOIN (
+      SELECT 
+        ptr.facility_code,
+        SUM(COALESCE(ptr.labor, 0)) / 60.0 AS total_labor_hours
+      FROM ${TABLE.TB_PRODUCT_ROUTING} AS ptr
+      INNER JOIN ${TABLE.TB_ORDER} AS o
+        ON ptr.product_code = o.product_code
+      INNER JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
+        ON o.id = pp.order_id
+        AND ptr.routing_seq = pp.routing_seq
+        AND ptr.process_code = pp.process_code
+      WHERE pp.state_code < ${PERFORMANCE_STATE.작업_완료}
+      GROUP BY ptr.facility_code
+    ) AS labor ON f.facility_code = labor.facility_code
+    
     WHERE 1=1 ${facilityFilter}
-    GROUP BY f.facility_code, f.facility_name, f.daily_capacity
     ORDER BY f.facility_name ASC
   `;
 
-  const queryParams = [todayStr, weekStartStr, weekEndStr, monthStartStr, monthEndStr, ...params];
-  const [rows] = await db_query(query, queryParams);
+  const [rows] = await db_query(query, params);
 
   /* ------------------------------------------------------
-     📌 부하율 계산 (각 설비의 daily_capacity 기준)
+     📌 부하율 계산 (가용공수 / 합산표준공수 * 100)
     ------------------------------------------------------ */
   const items = rows.map((row) => {
-    const dailyCapacity = row.daily_capacity || 480; // 기본값 480분
-    const weeklyCapacity = dailyCapacity * 5; // 주 5일
-    const monthlyCapacity = dailyCapacity * 20; // 월 20일
+    const totalCapacity = row.total_capacity_hours || 0;
+    const totalLabor = row.total_labor_hours || 0;
 
-    const todayRate = dailyCapacity > 0 ? Math.round((row.today_labor / dailyCapacity) * 100) : 0;
-    const weekRate = weeklyCapacity > 0 ? Math.round((row.week_labor / weeklyCapacity) * 100) : 0;
-    const monthRate = monthlyCapacity > 0 ? Math.round((row.month_labor / monthlyCapacity) * 100) : 0;
-    const totalRate = dailyCapacity > 0 ? Math.round((row.total_labor / dailyCapacity) * 100) : 0;
+    // 부하율 계산: 합산표준공수가 0이면 부하율 0
+    const loadRate = totalCapacity > 0 ? Math.round((totalLabor / totalCapacity) * 100) : 0;
 
     return {
       ...row,
-      daily_capacity: dailyCapacity,
-      today_rate: todayRate,
-      week_rate: weekRate,
-      month_rate: monthRate,
-      total_rate: totalRate,
+      load_rate: loadRate,
     };
   });
 
@@ -581,7 +560,7 @@ export const renderFacilityLoadRatePage = async (req, res) => {
     title: "가공생산관리 - 설비부하율",
     items,
     facilityList,
-    filters: { facility_code, filter_keyword, date_type, date_from, date_to },
+    filters: { facility_code, date_from: dateFromValue, date_to: dateToValue },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
   });
