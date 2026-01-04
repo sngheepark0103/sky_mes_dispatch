@@ -64,6 +64,7 @@
       <h6 class="fw-bold mb-0">라우팅 구성</h6>
       <span id="selectedProductLabel" class="fw-bold text-danger">[Part no : <%= product.product_code %>]</span>
       <div class="d-flex gap-2">
+        <button type="button" id="page_conversion" class="btn btn-outline-secondary btn-sm">페이지 전환</button>
         <button type="button" id="btnAddRow" class="btn btn-outline-secondary btn-sm">행추가</button>
         <button type="button" id="btnDeleteRow" class="btn btn-danger btn-sm">삭제</button>
         <button type="button" id="btnSave" class="btn btn-success btn-sm">저장</button>
@@ -106,41 +107,98 @@
       </thead>
       <tbody id="routingTable">
         <% if (routing_list && routing_list.length > 0) { %>
-        <% routing_list.forEach((r, i) => { %>
-        <tr class="routing-row" data-oper="<%= r.routing_seq %>" data-id="<%= r.routing_id || '' %>">
-          <td><input type="checkbox" class="row-check" /></td>
-          <td><input type="number" class="form-control form-control-sm oper-input" value="<%= r.routing_seq %>" style="width:60px;" disabled/></td>
-          <td>
-            <select class="form-select form-select-sm process-code">
-              <option value="">선택</option>
-              <% process_list.forEach(p => { %>
-              <option value="<%= p.process_code %>" <%= p.process_code === r.process_code ? 'selected' : '' %>><%= p.process_code %> / <%= p.process_name %></option>
-              <% }) %>
-            </select>
-          </td>
-          <td>
-            <select class="form-select form-select-sm facility-code">
-              <option value="">선택</option>
-              <% facility_list.forEach(f => { %>
-              <option value="<%= f.facility_code %>" <%= f.facility_code === r.facility_code ? 'selected' : '' %>><%= f.facility_code %> / <%= f.model %></option>
-              <% }) %>
-            </select>
-          </td>
-          <td><input type="number" class="form-control form-control-sm std-time" value="<%= r.std_time || 0 %>" /></td>
-          <td>
-            <select class="form-select form-select-sm work-type">
-              <option value="사내" <%= r.work_type === '사내' ? 'selected' : '' %>>사내</option>
-              <option value="외주" <%= r.work_type === '외주' ? 'selected' : '' %>>외주</option>
-            </select>
-          </td>
-        </tr>
-        <% }) %>
+          <% routing_list.forEach((r, i) => { 
+              const isPageBreak = r.process_code === '페이지전환';
+          %>
+
+          <tr class="routing-row <%= isPageBreak ? 'page-break-row' : '' %>"
+              data-oper="<%= r.routing_seq %>"
+              data-id="<%= r.routing_id || '' %>">
+
+            <!-- 체크 -->
+            <td>
+              <input type="checkbox" class="row-check" />
+            </td>
+
+            <!-- Oper -->
+            <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+              <input type="number"
+                    class="form-control form-control-sm oper-input"
+                    value="<%= r.routing_seq %>"
+                    style="width:60px;"
+                    disabled />
+            </td>
+
+            <!-- 공정 -->
+            <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+              <select class="form-select form-select-sm process-code">
+                <option value="">선택</option>
+                <% process_list.forEach(p => { %>
+                  <option value="<%= p.process_code %>"
+                    <%= p.process_code === r.process_code ? 'selected' : '' %>>
+                    <%= p.process_code %> / <%= p.process_name %>
+                  </option>
+                <% }) %>
+                <!-- 페이지전환 보존 -->
+                <% if (isPageBreak) { %>
+                  <option value="페이지전환" selected>페이지전환</option>
+                <% } %>
+              </select>
+            </td>
+
+            <!-- 설비 -->
+            <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+              <select class="form-select form-select-sm facility-code">
+                <option value="">선택</option>
+                <% facility_list.forEach(f => { %>
+                  <option value="<%= f.facility_code %>"
+                    <%= f.facility_code === r.facility_code ? 'selected' : '' %>>
+                    <%= f.facility_code %> / <%= f.model %>
+                  </option>
+                <% }) %>
+                <% if (isPageBreak) { %>
+                  <option value="페이지전환" selected>페이지전환</option>
+                <% } %>
+              </select>
+            </td>
+
+            <!-- 표준공수 -->
+            <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+              <input type="number"
+                    class="form-control form-control-sm std-time"
+                    value="<%= r.std_time %>" />
+            </td>
+
+            <!-- 구분 -->
+            <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+              <select class="form-select form-select-sm work-type">
+                <option value="사내" <%= r.work_type === '사내' ? 'selected' : '' %>>사내</option>
+                <option value="외주" <%= r.work_type === '외주' ? 'selected' : '' %>>외주</option>
+                <% if (isPageBreak) { %>
+                  <option value="페이지전환" selected>페이지전환</option>
+                <% } %>
+              </select>
+            </td>
+
+            <!-- ✅ Page Break 표시 전용 -->
+            <% if (isPageBreak) { %>
+              <td colspan="5" class="text-center text-muted py-4">
+                ─────────── Page Break ───────────
+              </td>
+            <% } %>
+
+          </tr>
+          <% }) %>
         <% } else { %>
-        <tr class="empty-row">
-          <td colspan="6" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td>
-        </tr>
+          <tr class="empty-row">
+            <td colspan="6" class="text-center text-muted">
+              등록된 라우팅 정보가 없습니다.
+            </td>
+          </tr>
         <% } %>
       </tbody>
+
+
     </table>
   </div>
   <% } %>
@@ -192,6 +250,81 @@
         row.querySelector(".facility-name").value = selected ? selected.facility_name : "";
       }
     });
+
+    // 행추가
+      const page_conversion = document.getElementById("page_conversion");
+
+      if (page_conversion) {
+        page_conversion.addEventListener("click", () => {
+          // empty-row 제거
+          const emptyRow = routingTable.querySelector(".empty-row");
+          if (emptyRow) emptyRow.remove();
+
+          const allRows = [...routingTable.querySelectorAll("tr.routing-row")];
+          const checkedRows = [...routingTable.querySelectorAll(".row-check:checked")];
+
+          let insertAfterRow = null;
+          let pageOper = 0;
+
+          if (checkedRows.length > 0) {
+            // ✅ 체크된 마지막 행 기준
+            insertAfterRow = checkedRows[checkedRows.length - 1].closest("tr");
+            pageOper = parseInt(insertAfterRow.querySelector(".oper-input")?.value) + 1;
+          } else if (allRows.length > 0) {
+            // ✅ 체크 없으면 마지막 행 기준
+            const lastRow = allRows[allRows.length - 1];
+            pageOper = parseInt(lastRow.querySelector(".oper-input")?.value) + 1;
+          } else {
+            pageOper = 1;
+          }
+
+          const pageRowHtml = `
+            <tr class="routing-row page-break-row" data-oper="${pageOper}">
+              <td><input type="checkbox" class="row-check" /></td>
+              <td colspan="5" class="text-center text-muted py-4">
+                ─────────── Page Break ───────────
+              </td>
+              <td style="display: none;">
+                <input type="number"
+                      class="form-control form-control-sm oper-input"
+                      value="${pageOper}"
+                      style="width:60px;" disabled />
+              </td>
+              <td style="display: none;">
+                <select class="form-select form-select-sm process-code">
+                  <option value="페이지전환" selected></option>
+                </select>
+              </td>
+              <td style="display: none;">
+                <select class="form-select form-select-sm facility-code">
+                  <option value="페이지전환" selected></option>
+                </select>
+              </td>
+              <td style="display: none;">
+                <input type="number"
+                      class="form-control form-control-sm std-time"
+                      value="0" />
+              </td>
+              <td style="display: none;">
+                <select class="form-select form-select-sm work-type">
+                  <option value="페이지 전환" selected></option>
+                </select>
+              </td>
+            </tr>
+          `;
+
+          if (insertAfterRow) {
+            insertAfterRow.insertAdjacentHTML("afterend", pageRowHtml);
+          } else {
+            routingTable.insertAdjacentHTML("beforeend", pageRowHtml);
+          }
+        });
+      }
+
+
+
+
+
 
      // 행추가
     const btnAddRow = document.getElementById("btnAddRow");

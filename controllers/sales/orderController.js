@@ -625,17 +625,46 @@ export const viewOrderSheet = async (req, res) => {
     // routing
     const [routings] = await db_query(
       `
-      SELECT *,
-        (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = app_by_user_id) AS app_by_user_name,
-        (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = qa_app_by_user_id) AS qa_app_by_user_name
-      FROM ${TABLE.TB_PRODUCT_ROUTING}
-        JOIN ${TABLE.TB_PROCESS} ON ${TABLE.TB_PRODUCT_ROUTING}.process_code = ${TABLE.TB_PROCESS}.process_code
-        LEFT JOIN ${TABLE.TB_FACILITY} ON ${TABLE.TB_PRODUCT_ROUTING}.facility_code = ${TABLE.TB_FACILITY}.facility_code
-      WHERE product_code = ?
+      SELECT *
+      FROM (
+        SELECT 
+          r.*,
+          p.process_name,
+          f.facility_name,
+          f.facility_type,
+          f.location,
+          f.manufacturer,
+          f.model,
+          (SELECT user_name FROM TB_USER_INFO WHERE user_id = r.app_by_user_id) AS app_by_user_name,
+          (SELECT user_name FROM TB_USER_INFO WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
+        FROM ${TABLE.TB_PRODUCT_ROUTING} r
+        JOIN ${TABLE.TB_PROCESS} p 
+          ON r.process_code = p.process_code
+        LEFT JOIN ${TABLE.TB_FACILITY} f 
+          ON r.facility_code = f.facility_code
+        WHERE r.product_code = ?
+
+        UNION ALL
+
+        SELECT
+          r.*,
+          '페이지전환' AS process_name,
+          '-' AS facility_name,
+          '-' AS facility_type,
+          '-' AS location,
+          '-' AS manufacturer,
+          '-' AS model,
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.app_by_user_id) AS app_by_user_name,
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
+        FROM ${TABLE.TB_PRODUCT_ROUTING} r
+        WHERE r.product_code = ?
+          AND r.process_code = '페이지전환'
+      ) t
       ORDER BY routing_seq ASC
-    `,
-      [order.product_code]
+      `,
+      [order.product_code, order.product_code]
     );
+
 
     // process documents
     let processDocuments = [];

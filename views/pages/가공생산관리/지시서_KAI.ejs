@@ -186,6 +186,31 @@
       border: none !important;
     }
 
+    /* 화면(프론트)용 페이지 전환 표시 */
+    .page-break {
+      margin: 30px 0;
+      text-align: center;
+      position: relative;
+    }
+
+    .page-break::before {
+      content: "────────── PAGE BREAK ──────────";
+      display: inline-block;
+      font-size: 11px;
+      color: #999;
+      background: #fff;
+      padding: 0 10px;
+    }
+
+    @media print {
+      .page-break {
+        page-break-before: always !important;
+        page-break-inside: auto !important;
+      }
+    }
+
+
+
     /* 인쇄 시 스타일 */
     @media print {
       body {
@@ -219,15 +244,47 @@
       .section-layer {
         page-break-inside: avoid;
       }
-    }
+        }
+
+        /* 우측 상단 인쇄 버튼 */
+      .print-btn {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: bold;
+        border: 1px solid #333;
+        background: #fff;
+        cursor: pointer;
+        border-radius: 4px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      }
+
+      .print-btn:hover {
+        background: #333;
+        color: #fff;
+      }
+
+      /* 인쇄 시 버튼 숨김 */
+      @media print {
+        .print-btn {
+          display: none !important;
+        }
+      }
+  
   </style>
 </head>
 
 <body>
-
+<button class="print-btn" onclick="window.print()">
+  🖨 인쇄
+</button>
   <div class="page-container">
 
     <div class="page-top">
+      
       <div class="header-title">Operation Sheet</div>
       <div class="top-info">
         <div>Print Date : <%= cur_date %> </div>
@@ -429,11 +486,17 @@
         </div>
 
         <% for(const [idx, routing] of item.routings.entries()) { %>
+        <% if (routing.process_code === '페이지전환') { %>
+          <!-- ✅ 페이지 전환 지점 -->
+          <div class="page-break"></div>
+            <% continue; %>
+        <%} %>
+                  
         <div class="section-layer instruction block">
           <div style="margin-bottom: 20px;">
             <div style="display:flex; align-items:center; justify-content:space-between;">
               <div style="display:flex; align-items:center;">
-                <span class="op-number"><%= routing.routing_seq %></span>
+                <span class="op-number"> <%= routing.routing_seq %></span>
 
                 <!-- 바코드 SVG -->
                 <svg id="barcode_<%= routing.routing_seq %>"></svg>
@@ -458,9 +521,9 @@
                   <th style="width:80px;">INSP</th>
                 </tr>
                 <tr>
-                  <td style="height:40px;">확인요청</td>
-                  <td style="height:40px;"><%= routing.facility_code %></td>
-                  <td style="height:40px;">확인요청</td>
+                  <td style="height:40px;"></td>
+                  <td style="height:40px;"></td>
+                  <td style="height:40px;"></td>
                 </tr>
               </table>
             </div>
