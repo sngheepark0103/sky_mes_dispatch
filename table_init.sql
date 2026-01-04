@@ -289,3 +289,21 @@ CREATE TABLE
         PRIMARY KEY (id),
         INDEX idx_order_id (order_id)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '수주 생산 실적 불량 이력';
+
+-- 설비 일자별 가동시간
+CREATE TABLE
+    tb_facility_daily_capacity (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '고유 ID',
+        facility_code VARCHAR(100) NOT NULL COMMENT '설비 코드',
+        work_date DATE NOT NULL COMMENT '작업 일자',
+        start_hour INT NOT NULL DEFAULT 8 COMMENT '시작시간(시)',
+        end_hour INT NOT NULL DEFAULT 17 COMMENT '종료시간(시)',
+        work_hours INT NOT NULL DEFAULT 8 COMMENT '가동시간(시)',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE INDEX uk_facility_date (facility_code, work_date)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '설비 일자별 가동시간';
