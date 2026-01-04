@@ -23,6 +23,19 @@
 
           <div class="row g-3">
 
+            <!-- Order no (KAI 전용) -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Order no <span id="orderNoRequired" class="text-danger" style="display:none;">*</span></label>
+              <div class="input-group input-group-sm">
+                <input type="text" name="custom_order_id" id="customOrderId" class="form-control form-control-sm bg-light" placeholder="거래처 KAI 선택 시 입력 가능" readonly />
+                <button type="button" id="checkOrderIdBtn" class="btn btn-outline-secondary" disabled>중복확인</button>
+              </div>
+              <small id="orderIdFeedback" class="form-text"></small>
+            </div>
+
+            <!-- 빈 공간 (레이아웃 맞춤) -->
+            <div class="col-md-6"></div>
+
             <!-- 제품 선택 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">Part no <span class="text-danger">*</span></label>
@@ -37,7 +50,7 @@
             <!-- 거래처 선택 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">거래처</label>
-              <select name="customer_code" class="form-select form-select-sm">
+              <select name="customer_code" id="customerCode" class="form-select form-select-sm">
                 <option value="">-- 거래처 선택 --</option>
                 <% customers.forEach(c => { %>
                 <option value="<%= c.customer_code %>"><%= c.customer_name || c.customer_code %></option>
@@ -76,7 +89,7 @@
             <!-- 단가 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">단가(₩) <span class="text-danger">*</span></label>
-              <input type="number" name="price" id="price" class="form-control form-control-sm text-end" value="" disabled />
+              <input type="number" name="price" id="price" class="form-control form-control-sm text-end bg-light" value="" readonly />
             </div>
 
             <!-- 총금액 -->
@@ -125,6 +138,126 @@
   document.addEventListener("DOMContentLoaded", () => {
 
     /* ---------------------------------------------------------
+       📌 제품 데이터 (cost 포함)
+    --------------------------------------------------------- */
+    const productsData = <%- JSON.stringify(products) %>;
+    const productSelect = document.querySelector('select[name="product_code"]');
+
+    /* ---------------------------------------------------------
+       📌 Order no 관련 요소
+    --------------------------------------------------------- */
+    const customerSelect = document.getElementById('customerCode');
+    const customOrderId = document.getElementById('customOrderId');
+    const checkOrderIdBtn = document.getElementById('checkOrderIdBtn');
+    const orderIdFeedback = document.getElementById('orderIdFeedback');
+    const orderNoRequired = document.getElementById('orderNoRequired');
+    let isOrderIdValid = false;
+
+    /* ---------------------------------------------------------
+       📌 거래처 변경 시 KAI 체크
+    --------------------------------------------------------- */
+    customerSelect.addEventListener('change', function() {
+      const isKAI = this.value.toUpperCase() === 'KAI';
+
+      if (isKAI) {
+        customOrderId.readOnly = false;
+        customOrderId.classList.remove('bg-light');
+        customOrderId.placeholder = 'Order no 입력 (필수)';
+        checkOrderIdBtn.disabled = false;
+        orderNoRequired.style.display = 'inline';
+        customOrderId.required = true;
+      } else {
+        customOrderId.readOnly = true;
+        customOrderId.classList.add('bg-light');
+        customOrderId.placeholder = '거래처 KAI 선택 시 입력 가능';
+        customOrderId.value = '';
+        checkOrderIdBtn.disabled = true;
+        orderNoRequired.style.display = 'none';
+        customOrderId.required = false;
+        orderIdFeedback.textContent = '';
+        orderIdFeedback.className = 'form-text';
+        isOrderIdValid = false;
+      }
+    });
+
+    /* ---------------------------------------------------------
+       📌 Order no 중복 확인
+    --------------------------------------------------------- */
+    checkOrderIdBtn.addEventListener('click', async function() {
+      const orderId = customOrderId.value.trim();
+
+      if (!orderId) {
+        orderIdFeedback.textContent = '⚠ Order no를 입력해주세요.';
+        orderIdFeedback.className = 'form-text text-warning';
+        isOrderIdValid = false;
+        return;
+      }
+
+      // 포맷 검사: 연도(4자리) + 숫자(5자리) = 총 9자리 숫자
+      const formatRegex = /^\d{9}$/;
+      if (!formatRegex.test(orderId)) {
+        orderIdFeedback.textContent = '⚠ Order no는 9자리 숫자여야 합니다. (예: 202500004)';
+        orderIdFeedback.className = 'form-text text-warning';
+        isOrderIdValid = false;
+        return;
+      }
+
+      // 연도 유효성 검사 (앞 4자리가 합리적인 연도인지)
+      const yearPart = parseInt(orderId.substring(0, 4), 10);
+      const currentYear = new Date().getFullYear();
+      if (yearPart < 2020 || yearPart > currentYear + 1) {
+        orderIdFeedback.textContent = `⚠ Order no의 연도 부분이 올바르지 않습니다. (${yearPart})`;
+        orderIdFeedback.className = 'form-text text-warning';
+        isOrderIdValid = false;
+        return;
+      }
+
+      try {
+        const res = await fetch(`/orders/api/check-id?id=${encodeURIComponent(orderId)}`);
+        const json = await res.json();
+
+        if (json.exists) {
+          orderIdFeedback.textContent = '❌ 이미 사용중인 Order no입니다. 다른 값을 입력해주세요.';
+          orderIdFeedback.className = 'form-text text-danger';
+          isOrderIdValid = false;
+        } else {
+          orderIdFeedback.textContent = '✅ 사용 가능한 Order no입니다.';
+          orderIdFeedback.className = 'form-text text-success';
+          isOrderIdValid = true;
+        }
+      } catch (err) {
+        console.error('Order no 중복확인 오류:', err);
+        orderIdFeedback.textContent = '❌ 중복확인 중 오류가 발생했습니다.';
+        orderIdFeedback.className = 'form-text text-danger';
+        isOrderIdValid = false;
+      }
+    });
+
+    /* ---------------------------------------------------------
+       📌 Order no 입력 변경 시 유효성 초기화
+    --------------------------------------------------------- */
+    customOrderId.addEventListener('input', function() {
+      isOrderIdValid = false;
+      orderIdFeedback.textContent = '';
+      orderIdFeedback.className = 'form-text';
+    });
+
+    /* ---------------------------------------------------------
+       📌 폼 제출 전 유효성 검사
+    --------------------------------------------------------- */
+    document.querySelector('form').addEventListener('submit', function(e) {
+      const isKAI = customerSelect.value.toUpperCase() === 'KAI';
+
+      if (isKAI && customOrderId.value.trim()) {
+        if (!isOrderIdValid) {
+          e.preventDefault();
+          alert('⚠ Order no 중복확인을 진행해주세요.');
+          return false;
+        }
+      }
+    });
+
+    /* ---------------------------------------------------------
        📌 발행일 = 오늘 날짜 디폴트
     --------------------------------------------------------- */
     const today = new Date().toISOString().split("T")[0];
@@ -147,6 +280,26 @@
     };
     qty.addEventListener("input", calc);
     price.addEventListener("input", calc);
+
+    /* ---------------------------------------------------------
+       📌 Part no 선택 시 cost 자동 입력
+    --------------------------------------------------------- */
+    productSelect.addEventListener("change", function() {
+      const selectedCode = this.value;
+      if (!selectedCode) {
+        price.value = "";
+        calc();
+        return;
+      }
+
+      const product = productsData.find(p => p.product_code === selectedCode);
+      if (product && product.cost !== undefined && product.cost !== null) {
+        price.value = product.cost;
+      } else {
+        price.value = "";
+      }
+      calc();
+    });
 
   });
 </script>

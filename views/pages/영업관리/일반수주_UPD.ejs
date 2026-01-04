@@ -71,7 +71,7 @@
             <!-- 단가 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">단가(₩)</label>
-              <input type="number" name="price" id="price" class="form-control form-control-sm text-end" value="<%= order.price %>" required>
+              <input type="number" name="price" id="price" class="form-control form-control-sm text-end bg-light" value="<%= order.price %>" readonly>
             </div>
 
             <!-- 총금액 -->
@@ -113,10 +113,11 @@
 
 <!-- 💰 금액 자동 계산 -->
 <script>
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", async () => {
     const qty = document.getElementById("qty");
     const price = document.getElementById("price");
     const total = document.getElementById("total");
+    const productCode = document.querySelector('input[name="product_code"]').value;
 
     const calc = () => {
       const q = Number(qty.value) || 0;
@@ -126,6 +127,26 @@
 
     qty.addEventListener("input", calc);
     price.addEventListener("input", calc);
+
+    // 페이지 로드 시 product_code에 해당하는 cost 가져오기
+    if (productCode) {
+      try {
+        const res = await fetch('/orders/api/products');
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          const product = json.data.find(p => p.product_code === productCode);
+          if (product && product.cost !== undefined && product.cost !== null) {
+            // 단가가 없으면 cost로 설정, 있으면 기존 값 유지
+            if (!price.value || Number(price.value) === 0) {
+              price.value = product.cost;
+            }
+          }
+        }
+      } catch (err) {
+        console.error('product cost 조회 오류:', err);
+      }
+    }
+
     calc();
   });
 </script>

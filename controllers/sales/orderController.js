@@ -71,6 +71,24 @@ export const getCustomerList = async (req, res) => {
 };
 
 /* ---------------------------------------------------------
+   📌 Order no 중복 확인 API
+--------------------------------------------------------- */
+export const checkOrderIdExists = async (req, res) => {
+  try {
+    const { id } = req.query;
+    if (!id || !id.trim()) {
+      return res.json({ success: false, message: "ID가 필요합니다." });
+    }
+
+    const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id = ?`, [id.trim()]);
+
+    res.json({ success: true, exists: rows.length > 0 });
+  } catch (err) {
+    res.json({ success: false, message: err.message });
+  }
+};
+
+/* ---------------------------------------------------------
    📌 1. 일반수주 메인 페이지
 --------------------------------------------------------- */
 export const renderOrderPage = (req, res) => {
@@ -152,8 +170,18 @@ export const renderOrderInsert = async (req, res) => {
 --------------------------------------------------------- */
 export const insertOrder = async (req, res) => {
   try {
-    const { product_code, customer_code, warehouse_code, qty, price, issue_dt, closing_dt, remark, issue_user_id } =
-      req.body;
+    const {
+      product_code,
+      customer_code,
+      warehouse_code,
+      qty,
+      price,
+      issue_dt,
+      closing_dt,
+      remark,
+      issue_user_id,
+      custom_order_id,
+    } = req.body;
 
     const cleanQty = Number(qty) || 0;
     const cleanPrice = Number(price) || 0;
@@ -167,8 +195,26 @@ export const insertOrder = async (req, res) => {
       `);
     }
 
-    // ID 생성
-    const orderId = await generateOrderId(customer_code);
+    let orderId;
+
+    // KAI 거래처이고 custom_order_id가 있으면 해당 ID 사용
+    const upperCustomerCode = (customer_code || "").toUpperCase();
+    if (upperCustomerCode === "KAI" && custom_order_id && custom_order_id.trim()) {
+      // 중복 확인
+      const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id = ?`, [custom_order_id.trim()]);
+      if (existing.length > 0) {
+        return res.send(`
+          <script>
+            alert("이미 존재하는 Order no입니다. 다른 값을 입력해주세요.");
+            history.back();
+          </script>
+        `);
+      }
+      orderId = custom_order_id.trim();
+    } else {
+      // 기존 자동 생성 로직 사용
+      orderId = await generateOrderId(customer_code);
+    }
 
     // 저장
     await db_query(

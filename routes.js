@@ -225,6 +225,7 @@ import {
   deleteOrders,
   getProductList,
   getCustomerList,
+  checkOrderIdExists,
   viewOrderSheet,
 } from "./controllers/sales/orderController.js";
 import { downloadSampleExcel } from "./controllers/sales/orderController.js";
@@ -234,6 +235,7 @@ router.get("/orders/list", getOrderList);
 // 제품/거래처 자동완성용 API
 router.get("/orders/api/products", getProductList);
 router.get("/orders/api/customers", getCustomerList);
+router.get("/orders/api/check-id", checkOrderIdExists);
 router.get("/orders/ins", renderOrderInsert);
 router.post("/orders/ins", insertOrder);
 router.post("/orders/delete", deleteOrders);
