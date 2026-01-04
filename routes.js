@@ -333,6 +333,7 @@ import {
   resumeWork,
   registerDefect,
   endWork,
+  getWorkPlanStatus,
 } from "./controllers/production/productionPerformanceController.js";
 router.get("/performance", renderPerformancePage);
 router.get("/performance/search", searchByOrderId);
@@ -342,6 +343,7 @@ router.post("/performance/pause", pauseWork);
 router.post("/performance/resume", resumeWork);
 router.post("/performance/defect", registerDefect);
 router.post("/performance/end", endWork);
+router.get("/performance/work-plan-status", getWorkPlanStatus);
 
 router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");

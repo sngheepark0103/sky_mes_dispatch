@@ -65,7 +65,14 @@
     }
 
     .table-responsive-wrapper table {
-      min-width: 1400px;
+      min-width: 1600px;
+    }
+
+    /* Order no 컬럼 너비 고정 */
+    .table-responsive-wrapper table th:first-child,
+    .table-responsive-wrapper table td:first-child {
+      min-width: 150px;
+      white-space: nowrap;
     }
   </style>
 
@@ -187,71 +194,60 @@
   <!-- ───────────────────────────────────────
       ■ 작업 예상 현황
 ──────────────────────────────────────── -->
-  <!-- <div class="card p-3 shadow-sm mb-3">
+  <div class="card p-3 shadow-sm mb-3">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h6 class="fw-bold mb-0">작업 예상 현황</h6>
 
       <div class="d-flex align-items-center gap-2">
-        <select id="dateType" class="form-select form-select-sm" style="width:110px;">
-          <option value="order">지시일</option>
-          <option value="due">납기일</option>
+        <select id="planDateType" class="form-select form-select-sm" style="width:110px;">
+          <option value="">전체</option>
+          <option value="start">지시일</option>
+          <option value="target">목표일</option>
         </select>
 
-        <input type="date" class="form-control form-control-sm" style="width:150px;">
+        <input type="date" id="planDateFrom" class="form-control form-control-sm" style="width:150px;">
         <span class="fw-bold">~</span>
-        <input type="date" class="form-control form-control-sm" style="width:150px;">
+        <input type="date" id="planDateTo" class="form-control form-control-sm" style="width:150px;">
 
-        <select class="form-select form-select-sm" style="width:130px;">
-          <option>공정 전체</option>
-          <option selected>가공</option>
+        <select id="planProcessCode" class="form-select form-select-sm" style="width:130px;">
+          <option value="all">공정 전체</option>
+        </select>
+        <select id="planFacilityCode" class="form-select form-select-sm" style="width:130px;">
+          <option value="all">설비 전체</option>
         </select>
 
-        <button class="btn btn-secondary btn-sm px-3">조회</button>
+        <button id="btnSearchPlan" class="btn btn-secondary btn-sm px-3">조회</button>
       </div>
     </div>
 
 
-    <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
-      <thead class="table-light">
-        <tr>
-          <th><input type="checkbox" id="chkAll" /></th>
-          <th>Part no</th>
-          <th>Order no</th>
-          <th>Part name</th>
-          <th>공정번호</th>
-          <th>공정명</th>
-          <th>상태</th>
-          <th>계획수량</th>
-          <th>지시일</th>
-          <th>목표일</th>
-          <th>공정완료일</th>
-          <th>표준공수(분)</th>
-          <th>설비</th>
-        </tr>
-      </thead>
+    <div class="table-responsive-wrapper">
+      <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
+        <thead class="table-light">
+          <tr>
+            <th>Order no</th>
+            <th>Part no</th>
+            <th>Part name</th>
+            <th>공정번호</th>
+            <th>공정명</th>
+            <th>설비</th>
+            <th>리드타임(일)</th>
+            <th>상태</th>
+            <th>계획수량</th>
+            <th>지시일</th>
+            <th>목표일</th>
+            <th>공정완료일</th>
+          </tr>
+        </thead>
 
-      <tbody id="planTableBody">
-
-        <tr>
-          <td><input type="checkbox" class="rowChk"></td>
-          <td>KAI-2025-121</td>
-          <td>ORD-AINSSKY-021</td>
-          <td>샤프트커버</td>
-          <td>20</td>
-          <td>가공</td>
-          <td><span class="status-badge status-wait">대기</span></td>
-          <td>50</td>
-          <td>2025-11-14</td>
-          <td>2025-11-14</td>
-          <td>2025-11-17</td>
-          <td>45</td>
-          <td>CNC-01</td>
-        </tr>
-
-
-      </tbody>
-    </table>
-  </div> -->
+        <tbody id="planTableBody">
+          <tr>
+            <td colspan="12" class="text-center text-muted">조회 버튼을 클릭하여 데이터를 불러오세요.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
 
 
@@ -712,6 +708,134 @@
         console.error('불량등록 오류:', err);
         alert('⚠ 불량등록 중 오류가 발생했습니다.');
       }
+    });
+
+    // ────────────────────────────────────────────────────────────
+    // ■ 작업 예상 현황 기능
+    // ────────────────────────────────────────────────────────────
+
+    // 공정/설비 필터 초기화
+    async function initPlanFilters() {
+      try {
+        // 공정 목록 로드
+        const processRes = await fetch('/process');
+        const processJson = await processRes.json();
+        if (processJson.success && processJson.data) {
+          const processSelect = document.getElementById('planProcessCode');
+          processJson.data.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.process_code;
+            opt.textContent = p.process_name;
+            processSelect.appendChild(opt);
+          });
+        }
+
+        // 설비 목록 로드
+        const facilityRes = await fetch('/facility');
+        const facilityJson = await facilityRes.json();
+        if (facilityJson.success && facilityJson.data) {
+          const facilitySelect = document.getElementById('planFacilityCode');
+          facilityJson.data.forEach(f => {
+            const opt = document.createElement('option');
+            opt.value = f.facility_code;
+            opt.textContent = f.facility_name;
+            facilitySelect.appendChild(opt);
+          });
+        }
+      } catch (err) {
+        console.error('필터 초기화 오류:', err);
+      }
+    }
+
+    // 날짜 포맷 (YYYY-MM-DD)
+    function formatDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return '-';
+      return d.toISOString().split('T')[0];
+    }
+
+    // 상태 배지 생성
+    function getPlanStatusBadge(stateCode) {
+      const code = Number(stateCode);
+      switch (code) {
+        case 10:
+          return '<span class="status-badge status-wait">대기</span>';
+        case 20:
+          return '<span class="status-badge status-run">작업중</span>';
+        case 50:
+          return '<span class="status-badge status-hold">일시정지</span>';
+        default:
+          return '<span class="status-badge">' + stateCode + '</span>';
+      }
+    }
+
+    // 작업 예상 현황 조회
+    async function loadWorkPlanStatus() {
+      const dateType = document.getElementById('planDateType').value;
+      const dateFrom = document.getElementById('planDateFrom').value;
+      const dateTo = document.getElementById('planDateTo').value;
+      const processCode = document.getElementById('planProcessCode').value;
+      const facilityCode = document.getElementById('planFacilityCode').value;
+
+      const tbody = document.getElementById('planTableBody');
+      tbody.innerHTML = '<tr><td colspan="12" class="text-center"><span class="spinner-border spinner-border-sm me-2"></span>조회 중...</td></tr>';
+
+      try {
+        // 쿼리 파라미터 구성
+        const params = new URLSearchParams();
+        if (dateType) params.append('dateType', dateType);
+        if (dateFrom) params.append('dateFrom', dateFrom);
+        if (dateTo) params.append('dateTo', dateTo);
+        if (processCode && processCode !== 'all') params.append('processCode', processCode);
+        if (facilityCode && facilityCode !== 'all') params.append('facilityCode', facilityCode);
+
+        const res = await fetch('/performance/work-plan-status?' + params.toString());
+        const json = await res.json();
+
+        if (!json.success) {
+          tbody.innerHTML = '<tr><td colspan="12" class="text-center text-danger">⚠ ' + json.message + '</td></tr>';
+          return;
+        }
+
+        const data = json.data || [];
+        if (data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="12" class="text-center text-muted">조회된 데이터가 없습니다.</td></tr>';
+          return;
+        }
+
+        // 테이블 렌더링
+        let html = '';
+        data.forEach(row => {
+          html += `<tr>
+            <td>${row.order_id || '-'}</td>
+            <td>${row.product_code || '-'}</td>
+            <td>${row.product_name || '-'}</td>
+            <td>${row.routing_seq || '-'}</td>
+            <td>${row.process_name || '-'}</td>
+            <td>${row.facility_name || '-'}</td>
+            <td>${row.lead_time_days != null ? row.lead_time_days : '-'}</td>
+            <td>${getPlanStatusBadge(row.state_code)}</td>
+            <td>${row.qty || '-'}</td>
+            <td>${formatDate(row.instruction_dt)}</td>
+            <td>${formatDate(row.target_dt)}</td>
+            <td>${formatDate(row.end_dt)}</td>
+          </tr>`;
+        });
+        tbody.innerHTML = html;
+
+      } catch (err) {
+        console.error('작업 예상 현황 조회 오류:', err);
+        tbody.innerHTML = '<tr><td colspan="12" class="text-center text-danger">⚠ 조회 중 오류가 발생했습니다.</td></tr>';
+      }
+    }
+
+    // 조회 버튼 클릭 이벤트
+    document.getElementById('btnSearchPlan').addEventListener('click', loadWorkPlanStatus);
+
+    // 필터 초기화 및 초기 조회 실행
+    initPlanFilters().then(() => {
+      loadWorkPlanStatus();
     });
   </script>
 

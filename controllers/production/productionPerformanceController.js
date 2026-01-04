@@ -729,3 +729,205 @@ export const registerDefect = async (req, res) => {
     return res.json({ success: false, message: "불량등록 중 오류가 발생했습니다." });
   }
 };
+
+/* ==========================================================
+   작업 예상 현황 조회 API
+   - state_code가 작업_대기(10), 작업_시작(20), 작업_일시정지(50) 상태인 항목들
+   - 목표일 계산: 마지막 공정은 수주납기일 - 3일, 나머지는 리드타임 역산
+========================================================== */
+export const getWorkPlanStatus = async (req, res) => {
+  try {
+    const { dateType, dateFrom, dateTo, processCode, facilityCode } = req.query;
+
+    // 작업 대기, 작업 시작, 작업 일시정지 상태인 항목 조회
+    let whereConditions = `pp.state_code IN (${PERFORMANCE_STATE.작업_대기}, ${PERFORMANCE_STATE.작업_시작}, ${PERFORMANCE_STATE.작업_일시정지})`;
+    const params = [];
+
+    // 공정 필터
+    if (processCode && processCode !== "all") {
+      whereConditions += ` AND pp.process_code = ?`;
+      params.push(processCode);
+    }
+
+    // 설비 필터
+    if (facilityCode && facilityCode !== "all") {
+      whereConditions += ` AND r.facility_code = ?`;
+      params.push(facilityCode);
+    }
+
+    const sql = `
+      SELECT 
+        pp.id,
+        pp.order_id,
+        pp.routing_seq,
+        pp.process_code,
+        pp.state_code,
+        pp.start_dt,
+        pp.end_dt,
+        pp.qty,
+        o.product_code,
+        o.closing_dt,
+        o.instruction_dt,
+        p.product_name,
+        pr.process_name,
+        r.facility_code,
+        r.labor,
+        f.facility_name,
+        (SELECT MAX(r2.routing_seq) FROM ${TABLE.TB_PRODUCT_ROUTING} r2 WHERE r2.product_code = o.product_code) AS max_routing_seq
+      FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
+      INNER JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
+      LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
+      LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
+      LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON r.product_code = o.product_code AND r.routing_seq = pp.routing_seq
+      LEFT JOIN ${TABLE.TB_FACILITY} f ON r.facility_code = f.facility_code
+      WHERE ${whereConditions}
+        AND o.order_state_code >= ${STATE.생산_지시등록}
+        AND o.order_state_code < ${STATE.출하_등록}
+      ORDER BY pp.order_id, pp.routing_seq
+    `;
+
+    const [rows] = await db_query(sql, params);
+
+    // 목표일 계산을 위해 order별로 그룹화하여 각 공정의 목표일 계산
+    const orderMap = new Map();
+
+    // 먼저 order별로 모든 공정의 리드타임 정보 수집
+    for (const row of rows) {
+      if (!orderMap.has(row.order_id)) {
+        orderMap.set(row.order_id, {
+          closing_dt: row.closing_dt,
+          instruction_dt: row.instruction_dt,
+          max_routing_seq: row.max_routing_seq,
+          performances: [],
+        });
+      }
+      orderMap.get(row.order_id).performances.push(row);
+    }
+
+    // 목표일 계산 (각 order의 전체 라우팅 정보 조회 필요)
+    const resultList = [];
+
+    for (const [orderId, orderData] of orderMap) {
+      // 해당 order의 전체 라우팅 정보 조회 (리드타임 계산용)
+      const [allRoutings] = await db_query(
+        `SELECT r.routing_seq, r.labor
+         FROM ${TABLE.TB_PRODUCT_ROUTING} r
+         INNER JOIN ${TABLE.TB_ORDER} o ON r.product_code = o.product_code
+         WHERE o.id = ?
+         ORDER BY r.routing_seq DESC`,
+        [orderId]
+      );
+
+      // 마지막 공정의 목표일 = 납기일 - 3일
+      const closingDate = orderData.closing_dt ? new Date(orderData.closing_dt) : null;
+      let lastTargetDate = closingDate ? new Date(closingDate) : null;
+      if (lastTargetDate) {
+        lastTargetDate.setDate(lastTargetDate.getDate() - 3);
+      }
+
+      // 각 공정별 목표일 계산 (역순으로 리드타임 누적)
+      const targetDateMap = new Map();
+      let cumulativeLeadTime = 0;
+
+      for (const routing of allRoutings) {
+        const leadTimeDays = Math.ceil((routing.labor || 0) / 480); // 표준공수(분)를 일로 환산 (8시간 = 480분)
+
+        if (routing.routing_seq === orderData.max_routing_seq) {
+          // 마지막 공정
+          targetDateMap.set(routing.routing_seq, lastTargetDate);
+        } else {
+          // 이전 공정들: 마지막 목표일에서 리드타임만큼 역산
+          cumulativeLeadTime += leadTimeDays || 1; // 최소 1일
+          if (lastTargetDate) {
+            const targetDate = new Date(lastTargetDate);
+            targetDate.setDate(targetDate.getDate() - cumulativeLeadTime);
+            targetDateMap.set(routing.routing_seq, targetDate);
+          } else {
+            targetDateMap.set(routing.routing_seq, null);
+          }
+        }
+      }
+
+      // 결과 데이터 생성
+      for (const perf of orderData.performances) {
+        const targetDate = targetDateMap.get(perf.routing_seq);
+        const leadTimeDays = Math.ceil((perf.labor || 0) / 480) || 1;
+
+        resultList.push({
+          order_id: perf.order_id,
+          product_code: perf.product_code,
+          product_name: perf.product_name || "",
+          routing_seq: perf.routing_seq,
+          process_code: perf.process_code,
+          process_name: perf.process_name || "",
+          facility_code: perf.facility_code || "",
+          facility_name: perf.facility_name || "",
+          lead_time_days: leadTimeDays,
+          state_code: perf.state_code,
+          qty: perf.qty || 0,
+          instruction_dt: orderData.instruction_dt,
+          target_dt: targetDate ? targetDate.toISOString().split("T")[0] : null,
+          end_dt: perf.end_dt,
+        });
+      }
+    }
+
+    // 날짜 필터 적용
+    let filteredList = resultList;
+    if (dateType && dateFrom) {
+      const fromDate = new Date(dateFrom);
+      if (dateType === "order" || dateType === "start") {
+        // 지시일(instruction_dt) 기준
+        filteredList = filteredList.filter((item) => {
+          if (!item.instruction_dt) return true;
+          return new Date(item.instruction_dt) >= fromDate;
+        });
+      } else if (dateType === "due" || dateType === "target") {
+        // 목표일 기준
+        filteredList = filteredList.filter((item) => {
+          if (!item.target_dt) return true;
+          return new Date(item.target_dt) >= fromDate;
+        });
+      }
+    }
+    if (dateType && dateTo) {
+      const toDate = new Date(dateTo);
+      toDate.setHours(23, 59, 59, 999);
+      if (dateType === "order" || dateType === "start") {
+        filteredList = filteredList.filter((item) => {
+          if (!item.instruction_dt) return true;
+          return new Date(item.instruction_dt) <= toDate;
+        });
+      } else if (dateType === "due" || dateType === "target") {
+        filteredList = filteredList.filter((item) => {
+          if (!item.target_dt) return true;
+          return new Date(item.target_dt) <= toDate;
+        });
+      }
+    }
+
+    // 목표일 기준 오름차순 정렬
+    filteredList.sort((a, b) => {
+      if (!a.target_dt && !b.target_dt) return 0;
+      if (!a.target_dt) return 1;
+      if (!b.target_dt) return -1;
+      return new Date(a.target_dt) - new Date(b.target_dt);
+    });
+
+    // 공정/설비 목록도 함께 반환 (필터용)
+    const [processes] = await db_query(`SELECT process_code, process_name FROM ${TABLE.TB_PROCESS}`);
+    const [facilities] = await db_query(`SELECT facility_code, facility_name FROM ${TABLE.TB_FACILITY}`);
+
+    return res.json({
+      success: true,
+      data: filteredList,
+      filters: {
+        processes,
+        facilities,
+      },
+    });
+  } catch (err) {
+    console.error("작업 예상 현황 조회 오류:", err);
+    return res.json({ success: false, message: "조회 중 오류가 발생했습니다." });
+  }
+};
