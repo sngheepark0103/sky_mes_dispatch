@@ -334,9 +334,9 @@
             <td class="text-center"><%= item?.bom?.bom_rev ?? '' %></td>
             <td class="text-center"><%= item.order.issue_dt %> </td>
             <td class="text-center"><%= item.order.issue_user_name %></td>
-            <td class="text-center">확인요청</td>
+            <td class="text-center"><%= item.routings.length > 0 ? item.routings[0].created_at?.slice(0, 10) : '' %></td>
             <td class="text-center"><%= item.routings.length > 0 ? item.routings[0].app_by_user_name : '' %> </td>
-            <td class="text-center">확인요청</td>
+            <td class="text-center"><%= item.routings.length > 0 ? item.routings[0].created_at?.slice(0, 10) : '' %></td>
             <td class="text-center"><%= item.routings.length > 0 ? item.routings[0].qa_app_by_user_name : '' %></td>
           </tr>
           <tr>
@@ -373,7 +373,7 @@
             <th class="col-header">Spec.</th>
             <th class="col-header">Basic Material</th>
             <th class="col-header">Start</th>
-            <th class="col-header">Finish Date</th>
+            <th class="col-header">Finish</th>
             <th class="col-header">Gage</th>
             <th class="col-header">Size(L*W/MQ)</th>
           </tr>
@@ -381,8 +381,8 @@
           <tr>
             <td class="text-center"><%= mat.spec %></td>
             <td class="text-center">확인요청</td>
-            <td class="text-center">확인요청</td>
-            <td class="text-center">확인요청</td>
+            <td class="text-center"><%= mat.temper_s %></td>
+            <td class="text-center"><%= mat.temper_e %></td>
             <td class="text-center">확인요청</td>
             <td class="text-center">
               <%= mat.l ?? '0.000' %>*<%= mat.w ?? '0.000' %>
@@ -450,7 +450,7 @@
                   });
                 </script>
               </div>
-
+              <% console.log(routing) %>
               <!-- QTY, SHOP, INSP 테이블 (바코드 오른쪽) -->
               <table style="width:auto; margin-left:20px;">
                 <tr>
@@ -460,7 +460,7 @@
                 </tr>
                 <tr>
                   <td style="height:40px;">확인요청</td>
-                  <td style="height:40px;">확인요청</td>
+                  <td style="height:40px;"><%= routing.facility_code %></td>
                   <td style="height:40px;">확인요청</td>
                 </tr>
               </table>
@@ -476,8 +476,8 @@
               </tr>
               <tr>
                 <td class="text-center">00<%= routing.routing_seq %></td>
-                <td class="text-center">확인요청</td>
-                <td class="text-center">확인요청</td>
+                <td class="text-center"><%= routing.facility_name %></td>
+                <td class="text-center"><%= routing.work_type === 'in' ? 'In House' : '외주' %></td>
               </tr>
             </table>
 
