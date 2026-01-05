@@ -166,6 +166,7 @@
       <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
         <thead class="table-light">
           <tr>
+            <th></th>
             <th>Order no</th>
             <th>Part no</th>
             <th>routing_seq</th>
@@ -225,6 +226,7 @@
       <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
         <thead class="table-light">
           <tr>
+            <th></th>
             <th>Order no</th>
             <th>Part no</th>
             <th>Part name</th>
@@ -242,7 +244,7 @@
 
         <tbody id="planTableBody">
           <tr>
-            <td colspan="12" class="text-center text-muted">조회 버튼을 클릭하여 데이터를 불러오세요.</td>
+            <td colspan="13" class="text-center text-muted">조회 버튼을 클릭하여 데이터를 불러오세요.</td>
           </tr>
         </tbody>
       </table>
@@ -337,6 +339,7 @@
 
       const html = `
         <tr class="${isHighlight}" data-order-id="${p.order_id}" data-routing-seq="${p.routing_seq}" data-performance-id="${p.performance_id || ''}">
+           <td></td>
           <td>${p.order_id}</td>
           <td>${p.product_code}</td>
           <td>${p.routing_seq}</td>
@@ -808,6 +811,7 @@
         let html = '';
         data.forEach(row => {
           html += `<tr>
+            <td></td>
             <td>${row.order_id || '-'}</td>
             <td>${row.product_code || '-'}</td>
             <td>${row.product_name || '-'}</td>
