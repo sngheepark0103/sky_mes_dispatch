@@ -1,12 +1,12 @@
 // controllers/sales/orderController.js
 import { STATE, TABLE } from "../../constants/constants.js";
-import { db_query } from "../../database/connection.js";
+import pool, { db_query } from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 import path from "path";
 import { fileURLToPath } from "url";
 import XLSX from "xlsx";
 
-const generateOrderId = async (customerCode) => {
+const generateOrderId = async (customerCode, offset = 0) => {
   const upperCustomerCode = (customerCode || "").toUpperCase();
 
   if (upperCustomerCode === "KAI") {
@@ -24,19 +24,19 @@ const generateOrderId = async (customerCode) => {
       seq = lastSeq + 1;
     }
 
-    return `${year}${String(seq).padStart(5, "0")}`;
+    return `${year}${String(seq + offset).padStart(5, "0")}`;
   } else {
-    // 그 외: L3 + 9자리 시퀀스
+    // 그 외: L3 + 8자리 시퀀스
     const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id LIKE 'L3%' ORDER BY id DESC LIMIT 1`);
 
     let seq = 1;
     if (rows.length > 0) {
       const lastId = rows[0].id;
-      const lastSeq = parseInt(lastId.slice(2), 10); // "L3" 이후 9자리 추출
+      const lastSeq = parseInt(lastId.slice(2), 10); // "L3" 이후 8자리 추출
       seq = lastSeq + 1;
     }
 
-    return `L3${String(seq).padStart(8, "0")}`;
+    return `L3${String(seq + offset).padStart(8, "0")}`;
   }
 };
 
@@ -423,9 +423,11 @@ export const downloadSampleExcel = async (req, res) => {
    📌 7. 엑셀 업로드 처리
 --------------------------------------------------------- */
 export const uploadOrdersExcel = async (req, res) => {
+  const conn = await pool.getConnection();
   try {
     const file = req.file;
     if (!file) {
+      conn.release();
       return res.status(400).json({ success: false, message: "엑셀 파일이 없습니다." });
     }
 
@@ -437,104 +439,190 @@ export const uploadOrdersExcel = async (req, res) => {
     // 시트 데이터를 JSON으로 변환 (header 첫 줄 사용)
     const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
 
+    if (rows.length === 0) {
+      conn.release();
+      return res.json({ success: false, message: "업로드할 데이터가 없습니다." });
+    }
+
     // 날짜 포맷 변환 YYYY.MM.DD -> YYYY-MM-DD
     const normalizeDate = (s) => {
-      if (!s) return null;
+      if (!s || s === "-") return null;
       const cleaned = String(s).replace(/\./g, "-");
       return cleaned;
     };
 
-    // 열 매핑
+    // 열 매핑 (새로운 헤더 기준)
     const parsed = rows.map((r, idx) => {
+      const order_no = String(r["Order No"] ?? "").trim();
       const product_code = String(r["Part no"] ?? "").trim();
       const customer_code = String(r["거래처코드"] ?? "").trim();
       const qty = Number(String(r["수량"] ?? "0").replace(/[,]/g, "")) || 0;
-      const price = Number(String(r["단가(₩)"] ?? "0").replace(/[,]/g, "")) || 0;
-      const issue_dt_raw = String(r["발행일(YYYY.MM.DD)"] ?? "").trim();
-      const closing_dt_raw = String(r["마감일(YYYY.MM.DD)"] ?? "").trim();
+      const issue_dt_raw = String(r["수주일(YYYY.MM.DD)"] ?? "").trim();
+      const closing_dt_raw = String(r["납기일(YYYY.MM.DD)"] ?? "").trim();
+      const issue_user_name = String(r["영업담당자"] ?? "").trim();
       const remark = String(r["비고"] ?? "").trim();
 
       return {
+        order_no,
         product_code,
         customer_code,
         qty,
-        price,
         issue_dt: normalizeDate(issue_dt_raw),
         closing_dt: normalizeDate(closing_dt_raw),
-        remark,
-        row_index: idx + 1,
+        issue_user_name,
+        remark: remark === "-" ? "" : remark,
+        row_index: idx + 2, // 헤더가 1행이므로 데이터는 2행부터
       };
     });
 
-    // 개별 처리
-    let insertedCount = 0;
-    let skipped = [];
+    // 유효성 검사 오류 목록
+    const errors = [];
 
+    // KAI Order No 중복 체크용 Set (엑셀 내 중복 방지)
+    const kaiOrderNoSet = new Set();
+
+    // 1단계: 유효성 검사 (전체 데이터) - ID 생성 전에 수행
     for (const p of parsed) {
-      const cleanQty = Number(p.qty) || 0;
-      const cleanPrice = Number(p.price) || 0;
-
-      if (cleanQty <= 0 || cleanPrice <= 0) {
-        skipped.push({
-          row_index: p.row_index,
-          reason: "수량 또는 단가가 0입니다.",
-        });
+      // 수량 체크
+      if (p.qty <= 0) {
+        errors.push({ row: p.row_index, reason: "수량이 0 이하입니다." });
         continue;
       }
 
-      // Part no 유효성 체크
-      const [validProduct] = await db_query(`SELECT product_code FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [
-        p.product_code,
-      ]);
+      // Part no 유효성 체크 (cost도 함께 조회)
+      const [validProduct] = await db_query(
+        `SELECT product_code, cost FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`,
+        [p.product_code]
+      );
       if (validProduct.length === 0) {
-        skipped.push({
-          row_index: p.row_index,
-          reason: "유효하지 않은 Part o입니다.",
-        });
+        errors.push({ row: p.row_index, reason: `유효하지 않은 Part no입니다. (${p.product_code})` });
+        continue;
+      }
+      // 단가 저장 (price 계산용)
+      p.cost = Number(validProduct[0].cost) || 0;
+
+      // 거래처코드 유효성 체크
+      if (!p.customer_code) {
+        errors.push({ row: p.row_index, reason: "거래처코드가 비어있습니다." });
+        continue;
+      }
+      const [validCustomer] = await db_query(
+        `SELECT customer_code FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_code = ?`,
+        [p.customer_code]
+      );
+      if (validCustomer.length === 0) {
+        errors.push({ row: p.row_index, reason: `유효하지 않은 거래처코드입니다. (${p.customer_code})` });
         continue;
       }
 
-      // 거래처코드 유효성 체크 (입력된 경우만)
-      if (p.customer_code) {
-        const [validCustomer] = await db_query(
-          `SELECT customer_code FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_code = ?`,
-          [p.customer_code]
-        );
-        if (validCustomer.length === 0) {
-          skipped.push({
-            row_index: p.row_index,
-            reason: "유효하지 않은 거래처코드입니다.",
-          });
+      // 영업담당자 유효성 체크
+      if (!p.issue_user_name) {
+        errors.push({ row: p.row_index, reason: "영업담당자가 비어있습니다." });
+        continue;
+      }
+      const [validUser] = await db_query(`SELECT user_id FROM ${TABLE.TB_USER_INFO} WHERE user_name = ?`, [
+        p.issue_user_name,
+      ]);
+      if (validUser.length === 0) {
+        errors.push({ row: p.row_index, reason: `유효하지 않은 영업담당자입니다. (${p.issue_user_name})` });
+        continue;
+      }
+      p.issue_user_id = validUser[0].user_id;
+
+      // KAI 거래처인 경우 Order No 유효성 체크
+      const upperCustomerCode = p.customer_code.toUpperCase();
+      if (upperCustomerCode === "KAI") {
+        if (!p.order_no || p.order_no.length < 6) {
+          errors.push({ row: p.row_index, reason: `올바르지 않은 Order No입니다. (${p.order_no})` });
+          continue;
+        }
+        // 엑셀 내 중복 체크
+        if (kaiOrderNoSet.has(p.order_no)) {
+          errors.push({ row: p.row_index, reason: `엑셀 내 중복된 Order No입니다. (${p.order_no})` });
+          continue;
+        }
+        kaiOrderNoSet.add(p.order_no);
+
+        // DB 중복 확인
+        const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id = ?`, [p.order_no]);
+        if (existing.length > 0) {
+          errors.push({ row: p.row_index, reason: `이미 존재하는 Order No입니다. (${p.order_no})` });
           continue;
         }
       }
 
-      // ID 생성 및 저장
-      const orderId = await generateOrderId();
+      // 유효성 검사 통과 표시
+      p.validated = true;
+    }
 
-      await db_query(
+    // 유효성 검사 실패 시 오류 반환 (트랜잭션 시작 전)
+    if (errors.length > 0) {
+      conn.release();
+      const errorMessages = errors.map((e) => `${e.row}행: ${e.reason}`).join("\n");
+      return res.json({
+        success: false,
+        message: `유효성 검사 실패로 전체 업로드가 취소되었습니다.\n\n${errorMessages}`,
+        errors,
+      });
+    }
+
+    // 유효성 검사 통과한 항목만 필터링
+    const validItems = parsed.filter((p) => p.validated);
+
+    // 2단계: Order ID 생성 (L3 패턴용 offset 관리)
+    let l3Offset = 0;
+    for (const p of validItems) {
+      const upperCustomerCode = p.customer_code.toUpperCase();
+      if (upperCustomerCode === "KAI") {
+        // KAI는 입력받은 Order No 사용
+        p.generated_order_id = p.order_no;
+      } else {
+        // L3 패턴: offset을 사용하여 순차적으로 ID 생성
+        p.generated_order_id = await generateOrderId(p.customer_code, l3Offset);
+        l3Offset++;
+      }
+    }
+
+    // 3단계: 트랜잭션 시작 및 데이터 삽입
+    await conn.beginTransaction();
+
+    let insertedCount = 0;
+    for (const p of validItems) {
+      // price = 단가(cost) * 수량(qty)
+      const calculatedPrice = p.cost * p.qty;
+
+      await conn.query(
         `INSERT INTO ${TABLE.TB_ORDER}
           (id, order_state_code, product_code, customer_code, qty, price, issue_user_id, issue_dt, closing_dt, remark, created_user_id)
-         VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ${STATE.일반수주_등록}, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          orderId,
+          p.generated_order_id,
           p.product_code,
-          p.customer_code || null,
-          cleanQty,
-          cleanPrice,
-          req?.user?.id ?? "system",
+          p.customer_code,
+          p.qty,
+          calculatedPrice, // price = cost * qty
+          p.issue_user_id,
           p.issue_dt,
           p.closing_dt,
           p.remark || "",
           req?.user?.id ?? "system",
         ]
       );
-
-      insertedCount += 1;
+      insertedCount++;
     }
 
-    return res.json({ success: true, count: insertedCount, skipped });
+    await conn.commit();
+    conn.release();
+
+    return res.json({
+      success: true,
+      message: `${insertedCount}건이 정상적으로 등록되었습니다.`,
+      count: insertedCount,
+    });
   } catch (err) {
+    await conn.rollback();
+    conn.release();
+
     await logError({
       message: "엑셀 업로드 처리 오류: " + (err?.message ?? String(err)),
       url: req.originalUrl,
@@ -664,7 +752,6 @@ export const viewOrderSheet = async (req, res) => {
       `,
       [order.product_code, order.product_code]
     );
-
 
     // process documents
     let processDocuments = [];
