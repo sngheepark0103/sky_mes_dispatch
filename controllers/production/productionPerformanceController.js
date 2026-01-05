@@ -6,9 +6,21 @@ export const renderPerformancePage = async (req, res) => {
     // 사용자 목록 조회
     const [users] = await db_query(`SELECT user_id, user_name FROM ${TABLE.TB_USER_INFO}`);
 
+    // 공정 목록 조회 (작업예상현황 필터용)
+    const [processList] = await db_query(
+      `SELECT process_code, process_name FROM ${TABLE.TB_PROCESS} ORDER BY process_name`
+    );
+
+    // 설비 목록 조회 (작업예상현황 필터용)
+    const [facilityList] = await db_query(
+      `SELECT facility_code, facility_name FROM ${TABLE.TB_FACILITY} ORDER BY facility_name`
+    );
+
     res.render("pages/현장단말기/생산실적등록", {
       title: "현장단말기 - 생산실적등록",
       users,
+      processList,
+      facilityList,
       STATE,
       PERFORMANCE_STATE,
     });

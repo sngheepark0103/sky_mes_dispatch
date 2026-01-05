@@ -212,9 +212,15 @@
 
         <select id="planProcessCode" class="form-select form-select-sm" style="width:130px;">
           <option value="all">공정 전체</option>
+          <% (processList || []).forEach(p => { %>
+          <option value="<%= p.process_code %>"><%= p.process_name %></option>
+          <% }); %>
         </select>
         <select id="planFacilityCode" class="form-select form-select-sm" style="width:130px;">
           <option value="all">설비 전체</option>
+          <% (facilityList || []).forEach(f => { %>
+          <option value="<%= f.facility_code %>"><%= f.facility_name %></option>
+          <% }); %>
         </select>
 
         <button id="btnSearchPlan" class="btn btn-secondary btn-sm px-3">조회</button>
@@ -717,37 +723,19 @@
     // ■ 작업 예상 현황 기능
     // ────────────────────────────────────────────────────────────
 
-    // 공정/설비 필터 초기화
-    async function initPlanFilters() {
-      try {
-        // 공정 목록 로드
-        const processRes = await fetch('/process');
-        const processJson = await processRes.json();
-        if (processJson.success && processJson.data) {
-          const processSelect = document.getElementById('planProcessCode');
-          processJson.data.forEach(p => {
-            const opt = document.createElement('option');
-            opt.value = p.process_code;
-            opt.textContent = p.process_name;
-            processSelect.appendChild(opt);
-          });
-        }
+    // 기본 날짜 설정 (오늘 ~ 일주일 후)
+    function initPlanFilters() {
+      const today = new Date();
+      const nextWeek = new Date();
+      nextWeek.setDate(today.getDate() + 7);
 
-        // 설비 목록 로드
-        const facilityRes = await fetch('/facility');
-        const facilityJson = await facilityRes.json();
-        if (facilityJson.success && facilityJson.data) {
-          const facilitySelect = document.getElementById('planFacilityCode');
-          facilityJson.data.forEach(f => {
-            const opt = document.createElement('option');
-            opt.value = f.facility_code;
-            opt.textContent = f.facility_name;
-            facilitySelect.appendChild(opt);
-          });
-        }
-      } catch (err) {
-        console.error('필터 초기화 오류:', err);
-      }
+      const formatDate = (d) => d.toISOString().slice(0, 10);
+
+      const dateFromEl = document.getElementById('planDateFrom');
+      const dateToEl = document.getElementById('planDateTo');
+
+      if (!dateFromEl.value) dateFromEl.value = formatDate(today);
+      if (!dateToEl.value) dateToEl.value = formatDate(nextWeek);
     }
 
     // 날짜 포맷 (YYYY-MM-DD)
@@ -838,9 +826,8 @@
     document.getElementById('btnSearchPlan').addEventListener('click', loadWorkPlanStatus);
 
     // 필터 초기화 및 초기 조회 실행
-    initPlanFilters().then(() => {
-      loadWorkPlanStatus();
-    });
+    initPlanFilters();
+    loadWorkPlanStatus();
   </script>
 
 </div>
