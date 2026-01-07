@@ -90,6 +90,9 @@ router.post("/processes/documents/add", addProcessDocument);
 router.post("/processes/documents/remove", removeProcessDocument);
 router.get("/processes/documents/:process_code", getProcessDocuments);
 
+
+
+// AG그리드추가
 // 기준정보 - 설비정보
 import {
   getAllFacilities,
@@ -104,12 +107,22 @@ import {
   saveDailyCapacity,
 } from "./controllers/basic/facilityController.js";
 
+// 화면 렌더
 router.get("/facilities", getAllFacilities);
+
+// 🔥 AG Grid 데이터 전용 (기존 API 재사용)
+router.get("/facilities/list.json", getFacilityListApi);
+
+// CRUD
 router.get("/facilities/ins", renderFacilityInsert);
 router.post("/facilities/ins", insertFacility);
 router.get("/facilities/upd/:facility_id", renderFacilityUpdate);
 router.post("/facilities/upd/:facility_id", updateFacility);
 router.post("/facilities/delete", batchDeleteFacilities);
+
+
+
+
 
 // 기준정보 - 표준공수관리
 router.get("/daily-capacity", renderDailyCapacityPage);

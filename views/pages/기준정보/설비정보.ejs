@@ -13,18 +13,18 @@
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/facilities">
+    <form id="searchForm" class="row g-2 align-items-end">
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">설비코드</label>
-        <input type="text" name="facility_code" value="<%= filters?.facility_code || '' %>" class="form-control form-control-sm" placeholder="예: EQ001">
+        <input type="text" name="facility_code" class="form-control form-control-sm">
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">설비명</label>
-        <input type="text" name="facility_name" value="<%= filters?.facility_name || '' %>" class="form-control form-control-sm" placeholder="예: 절단기 1호기">
+        <input type="text" name="facility_name" class="form-control form-control-sm">
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">설비유형</label>
-        <input type="text" name="facility_type" value="<%= filters?.facility_type || '' %>" class="form-control form-control-sm" placeholder="예: 용접기">
+        <input type="text" name="facility_type" class="form-control form-control-sm">
       </div>
       <div class="col-md-3 text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
@@ -32,87 +32,98 @@
     </form>
   </div>
 
-  <!-- 📋 설비정보 테이블 -->
-  <form method="post" action="/facilities/delete">
-    <div class="card p-3 shadow-sm">
-      <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
-        <a href="/facilities/ins" class="btn btn-success btn-sm px-3">등록</a>
-        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
-      </div>
-
-      <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
-        <thead class="table-light">
-          <tr>
-            <th><input type="checkbox" id="checkAll" /></th>
-            <th>No</th>
-            <th>설비코드</th>
-            <th>설비명</th>
-            <th>유형</th>
-            <th>위치</th>
-            <th>제조사</th>
-            <th>모델명</th>
-            <th>리드타임</th>
-            <th>등록일</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% if (facilities && facilities.length > 0) { %>
-          <% facilities.forEach((f, idx)=>{ %>
-          <tr>
-            <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= f.id %>" /></td>
-            <td><%= idx+1 %></td>
-            <td><%= f.facility_code %></td>
-            <td><%= f.facility_name %></td>
-            <td><%= f.facility_type || '' %></td>
-            <td><%= f.location || '' %></td>
-            <td><%= f.manufacturer || '' %></td>
-            <td><%= f.model || '' %></td>
-            <td><%= f.daily_capacity || 0 %></td>
-            <td><%= f.created_at || '' %></td>
-          </tr>
-          <% }) %>
-          <% } else { %>
-          <tr>
-            <td colspan="10" class="text-center text-muted">등록된 설비가 없습니다.</td>
-          </tr>
-          <% } %>
-        </tbody>
-      </table>
+  <!-- 📋 설비정보 (AG Grid) -->
+  <div class="card p-3 shadow-sm">
+    <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
+      <a href="/facilities/ins" class="btn btn-success btn-sm px-3">등록</a>
+      <button type="button" id="btnDelete" class="btn btn-danger btn-sm">선택삭제</button>
     </div>
-  </form>
+
+    <!-- 🔥 AG Grid -->
+    <div id="facilityGrid"
+         class="ag-theme-balham"
+         style="width:100%; height:520px;">
+    </div>
+  </div>
 </div>
 
-<!-- ✅ 더블클릭 → 수정페이지 이동 + 선택삭제 확인 -->
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // ✅ 더블클릭 시 수정 페이지 이동
-    const table = document.querySelector('#datatable');
-    if (table) {
-      table.addEventListener('dblclick', function(e) {
-        const tr = e.target.closest('tr');
-        if (!tr) return;
-        const checkbox = tr.querySelector('.row-check');
-        if (checkbox && checkbox.value) {
-          window.location.href = `/facilities/upd/${checkbox.value}`;
-        }
-      });
-    }
+  let gridApi;
 
-    // ✅ 선택삭제 시 체크 여부 확인
-    const deleteForm = document.querySelector('form[action="/facilities/delete"]');
-    if (deleteForm) {
-      deleteForm.addEventListener('submit', function(e) {
-        const checked = deleteForm.querySelectorAll('.row-check:checked');
-        if (checked.length === 0) {
-          e.preventDefault();
-          alert('삭제할 항목을 선택해주세요.');
-          return false;
-        }
-        if (!confirm('선택한 설비를 삭제하시겠습니까?')) {
-          e.preventDefault();
-          return false;
-        }
-      });
+  const columnDefs = [
+    {
+      headerName: '',
+      checkboxSelection: true,
+      headerCheckboxSelection: true,
+      width: 50,
+      pinned: 'left'
+    },
+    { headerName: '설비코드', field: 'facility_code', width: 120 },
+    { headerName: '설비명', field: 'facility_name', flex: 1 },
+    { headerName: '유형', field: 'facility_type', width: 120 },
+    { headerName: '위치', field: 'location', width: 120 },
+    { headerName: '제조사', field: 'manufacturer', width: 120 },
+    { headerName: '모델명', field: 'model', width: 120 },
+    { headerName: '리드타임', field: 'daily_capacity', width: 100 },
+    { headerName: '등록일', field: 'created_at', width: 120 }
+  ];
+
+  const gridOptions = {
+    columnDefs,
+    rowSelection: 'multiple',
+    defaultColDef: {
+      resizable: true,
+      sortable: true,
+      cellStyle: { textAlign: 'center' }
+    },
+    onRowDoubleClicked: (event) => {
+      window.location.href = `/facilities/upd/${event.data.id}`;
+    },
+    onGridReady: (params) => {
+      gridApi = params.api;
+      loadData();
     }
+  };
+
+  // 🔄 데이터 로드
+// 🔄 데이터 로드
+async function loadData(query = '') {
+  const res = await fetch('/facilities/list.json' + query);
+  const data = await res.json();
+  gridApi.setRowData(data);
+}
+
+  // 🔍 검색
+  document.getElementById('searchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams(new FormData(e.target));
+    loadData('?' + params.toString());
+  });
+
+  // ❌ 선택삭제
+  document.getElementById('btnDelete').addEventListener('click', async () => {
+    const selected = gridApi.getSelectedRows();
+    if (selected.length === 0) {
+      alert('삭제할 설비를 선택해주세요.');
+      return;
+    }
+    if (!confirm('선택한 설비를 삭제하시겠습니까?')) return;
+
+    await fetch('/facilities/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+  delete_ids: selected.map(r => r.id)
+})
+    });
+
+    loadData();
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    new agGrid.Grid(
+      document.getElementById('facilityGrid'),
+      gridOptions
+    );
   });
 </script>

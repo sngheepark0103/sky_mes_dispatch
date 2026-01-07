@@ -1,0 +1,253 @@
+@media (min-width: 1600px) {
+    .container-xxl, .container-xl, .container-lg, .container-md, .container-sm, .container {
+        max-width: 1570px;
+    }
+}
+
+@media (min-width: 1800px) {
+    .container-xxl, .container-xl, .container-lg, .container-md, .container-sm, .container {
+        max-width: 1770px;
+    }
+}
+
+main {width:100%;height: 100%;display: flex;flex-direction: column;}
+.container-xl{width: 100%;height: 100%;display: flex;flex-direction: column;}
+
+table { border-collapse:collapse; border-spacing:0; }
+a {display:block;text-decoration:none;cursor:hand;color:unset}
+a:link, a:visited {text-decoration:none;color:unset}
+a:hover, a:focus {text-decoration:none;}
+
+.logo {width: 100px;}
+.user_info { color: #fff; vertical-align: middle; }
+
+.drawer-menu-heading { padding:0 !important; width:100%; text-align: center; }
+.title {display:inline-flex;padding-top: 0.7rem;flex-direction: row;}
+
+/*검색*/
+.search			{padding: 10px 0 0 0;}
+.control_gab	{height: 38px;}
+.control_gab .l_gab	{float:left;}
+.control_gab .r_gab	{float:right;}
+
+table.table.table-bordered th {background-color: #f1f1f1;}
+table.table.table-bordered th.center {text-align: center; vertical-align: middle;}
+table.table.table-bordered td {background-color: #fff;}
+table.table.table-bordered td.center {text-align: center; vertical-align: middle;}
+
+
+/*좁은 뷰*/
+table.type02 	{clear:both; width:100%; background-color: #d1d1d1;}
+table.type02 tr:hover {background-color: #F0F8FF;}
+table.type02 tr.active {background-color: #F0F8FF;}
+table.type02 th {text-align:center; color:#555555; border: 1px solid #d1d1d1; background-color:#f5f5f5; padding: 5px;}
+table.type02 td {color:#555555; border: 1px solid #d1d1d1; background-color:#FFF; padding-left: 15px;}
+table.type02 td a:hover {color:#436fc8;}
+/*넓은 리스트*/
+table.type03 	{clear:both; width:100%;}
+table.type03 tr.active {background-color: #F0F8FF;}
+table.type03 th {height:40px; text-align:center; color:#222222; border-top:2px solid #666666; border-bottom:1px solid #d1d1d1; background-color:#f8f8f8;}
+table.type03 td {height:38px; text-align:center; color:#555555; border: 1px solid #d1d1d1;}
+table.type03 td.title {text-align:left; padding-left:10px;}
+table.type03 td:first-of-type {border-left: none;}
+table.type03 td:last-of-type {border-right: none;}
+table.type03 td a:hover {color:#436fc8;}
+
+/*페이징*/
+.paging {margin:20px 0 40px 0; text-align:center; height: 31px; line-height: 31px;}
+.paging a {background-color:#fff; display:inline-block; width:26px; min-width:31px; height:31px; margin:0; padding:0; color:#666; vertical-align:top; text-align:center; font-weight:bold; text-decoration:none; border:1px solid #dedede;}
+.paging a.img {margin:0; padding:0; vertical-align:middle; border:none;}
+.paging a.end {margin:0; color:#666666;}
+.paging a.nowpage {min-width:31px; padding:0; color:#ff5500; border:1px solid #dedede;}
+.paging a.no_line {border:0;}
+.paging img {margin:0px 2px 0 0; padding:0; vertical-align:top;}
+
+
+/*버튼*/
+/*일반버튼*/
+/*  button */
+/* -- Button Reset 기본버튼-- */
+.button,
+.button a,
+.button button,
+.button input { position:relative; margin:0; display:inline-block; text-decoration:none !important; border:0; font-size:12px; font-family:Tahoma, Sans-serif; white-space:nowrap; background:url(/images/buttonWhite.gif) no-repeat; vertical-align:middle; overflow:visible; color:#333;}
+.button { height:23px; line-height:20px; padding:0; margin-right:2px; background-position:left top;}
+.button a,
+.button button,
+.button input{ left:2px; vertical-align:top; cursor:pointer;}
+
+/* Button Size */
+.button.large { height:29px; background-position:left -30px; }
+.button.xLarge { height:35px; background-position:left -65px; }
+.button.small { height:18px; background-position:left -106px; }
+.button a,
+.button button,
+.button input { height:23px; padding:0 10px 0 8px; font-size:12px; line-height:23px; background-position:right top;}
+.button.large a,
+.button.large button,
+.button.large input { height:30px; padding:0 10px 0 8px; font-size:16px; line-height:29px; background-position:right -30px;}
+.button.xLarge a,
+.button.xLarge button,
+.button.xLarge input { height:35px; padding:0 10px 0 8px; font-size:20px; line-height:35px; background-position:right -65px;}
+.button.small a,
+.button.small button,
+.button.small input { height:18px; padding:0 6px 0 4px; font-size:11px; line-height:18px; background-position:right -107px;}
+
+/* Button Text Color */
+.button *:hover,
+.button *:active,
+.button *:focus{ color:#690;}
+.button.green,
+.button.green a,
+.button.green button,
+.button.green input { background-image:url(/images/buttonGreen.gif); color:#fff; vertical-align:middle;}
+.button.green *:hover,
+.button.green *:active,
+.button.green *:focus{ color:#ff0;}
+.button.black,
+.button.black a,
+.button.black button,
+.button.black input { background-image:url(/images/buttonBlack.gif); color:#fff; vertical-align:middle;}
+.button.black *:hover,
+.button.black *:active,
+.button.black *:focus{ color:#ff0;}
+.button.red,
+.button.red a,
+.button.red button,
+.button.red input { background-image:url(/images/buttonRed.gif); color:#fff; vertical-align:middle;}
+.button.red *:hover,
+.button.red *:active,
+.button.red *:focus{ color:#ff0;}
+.button.blue,
+.button.blue a,
+.button.blue button,
+.button.blue input { background-image:url(/images/buttonBlue.gif); color:#fff; vertical-align:middle;}
+.button.blue *:hover,
+.button.blue *:active,
+.button.blue *:focus{color:#ff0;}
+
+/* Button Text Strong */
+.button.strong * { font-weight:bold !important;}
+
+.button0{border:1px #d1d1d1 solid;color:#333333;background-color:#f5f5f5;width: 60px;}
+.button1        {height:22px; line-height:18px; border:1px #d1d1d1 solid; padding:0 8px 3px 8px; border-radius:2px; color:#333333; background-color:#e8e8e8; outline-style:none; }
+.button2        {height:22px; line-height:18px; border:1px #333333 solid; padding:0 8px 3px 8px; border-radius:2px; color:#ffffff; background-color:#333333; outline-style:none; }
+.button_logout  {height:20px; line-height:16px; border:1px #333333 solid; padding:0 8px 3px 8px; border-radius:2px; letter-spacing:-1px; color:#dcdcdc; background-color:#333333; outline-style:none; }
+
+.btn_bg_1       {line-height:30px; height:30px; color:#333333; font-size:12px; font-weight:600; border-radius:3px; border:1px #d1d1d1 solid; float:left; margin-right:5px; padding-right: 10px;}
+.btn_bg_2       {width:62px;  line-height:24px; height:32px; color:#333333; font-size:12px; font-weight:600; border-radius:3px; border:1px #d1d1d1 solid; float:left; margin-right:5px; }
+.btn_bg_3       {width:74px;  line-height:24px; height:30px; color:#333333; font-size:12px; font-weight:600; border-radius:3px; border:1px #d1d1d1 solid; float:left; margin-right:5px; }
+.btn_bg_4       {width:85px;  line-height:24px; height:30px; color:#333333; font-size:12px; font-weight:600; border-radius:3px; border:1px #d1d1d1 solid; float:left; margin-right:5px; }
+.btn_bg_5       {width:96px;  line-height:24px; height:30px; color:#333333; font-size:12px; font-weight:600; border-radius:3px; border:1px #d1d1d1 solid; float:left; margin-right:5px; }
+.btn_bg_6       {width:108px; line-height:24px; height:30px; color:#333333; font-size:12px; font-weight:600; border-radius:3px; border:1px #d1d1d1 solid; float:left; margin-right:5px; }
+.btn_bg_6_2     {width:120px; line-height:24px; height:30px; color:#333333; font-size:12px; font-weight:600; border-radius:3px; border:1px #d1d1d1 solid; float:left; margin-right:5px; }
+.btn_bg_6_3     {width:140px; line-height:24px; height:30px; color:#333333; font-size:12px; font-weight:600; border-radius:3px; border:1px #d1d1d1 solid; float:left; margin-right:5px; }
+.btn_bg_7       {width:100px; color:#ffffff; font-size:14px; font-weight:600; border-radius:3px; border:1px #ff2b58 solid; background-color:#ff2b58; float:left; margin-right:5px; padding-left:15px; padding-top:2px; }
+.btn_bg_8       {width:100px; color:#ffffff; font-size:14px; font-weight:600; border-radius:3px; border:1px #4b4bd8 solid; background-color:#4b4bd8; float:left; margin-right:5px; padding-left:15px; padding-top:2px; }
+.btn_bg_9       {width:100px; color:#ffffff; font-size:14px; font-weight:600; border-radius:3px; border:1px #999999 solid; background-color:#999999; float:left; margin-right:5px; padding-left:15px; padding-top:2px; }
+.btn_bg_10      {width:120px;  line-height:24px; height:30px; color:#333333; font-size:12px; font-weight:600; border-radius:3px; border:1px #d1d1d1 solid; float:left; margin-right:5px; }
+
+.clearfix::after { content: ""; clear: both; }
+
+
+.layer {
+    display: none;
+    position: fixed;
+    _position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 100;
+}
+
+.layer .bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    opacity: .3;
+
+}
+
+.layer .pop-layer {
+    display: block;
+}
+
+.pop-layer {
+    display: none;
+    position: fixed;          /* 스크롤해도 고정 */
+    top: 50%;                 /* 화면 세로 중앙 */
+    left: 50%;                /* 화면 가로 중앙 */
+    transform: translate(-50%, -50%); /* 요소 크기만큼 보정 */
+    width: auto;
+    height: auto;
+    background-color: #fff;
+    border: 0px solid #3571B5;
+    z-index: 10;
+}
+
+.pop-conts {
+    overflow-y: scroll;
+}
+
+/* 작업내용 팝업 */
+div.msgPopDiv {display:none;background-color:#fff;position:absolute;font-size:16px;color:#555;z-index:10000;}
+div.msgPopBack {display:none;background-color:#000;position:absolute;left:0;top:0;z-index:9999;}
+
+.b_alert {width: 100%; height: 100%;text-align:center;}
+.barcode {
+    width:100%;
+    background-color:#fff;
+
+    display: -webkit-flex;
+    display:         flex;
+
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+
+    -moz-box-sizing: border-box;
+    box-sizing: border-box;
+
+    color:#336396;
+    background-repeat:no-repeat;
+    background-position:center 20px;
+
+    flex-direction: column;
+}
+
+.text {position:relative; height:300px; overflow: auto;}
+.text > div { width: 100%; height: 300px; overflow: auto;}
+.text > div > table {width: 100%; border-collapse: collapse;}
+.text > div > table th{color:#222; text-align:center; height:50px; line-height:50px; font-size:14px; background-color:#f8f8f8;}
+.text > div > table td {text-align: center; border: solid #666 1px; height:45px; line-height:45px; font-size:13px;}
+.text > div > table td:first-of-type {border-left: none;}
+.text > div > table td:last-of-type {border-right: none;}
+
+/* 버튼 */
+.btn00 {width:100%;height:40px;color:#FFF;line-height:40px;cursor: pointer;}
+
+.btn00.check {background-color:#326698;}
+.btn00.check:hover {background-color:#5386b7;}
+
+.btn01 {width:50%;height:40px;background-color:#336396;float:left;color:#FFF;line-height:40px;cursor: pointer; text-align: center;}
+.btn01:hover {background-color:#336396;}
+
+.btn02{width:50%;height:40px;background-color:#777;float:left;color:#FFF;line-height:40px;cursor: pointer; text-align: center;}
+.btn02:hover {background-color:#777;}
+
+.btn03 {width:33.33%;height:60px;background-color:#33d297;float:left;color:#FFF;line-height:60px;cursor: pointer; text-align: center;}
+.btn03:hover {background-color:#59dbaa;}
+
+.btn04 {width:33.33%;height:60px;background-color:#339ed2;float:left;color:#FFF;line-height:60px;cursor: pointer; text-align: center;}
+.btn04:hover {background-color:#59b0db;}
+
+.btn05{width:33.33%;height:60px;background-color:#e95858;float:left;color:#FFF;line-height:60px;cursor: pointer; text-align: center;}
+.btn05:hover {background-color:#ec6f6f;}
+
+.btn09 {width:100%;height:60px;background-color:#339ed2;float:left;color:#FFF;line-height:60px;cursor: pointer; text-align: center;}
+.btn09:hover {background-color:#59b0db;}

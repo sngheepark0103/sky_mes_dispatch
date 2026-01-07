@@ -8,6 +8,12 @@ import express from "express";
 import bodyParser from "body-parser";
 import session from "express-session";
 
+// AG그리드추가
+import path from "path";
+import { fileURLToPath } from "url";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 import router from "./routes.js";
 import { expressHandler } from "./utils/errorLogger.js";
 
@@ -34,9 +40,11 @@ app.use((req, res, next) => {
 // ── 기본 설정 ─────────────────────────────────────────
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
-app.use("/resources", express.static("./resources"));
-app.use("/pages", express.static("./views/pages"));
-app.use("/uploads", express.static("./uploads")); // 업로드 파일 정적 제공
+
+// AG그리드추가
+app.use("/resources", express.static(path.join(__dirname, "resources")));
+app.use("/pages", express.static(path.join(__dirname, "views/pages")));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // EJS 설정
 app.set("view engine", "ejs");

@@ -1,0 +1,6 @@
+.nmpd-wrapper {display: none;}
+.nmpd-target {cursor: pointer;}
+.nmpd-grid {position:absolute; left:50px; top:50px; z-index:5000000000; -khtml-user-select: none; border-radius:10px; padding:10px; width: initial;}
+.nmpd-grid {border: none; padding: 20px; width: 400px;}
+.nmpd-overlay {z-index:4999999999;}
+input.nmpd-display {text-align: right;height: 60px;font-size: 30pt;}
