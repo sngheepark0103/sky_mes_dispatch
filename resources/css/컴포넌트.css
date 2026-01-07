@@ -1,0 +1,29 @@
+.card {
+  border: 1px solid #c2c5c7;
+  border-radius: 6px;
+  background-color: #f2f4f5;
+}
+
+/* 버튼 색상 */
+.btn-primary {
+  background-color: #3c4b5a;
+  border: none;
+}
+
+.btn-danger {
+  background-color: #8a0000;
+  border: none;
+}
+
+/* 공통 Border */
+.border-primary-subtle {
+  border-color: #b0b3b5 !important;
+}
+
+.border-primary-strong {
+  border-color: #7a7d80 !important;
+}
+
+.border-bottom-subtle {
+  border-bottom: 2px solid #b0b3b5 !important;
+}

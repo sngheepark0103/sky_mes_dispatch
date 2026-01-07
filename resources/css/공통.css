@@ -1,0 +1,14 @@
+/* ────────────────────────────────
+ 🌫️ Global
+──────────────────────────────── */
+body {
+  background-color: #e6e8ea;
+  font-family: 'Noto Sans KR', sans-serif;
+  color: #1a1a1a;
+  display: flex;
+  font-size: 14px;
+}
+
+.hidden {
+  display: none;
+}

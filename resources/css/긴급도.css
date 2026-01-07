@@ -1,0 +1,48 @@
+/* 행 배경 */
+tr.lv1 td {
+  background: #FFEFE2 !important;
+  color: #000000 !important;
+}
+
+tr.lv2 td {
+  background: #FFE2C2 !important;
+  color: #000000 !important;
+}
+
+tr.lv3 td {
+  background: #FFB7AE !important;
+  color: #000000 !important;
+}
+
+/* Badge */
+.badge-lv1 {
+  background: #FFEFE2 !important;
+  color: #6a4c3a !important;
+}
+
+.badge-lv2 {
+  background: #FFE2C2 !important;
+  color: #6a4a2e !important;
+}
+
+.badge-lv3 {
+  background: #FFB7AE !important;
+  color: #ffffff !important;
+}
+
+/* 버튼 */
+.urgent-btn {
+  padding: 2px 8px !important;
+  font-weight: 600;
+  border-radius: 4px !important;
+}
+
+.lv1-btn { background: #FFEFE2 !important; }
+.lv2-btn { background: #FFE2C2 !important; }
+.lv3-btn { background: #FFB7AE !important; }
+
+.lv1-btn:hover,
+.lv2-btn:hover,
+.lv3-btn:hover {
+  opacity: 0.9;
+}

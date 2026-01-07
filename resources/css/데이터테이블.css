@@ -1,0 +1,167 @@
+/* ────────────────────────────────
+ 📊 DataTables (FINAL)
+──────────────────────────────── */
+
+/* 가로 스크롤 */
+.table-scroll-x {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+
+.table-scroll-x > table,
+.table-scroll-x > table.dataTable {
+  width: 100% !important;
+  min-width: 100% !important;
+  table-layout: fixed;
+}
+
+/* Wrapper */
+.dataTables_wrapper {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  background-color: #f2f3f4;
+  padding: 10px 0;
+  color: #212529;
+}
+
+/* Table */
+table.dataTable {
+  width: 100% !important;
+  border-width: 1px 0 !important;
+  border-style: solid !important;
+  border-color: #b0b3b5 !important;
+  border-radius: 6px;
+  border-collapse: separate !important;
+  border-spacing: 0;
+  background-color: #fff;
+}
+
+/* Header */
+table.dataTable thead th {
+  background-color: #e7e9e9;
+  color: #000;
+  font-weight: 600;
+  text-align: center;
+  padding: 10px 8px;
+  white-space: nowrap;
+  border-bottom: 2px solid #3a3f44 !important;
+  border-right: 1px solid #b0b3b5 !important;
+  position: relative;
+}
+
+table.dataTable thead th:last-child {
+  border-right: none !important;
+}
+
+/* Body */
+table.dataTable tbody td {
+  text-align: center;
+  padding: 7px 10px;
+  background-color: #fff;
+  color: #2d2d2d;
+  font-size: 13px;
+  vertical-align: middle;
+  white-space: nowrap;
+  border-bottom: 1px solid #e5e7ea;
+  border-right: 1px solid #e5e7ea;
+}
+
+table.dataTable tbody td:last-child {
+  border-right: none !important;
+}
+
+/* 체크박스 */
+.datatable input[type="checkbox"],
+#checkAll {
+  width: 16px !important;
+  height: 16px !important;
+  transform: scale(0.9);
+  cursor: pointer;
+}
+
+.datatable th:first-child,
+.datatable td:first-child {
+  width: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  text-align: center;
+  padding: 4px !important;
+}
+
+/* Row */
+table.dataTable.stripe tbody tr:nth-child(odd) {
+  background-color: #f6f7f8;
+}
+
+table.dataTable.stripe tbody tr:nth-child(even) {
+  background-color: #ffffff;
+}
+
+table.dataTable tbody tr:hover {
+  background-color: #e9ecef;
+}
+
+table.dataTable tbody tr.selected,
+table.dataTable tbody tr.selected td {
+  background-color: #b0d0eb !important;
+}
+
+/* Column Drag */
+th.reorder-handle {
+  position: relative;
+  padding-left: 22px !important;
+  cursor: move !important;
+}
+
+th.reorder-handle::before {
+  content: "≡";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: #888;
+  opacity: 0.6;
+}
+
+table.dataTable thead th:first-child::before {
+  display: none !important;
+}
+
+/* Resize handle */
+table.dataTable thead th::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 5px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+/* Pagination */
+.dataTables_paginate .paginate_button.current {
+  background-color: #4b5258 !important;
+  color: #fff !important;
+}
+
+/* 기타 */
+.dataTables_wrapper .dt-buttons {
+  display: none !important;
+}
+
+table.dataTable thead th.sorting,
+table.dataTable thead th.sorting_asc,
+table.dataTable thead th.sorting_desc {
+  background-image: none !important;
+}
+
+/* Empty row */
+.empty-row td {
+  background-color: #ffffff;
+  height: 13px;
+  border-top: 1px solid #f0f0f0;
+}
+

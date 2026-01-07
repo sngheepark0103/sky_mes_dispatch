@@ -31,9 +31,9 @@ $(document).ready(function () {
       fixedHeader: true,
       info: true,
       lengthChange: false,
-      responsive: false,
+      responsive: true,
       autoWidth: false,   
-      colReorder: true,
+      //colReorder: {fixedColumnsLeft: 1},
       pageLength: 15,
 
       language: {
@@ -57,6 +57,7 @@ $(document).ready(function () {
     /* --------------------------------------------------
       ⭐ 헤더 아이콘
     -------------------------------------------------- */
+    /*
     $table.find("thead th").each(function (i) {
       const $th = $(this);
       if (!$th.find(".header-icon").length) {
@@ -64,7 +65,7 @@ $(document).ready(function () {
         $th.prepend(`<span class="header-icon">${icon}</span>`);
       }
     });
-
+*/
     /* --------------------------------------------------
       ⭐ 여러 개 행 선택 가능 + 토글 선택
     -------------------------------------------------- */
