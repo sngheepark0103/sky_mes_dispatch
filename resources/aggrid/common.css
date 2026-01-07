@@ -1,0 +1,15 @@
+/* 헤더 가운데 정렬 */
+.ag-header-center .ag-header-cell-label {
+  justify-content: center;
+}
+
+/* 체크박스 컬럼 중앙 */
+.ag-cell-checkbox {
+  display: flex;
+  justify-content: center;
+}
+
+/* hover 느낌 통일 */
+.ag-row-hover {
+  background-color: #f5f7fa !important;
+}

@@ -2,6 +2,7 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
+
   <!-- 페이지 헤더 -->
   <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
     <div class="d-flex align-items-center gap-2">
@@ -11,7 +12,7 @@
     <small class="text-secondary fw-semibold">기준정보 ＞ 설비정보</small>
   </div>
 
-  <!-- 🔍 검색 필터 -->
+  <!-- 🔍 검색 -->
   <div class="card p-3 mb-3 shadow-sm">
     <form id="searchForm" class="row g-2 align-items-end">
       <div class="col-md-3">
@@ -32,52 +33,38 @@
     </form>
   </div>
 
-  <!-- 📋 설비정보 (AG Grid) -->
+  <!-- 📋 AG Grid -->
   <div class="card p-3 shadow-sm">
-    <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
+    <div class="d-flex justify-content-end mb-2 gap-2">
       <a href="/facilities/ins" class="btn btn-success btn-sm px-3">등록</a>
       <button type="button" id="btnDelete" class="btn btn-danger btn-sm">선택삭제</button>
     </div>
 
-    <!-- 🔥 AG Grid -->
-    <div id="facilityGrid"
-         class="ag-theme-balham"
-         style="width:100%; height:520px;">
-    </div>
+    <div id="facilityGrid" class="ag-theme-balham" style="width:100%; height:520px;"></div>
   </div>
 </div>
 
 <script>
   let gridApi;
 
+  /* ✅ 이 페이지 전용 컬럼 정의 */
   const columnDefs = [
-    {
-      headerName: '',
-      checkboxSelection: true,
-      headerCheckboxSelection: true,
-      width: 50,
-      pinned: 'left'
-    },
-    { headerName: '설비코드', field: 'facility_code', width: 120 },
-    { headerName: '설비명', field: 'facility_name', flex: 1 },
-    { headerName: '유형', field: 'facility_type', width: 120 },
-    { headerName: '위치', field: 'location', width: 120 },
-    { headerName: '제조사', field: 'manufacturer', width: 120 },
-    { headerName: '모델명', field: 'model', width: 120 },
-    { headerName: '리드타임', field: 'daily_capacity', width: 100 },
-    { headerName: '등록일', field: 'created_at', width: 120 }
+    { checkboxSelection: true, headerCheckboxSelection: true, width: 50, pinned: 'left' },
+    { headerName: '설비코드', field: 'facility_code' },
+    { headerName: '설비명', field: 'facility_name' },
+    { headerName: '유형', field: 'facility_type' },
+    { headerName: '위치', field: 'location' },
+    { headerName: '제조사', field: 'manufacturer' },
+    { headerName: '모델명', field: 'model' },
+    { headerName: '리드타임', field: 'daily_capacity' },
+    { headerName: '등록일', field: 'created_at' }
   ];
 
   const gridOptions = {
+    ...AG_GRID_COMMON_OPTIONS,
     columnDefs,
-    rowSelection: 'multiple',
-    defaultColDef: {
-      resizable: true,
-      sortable: true,
-      cellStyle: { textAlign: 'center' }
-    },
-    onRowDoubleClicked: (event) => {
-      window.location.href = `/facilities/upd/${event.data.id}`;
+    onRowDoubleClicked: (e) => {
+      location.href = `/facilities/upd/${e.data.id}`;
     },
     onGridReady: (params) => {
       gridApi = params.api;
@@ -85,45 +72,35 @@
     }
   };
 
-  // 🔄 데이터 로드
-// 🔄 데이터 로드
-async function loadData(query = '') {
-  const res = await fetch('/facilities/list.json' + query);
-  const data = await res.json();
-  gridApi.setRowData(data);
-}
+  async function loadData(query = '') {
+    const res = await fetch('/facilities/list.json' + query);
+    const data = await res.json();
+    gridApi.setRowData(data);
 
-  // 🔍 검색
-  document.getElementById('searchForm').addEventListener('submit', (e) => {
+    autoSizeAllColumns(gridApi); // ✅ 공통 함수
+  }
+
+  document.getElementById('searchForm').addEventListener('submit', e => {
     e.preventDefault();
     const params = new URLSearchParams(new FormData(e.target));
     loadData('?' + params.toString());
   });
 
-  // ❌ 선택삭제
   document.getElementById('btnDelete').addEventListener('click', async () => {
-    const selected = gridApi.getSelectedRows();
-    if (selected.length === 0) {
-      alert('삭제할 설비를 선택해주세요.');
-      return;
-    }
+    const rows = gridApi.getSelectedRows();
+    if (!rows.length) return alert('삭제할 설비를 선택하세요.');
     if (!confirm('선택한 설비를 삭제하시겠습니까?')) return;
 
     await fetch('/facilities/delete', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-  delete_ids: selected.map(r => r.id)
-})
+      body: JSON.stringify({ delete_ids: rows.map(r => r.id) })
     });
 
     loadData();
   });
 
   document.addEventListener('DOMContentLoaded', () => {
-    new agGrid.Grid(
-      document.getElementById('facilityGrid'),
-      gridOptions
-    );
+    new agGrid.Grid(document.getElementById('facilityGrid'), gridOptions);
   });
 </script>
