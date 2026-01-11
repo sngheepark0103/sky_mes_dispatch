@@ -1,0 +1,190 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<style>
+  .process-title-right {
+    font-size: 16px;
+    font-weight: 700;
+    color: #d9534f;
+    /* 빨간색 */
+    margin-left: 10px;
+  }
+</style>
+
+<div class="main-content p-4">
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-layers-half fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">
+        [조립] 공정별 진행현황 목록
+      </h2>
+    </div>
+    <small class="text-secondary fw-semibold">[조립] 생산관리 ＞ 공정별 진행현황</small>
+  </div>
+
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 shadow-sm mb-3">
+    <form class="row g-2 align-items-end" method="get" action="/assm-process-status">
+
+      <!-- 🔥 공정선택 (첫 위치 추가) -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">공정선택</label>
+        <select name="process_code" class="form-select form-select-sm">
+          <option value="">공정 선택</option>
+          <option value="all">전체 공정</option>
+          <% if (processList && processList.length > 0) { %>
+          <% processList.forEach(proc => { %>
+          <option value="<%= proc.process_code %>" <%= filters?.process_code === proc.process_code ? 'selected' : '' %>><%= proc.process_code %>/<%= proc.process_name %></option>
+          <% }) %>
+          <% } %>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select name="filter_type" class="form-select form-select-sm">
+          <option value="product_code" <%= filters?.filter_type === 'product_code' ? 'selected' : '' %>>Part no</option>
+          <option value="order_id" <%= filters?.filter_type === 'order_id' ? 'selected' : '' %>>Order no</option>
+          <option value="product_name" <%= filters?.filter_type === 'product_name' ? 'selected' : '' %>>Part name</option>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" name="filter_keyword" class="form-control form-control-sm" placeholder="검색어 입력" value="<%= filters?.filter_keyword || '' %>">
+      </div>
+
+      <!-- 날짜유형 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select name="date_type" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="instruction" <%= filters?.date_type === 'instruction' ? 'selected' : '' %>>지시일</option>
+          <option value="closing" <%= filters?.date_type === 'closing' ? 'selected' : '' %>>납기일</option>
+        </select>
+      </div>
+
+      <!-- 기간 -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기간</label>
+        <div class="d-flex align-items-center">
+          <input type="date" name="date_from" class="form-control form-control-sm me-2" style="width:47%;" value="<%= filters?.date_from || '' %>">
+          <span class="me-2">~</span>
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;" value="<%= filters?.date_to || '' %>">
+        </div>
+      </div>
+
+      <div class="col-md-1 text-end ms-auto">
+        <button type="submit" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+
+  <!-- 📋 공정별 진행현황 테이블 -->
+  <div class="card p-3 shadow-sm">
+    <div class="d-flex align-items-center mb-3">
+      <h6 class="fw-bold mb-0">조립 공정별 진행현황 목록</h6>
+      <span class="process-title-right">
+        [<%= selectedProcess?.process_name || '전체공정' %>]
+      </span>
+    </div>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
+      <thead class="table-light">
+        <tr>
+          <th style="width:40px"><input type="checkbox" id="checkAll"></th>
+          <th>Order no</th>
+          <th>Part no</th>
+          <th>Part name</th>
+          <th>수량</th>
+          <th>공정코드</th>
+          <th>공정명</th>
+          <th>공정순서</th>
+          <th>상태</th>
+          <th>작업자</th>
+          <th>표준공수(분)</th>
+          <th>긴급도</th>
+          <th>긴급사유</th>
+          <th>지시일</th>
+          <th>납기일</th>
+          <th>작업시작</th>
+          <th>작업종료</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% if (items && items.length > 0) { %>
+        <% items.forEach(item => { %>
+        <tr>
+          <td><input type="checkbox" class="row-check"></td>
+          <td><%= item.order_id %></td>
+          <td><%= item.product_code %></td>
+          <td><%= item.product_name %></td>
+          <td><%= item.qty %></td>
+          <td><%= item.process_code %></td>
+          <td><%= item.process_name %></td>
+          <td><%= item.routing_seq %></td>
+          <td>
+            <% if (item.performance_state === performance_state_map.작업_대기) { %>
+            <span class="badge bg-warning text-dark">대기</span>
+            <% } else if (item.performance_state === performance_state_map.작업_시작) { %>
+            <span class="badge bg-primary">작업중</span>
+            <% } else if (item.performance_state === performance_state_map.작업_일시정지) { %>
+            <span class="badge bg-danger">일시정지</span>
+            <% } else if (item.performance_state === performance_state_map.작업_완료) { %>
+            <span class="badge bg-success">완료</span>
+            <% } else if (item.performance_state === performance_state_map.작업_강제완료) { %>
+            <span class="badge bg-secondary">강제완료</span>
+            <% } else { %>
+            <span class="badge bg-light text-dark"><%= item.performance_state %></span>
+            <% } %>
+          </td>
+          <td><%= item.worker_name || '-' %></td>
+          <td><%= item.labor ? item.labor + 'm' : '-' %></td>
+          <td>
+            <% if (item.urgency == 1) { %>
+            <span class="badge badge-lv1">Lv1</span>
+            <% } else if (item.urgency == 2) { %>
+            <span class="badge badge-lv2">Lv2</span>
+            <% } else if (item.urgency == 3) { %>
+            <span class="badge badge-lv3">Lv3</span>
+            <% } else { %>
+            -
+            <% } %>
+          </td>
+          <td><%= item.urgency_reason || '-' %></td>
+          <td><%= item.instruction_dt || '-' %></td>
+          <td><%= item.closing_dt || '-' %></td>
+          <td><%= item.start_dt || '-' %></td>
+          <td><%= item.end_dt || '-' %></td>
+        </tr>
+        <% }) %>
+        <% } else { %>
+        <tr>
+          <td colspan="17" class="text-center">
+            <% if (!filters?.process_code) { %>
+            공정을 선택해 주세요.
+            <% } else { %>
+            조회된 데이터가 없습니다.
+            <% } %>
+          </td>
+        </tr>
+        <% } %>
+      </tbody>
+
+    </table>
+  </div>
+
+</div>
+
+
+<script>
+  window.disableRowSelect = true;
+</script>

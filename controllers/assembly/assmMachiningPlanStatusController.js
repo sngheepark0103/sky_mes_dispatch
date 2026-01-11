@@ -1,0 +1,409 @@
+import { STATE, TABLE, PERFORMANCE_STATE } from "../../constants/constants.js";
+import { db_query } from "../../database/connection.js";
+
+/**
+ * 조립 생산지시현황 조회 페이지
+ */
+export const renderAssmMachiningPlanListPage = async (req, res) => {
+  const { filter_type, filter_keyword, date_type, date_from, date_to, status } = req.query;
+
+  let query = `
+      SELECT
+        o.id AS order_no,
+        o.product_code,
+        p.product_name,
+        o.qty,
+        DATE_FORMAT(o.instruction_dt, '%Y-%m-%d') AS production_order_date,
+        DATE_FORMAT(o.closing_dt, '%Y-%m-%d') AS delivery_date,
+        o.order_state_code AS state,
+        o.urgency AS priority,
+        o.urgency_reason AS priority_reason,
+        c.customer_name
+      FROM ${TABLE.TB_ASSM_ORDER} AS o
+      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} AS p
+        ON o.product_code = p.product_code
+      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS c
+        ON o.customer_code = c.customer_code
+      WHERE o.order_state_code >= ${STATE.생산_지시등록}
+        AND o.order_state_code < ${STATE.출하_등록}
+    `;
+  const params = [];
+
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = `%${filter_keyword.trim()}%`;
+
+    switch (filter_type) {
+      case "product_code":
+        query += " AND o.product_code LIKE ?";
+        params.push(keyword);
+        break;
+      case "order_no":
+        query += " AND o.id LIKE ?";
+        params.push(keyword);
+        break;
+      case "product_name":
+        query += " AND p.product_name LIKE ?";
+        params.push(keyword);
+        break;
+      case "customer_name":
+        query += " AND c.customer_name LIKE ?";
+        params.push(keyword);
+        break;
+    }
+  }
+
+  if (date_type && date_from && date_to) {
+    if (date_type === "order") {
+      query += ` AND DATE(o.instruction_dt) BETWEEN ? AND ?`;
+    } else if (date_type === "delivery") {
+      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
+    }
+    params.push(date_from, date_to);
+  }
+
+  if (status) {
+    if (status === "wait") {
+      query += ` AND o.order_state_code = ${STATE.생산_지시등록}`;
+    } else if (status === "run") {
+      query += ` AND o.order_state_code >= ${STATE.생산_공정시작} AND o.order_state_code < ${STATE.생산_공정완료}`;
+    } else if (status === "done") {
+      query += ` AND o.order_state_code = ${STATE.생산_공정완료}`;
+    }
+  }
+
+  query += " ORDER BY o.instruction_dt DESC, o.id DESC";
+
+  const [rows] = await db_query(query, params);
+
+  return res.render("pages/조립생산관리/조립생산지시현황", {
+    title: "조립 생산관리 - 생산지시현황",
+    items: rows,
+    filters: { filter_type, filter_keyword, date_type, date_from, date_to, status },
+    state_map: STATE,
+  });
+};
+
+/**
+ * 조립 품목별 공정진행현황 조회 페이지
+ */
+export const renderAssmProductProcessStatusPage = async (req, res) => {
+  const { filter_type, filter_keyword, process_code, status, urgency, urgency_reason } = req.query;
+
+  const urgencyArray = urgency ? (Array.isArray(urgency) ? urgency : [urgency]) : [];
+
+  const [processList] = await db_query(`
+    SELECT process_code, process_name 
+    FROM ${TABLE.TB_ASSM_PROCESS} 
+    ORDER BY process_name ASC
+  `);
+
+  let query = `
+    SELECT
+      o.id AS order_id,
+      o.product_code,
+      p.product_name,
+      o.qty,
+      DATE_FORMAT(o.instruction_dt, '%Y-%m-%d') AS instruction_dt,
+      DATE_FORMAT(o.closing_dt, '%Y-%m-%d') AS closing_dt,
+      o.order_state_code,
+      o.urgency AS urgency,
+      o.urgency_reason AS urgency_reason,
+      pp.routing_seq,
+      pp.process_code,
+      pr.process_name,
+      pp.state_code AS performance_state,
+      DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_dt,
+      DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_dt,
+      pp.worker_user_id,
+      u.user_name AS worker_name
+    FROM ${TABLE.TB_ASSM_ORDER} AS o
+    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} AS p
+      ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} AS pp
+      ON o.id = pp.order_id
+    LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
+      ON pp.process_code = pr.process_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u
+      ON pp.worker_user_id = u.user_id
+    WHERE o.order_state_code >= ${STATE.생산_지시등록}
+      AND o.order_state_code < ${STATE.출하_등록}
+  `;
+  const params = [];
+
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = filter_keyword.trim();
+
+    switch (filter_type) {
+      case "product_code":
+        query += " AND o.product_code LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+      case "order_id":
+        const cleaned = keyword.replace(/\s+/g, "");
+        const orderNos = [];
+        for (let i = 0; i < cleaned.length; i += 9) {
+          const chunk = cleaned.substring(i, i + 9);
+          if (chunk.length > 0) {
+            orderNos.push(chunk);
+          }
+        }
+        if (orderNos.length > 0) {
+          query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+          params.push(...orderNos);
+        }
+        break;
+      case "product_name":
+        query += " AND p.product_name LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+    }
+  }
+
+  if (status) {
+    if (status === "wait") {
+      query += ` AND o.order_state_code = ${STATE.생산_지시등록}`;
+    } else if (status === "run") {
+      query += ` AND o.order_state_code >= ${STATE.생산_공정시작} AND o.order_state_code < ${STATE.생산_공정완료}`;
+    } else if (status === "done") {
+      query += ` AND o.order_state_code = ${STATE.생산_공정완료}`;
+    }
+  }
+
+  if (urgencyArray.length > 0) {
+    query += ` AND o.urgency IN (${urgencyArray.map(() => "?").join(", ")})`;
+    params.push(...urgencyArray);
+  }
+
+  if (urgency_reason?.trim()) {
+    query += " AND o.urgency_reason LIKE ?";
+    params.push(`%${urgency_reason.trim()}%`);
+  }
+
+  query += " ORDER BY o.instruction_dt DESC, o.id DESC, pp.routing_seq ASC";
+
+  const [rows] = await db_query(query, params);
+
+  const orderMap = new Map();
+  for (const row of rows) {
+    if (!orderMap.has(row.order_id)) {
+      orderMap.set(row.order_id, {
+        order_id: row.order_id,
+        product_code: row.product_code,
+        product_name: row.product_name,
+        qty: row.qty,
+        instruction_dt: row.instruction_dt,
+        closing_dt: row.closing_dt,
+        order_state_code: row.order_state_code,
+        urgency: row.urgency,
+        urgency_reason: row.urgency_reason,
+        processes: [],
+      });
+    }
+    if (row.routing_seq) {
+      orderMap.get(row.order_id).processes.push({
+        routing_seq: row.routing_seq,
+        process_code: row.process_code,
+        process_name: row.process_name,
+        performance_state: row.performance_state,
+        start_dt: row.start_dt,
+        end_dt: row.end_dt,
+        worker_user_id: row.worker_user_id,
+        worker_name: row.worker_name,
+      });
+    }
+  }
+
+  const items = Array.from(orderMap.values());
+
+  const filteredItems = process_code
+    ? items.filter((item) => item.processes.some((proc) => proc.process_code === process_code))
+    : items;
+
+  return res.render("pages/조립생산관리/조립품목별공정진행현황", {
+    title: "조립 생산관리 - 품목별공정진행현황",
+    items: filteredItems,
+    processList,
+    filters: { filter_type, filter_keyword, process_code, status, urgency: urgencyArray, urgency_reason },
+    state_map: STATE,
+    performance_state_map: PERFORMANCE_STATE,
+  });
+};
+
+/**
+ * 조립 공정별 진행현황 조회 페이지
+ */
+export const renderAssmProcessStatusPage = async (req, res) => {
+  const { process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+
+  const [processList] = await db_query(`
+    SELECT process_code, process_name 
+    FROM ${TABLE.TB_ASSM_PROCESS} 
+    ORDER BY process_name ASC
+  `);
+
+  if (!process_code) {
+    return res.render("pages/조립생산관리/조립공정별진행현황", {
+      title: "조립 생산관리 - 공정별진행현황",
+      items: [],
+      processList,
+      selectedProcess: null,
+      filters: { process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+      state_map: STATE,
+      performance_state_map: PERFORMANCE_STATE,
+    });
+  }
+
+  const selectedProcess = processList.find((p) => p.process_code === process_code) || null;
+
+  let query = `
+    SELECT
+      o.id AS order_id,
+      o.product_code,
+      p.product_name,
+      o.qty,
+      DATE_FORMAT(o.instruction_dt, '%Y-%m-%d') AS instruction_dt,
+      DATE_FORMAT(o.closing_dt, '%Y-%m-%d') AS closing_dt,
+      o.urgency,
+      o.urgency_reason,
+      pp.routing_seq,
+      pp.process_code,
+      pr.process_name,
+      pp.state_code AS performance_state,
+      DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_dt,
+      DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_dt,
+      pp.worker_user_id,
+      u.user_name AS worker_name,
+      ptr.labor
+    FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} AS pp
+    INNER JOIN ${TABLE.TB_ASSM_ORDER} AS o
+      ON pp.order_id = o.id
+    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} AS p
+      ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
+      ON pp.process_code = pr.process_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u
+      ON pp.worker_user_id = u.user_id
+    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS ptr
+      ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq
+  `;
+  const params = [process_code];
+
+  if (selectedProcess == null) {
+    query += `WHERE 1=1
+               AND o.order_state_code >= ${STATE.생산_지시등록}
+               AND o.order_state_code < ${STATE.출하_등록}`;
+  } else {
+    query += `WHERE pp.process_code = ?
+               AND o.order_state_code >= ${STATE.생산_지시등록}
+               AND o.order_state_code < ${STATE.출하_등록}`;
+  }
+
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = `%${filter_keyword.trim()}%`;
+
+    switch (filter_type) {
+      case "product_code":
+        query += " AND o.product_code LIKE ?";
+        params.push(keyword);
+        break;
+      case "order_id":
+        query += " AND o.id LIKE ?";
+        params.push(keyword);
+        break;
+      case "product_name":
+        query += " AND p.product_name LIKE ?";
+        params.push(keyword);
+        break;
+    }
+  }
+
+  if (date_type && date_from && date_to) {
+    if (date_type === "instruction") {
+      query += ` AND DATE(o.instruction_dt) BETWEEN ? AND ?`;
+    } else if (date_type === "closing") {
+      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
+    }
+    params.push(date_from, date_to);
+  }
+
+  query += " ORDER BY pp.state_code ASC, o.urgency ASC, o.closing_dt ASC, o.id ASC";
+
+  const [rows] = await db_query(query, params);
+
+  return res.render("pages/조립생산관리/조립공정별진행현황", {
+    title: "조립 생산관리 - 공정별진행현황",
+    items: rows,
+    processList,
+    selectedProcess,
+    filters: { process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+    state_map: STATE,
+    performance_state_map: PERFORMANCE_STATE,
+  });
+};
+
+/**
+ * 조립 공정별 생산매출통계 조회 페이지
+ */
+export const renderAssmProcessSalesStatPage = async (req, res) => {
+  const { process_code, date_type = "instruction", date_from, date_to } = req.query;
+
+  const [processList] = await db_query(`
+    SELECT process_code, process_name
+    FROM ${TABLE.TB_ASSM_PROCESS}
+    ORDER BY process_name ASC
+  `);
+
+  let query = `
+    SELECT
+      pp.process_code,
+      pr.process_name,
+      COUNT(DISTINCT o.id)        AS order_count,
+      SUM(o.qty)                  AS qty_sum,
+      SUM(o.qty * p.cost)         AS sales
+    FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
+    INNER JOIN ${TABLE.TB_ASSM_ORDER} o
+      ON pp.order_id = o.id
+    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p
+      ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr
+      ON pp.process_code = pr.process_code
+    WHERE 1=1
+      AND o.order_state_code >= ${STATE.생산_지시등록}
+      AND o.order_state_code < ${STATE.출하_등록}
+  `;
+
+  const params = [];
+
+  if (process_code) {
+    query += ` AND pp.process_code = ?`;
+    params.push(process_code);
+  }
+
+  if (date_from && date_to) {
+    if (date_type === "instruction") {
+      query += ` AND DATE(o.instruction_dt) BETWEEN ? AND ?`;
+    } else if (date_type === "closing") {
+      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
+    }
+    params.push(date_from, date_to);
+  }
+
+  query += `
+    GROUP BY pp.process_code, pr.process_name
+    ORDER BY pr.process_name ASC
+  `;
+
+  const [statList] = await db_query(query, params);
+
+  return res.render("pages/조립생산관리/조립공정별생산매출통계", {
+    title: "조립 생산관리 - 공정별 생산·매출 통계",
+    processList,
+    statList,
+    filters: {
+      process_code,
+      date_type,
+      date_from,
+      date_to,
+    },
+  });
+};

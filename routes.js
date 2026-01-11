@@ -445,6 +445,44 @@ router.get("/process-status", renderProcessStatusPage); // 공정별진행현황
 router.get("/process-load-rate", renderProcessSalesStatPage); // 공정별생산매출통계
 router.get("/facility-load-rate", renderFacilityLoadRatePage);
 
+/* ────────────────────────────────
+   📊 [조립] 생산관리 - 생산지시
+──────────────────────────────── */
+import {
+  renderAssmPlanPage,
+  registerAssmMachiningPlans,
+  updateAssmPriority,
+} from "./controllers/assembly/assmProductionPlanController.js";
+router.get("/assm-machining-plans", renderAssmPlanPage);
+router.post("/assm-machining-plans/register", registerAssmMachiningPlans);
+router.post("/assm-machining-plans/update-priority", updateAssmPriority);
+
+/* [조립] 생산관리 - 생산실적등록(다중) */
+import {
+  renderAssmMultiplePerformancePage,
+  searchAssmPerformanceByOrderId,
+  startAssmMultipleWork,
+  endAssmMultipleWork,
+  rollbackAssmWork,
+} from "./controllers/assembly/assmMultiplePerformanceController.js";
+router.get("/assm-multiple-performance", renderAssmMultiplePerformancePage);
+router.get("/assm-performance/search", searchAssmPerformanceByOrderId);
+router.post("/assm-multiple-performance/start", startAssmMultipleWork);
+router.post("/assm-multiple-performance/end", endAssmMultipleWork);
+router.post("/assm-multiple-performance/rollback", rollbackAssmWork);
+
+/* [조립] 생산관리 - 현황 페이지들 */
+import {
+  renderAssmMachiningPlanListPage,
+  renderAssmProductProcessStatusPage,
+  renderAssmProcessStatusPage,
+  renderAssmProcessSalesStatPage,
+} from "./controllers/assembly/assmMachiningPlanStatusController.js";
+router.get("/assm-machining-plans-list", renderAssmMachiningPlanListPage);
+router.get("/assm-product-process-status", renderAssmProductProcessStatusPage);
+router.get("/assm-process-status", renderAssmProcessStatusPage);
+router.get("/assm-process-sales-stat", renderAssmProcessSalesStatPage);
+
 /** 출하관리 */
 import {
   registerShip,
