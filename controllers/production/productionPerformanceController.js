@@ -503,15 +503,21 @@ export const pauseWork = async (req, res) => {
   const conn = await pool.getConnection();
 
   try {
-    const { order_id, routing_seq } = req.body;
+    const { order_id, routing_seq, pause_reason } = req.body;
 
     if (!order_id || !routing_seq) {
       conn.release();
       return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
     }
 
+    if (!pause_reason || !pause_reason.trim()) {
+      conn.release();
+      return res.json({ success: false, message: "일시정지 사유를 입력해주세요." });
+    }
+
     const orderIdStr = String(order_id);
     const routingSeqNum = Number(routing_seq);
+    const pauseReasonStr = pause_reason.trim();
 
     // 이전 공정 완료 여부 체크
     const [prevPerformances] = await conn.query(
@@ -553,6 +559,10 @@ export const pauseWork = async (req, res) => {
        WHERE order_id = ? AND routing_seq = ?`,
       [PERFORMANCE_STATE.작업_일시정지, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
     );
+
+    // TODO:: 일시정지 사유 INSERT (추후 추가 예정)
+    // pauseReasonStr 변수에 일시정지 사유가 저장되어 있음
+    // 예: await conn.query(`INSERT INTO tb_pause_history (order_id, routing_seq, pause_reason, ...) VALUES (?, ?, ?, ...)`, [orderIdStr, routingSeqNum, pauseReasonStr, ...]);
 
     // 트랜잭션 커밋
     await conn.commit();
@@ -746,7 +756,27 @@ export const registerDefect = async (req, res) => {
    작업 예상 현황 조회 API
    - state_code가 작업_대기(10), 작업_시작(20), 작업_일시정지(50) 상태인 항목들
    - 목표일 계산: 마지막 공정은 수주납기일 - 3일, 나머지는 리드타임 역산
+   - 토요일, 일요일은 제외하고 영업일 기준으로 계산
 ========================================================== */
+
+// 영업일 기준으로 날짜를 빼는 함수 (토,일 제외)
+function subtractBusinessDays(date, days) {
+  if (!date || days <= 0) return date;
+  const result = new Date(date);
+  let remaining = days;
+
+  while (remaining > 0) {
+    result.setDate(result.getDate() - 1);
+    const dayOfWeek = result.getDay();
+    // 토요일(6), 일요일(0)이 아니면 카운트
+    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+      remaining--;
+    }
+  }
+
+  return result;
+}
+
 export const getWorkPlanStatus = async (req, res) => {
   try {
     const { dateType, dateFrom, dateTo, processCode, facilityCode } = req.query;
@@ -830,14 +860,11 @@ export const getWorkPlanStatus = async (req, res) => {
         [orderId]
       );
 
-      // 마지막 공정의 목표일 = 납기일 - 3일
+      // 마지막 공정의 목표일 = 납기일 - 3영업일 (토,일 제외)
       const closingDate = orderData.closing_dt ? new Date(orderData.closing_dt) : null;
-      let lastTargetDate = closingDate ? new Date(closingDate) : null;
-      if (lastTargetDate) {
-        lastTargetDate.setDate(lastTargetDate.getDate() - 3);
-      }
+      let lastTargetDate = closingDate ? subtractBusinessDays(closingDate, 3) : null;
 
-      // 각 공정별 목표일 계산 (역순으로 리드타임 누적)
+      // 각 공정별 목표일 계산 (역순으로 리드타임 누적, 영업일 기준)
       const targetDateMap = new Map();
       let cumulativeLeadTime = 0;
 
@@ -848,11 +875,10 @@ export const getWorkPlanStatus = async (req, res) => {
           // 마지막 공정
           targetDateMap.set(routing.routing_seq, lastTargetDate);
         } else {
-          // 이전 공정들: 마지막 목표일에서 리드타임만큼 역산
+          // 이전 공정들: 마지막 목표일에서 리드타임만큼 역산 (영업일 기준)
           cumulativeLeadTime += leadTimeDays || 1; // 최소 1일
           if (lastTargetDate) {
-            const targetDate = new Date(lastTargetDate);
-            targetDate.setDate(targetDate.getDate() - cumulativeLeadTime);
+            const targetDate = subtractBusinessDays(lastTargetDate, cumulativeLeadTime);
             targetDateMap.set(routing.routing_seq, targetDate);
           } else {
             targetDateMap.set(routing.routing_seq, null);

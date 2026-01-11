@@ -260,6 +260,31 @@
 
 
 
+  <!-- 일시정지 사유 입력 모달 -->
+  <div class="modal fade" id="pauseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+
+        <div class="modal-header bg-warning">
+          <h6 class="modal-title fw-bold">일시정지 사유 입력</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+          <label class="form-label fw-bold mb-1">일시정지 사유</label>
+          <input type="text" id="pauseReason" class="form-control" placeholder="일시정지 사유를 입력하세요">
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
+          <button class="btn btn-warning btn-sm" id="savePause">일시정지</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+
   <!-- 불량등록 모달 -->
   <div class="modal fade" id="ngModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -588,17 +613,28 @@
       }
     });
 
-    // 일시정지 버튼
-    document.getElementById('btnWorkPause').addEventListener('click', async function() {
+    // 일시정지 버튼 - 모달 열기
+    document.getElementById('btnWorkPause').addEventListener('click', function() {
       if (!currentPerformance) {
         alert('⚠ 조회된 데이터가 없습니다.');
         return;
       }
 
-      const orderId = currentPerformance.order_id;
-      const routingSeq = currentPerformance.routing_seq;
+      $("#pauseModal").data("orderId", currentPerformance.order_id);
+      $("#pauseModal").data("routingSeq", currentPerformance.routing_seq);
+      $("#pauseReason").val('');
+      $("#pauseModal").modal("show");
+    });
 
-      if (!confirm(`작업을 일시정지하시겠습니까?\nOrder: ${orderId}\nRouting: ${routingSeq}`)) {
+    // 일시정지 저장
+    $("#savePause").on("click", async function() {
+      const orderId = $("#pauseModal").data("orderId");
+      const routingSeq = $("#pauseModal").data("routingSeq");
+      const pauseReason = $("#pauseReason").val().trim();
+
+      if (!pauseReason) {
+        alert('⚠ 일시정지 사유를 입력해주세요.');
+        $("#pauseReason").focus();
         return;
       }
 
@@ -610,12 +646,14 @@
           },
           body: JSON.stringify({
             order_id: orderId,
-            routing_seq: routingSeq
+            routing_seq: routingSeq,
+            pause_reason: pauseReason
           })
         });
         const json = await res.json();
 
         if (json.success) {
+          $("#pauseModal").modal("hide");
           alert('⏸ ' + json.message);
           searchByQr(); // 테이블 새로고침
         } else {
