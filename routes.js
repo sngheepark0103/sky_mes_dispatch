@@ -549,4 +549,26 @@ router.get("/test_333", (req, res) => {
   res.render("pages/가공생산관리/설비부하율_origin");
 });
 
+/* 현장단말기 > [조립] 생산실적등록 */
+import {
+  renderAssmPerformancePage,
+  searchAssmByOrderId,
+  searchAssmByOrderIdAndRoutingSeq,
+  startAssmWork,
+  pauseAssmWork,
+  resumeAssmWork,
+  registerAssmDefect,
+  endAssmWork,
+  getAssmWorkPlanStatus,
+} from "./controllers/assembly/assmPerformanceController.js";
+router.get("/assm-performance", renderAssmPerformancePage);
+router.get("/assm-performance/search", searchAssmByOrderId);
+router.get("/assm-performance/search-single", searchAssmByOrderIdAndRoutingSeq);
+router.post("/assm-performance/start", startAssmWork);
+router.post("/assm-performance/pause", pauseAssmWork);
+router.post("/assm-performance/resume", resumeAssmWork);
+router.post("/assm-performance/defect", registerAssmDefect);
+router.post("/assm-performance/end", endAssmWork);
+router.get("/assm-performance/work-plan-status", getAssmWorkPlanStatus);
+
 export default router;

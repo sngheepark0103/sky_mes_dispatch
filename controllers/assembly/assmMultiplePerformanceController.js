@@ -90,14 +90,18 @@ export const searchAssmPerformanceByOrderId = async (req, res) => {
       SELECT 
         pp.*,
         pr.process_name,
-        u.user_name AS worker_name,
+        u1.user_name AS worker_name_1,
+        u2.user_name AS worker_name_2,
+        u3.user_name AS worker_name_3,
         o.product_code,
         rt.tool_code,
         rt.labor AS std_time,
         t.tool_number
       FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
-      LEFT JOIN ${TABLE.TB_USER_INFO} u ON pp.worker_user_id = u.user_id
+      LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON pp.worker_user_id_1 = u1.user_id
+      LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON pp.worker_user_id_2 = u2.user_id
+      LEFT JOIN ${TABLE.TB_USER_INFO} u3 ON pp.worker_user_id_3 = u3.user_id
       LEFT JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
       LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} rt ON o.product_code = rt.product_code AND pp.routing_seq = rt.routing_seq
       LEFT JOIN ${TABLE.TB_TOOL} t ON rt.tool_code = t.tool_code
@@ -146,7 +150,7 @@ export const startAssmMultipleWork = async (req, res) => {
       `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ${PERFORMANCE_STATE.작업_시작},
            start_dt = NOW(),
-           worker_user_id = ?,
+           worker_user_id_1 = ?,
            updated_at = NOW()
        WHERE order_id = ?
          AND routing_seq = ?`,
@@ -291,7 +295,11 @@ export const rollbackAssmWork = async (req, res) => {
     await conn.query(
       `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?,
-           ${newState === PERFORMANCE_STATE.작업_대기 ? "start_dt = NULL, worker_user_id = NULL," : ""}
+           ${
+             newState === PERFORMANCE_STATE.작업_대기
+               ? "start_dt = NULL, worker_user_id_1 = NULL, worker_user_id_2 = NULL, worker_user_id_3 = NULL,"
+               : ""
+           }
            ${newState === PERFORMANCE_STATE.작업_시작 ? "end_dt = NULL," : ""}
            updated_at = NOW()
        WHERE order_id = ?

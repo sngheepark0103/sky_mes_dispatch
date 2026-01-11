@@ -132,7 +132,9 @@
           <th>치공구명</th>
           <th>표준공수(분)</th>
           <th>상태</th>
-          <th>작업자</th>
+          <th>작업자1</th>
+          <th>작업자2</th>
+          <th>작업자3</th>
           <th>시작시간</th>
           <th>종료시간</th>
           <th>요청수량</th>
@@ -188,7 +190,9 @@
                 <td>${p.tool_number || '-'}</td>
                 <td>${p.std_time || 0}</td>
                 <td>${getPerfBadge(p.state_code)}</td>
-                <td>${p.worker_name || '-'}</td>
+                <td>${p.worker_name_1 || '-'}</td>
+                <td>${p.worker_name_2 || '-'}</td>
+                <td>${p.worker_name_3 || '-'}</td>
                 <td>${formatDateTime(p.start_dt)}</td>
                 <td>${formatDateTime(p.end_dt)}</td>
                 <td>${p.qty || 0}</td>
