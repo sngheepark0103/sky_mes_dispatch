@@ -108,7 +108,9 @@
           <th>공정명</th>
           <th>공정순서</th>
           <th>상태</th>
-          <th>작업자</th>
+          <th>작업자1</th>
+          <th>작업자2</th>
+          <th>작업자3</th>
           <th>표준공수(분)</th>
           <th>긴급도</th>
           <th>긴급사유</th>
@@ -146,7 +148,9 @@
             <span class="badge bg-light text-dark"><%= item.performance_state %></span>
             <% } %>
           </td>
-          <td><%= item.worker_name || '-' %></td>
+          <td><%= item.worker_name_1 || '-' %></td>
+          <td><%= item.worker_name_2 || '-' %></td>
+          <td><%= item.worker_name_3 || '-' %></td>
           <td><%= item.labor ? item.labor + 'm' : '-' %></td>
           <td>
             <% if (item.urgency == 1) { %>
@@ -168,7 +172,7 @@
         <% }) %>
         <% } else { %>
         <tr>
-          <td colspan="17" class="text-center">
+          <td colspan="19" class="text-center">
             <% if (!filters?.process_code) { %>
             공정을 선택해 주세요.
             <% } else { %>

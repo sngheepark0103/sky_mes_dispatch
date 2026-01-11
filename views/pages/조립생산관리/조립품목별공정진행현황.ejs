@@ -220,7 +220,9 @@
           <% } %>
 
           <th>현재공정명</th>
-          <th>작업자</th>
+          <th>작업자1</th>
+          <th>작업자2</th>
+          <th>작업자3</th>
           <th>긴급도</th>
           <th>긴급내용</th>
         </tr>
@@ -270,7 +272,9 @@
           <% } %>
 
           <td><%= currentProcess ? (currentProcess.process_name || currentProcess.process_code) : '-' %></td>
-          <td><%= currentProcess ? (currentProcess.worker_name || '-') : '-' %></td>
+          <td><%= currentProcess ? (currentProcess.worker_name_1 || '-') : '-' %></td>
+          <td><%= currentProcess ? (currentProcess.worker_name_2 || '-') : '-' %></td>
+          <td><%= currentProcess ? (currentProcess.worker_name_3 || '-') : '-' %></td>
           <td>
             <% if (item.urgency == 1) { %>
             <span class="badge badge-lv1">Lv1</span>
@@ -309,7 +313,9 @@
           <th>공정명</th>
           <th>시작시간</th>
           <th>종료시간</th>
-          <th>작업자</th>
+          <th>작업자1</th>
+          <th>작업자2</th>
+          <th>작업자3</th>
         </tr>
       </thead>
       <tbody></tbody>
@@ -332,7 +338,9 @@
       process_name: p.process_name || p.process_code,
       start_time: p.start_dt || '-',
       end_time: p.end_dt || '-',
-      worker_name: p.worker_name || '-'
+      worker_name_1: p.worker_name_1 || '-',
+      worker_name_2: p.worker_name_2 || '-',
+      worker_name_3: p.worker_name_3 || '-'
     }));
   });
 
@@ -354,7 +362,7 @@
       tbody.innerHTML = "";
 
       if (items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5">상세 공정 정보 없음</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7">상세 공정 정보 없음</td></tr>`;
       } else {
         items.forEach((item, index) => {
           tbody.innerHTML += `
@@ -363,7 +371,9 @@
             <td>${item.process_name}</td>
             <td>${item.start_time}</td>
             <td>${item.end_time}</td>
-            <td>${item.worker_name}</td>
+            <td>${item.worker_name_1}</td>
+            <td>${item.worker_name_2}</td>
+            <td>${item.worker_name_3}</td>
           </tr>`;
         });
       }

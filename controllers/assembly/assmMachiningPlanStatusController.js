@@ -114,8 +114,12 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
       pp.state_code AS performance_state,
       DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_dt,
       DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_dt,
-      pp.worker_user_id,
-      u.user_name AS worker_name
+      pp.worker_user_id_1,
+      pp.worker_user_id_2,
+      pp.worker_user_id_3,
+      u1.user_name AS worker_name_1,
+      u2.user_name AS worker_name_2,
+      u3.user_name AS worker_name_3
     FROM ${TABLE.TB_ASSM_ORDER} AS o
     LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} AS p
       ON o.product_code = p.product_code
@@ -123,8 +127,12 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
       ON o.id = pp.order_id
     LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
       ON pp.process_code = pr.process_code
-    LEFT JOIN ${TABLE.TB_USER_INFO} AS u
-      ON pp.worker_user_id = u.user_id
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u1
+      ON pp.worker_user_id_1 = u1.user_id
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u2
+      ON pp.worker_user_id_2 = u2.user_id
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
+      ON pp.worker_user_id_3 = u3.user_id
     WHERE o.order_state_code >= ${STATE.생산_지시등록}
       AND o.order_state_code < ${STATE.출하_등록}
   `;
@@ -207,8 +215,12 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
         performance_state: row.performance_state,
         start_dt: row.start_dt,
         end_dt: row.end_dt,
-        worker_user_id: row.worker_user_id,
-        worker_name: row.worker_name,
+        worker_user_id_1: row.worker_user_id_1,
+        worker_user_id_2: row.worker_user_id_2,
+        worker_user_id_3: row.worker_user_id_3,
+        worker_name_1: row.worker_name_1,
+        worker_name_2: row.worker_name_2,
+        worker_name_3: row.worker_name_3,
       });
     }
   }
@@ -271,8 +283,12 @@ export const renderAssmProcessStatusPage = async (req, res) => {
       pp.state_code AS performance_state,
       DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_dt,
       DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_dt,
-      pp.worker_user_id,
-      u.user_name AS worker_name,
+      pp.worker_user_id_1,
+      pp.worker_user_id_2,
+      pp.worker_user_id_3,
+      u1.user_name AS worker_name_1,
+      u2.user_name AS worker_name_2,
+      u3.user_name AS worker_name_3,
       ptr.labor
     FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} AS pp
     INNER JOIN ${TABLE.TB_ASSM_ORDER} AS o
@@ -281,8 +297,12 @@ export const renderAssmProcessStatusPage = async (req, res) => {
       ON o.product_code = p.product_code
     LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
       ON pp.process_code = pr.process_code
-    LEFT JOIN ${TABLE.TB_USER_INFO} AS u
-      ON pp.worker_user_id = u.user_id
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u1
+      ON pp.worker_user_id_1 = u1.user_id
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u2
+      ON pp.worker_user_id_2 = u2.user_id
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
+      ON pp.worker_user_id_3 = u3.user_id
     LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS ptr
       ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq
   `;
