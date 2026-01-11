@@ -307,3 +307,38 @@ CREATE TABLE
         PRIMARY KEY (id),
         UNIQUE INDEX uk_facility_date (facility_code, work_date)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '설비 일자별 가동시간';
+
+-- 제품 재고
+CREATE TABLE
+    tb_product_stock (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '재고 ID',
+        order_id VARCHAR(20) NOT NULL COMMENT '수주 ID (입고 기준)',
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        in_qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '입고 수량',
+        current_qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '현재 수량',
+        in_dt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '입고 일시',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        INDEX idx_order_id (order_id),
+        INDEX idx_product_code (product_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '제품 재고';
+
+-- 제품 재고 출고 이력
+CREATE TABLE
+    tb_product_stock_out_history (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '출고 이력 ID',
+        stock_id BIGINT UNSIGNED NOT NULL COMMENT '재고 ID (tb_product_stock.id)',
+        assm_order_id VARCHAR(20) DEFAULT NULL COMMENT '조립 수주 ID',
+        out_qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '출고 수량',
+        out_dt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '출고 일시',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        PRIMARY KEY (id),
+        INDEX idx_stock_id (stock_id),
+        INDEX idx_assm_order_id (assm_order_id)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '제품 재고 출고 이력';

@@ -27,6 +27,9 @@ export const TABLE = {
 
   TB_DOCUMENT: "tb_document", // 문서 정보
   TB_PROCESS_DOCUMENT: "tb_process_document", // 공정-문서 연계 테이블
+
+  TB_PRODUCT_STOCK: "tb_product_stock", // 제품 재고
+  TB_PRODUCT_STOCK_OUT_HISTORY: "tb_product_stock_out_history", // 제품 재고 출고 이력
 };
 
 export const STATE = {
