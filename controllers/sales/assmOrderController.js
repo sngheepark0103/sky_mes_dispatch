@@ -10,11 +10,11 @@ const generateAssmOrderId = async (customerCode, offset = 0) => {
   const upperCustomerCode = (customerCode || "").toUpperCase();
 
   if (upperCustomerCode === "KAI") {
-    // KAI: A + 년도 + 5자리 시퀀스
+    // KAI: 년도 + 5자리 시퀀스
     const year = String(new Date().getFullYear());
 
     const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ASSM_ORDER} WHERE id LIKE ? ORDER BY id DESC LIMIT 1`, [
-      `A${year}%`,
+      `${year}%`,
     ]);
 
     let seq = 1;
@@ -24,21 +24,19 @@ const generateAssmOrderId = async (customerCode, offset = 0) => {
       seq = lastSeq + 1;
     }
 
-    return `A${year}${String(seq + offset).padStart(5, "0")}`;
+    return `${year}${String(seq + offset).padStart(5, "0")}`;
   } else {
-    // 그 외: AL3 + 8자리 시퀀스
-    const [rows] = await db_query(
-      `SELECT id FROM ${TABLE.TB_ASSM_ORDER} WHERE id LIKE 'AL3%' ORDER BY id DESC LIMIT 1`
-    );
+    // 그 외: L3 + 8자리 시퀀스
+    const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ASSM_ORDER} WHERE id LIKE 'L3%' ORDER BY id DESC LIMIT 1`);
 
     let seq = 1;
     if (rows.length > 0) {
       const lastId = rows[0].id;
-      const lastSeq = parseInt(lastId.slice(3), 10); // "AL3" 이후 8자리 추출
+      const lastSeq = parseInt(lastId.slice(2), 10); // "L3" 이후 8자리 추출
       seq = lastSeq + 1;
     }
 
-    return `AL3${String(seq + offset).padStart(8, "0")}`;
+    return `L3${String(seq + offset).padStart(8, "0")}`;
   }
 };
 
