@@ -387,6 +387,16 @@ export const endMultipleWork = async (req, res) => {
          VALUES (?, ?, NOW(), ?)`,
         [orderIdStr, STATE.생산_공정완료, req?.user?.id ?? "system"]
       );
+
+      // customer_code가 KAI가 아니면 제품 재고 등록
+      if (order.customer_code && order.customer_code.toUpperCase() !== "KAI") {
+        await conn.query(
+          `INSERT INTO ${TABLE.TB_PRODUCT_STOCK}
+            (order_id, product_code, in_qty, current_qty, in_dt, created_user_id)
+           VALUES (?, ?, ?, ?, NOW(), ?)`,
+          [orderIdStr, order.product_code, order.qty, order.qty, req?.user?.id ?? "system"]
+        );
+      }
     }
 
     await conn.commit();

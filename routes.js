@@ -90,8 +90,6 @@ router.post("/processes/documents/add", addProcessDocument);
 router.post("/processes/documents/remove", removeProcessDocument);
 router.get("/processes/documents/:process_code", getProcessDocuments);
 
-
-
 // AG그리드추가
 // 기준정보 - 설비정보
 import {
@@ -119,10 +117,6 @@ router.post("/facilities/ins", insertFacility);
 router.get("/facilities/upd/:facility_id", renderFacilityUpdate);
 router.post("/facilities/upd/:facility_id", updateFacility);
 router.post("/facilities/delete", batchDeleteFacilities);
-
-
-
-
 
 // 기준정보 - 표준공수관리
 router.get("/daily-capacity", renderDailyCapacityPage);
@@ -234,6 +228,17 @@ router.get("/materials/sub-stock", renderSubMaterialStockPage);
 import { renderHardwareStockPage } from "./controllers/material/materialHwStockPageController.js";
 
 router.get("/materials/hw-stock", renderHardwareStockPage);
+
+/* 📦 자재관리 - 제품 재고현황 */
+import {
+  renderProductStockPage,
+  getProductStockInHistory,
+  getProductStockOutHistory,
+} from "./controllers/material/productStockController.js";
+
+router.get("/product-stock", renderProductStockPage);
+router.get("/product-stock/in-history", getProductStockInHistory);
+router.get("/product-stock/out-history", getProductStockOutHistory);
 
 /* ────────────────────────────────
    📊 영업관리 - 일반수주
