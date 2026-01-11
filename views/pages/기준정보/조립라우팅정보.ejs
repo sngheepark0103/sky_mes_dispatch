@@ -144,7 +144,7 @@
             <select class="form-select form-select-sm tool-code">
               <option value="">선택</option>
               <% tool_list.forEach(t => { %>
-              <option value="<%= t.tool_code %>" <%= t.tool_code === r.facility_code ? 'selected' : '' %>>
+              <option value="<%= t.tool_code %>" <%= t.tool_code === r.tool_code ? 'selected' : '' %>>
                 <%= t.tool_code %> / <%= t.tool_number %>
               </option>
               <% }) %>

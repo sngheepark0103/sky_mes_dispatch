@@ -129,6 +129,8 @@
           <th>Part no</th>
           <th>routing_seq</th>
           <th>공정명</th>
+          <th>치공구명</th>
+          <th>표준공수(분)</th>
           <th>상태</th>
           <th>작업자</th>
           <th>시작시간</th>
@@ -183,6 +185,8 @@
                 <td>${p.product_code || ''}</td>
                 <td>${p.routing_seq}</td>
                 <td>${p.process_name || ''}</td>
+                <td>${p.tool_number || '-'}</td>
+                <td>${p.std_time || 0}</td>
                 <td>${getPerfBadge(p.state_code)}</td>
                 <td>${p.worker_name || '-'}</td>
                 <td>${formatDateTime(p.start_dt)}</td>

@@ -57,7 +57,7 @@ export const renderAssmMultiplePerformancePage = async (req, res) => {
 
     const [rows] = await db_query(`SELECT * FROM ${TABLE.TB_ASSM_ORDER} ${where} ORDER BY created_at DESC`, params);
 
-    res.render("pages/조립생산관리/조립생산실적등록", {
+    res.render("pages/조립생산관리/조립생산실적등록(다중)", {
       title: "조립 생산관리 - 생산실적등록",
       items: rows,
       STATE,
@@ -90,10 +90,17 @@ export const searchAssmPerformanceByOrderId = async (req, res) => {
       SELECT 
         pp.*,
         pr.process_name,
-        u.user_name AS worker_name
+        u.user_name AS worker_name,
+        o.product_code,
+        rt.tool_code,
+        rt.labor AS std_time,
+        t.tool_number
       FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
       LEFT JOIN ${TABLE.TB_USER_INFO} u ON pp.worker_user_id = u.user_id
+      LEFT JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
+      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} rt ON o.product_code = rt.product_code AND pp.routing_seq = rt.routing_seq
+      LEFT JOIN ${TABLE.TB_TOOL} t ON rt.tool_code = t.tool_code
       WHERE pp.order_id = ?
       ORDER BY pp.routing_seq ASC
     `,

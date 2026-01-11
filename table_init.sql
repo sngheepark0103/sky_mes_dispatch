@@ -471,7 +471,7 @@ CREATE TABLE
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
         routing_seq INT UNSIGNED NOT NULL COMMENT '공정 순서',
         process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
-        facility_code VARCHAR(100) DEFAULT NULL COMMENT '설비 코드',
+        tool_code VARCHAR(100) DEFAULT NULL COMMENT '치공구 코드',
         labor INT NOT NULL DEFAULT 0 COMMENT '표준공수(분)',
         work_type VARCHAR(10) NOT NULL DEFAULT 'in' COMMENT '작업 구분 (in: 사내, out: 외주)',
         app_by_user_id VARCHAR(50) DEFAULT NULL COMMENT '승인자 ID',
@@ -524,10 +524,10 @@ CREATE TABLE
 CREATE TABLE
     tb_tool (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        tool_code VARCHAR(100) NOT NULL COMMENT 'Tool Code',
         oper VARCHAR(50) DEFAULT NULL COMMENT '공정 (OP10, OP20 등)',
         tool_number VARCHAR(100) NOT NULL COMMENT 'Tool Number',
         customer_tool_number VARCHAR(100) DEFAULT NULL COMMENT '고객 Tool Number',
-        tool_code VARCHAR(100) NOT NULL COMMENT 'Tool Code',
         property VARCHAR(255) DEFAULT NULL COMMENT '속성 (절단용, 조립용 등)',
         remark VARCHAR(510) DEFAULT '' COMMENT '비고',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',

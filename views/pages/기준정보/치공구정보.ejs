@@ -46,10 +46,10 @@
           <tr>
             <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
             <th style="width:60px;">No</th>
+            <th>Tool Code</th>
             <th>Oper</th>
             <th>Tool Number</th>
             <th>고객 Tool Number</th>
-            <th>Tool Code</th>
             <th>Property</th>
             <th>등록일</th>
             <th style="width:80px;">관리</th>
@@ -61,10 +61,10 @@
           <tr>
             <td><input type="checkbox" class="row-check" name="ids" value="<%= tool.id %>"></td>
             <td><%= index + 1 %></td>
+            <td><%= tool.tool_code %></td>
             <td><%= tool.oper || '-' %></td>
             <td><%= tool.tool_number %></td>
             <td><%= tool.customer_tool_number || '-' %></td>
-            <td><%= tool.tool_code %></td>
             <td><%= tool.property || '-' %></td>
             <td><%= tool.created_at ? new Date(tool.created_at).toISOString().split('T')[0] : '-' %></td>
             <td>

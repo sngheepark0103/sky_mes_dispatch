@@ -47,8 +47,8 @@ export const getAllAssmRoutings = async (req, res) => {
       routing_list = rows.map((row) => ({
         ...row,
         process_name: process_obj[row.process_code]?.process_name || "",
-        tool_number: tool_obj[row.facility_code]?.tool_number || "", // facility_code에 치공구코드 저장
-        tool_property: tool_obj[row.facility_code]?.property || "",
+        tool_number: tool_obj[row.tool_code]?.tool_number || "",
+        tool_property: tool_obj[row.tool_code]?.property || "",
         std_time: row.labor || 0,
         work_type: row.work_type === "in" ? "사내" : row.work_type === "out" ? "외주" : row.work_type,
       }));
@@ -108,13 +108,13 @@ export const saveAssmRoutingRows = async (req, res) => {
 
       await connection.query(
         `INSERT INTO ${TABLE.TB_ASSM_PRODUCT_ROUTING} 
-          (product_code, routing_seq, process_code, facility_code, labor, work_type, app_by_user_id, qa_app_by_user_id, created_user_id)
+          (product_code, routing_seq, process_code, tool_code, labor, work_type, app_by_user_id, qa_app_by_user_id, created_user_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           product_code,
           item.routing_seq,
           item.process_code || null,
-          item.tool_code || null, // 치공구코드를 facility_code 컬럼에 저장
+          item.tool_code || null,
           item.std_time || 0,
           workType || "in",
           app_by_user_id,
