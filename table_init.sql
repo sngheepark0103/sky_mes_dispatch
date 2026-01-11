@@ -342,3 +342,177 @@ CREATE TABLE
         INDEX idx_stock_id (stock_id),
         INDEX idx_assm_order_id (assm_order_id)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '제품 재고 출고 이력';
+
+-- ##############################################################################################################################
+-- 조립 테이블
+-- ##############################################################################################################################
+-- 조립 수주
+CREATE TABLE
+    tb_assm_order (
+        id VARCHAR(20) NOT NULL,
+        order_state_code INT NOT NULL DEFAULT 0 COMMENT '수주 상태 코드',
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        customer_code VARCHAR(100) DEFAULT NULL COMMENT '거래처 코드',
+        warehouse_code VARCHAR(100) DEFAULT NULL COMMENT '보관창고 코드',
+        qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '수량',
+        price FLOAT NOT NULL DEFAULT 0.0 COMMENT '단가',
+        issue_user_id VARCHAR(50) NOT NULL COMMENT '수주(발행) 유저 ID',
+        issue_dt DATE NOT NULL COMMENT '수주(발행) 일자',
+        closing_dt DATE NOT NULL COMMENT '납기 일자',
+        instruction_dt DATE DEFAULT NULL COMMENT '생산 지시일',
+        instruction_user_id VARCHAR(50) DEFAULT NULL COMMENT '지시 유저 ID',
+        shipped_at DATETIME DEFAULT NULL COMMENT '출하 일자',
+        shipped_user_id VARCHAR(50) DEFAULT NULL COMMENT '출하 유저 ID',
+        closed_at DATETIME DEFAULT NULL COMMENT '마감일자',
+        closed_user_id VARCHAR(50) DEFAULT NULL COMMENT '마감 유저 ID',
+        urgency INT DEFAULT NULL COMMENT '긴급도 (NULL, 1, 2, 3)',
+        urgency_reason VARCHAR(510) DEFAULT NULL COMMENT '긴급 사유',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        KEY idx_assm_order_state_code (order_state_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 수주 정보';
+
+-- 조립 수주 이력
+CREATE TABLE
+    tb_assm_order_state_history (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '이력 ID',
+        order_id VARCHAR(20) NOT NULL COMMENT '조립 수주 ID',
+        order_state_code INT NOT NULL COMMENT '변경된 수주 상태 코드',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '이력 생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '이력 생성 유저 ID',
+        PRIMARY KEY (id)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 수주 상태 변경 이력';
+
+-- 조립 제품
+CREATE TABLE
+    tb_assm_product (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        product_name VARCHAR(255) DEFAULT '' COMMENT '제품 명',
+        project_name VARCHAR(255) DEFAULT '' COMMENT '사업 명',
+        cost INT DEFAULT 0 COMMENT '단가',
+        bom_rev VARCHAR(10) DEFAULT NULL COMMENT '적용된 BOM Rev',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE INDEX uk_assm_product_code (product_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 제품 정보';
+
+-- 조립 공정
+CREATE TABLE
+    tb_assm_process (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
+        process_name VARCHAR(255) NOT NULL COMMENT '공정 명',
+        description TEXT COMMENT '공정 설명',
+        daily_capacity INT NOT NULL DEFAULT 0 COMMENT '리드타임',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_assm_process_code (process_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 공정 정보';
+
+-- 조립 BOM
+CREATE TABLE
+    tb_assm_bom (
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        bom_rev VARCHAR(10) NOT NULL COMMENT 'Rev',
+        swbs VARCHAR(255) DEFAULT '' COMMENT 'SWBS',
+        tr VARCHAR(255) DEFAULT '' COMMENT 'TR',
+        ir VARCHAR(255) DEFAULT '' COMMENT 'IR',
+        efc VARCHAR(255) DEFAULT '' COMMENT 'EFC',
+        mfc VARCHAR(255) DEFAULT '' COMMENT 'MFC',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (product_code, bom_rev)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 BOM 정보';
+
+-- 조립 공정-문서 연계 테이블
+CREATE TABLE
+    tb_assm_process_document (
+        id INT UNSIGNED AUTO_INCREMENT COMMENT '고유 ID',
+        process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
+        document_id INT UNSIGNED NOT NULL COMMENT '문서 ID',
+        remark VARCHAR(500) COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE INDEX uk_assm_process_document (process_code, document_id)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 공정-문서 연계 테이블';
+
+-- 조립 BOM 자재 목록 정보 (material_type 추가: 제품(재고), 자재, 원자재, 부자재, 하드웨어 등)
+CREATE TABLE
+    tb_assm_bom_material (
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        bom_rev VARCHAR(10) NOT NULL COMMENT 'Rev',
+        bom_seq INT UNSIGNED NOT NULL COMMENT '순서',
+        material_code VARCHAR(100) NOT NULL COMMENT '자재 코드',
+        material_type VARCHAR(50) DEFAULT NULL COMMENT '자재구분 (제품(재고), 자재, 원자재, 부자재, 하드웨어 등)',
+        qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '소요량',
+        unit VARCHAR(50) DEFAULT 'EA' COMMENT '단위',
+        PRIMARY KEY (product_code, bom_rev, bom_seq)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 BOM 자재 목록 정보';
+
+-- 조립 라우팅 정보 (제품-공정 연계)
+CREATE TABLE
+    tb_assm_product_routing (
+        product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
+        routing_seq INT UNSIGNED NOT NULL COMMENT '공정 순서',
+        process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
+        facility_code VARCHAR(100) DEFAULT NULL COMMENT '설비 코드',
+        labor INT NOT NULL DEFAULT 0 COMMENT '표준공수(분)',
+        work_type VARCHAR(10) NOT NULL DEFAULT 'in' COMMENT '작업 구분 (in: 사내, out: 외주)',
+        app_by_user_id VARCHAR(50) DEFAULT NULL COMMENT '승인자 ID',
+        qa_app_by_user_id VARCHAR(50) DEFAULT NULL COMMENT 'QA 승인자 ID',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        PRIMARY KEY (product_code, routing_seq)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 라우팅 정보 (제품-공정 연계)';
+
+-- 조립 수주 생산 실적
+CREATE TABLE
+    tb_assm_order_production_performance (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        order_id VARCHAR(20) NOT NULL COMMENT '조립 수주 ID',
+        routing_seq INT UNSIGNED NOT NULL COMMENT '공정 순서',
+        process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
+        state_code INT NOT NULL DEFAULT 0 COMMENT '상태코드',
+        start_dt DATETIME DEFAULT NULL COMMENT '시작 일시',
+        end_dt DATETIME DEFAULT NULL COMMENT '종료 일시',
+        qty FLOAT DEFAULT 0.0 COMMENT '수량',
+        defect_qty FLOAT DEFAULT 0.0 COMMENT '불량 수량',
+        worker_user_id VARCHAR(50) DEFAULT NULL COMMENT '작업자 ID',
+        sub_worker_user_id VARCHAR(50) DEFAULT NULL COMMENT '보조작업자 ID',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        INDEX idx_assm_order_routing (order_id, routing_seq)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 수주 생산 실적';
+
+-- 조립 수주 생산 실적 불량 이력
+CREATE TABLE
+    tb_assm_order_defect_history (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        order_id VARCHAR(20) NOT NULL COMMENT '조립 수주 ID',
+        production_performance_id BIGINT UNSIGNED NOT NULL COMMENT '생산 실적 ID',
+        defect_qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '불량 수량',
+        defect_reason VARCHAR(510) DEFAULT '' COMMENT '불량 사유',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        PRIMARY KEY (id),
+        INDEX idx_assm_order_id (order_id)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 수주 생산 실적 불량 이력';

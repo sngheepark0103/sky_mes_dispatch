@@ -30,6 +30,18 @@ export const TABLE = {
 
   TB_PRODUCT_STOCK: "tb_product_stock", // 제품 재고
   TB_PRODUCT_STOCK_OUT_HISTORY: "tb_product_stock_out_history", // 제품 재고 출고 이력
+
+  // 조립(Assembly) 테이블
+  TB_ASSM_ORDER: "tb_assm_order", // 조립 수주 정보
+  TB_ASSM_ORDER_STATE_HISTORY: "tb_assm_order_state_history", // 조립 수주 상태 변경 이력
+  TB_ASSM_ORDER_PRODUCTION_PERFORMANCE: "tb_assm_order_production_performance", // 조립 수주 생산 실적
+  TB_ASSM_ORDER_DEFECT_HISTORY: "tb_assm_order_defect_history", // 조립 수주 불량 이력
+  TB_ASSM_PRODUCT: "tb_assm_product", // 조립 제품 정보
+  TB_ASSM_PROCESS: "tb_assm_process", // 조립 공정 정보
+  TB_ASSM_BOM: "tb_assm_bom", // 조립 BOM 정보
+  TB_ASSM_BOM_MATERIAL: "tb_assm_bom_material", // 조립 BOM 자재 목록 정보
+  TB_ASSM_PROCESS_DOCUMENT: "tb_assm_process_document", // 조립 공정-문서 연계 테이블
+  TB_ASSM_PRODUCT_ROUTING: "tb_assm_product_routing", // 조립 라우팅 정보 (제품-공정 연계)
 };
 
 export const STATE = {
