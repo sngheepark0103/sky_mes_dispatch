@@ -26,17 +26,17 @@ const generateAssmOrderId = async (customerCode, offset = 0) => {
 
     return `${year}${String(seq + offset).padStart(5, "0")}`;
   } else {
-    // 그 외: L3 + 8자리 시퀀스
+    // 그 외: L3 + 7자리 시퀀스 (총 9자리)
     const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ASSM_ORDER} WHERE id LIKE 'L3%' ORDER BY id DESC LIMIT 1`);
 
     let seq = 1;
     if (rows.length > 0) {
       const lastId = rows[0].id;
-      const lastSeq = parseInt(lastId.slice(2), 10); // "L3" 이후 8자리 추출
+      const lastSeq = parseInt(lastId.slice(2), 10); // "L3" 이후 7자리 추출
       seq = lastSeq + 1;
     }
 
-    return `L3${String(seq + offset).padStart(8, "0")}`;
+    return `L3${String(seq + offset).padStart(7, "0")}`;
   }
 };
 
