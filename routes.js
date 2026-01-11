@@ -359,6 +359,41 @@ router.post("/orders/upload", upload.single("file"), uploadOrdersExcel);
 router.get("/orders/sheet/:orderId", viewOrderSheet);
 
 /* ────────────────────────────────
+   📊 영업관리 - 조립 일반수주
+──────────────────────────────── */
+import {
+  renderAssmOrderPage,
+  getAssmOrderList,
+  renderAssmOrderInsert,
+  insertAssmOrder,
+  renderAssmOrderUpdate,
+  updateAssmOrder,
+  deleteAssmOrders,
+  getAssmProductList,
+  getAssmCustomerList,
+  checkAssmOrderIdExists,
+  downloadAssmSampleExcel,
+  uploadAssmOrdersExcel,
+} from "./controllers/sales/assmOrderController.js";
+
+router.get("/assm-orders", renderAssmOrderPage);
+router.get("/assm-orders/list", getAssmOrderList);
+// 제품/거래처 자동완성용 API
+router.get("/assm-orders/api/products", getAssmProductList);
+router.get("/assm-orders/api/customers", getAssmCustomerList);
+router.get("/assm-orders/api/check-id", checkAssmOrderIdExists);
+router.get("/assm-orders/ins", renderAssmOrderInsert);
+router.post("/assm-orders/ins", insertAssmOrder);
+router.post("/assm-orders/delete", deleteAssmOrders);
+// 수정
+router.get("/assm-orders/upd/:id", renderAssmOrderUpdate);
+router.post("/assm-orders/upd/:id", updateAssmOrder);
+// 샘플 엑셀 다운로드
+router.get("/assm-orders/sample-excel", downloadAssmSampleExcel);
+// 엑셀 업로드 (field name: file)
+router.post("/assm-orders/upload", upload.single("file"), uploadAssmOrdersExcel);
+
+/* ────────────────────────────────
    시스템 관리
 ──────────────────────────────── */
 import { renderErrorLogPage, renderLoginLogPage } from "./controllers/system/errorController.js";
