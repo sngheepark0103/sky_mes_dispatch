@@ -22,7 +22,7 @@
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 shadow-sm mb-3">
-    <form class="row g-2 align-items-end" method="get" action="/process-sales-stat">
+    <form class="row g-2 align-items-end" method="get" action="/process-load-rate">
 
       <!-- 공정 -->
       <div class="col-md-2">
@@ -30,9 +30,9 @@
         <select name="process_code" class="form-select form-select-sm">
           <option value="">전체</option>
           <% processList?.forEach(p => { %>
-            <option value="<%= p.process_code %>" <%= filters?.process_code === p.process_code ? 'selected' : '' %>>
-              <%= p.process_code %> / <%= p.process_name %>
-            </option>
+          <option value="<%= p.process_code %>" <%= filters?.process_code === p.process_code ? 'selected' : '' %>>
+            <%= p.process_code %> / <%= p.process_name %>
+          </option>
           <% }) %>
         </select>
       </div>
@@ -50,11 +50,9 @@
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">기간</label>
         <div class="d-flex align-items-center">
-          <input type="date" name="date_from" class="form-control form-control-sm me-2"
-                 style="width:47%;" value="<%= filters?.date_from || '' %>">
+          <input type="date" name="date_from" class="form-control form-control-sm me-2" style="width:47%;" value="<%= filters?.date_from || '' %>">
           <span class="me-2">~</span>
-          <input type="date" name="date_to" class="form-control form-control-sm"
-                 style="width:47%;" value="<%= filters?.date_to || '' %>">
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;" value="<%= filters?.date_to || '' %>">
         </div>
       </div>
 
@@ -82,8 +80,8 @@
 
   <!-- 📋 공정별 생산·매출 통계 테이블 -->
   <div class="card p-3 shadow-sm">
-    <h6 class="fw-bold mb-3">공정별 생산·매출 통계 상세</h6> 
-    
+    <h6 class="fw-bold mb-3">공정별 생산·매출 통계 상세</h6>
+
 
     <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
       <thead class="table-light">
@@ -98,20 +96,20 @@
       </thead>
       <tbody>
         <% if (statList && statList.length > 0) { %>
-          <% statList.forEach(row => { %>
-            <tr>
-              <td></td>
-              <td><%= row.process_code %></td>
-              <td><%= row.process_name %></td>
-              <td><%= row.order_count %></td>
-              <td><%= row.qty_sum %></td>
-              <td class="fw-semibold text-primary"><%= row.sales.toLocaleString() %></td>
-            </tr>
-          <% }) %>
+        <% statList.forEach(row => { %>
+        <tr>
+          <td></td>
+          <td><%= row.process_code %></td>
+          <td><%= row.process_name %></td>
+          <td><%= row.order_count %></td>
+          <td><%= row.qty_sum %></td>
+          <td class="fw-semibold text-primary"><%= row.sales.toLocaleString() %></td>
+        </tr>
+        <% }) %>
         <% } else { %>
-          <tr>
-            <td colspan="6" class="text-center">조회된 데이터가 없습니다.</td>
-          </tr>
+        <tr>
+          <td colspan="6" class="text-center">조회된 데이터가 없습니다.</td>
+        </tr>
         <% } %>
       </tbody>
     </table>
@@ -162,8 +160,7 @@
       type: 'bar',
       data: {
         labels: chartData.labels,
-        datasets: [
-          {
+        datasets: [{
             label: '오더 건수',
             data: chartData.orderCounts,
             yAxisID: 'y'
@@ -215,7 +212,9 @@
           y1: {
             beginAtZero: true,
             position: 'right',
-            grid: { drawOnChartArea: false }
+            grid: {
+              drawOnChartArea: false
+            }
           }
         }
       }
@@ -224,7 +223,7 @@
 
   // 🔄 전체 공정 다시보기 버튼
   document.getElementById('resetChartBtn')?.addEventListener('click', () => {
-    hiddenProcessSet.clear();   // 🔥 전부 복구
+    hiddenProcessSet.clear(); // 🔥 전부 복구
     refreshChart();
   });
 </script>

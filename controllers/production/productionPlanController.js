@@ -8,7 +8,64 @@ import { insertMainHistory } from "../../utils/mainHisotry.js";
 ============================================================ */
 export const renderPlanPage = async (req, res) => {
   try {
-    const [items] = await db_query(`
+    const { filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+
+    let whereClause = `WHERE o.order_state_code != ${STATE.삭제}`;
+    const params = [];
+
+    // 검색 필터 적용
+    if (filter_keyword && filter_keyword.trim()) {
+      const keyword = filter_keyword.trim();
+
+      if (filter_type === "order_no") {
+        // order_no: 공백 제거 후 9자리씩 끊어서 IN 검색
+        const cleaned = keyword.replace(/\s+/g, "");
+        const orderNos = [];
+        for (let i = 0; i < cleaned.length; i += 9) {
+          const chunk = cleaned.substring(i, i + 9);
+          if (chunk.length > 0) {
+            orderNos.push(chunk);
+          }
+        }
+        if (orderNos.length > 0) {
+          whereClause += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+          params.push(...orderNos);
+        }
+      } else if (filter_type === "product_code") {
+        whereClause += ` AND o.product_code LIKE ?`;
+        params.push(`%${keyword}%`);
+      } else if (filter_type === "product_name") {
+        whereClause += ` AND p.product_name LIKE ?`;
+        params.push(`%${keyword}%`);
+      } else if (filter_type === "customer_name") {
+        whereClause += ` AND c.customer_name LIKE ?`;
+        params.push(`%${keyword}%`);
+      }
+    }
+
+    // 날짜 필터 적용
+    if (date_type && (date_from || date_to)) {
+      let dateColumn = "";
+      if (date_type === "order") {
+        dateColumn = "o.instruction_dt"; // 지시일
+      } else if (date_type === "delivery") {
+        dateColumn = "o.closing_dt"; // 납기일
+      }
+
+      if (dateColumn) {
+        if (date_from) {
+          whereClause += ` AND ${dateColumn} >= ?`;
+          params.push(date_from);
+        }
+        if (date_to) {
+          whereClause += ` AND ${dateColumn} <= ?`;
+          params.push(date_to);
+        }
+      }
+    }
+
+    const [items] = await db_query(
+      `
       SELECT 
         o.*,
         p.product_name,
@@ -18,9 +75,11 @@ export const renderPlanPage = async (req, res) => {
       LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
       LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
       LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
-      WHERE o.order_state_code != ${STATE.삭제}
+      ${whereClause}
       ORDER BY o.created_at DESC
-    `);
+    `,
+      params
+    );
 
     return res.render("pages/가공생산관리/가공생산지시", {
       items: items,

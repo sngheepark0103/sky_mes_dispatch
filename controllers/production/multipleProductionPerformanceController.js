@@ -13,23 +13,48 @@ export const renderMultiplePerformancePage = async (req, res) => {
 
     // 검색유형
     if (filter_keyword && filter_keyword.trim()) {
-      if (filter_type === "part_no") {
+      const keyword = filter_keyword.trim();
+
+      if (filter_type === "order_no") {
+        // order_no: 공백 제거 후 9자리씩 끊어서 IN 검색
+        const cleaned = keyword.replace(/\s+/g, "");
+        const orderNos = [];
+        for (let i = 0; i < cleaned.length; i += 9) {
+          const chunk = cleaned.substring(i, i + 9);
+          if (chunk.length > 0) {
+            orderNos.push(chunk);
+          }
+        }
+        if (orderNos.length > 0) {
+          where += ` AND id IN (${orderNos.map(() => "?").join(", ")})`;
+          params.push(...orderNos);
+        }
+      } else if (filter_type === "part_no") {
         where += " AND product_code LIKE ?";
-      } else if (filter_type === "order_no") {
-        where += " AND id LIKE ?";
+        params.push(`%${keyword}%`);
       }
-      params.push(`%${filter_keyword}%`);
     }
 
-    // // 날짜 필터 (예시: created_at)
-    // if (date_type === "start" && date_from) {
-    //   where += " AND created_at >= ?";
-    //   params.push(date_from);
-    // }
-    // if (date_type === "end" && date_to) {
-    //   where += " AND created_at <= ?";
-    //   params.push(date_to);
-    // }
+    // 날짜 필터
+    if (date_type && (date_from || date_to)) {
+      let dateColumn = "";
+      if (date_type === "start") {
+        dateColumn = "instruction_dt"; // 지시일(작업시작일)
+      } else if (date_type === "end") {
+        dateColumn = "closing_dt"; // 마감일(작업종료일)
+      }
+
+      if (dateColumn) {
+        if (date_from) {
+          where += ` AND ${dateColumn} >= ?`;
+          params.push(date_from);
+        }
+        if (date_to) {
+          where += ` AND ${dateColumn} <= ?`;
+          params.push(date_to);
+        }
+      }
+    }
 
     const [rows] = await db_query(`SELECT * FROM ${TABLE.TB_ORDER} ${where} ORDER BY created_at DESC`, params);
 

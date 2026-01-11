@@ -8,8 +8,9 @@ import { logError } from "../../utils/errorLogger.js";
  */
 export const renderErrorLogPage = async (req, res) => {
   try {
-    const [rows] = await pool.query(
-      `
+    const { filter_message, filter_url, filter_user, date_from, date_to } = req.query;
+
+    let query = `
       SELECT 
         id,
         error_message,
@@ -19,14 +20,46 @@ export const renderErrorLogPage = async (req, res) => {
         DATE_FORMAT(occurred_at, '%Y-%m-%d %H:%i:%s') AS occurred_at_fmt,
         query_text
       FROM ${TABLE.TB_ERROR_LOGS}
+      WHERE 1=1
+    `;
+
+    const params = [];
+
+    // 에러메세지 필터
+    if (filter_message?.trim()) {
+      query += " AND error_message LIKE ?";
+      params.push(`%${filter_message.trim()}%`);
+    }
+
+    // 발생 URL 경로 필터
+    if (filter_url?.trim()) {
+      query += " AND url_path LIKE ?";
+      params.push(`%${filter_url.trim()}%`);
+    }
+
+    // 작업자 필터
+    if (filter_user?.trim()) {
+      query += " AND user_name LIKE ?";
+      params.push(`%${filter_user.trim()}%`);
+    }
+
+    // 기간 필터
+    if (date_from && date_to) {
+      query += " AND DATE(occurred_at) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    }
+
+    query += `
       ORDER BY occurred_at DESC
       LIMIT 500
-      `
-    );
+    `;
+
+    const [rows] = await pool.query(query, params);
 
     res.render("pages/시스템관리/에러코드관리", {
       title: "시스템관리 - 에러코드관리",
       errorLogs: rows || [],
+      filters: req.query,
     });
   } catch (err) {
     await logError({

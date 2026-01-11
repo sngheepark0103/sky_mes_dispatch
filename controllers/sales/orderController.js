@@ -102,7 +102,58 @@ export const renderOrderPage = (req, res) => {
 --------------------------------------------------------- */
 export const getOrderList = async (req, res) => {
   try {
-    const [rows] = await db_query(`
+    const { filterType, filterKeyword, filterDateType, dateStart, dateEnd } = req.query;
+
+    // 기본 쿼리 및 파라미터
+    let whereConditions = [`o.order_state_code >= ${STATE.일반수주_등록}`, `o.order_state_code != ${STATE.삭제}`];
+    let queryParams = [];
+
+    // 검색유형 + 검색어 필터
+    if (filterType && filterKeyword && filterKeyword.trim()) {
+      const keyword = filterKeyword.trim();
+
+      if (filterType === "order_no") {
+        // order_no: 공백 제거 후 9자리씩 끊어서 WHERE IN 다중검색
+        const cleanedKeyword = keyword.replace(/\s+/g, ""); // 모든 공백 제거
+        const orderNos = [];
+        for (let i = 0; i < cleanedKeyword.length; i += 9) {
+          const chunk = cleanedKeyword.substring(i, i + 9);
+          if (chunk) orderNos.push(chunk);
+        }
+
+        if (orderNos.length > 0) {
+          const placeholders = orderNos.map(() => "?").join(", ");
+          whereConditions.push(`o.id IN (${placeholders})`);
+          queryParams.push(...orderNos);
+        }
+      } else if (filterType === "product_name") {
+        whereConditions.push(`p.product_name LIKE ?`);
+        queryParams.push(`%${keyword}%`);
+      } else if (filterType === "customer_name") {
+        whereConditions.push(`c.customer_name LIKE ?`);
+        queryParams.push(`%${keyword}%`);
+      } else if (filterType === "issue_user_name") {
+        whereConditions.push(`u.user_name LIKE ?`);
+        queryParams.push(`%${keyword}%`);
+      }
+    }
+
+    // 날짜유형 필터
+    if (filterDateType && filterDateType !== "all") {
+      if (dateStart) {
+        whereConditions.push(`o.${filterDateType} >= ?`);
+        queryParams.push(dateStart);
+      }
+      if (dateEnd) {
+        whereConditions.push(`o.${filterDateType} <= ?`);
+        queryParams.push(dateEnd);
+      }
+    }
+
+    const whereClause = whereConditions.join(" AND ");
+
+    const [rows] = await db_query(
+      `
       SELECT 
         o.*,
         p.product_name,
@@ -112,13 +163,15 @@ export const getOrderList = async (req, res) => {
       LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
       LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
       LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
-      WHERE o.order_state_code >= ${STATE.일반수주_등록}
-        AND o.order_state_code != ${STATE.삭제}
+      WHERE ${whereClause}
       ORDER BY o.created_at DESC
-    `);
+    `,
+      queryParams
+    );
 
     res.json({ success: true, data: rows });
   } catch (err) {
+    console.error("주문 목록 조회 오류:", err);
     res.json({ success: false, message: "조회 실패" });
   }
 };

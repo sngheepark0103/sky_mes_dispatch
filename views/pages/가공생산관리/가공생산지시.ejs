@@ -20,8 +20,8 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select name="filter_type" class="form-select form-select-sm">
-          <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>Part no</option>
           <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>Order no</option>
+          <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>Part no</option>
           <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>Part name</option>
           <!-- <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>고객사</option> -->
         </select>

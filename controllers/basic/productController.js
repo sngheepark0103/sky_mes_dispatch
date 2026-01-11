@@ -13,15 +13,15 @@ export const getAllProducts = async (req, res) => {
   const params = [];
 
   if (product_code?.trim()) {
-    query += " AND product_code LIKE ?";
+    query += " AND t1.product_code LIKE ?";
     params.push(`%${product_code.trim()}%`);
   }
   if (product_name?.trim()) {
-    query += " AND product_name LIKE ?";
+    query += " AND t1.product_name LIKE ?";
     params.push(`%${product_name.trim()}%`);
   }
   if (project_name?.trim()) {
-    query += " AND project_name LIKE ?";
+    query += " AND t1.project_name LIKE ?";
     params.push(`%${project_name.trim()}%`);
   }
 

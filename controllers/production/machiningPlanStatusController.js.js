@@ -109,7 +109,19 @@ export const renderMachiningPlanListPage = async (req, res) => {
  * - 각 수주별 공정(라우팅) 진행 상태 표시
  */
 export const renderProductProcessStatusPage = async (req, res) => {
-  const { filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+  const { filter_type, filter_keyword, process_code, status, urgency, urgency_reason } = req.query;
+
+  // urgency는 배열 또는 단일 값일 수 있음
+  const urgencyArray = urgency ? (Array.isArray(urgency) ? urgency : [urgency]) : [];
+
+  /* ------------------------------------------------------
+     📌 공정 목록 조회 (공정유형 필터용)
+    ------------------------------------------------------ */
+  const [processList] = await db_query(`
+    SELECT process_code, process_name 
+    FROM ${TABLE.TB_PROCESS} 
+    ORDER BY process_name ASC
+  `);
 
   /* ------------------------------------------------------
      📌 기본 쿼리: tb_order + tb_product + tb_order_production_performance 조인
@@ -152,36 +164,67 @@ export const renderProductProcessStatusPage = async (req, res) => {
      📌 검색유형 필터
     ------------------------------------------------------ */
   if (filter_type && filter_keyword?.trim()) {
-    const keyword = `%${filter_keyword.trim()}%`;
+    const keyword = filter_keyword.trim();
 
     switch (filter_type) {
       case "product_code":
         query += " AND o.product_code LIKE ?";
-        params.push(keyword);
+        params.push(`%${keyword}%`);
         break;
 
       case "order_id":
-        query += " AND o.id LIKE ?";
-        params.push(keyword);
+        // order_id: 공백 제거 후 9자리씩 끊어서 IN 검색
+        const cleaned = keyword.replace(/\s+/g, "");
+        const orderNos = [];
+        for (let i = 0; i < cleaned.length; i += 9) {
+          const chunk = cleaned.substring(i, i + 9);
+          if (chunk.length > 0) {
+            orderNos.push(chunk);
+          }
+        }
+        if (orderNos.length > 0) {
+          query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+          params.push(...orderNos);
+        }
         break;
 
       case "product_name":
         query += " AND p.product_name LIKE ?";
-        params.push(keyword);
+        params.push(`%${keyword}%`);
         break;
     }
   }
 
   /* ------------------------------------------------------
-     📌 날짜 필터
+     📌 진행상태 필터
+     - wait: 모든 공정이 작업_대기 상태
+     - run: 하나 이상의 공정이 작업_시작 상태
+     - done: 모든 공정이 완료 상태
     ------------------------------------------------------ */
-  if (date_type && date_from && date_to) {
-    if (date_type === "instruction") {
-      query += ` AND DATE(o.instruction_dt) BETWEEN ? AND ?`;
-    } else if (date_type === "closing") {
-      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
+  if (status) {
+    if (status === "wait") {
+      query += ` AND o.order_state_code = ${STATE.생산_지시등록}`;
+    } else if (status === "run") {
+      query += ` AND o.order_state_code >= ${STATE.생산_공정시작} AND o.order_state_code < ${STATE.생산_공정완료}`;
+    } else if (status === "done") {
+      query += ` AND o.order_state_code = ${STATE.생산_공정완료}`;
     }
-    params.push(date_from, date_to);
+  }
+
+  /* ------------------------------------------------------
+     📌 긴급도 필터 (체크박스 다중선택)
+    ------------------------------------------------------ */
+  if (urgencyArray.length > 0) {
+    query += ` AND o.urgency IN (${urgencyArray.map(() => "?").join(", ")})`;
+    params.push(...urgencyArray);
+  }
+
+  /* ------------------------------------------------------
+     📌 긴급사유 필터
+    ------------------------------------------------------ */
+  if (urgency_reason?.trim()) {
+    query += " AND o.urgency_reason LIKE ?";
+    params.push(`%${urgency_reason.trim()}%`);
   }
 
   query += " ORDER BY o.instruction_dt DESC, o.id DESC, pp.routing_seq ASC";
@@ -223,10 +266,19 @@ export const renderProductProcessStatusPage = async (req, res) => {
 
   const items = Array.from(orderMap.values());
 
+  /* ------------------------------------------------------
+     📌 공정유형 필터 (orderMap 기준 필터링)
+     - 해당 order의 processes 배열에 선택한 process_code가 존재하면 출력
+    ------------------------------------------------------ */
+  const filteredItems = process_code
+    ? items.filter((item) => item.processes.some((proc) => proc.process_code === process_code))
+    : items;
+
   return res.render("pages/가공생산관리/품목별공정진행현황", {
     title: "가공생산관리 - 품목별공정진행현황",
-    items,
-    filters: { filter_type, filter_keyword, date_type, date_from, date_to },
+    items: filteredItems,
+    processList,
+    filters: { filter_type, filter_keyword, process_code, status, urgency: urgencyArray, urgency_reason },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
   });

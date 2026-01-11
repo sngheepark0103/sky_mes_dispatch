@@ -10,7 +10,8 @@
 
   /* ✅ URL 셀(3번째 컬럼)만 강제 줄바꿈 */
   #errorLogTable td:nth-child(3) {
-    max-width: 250px; /* 필요시 폭 제한 */
+    max-width: 250px;
+    /* 필요시 폭 제한 */
     white-space: normal !important;
     word-break: break-all !important;
     overflow-wrap: break-word;
@@ -31,21 +32,29 @@
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form class="row g-2 align-items-end">
-      <div class="col-md-3">
+    <form id="searchForm" method="get" action="/system/errors" class="row g-2 align-items-end">
+      <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">에러메세지</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 데이터베이스 연결 실패" />
+        <input type="text" name="filter_message" class="form-control form-control-sm" placeholder="예: 데이터베이스 연결 실패" value="<%= filters?.filter_message || '' %>" />
       </div>
-      <div class="col-md-3">
+      <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">발생 URL 경로</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: /pages/영업관리/수주등록" />
+        <input type="text" name="filter_url" class="form-control form-control-sm" placeholder="예: /pages/영업관리/수주등록" value="<%= filters?.filter_url || '' %>" />
       </div>
-      <div class="col-md-3">
+      <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">작업자</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 홍길동" />
+        <input type="text" name="filter_user" class="form-control form-control-sm" placeholder="예: 홍길동" value="<%= filters?.filter_user || '' %>" />
       </div>
-      <div class="col-md-3 text-end">
-        <button type="button" class="btn btn-primary btn-sm px-4">조회</button>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold mb-1">기간</label>
+        <div class="d-flex align-items-center">
+          <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;" value="<%= filters?.date_from || '' %>">
+          <span class="mx-1">~</span>
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;" value="<%= filters?.date_to || '' %>">
+        </div>
+      </div>
+      <div class="col-md-2 text-end">
+        <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
       </div>
     </form>
   </div>
@@ -70,21 +79,21 @@
       </thead>
       <tbody>
         <% if (errorLogs && errorLogs.length > 0) { %>
-          <% errorLogs.forEach(function(row, idx) { %>
-            <tr>
-              <td class="text-center"><%= idx + 1 %></td>
-              <td><%= row.error_message %></td>
-              <td><%= row.url_path || '-' %></td>
-              <td><%= row.user_name || '-' %></td>
-              <td><%= row.ip_address || '-' %></td>
-              <td class="text-center"><%= row.occurred_at_fmt || row.occurred_at %></td>
-              <td><code><%= row.query_text ? row.query_text : '' %></code></td>
-            </tr>
-          <% }) %>
+        <% errorLogs.forEach(function(row, idx) { %>
+        <tr>
+          <td class="text-center"><%= idx + 1 %></td>
+          <td><%= row.error_message %></td>
+          <td><%= row.url_path || '-' %></td>
+          <td><%= row.user_name || '-' %></td>
+          <td><%= row.ip_address || '-' %></td>
+          <td class="text-center"><%= row.occurred_at_fmt || row.occurred_at %></td>
+          <td><code><%= row.query_text ? row.query_text : '' %></code></td>
+        </tr>
+        <% }) %>
         <% } else { %>
-          <tr>
-            <td colspan="7" class="text-center">조회된 로그가 없습니다.</td>
-          </tr>
+        <tr>
+          <td colspan="7" class="text-center">조회된 로그가 없습니다.</td>
+        </tr>
         <% } %>
       </tbody>
     </table>
@@ -92,7 +101,7 @@
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-  console.log("✅ 에러코드관리 페이지 로드 완료");
-});
+  document.addEventListener("DOMContentLoaded", () => {
+    console.log("✅ 에러코드관리 페이지 로드 완료");
+  });
 </script>

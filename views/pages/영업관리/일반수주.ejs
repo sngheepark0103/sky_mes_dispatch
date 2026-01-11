@@ -13,11 +13,11 @@
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form class="row g-2 align-items-end">
+    <form class="row g-2 align-items-end" onsubmit="document.getElementById('searchBtn').click(); return false;">
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
-          <option value="id">Order no</option>
+          <option value="order_no">Order no</option>
           <option value="product_name">Part name</option>
           <option value="customer_name">거래처명</option>
           <option value="issue_user_name">발행자</option>
@@ -212,8 +212,16 @@
     const dateEnd = document.getElementById("dateEnd");
 
     /** 📌 서버에서 데이터 가져오기 */
-    async function loadOrders() {
-      const res = await fetch("/orders/list");
+    async function loadOrders(filters = {}) {
+      const params = new URLSearchParams();
+      if (filters.filterType) params.append("filterType", filters.filterType);
+      if (filters.filterKeyword) params.append("filterKeyword", filters.filterKeyword);
+      if (filters.filterDateType) params.append("filterDateType", filters.filterDateType);
+      if (filters.dateStart) params.append("dateStart", filters.dateStart);
+      if (filters.dateEnd) params.append("dateEnd", filters.dateEnd);
+
+      const url = `/orders/list${params.toString() ? "?" + params.toString() : ""}`;
+      const res = await fetch(url);
       const json = await res.json();
       if (json.success) {
         orderData = json.data;
@@ -316,40 +324,23 @@
 
 
     /* ------------------------------------------------------------------
-         🔍 검색 필터 기능 구현
+         🔍 검색 필터 기능 구현 (서버 사이드 필터링)
       ------------------------------------------------------------------ */
-    document.getElementById("searchBtn").addEventListener("click", () => {
-      const type = document.getElementById("filterType").value; // 검색유형
-      const keyword = document.getElementById("filterKeyword").value.trim();
-      const dateType = document.getElementById("filterDateType").value;
-      const start = document.getElementById("dateStart").value;
-      const end = document.getElementById("dateEnd").value;
+    document.getElementById("searchBtn").addEventListener("click", async () => {
+      const filterType = document.getElementById("filterType").value;
+      const filterKeyword = document.getElementById("filterKeyword").value.trim();
+      const filterDateType = document.getElementById("filterDateType").value;
+      const dateStart = document.getElementById("dateStart").value;
+      const dateEnd = document.getElementById("dateEnd").value;
 
-      let filtered = [...orderData];
-
-      // 1️⃣ 검색유형 + 검색어 필터
-      if (keyword !== "") {
-        filtered = filtered.filter(row => {
-          const fieldVal = (row[type] ?? "").toString();
-          return fieldVal.includes(keyword);
-        });
-      }
-
-      // 2️⃣ 날짜유형 필터
-      if (dateType !== "all" && (start !== "" || end !== "")) {
-        filtered = filtered.filter(row => {
-          const dateVal = formatDate(row[dateType]); // order_date 또는 delivery_date
-          if (!dateVal) return false;
-
-          if (start && dateVal < start) return false;
-          if (end && dateVal > end) return false;
-
-          return true;
-        });
-      }
-
-      // 3️⃣ 필터된 결과 렌더링
-      renderOrders(filtered);
+      // 서버에 필터 파라미터 전송하여 조회
+      await loadOrders({
+        filterType,
+        filterKeyword,
+        filterDateType,
+        dateStart,
+        dateEnd,
+      });
     });
 
 

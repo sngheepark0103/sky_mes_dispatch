@@ -109,37 +109,41 @@
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 shadow-sm mb-3">
-    <form class="row g-2 align-items-end">
+    <form class="row g-2 align-items-end" method="get">
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
-        <select class="form-select form-select-sm">
-          <option value="product_code">Part no</option>
-          <option value="order_no">Order no</option>
+        <select name="filter_type" class="form-select form-select-sm">
+          <option value="order_id" <%= filters?.filter_type === 'order_id' ? 'selected' : '' %>>Order no</option>
+          <option value="product_code" <%= filters?.filter_type === 'product_code' ? 'selected' : '' %>>Part no</option>
+          <option value="product_name" <%= filters?.filter_type === 'product_name' ? 'selected' : '' %>>Part name</option>
         </select>
       </div>
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색어</label>
-        <input type="text" class="form-control form-control-sm" placeholder="검색어 입력">
+        <input type="text" name="filter_keyword" class="form-control form-control-sm" placeholder="검색어 입력" value="<%= filters?.filter_keyword || '' %>">
       </div>
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">공정유형</label>
-        <select class="form-select form-select-sm">
+        <select name="process_code" class="form-select form-select-sm">
           <option value="">전체</option>
-          <option value="machining">가공</option>
-          <option value="assembly">조립</option>
+          <% if (processList && processList.length > 0) { %>
+          <% processList.forEach(proc => { %>
+          <option value="<%= proc.process_code %>" <%= filters?.process_code === proc.process_code ? 'selected' : '' %>><%= proc.process_name %></option>
+          <% }) %>
+          <% } %>
         </select>
       </div>
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">진행상태</label>
-        <select class="form-select form-select-sm">
-          <option value="">전체</option>
-          <option value="wait">대기</option>
-          <option value="run">작업중</option>
-          <option value="done">완료</option>
+        <select name="status" class="form-select form-select-sm">
+          <option value="" <%= !filters?.status ? 'selected' : '' %>>전체</option>
+          <option value="wait" <%= filters?.status === 'wait' ? 'selected' : '' %>>대기</option>
+          <option value="run" <%= filters?.status === 'run' ? 'selected' : '' %>>작업중</option>
+          <option value="done" <%= filters?.status === 'done' ? 'selected' : '' %>>완료</option>
         </select>
       </div>
 
@@ -150,16 +154,16 @@
         <div class="me-4">
           <label class="form-label fw-semibold mb-1 d-block">긴급도</label>
           <div class="urgency-group">
-            <label><input type="checkbox" id="urgLv1" value="Lv1"> Lv1</label>
-            <label><input type="checkbox" id="urgLv2" value="Lv2"> Lv2</label>
-            <label><input type="checkbox" id="urgLv3" value="Lv3"> Lv3</label>
+            <label><input type="checkbox" name="urgency" value="1" <%= filters?.urgency?.includes('1') ? 'checked' : '' %>> Lv1</label>
+            <label><input type="checkbox" name="urgency" value="2" <%= filters?.urgency?.includes('2') ? 'checked' : '' %>> Lv2</label>
+            <label><input type="checkbox" name="urgency" value="3" <%= filters?.urgency?.includes('3') ? 'checked' : '' %>> Lv3</label>
           </div>
         </div>
 
         <!-- 🔥 긴급사유 -->
         <div style="flex-grow:1;">
           <label class="form-label fw-semibold mb-1">긴급사유</label>
-          <input type="text" id="filterUrgencyText" class="form-control form-control-sm" placeholder="긴급사유 검색">
+          <input type="text" name="urgency_reason" class="form-control form-control-sm" placeholder="긴급사유 검색" value="<%= filters?.urgency_reason || '' %>">
         </div>
 
       </div>
@@ -199,33 +203,33 @@
         </div>
       </div>
     </div>
-      <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
+    <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
 
-        <thead class="table-light">
-          <tr>
-            <th style="width:40px"><input type="checkbox" id="checkAll"></th>
-            <th>Order no</th>
-            <th>Part no</th>
-            <th>Part name</th>
-            <th>전체공정수</th>
-            <th>완료공정</th>
-            <th>진행률(%)</th>
+      <thead class="table-light">
+        <tr>
+          <th style="width:40px"><input type="checkbox" id="checkAll"></th>
+          <th>Order no</th>
+          <th>Part no</th>
+          <th>Part name</th>
+          <th>전체공정수</th>
+          <th>완료공정</th>
+          <th>진행률(%)</th>
 
-            <% for (let i = 1; i <= 10; i++) { %>
-            <th>공정 <%= i %></th>
-            <% } %>
+          <% for (let i = 1; i <= 10; i++) { %>
+          <th>공정 <%= i %></th>
+          <% } %>
 
-            <th>현재공정명</th>
-            <th>작업자</th>
-            <th>긴급도</th>
-            <th>긴급내용</th>
-          </tr>
-        </thead>
+          <th>현재공정명</th>
+          <th>작업자</th>
+          <th>긴급도</th>
+          <th>긴급내용</th>
+        </tr>
+      </thead>
 
-        <tbody>
+      <tbody>
 
-          <% if (items && items.length > 0) { %>
-          <% items.forEach(item => { 
+        <% if (items && items.length > 0) { %>
+        <% items.forEach(item => { 
               const totalProcesses = item.processes.length;
               const completedProcesses = item.processes.filter(p => p.performance_state >= performance_state_map.작업_완료).length;
               const progressRate = totalProcesses > 0 ? Math.round((completedProcesses / totalProcesses) * 100) : 0;
@@ -233,16 +237,16 @@
               // 현재 진행중인 공정 찾기 (작업_시작 상태인 공정)
               const currentProcess = item.processes.find(p => p.performance_state === performance_state_map.작업_시작);
             %>
-          <tr data-order-id="<%= item.order_id %>">
-            <td><input type="checkbox" class="row-check"></td>
-            <td><span class="order-link" data-orderno="<%= item.order_id %>"><%= item.order_id %></span></td>
-            <td><%= item.product_code %></td>
-            <td><%= item.product_name %></td>
-            <td><%= totalProcesses %></td>
-            <td><%= completedProcesses %></td>
-            <td><%= progressRate %>%</td>
+        <tr data-order-id="<%= item.order_id %>">
+          <td><input type="checkbox" class="row-check"></td>
+          <td><span class="order-link" data-orderno="<%= item.order_id %>"><%= item.order_id %></span></td>
+          <td><%= item.product_code %></td>
+          <td><%= item.product_name %></td>
+          <td><%= totalProcesses %></td>
+          <td><%= completedProcesses %></td>
+          <td><%= progressRate %>%</td>
 
-            <% for (let i = 0; i < 10; i++) { 
+          <% for (let i = 0; i < 10; i++) { 
                 const proc = item.processes[i];
                 let procClass = 'proc-none';
                 let procName = '-';
@@ -262,34 +266,34 @@
                   }
                 }
               %>
-            <td class="<%= procClass %>"><%= procName %></td>
-            <% } %>
-
-            <td><%= currentProcess ? (currentProcess.process_name || currentProcess.process_code) : '-' %></td>
-            <td><%= currentProcess ? (currentProcess.worker_name || '-') : '-' %></td>
-            <td>
-              <% if (item.urgency == 1) { %>
-              <span class="badge badge-lv1">Lv1</span>
-              <% } else if (item.urgency == 2) { %>
-              <span class="badge badge-lv2">Lv2</span>
-              <% } else if (item.urgency == 3) { %>
-              <span class="badge badge-lv3">Lv3</span>
-              <% } else { %>
-              <%= item.urgency ?? '-' %>
-              <% } %>
-            </td>
-            <td><%= item.urgency_reason || '-' %></td>
-          </tr>
-          <% }) %>
-          <% } else { %>
-          <tr>
-            <td colspan="21" class="text-center">조회된 데이터가 없습니다.</td>
-          </tr>
+          <td class="<%= procClass %>"><%= procName %></td>
           <% } %>
 
-        </tbody>
+          <td><%= currentProcess ? (currentProcess.process_name || currentProcess.process_code) : '-' %></td>
+          <td><%= currentProcess ? (currentProcess.worker_name || '-') : '-' %></td>
+          <td>
+            <% if (item.urgency == 1) { %>
+            <span class="badge badge-lv1">Lv1</span>
+            <% } else if (item.urgency == 2) { %>
+            <span class="badge badge-lv2">Lv2</span>
+            <% } else if (item.urgency == 3) { %>
+            <span class="badge badge-lv3">Lv3</span>
+            <% } else { %>
+            <%= item.urgency ?? '-' %>
+            <% } %>
+          </td>
+          <td><%= item.urgency_reason || '-' %></td>
+        </tr>
+        <% }) %>
+        <% } else { %>
+        <tr>
+          <td colspan="21" class="text-center">조회된 데이터가 없습니다.</td>
+        </tr>
+        <% } %>
 
-      </table>
+      </tbody>
+
+    </table>
   </div>
 
 

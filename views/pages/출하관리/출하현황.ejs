@@ -32,8 +32,8 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select name="filter_type" class="form-select form-select-sm">
-          <option value="part_no" <%= filters?.filter_type === "part_no" ? "selected" : "" %>>Part no</option>
           <option value="order_no" <%= filters?.filter_type === "order_no" ? "selected" : "" %>>Order no</option>
+          <option value="part_no" <%= filters?.filter_type === "part_no" ? "selected" : "" %>>Part no</option>
           <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>Part name</option>
           <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>거래처명</option>
         </select>
@@ -51,24 +51,20 @@
         <select name="filter_state" class="form-select form-select-sm">
           <option value="">전체</option>
 
-          <option value="<%= state_map.출하_등록 %>"
-            <%= filters?.filter_state == state_map.출하_등록 ? "selected" : "" %>>
+          <option value="<%= state_map.출하_등록 %>" <%= filters?.filter_state == state_map.출하_등록 ? "selected" : "" %>>
             출하등록
           </option>
 
-          <option value="<%= state_map.출하_강제실적처리 %>"
-            <%= filters?.filter_state == state_map.출하_강제실적처리 ? "selected" : "" %>>
+          <option value="<%= state_map.출하_강제실적처리 %>" <%= filters?.filter_state == state_map.출하_강제실적처리 ? "selected" : "" %>>
             출하등록(강제실적)
           </option>
 
-          <option value="<%= state_map.출하_마감_등록 %>"
-            <%= filters?.filter_state == state_map.출하_마감_등록 ? "selected" : "" %>>
+          <option value="<%= state_map.출하_마감_등록 %>" <%= filters?.filter_state == state_map.출하_마감_등록 ? "selected" : "" %>>
             출하마감
           </option>
 
           <!-- 🔥 핵심: 미마감 (가상 값) -->
-          <option value="UN_CLOSED"
-            <%= filters?.filter_state === "UN_CLOSED" ? "selected" : "" %>>
+          <option value="UN_CLOSED" <%= filters?.filter_state === "UN_CLOSED" ? "selected" : "" %>>
             미마감
           </option>
         </select>

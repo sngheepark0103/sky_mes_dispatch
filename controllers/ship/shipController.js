@@ -4,6 +4,8 @@ import { logError } from "../../utils/errorLogger.js";
 import { insertMainHistory } from "../../utils/mainHisotry.js";
 
 export const renderShipPage = async (req, res) => {
+  const { filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
+
   let query = `
     SELECT 
       o.*,
@@ -16,10 +18,77 @@ export const renderShipPage = async (req, res) => {
     LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
     WHERE o.order_state_code >= ${STATE.생산_지시등록}
       AND o.order_state_code <= ${STATE.출하_마감_등록}
-    ORDER BY o.created_at DESC
   `;
 
   const params = [];
+
+  // 검색 필터
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = filter_keyword.trim();
+
+    switch (filter_type) {
+      case "order_no":
+        // 다중검색: 공백 제거 후 9자리씩 분할
+        const cleanKeyword = keyword.replace(/\s+/g, "");
+        const orderNos = [];
+        for (let i = 0; i < cleanKeyword.length; i += 9) {
+          const chunk = cleanKeyword.substring(i, i + 9);
+          if (chunk.length > 0) {
+            orderNos.push(chunk);
+          }
+        }
+        if (orderNos.length > 0) {
+          query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+          params.push(...orderNos);
+        }
+        break;
+      case "part_no":
+        query += " AND o.product_code LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+      case "product_name":
+        query += " AND p.product_name LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+      case "customer_name":
+        query += " AND c.customer_name LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+    }
+  }
+
+  // 진행상태 필터
+  if (filter_state) {
+    if (filter_state === "ing") {
+      // 작업중: 공정시작 이상, 공정완료 미만
+      query += ` AND o.order_state_code >= ${STATE.생산_공정시작} AND o.order_state_code < ${STATE.생산_공정완료}`;
+    } else {
+      query += " AND o.order_state_code = ?";
+      params.push(filter_state);
+    }
+  }
+
+  // 날짜 필터
+  if (date_from && date_to) {
+    if (!date_type) {
+      // 전체: 수주일, 지시일, 납기일 모두 검색
+      query += ` AND ( DATE(o.issue_dt) BETWEEN ? AND ? 
+                    OR DATE(o.instruction_dt) BETWEEN ? AND ?
+                    OR DATE(o.closing_dt) BETWEEN ? AND ? )`;
+      params.push(date_from, date_to, date_from, date_to, date_from, date_to);
+    } else if (date_type === "order") {
+      query += " AND DATE(o.issue_dt) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    } else if (date_type === "shipment_order") {
+      query += " AND DATE(o.instruction_dt) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    } else if (date_type === "delivery") {
+      query += " AND DATE(o.closing_dt) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    }
+  }
+
+  query += " ORDER BY o.created_at DESC";
 
   const [rows] = await db_query(query, params);
 
@@ -135,6 +204,8 @@ export const registerShip = async (req, res) => {
  * 출하 현황 조회 페이지
  */
 export const renderShipListPage = async (req, res) => {
+  const { filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
+
   let query = `
     SELECT 
       o.*,
@@ -147,10 +218,81 @@ export const renderShipListPage = async (req, res) => {
     LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
     WHERE o.order_state_code >= ${STATE.출하_등록}
       AND o.order_state_code <= ${STATE.출하_마감_등록}
-    ORDER BY o.created_at DESC
   `;
 
   const params = [];
+
+  // 검색 필터
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = filter_keyword.trim();
+
+    switch (filter_type) {
+      case "order_no":
+        // 다중검색: 공백 제거 후 9자리씩 분할
+        const cleanKeyword = keyword.replace(/\s+/g, "");
+        const orderNos = [];
+        for (let i = 0; i < cleanKeyword.length; i += 9) {
+          const chunk = cleanKeyword.substring(i, i + 9);
+          if (chunk.length > 0) {
+            orderNos.push(chunk);
+          }
+        }
+        if (orderNos.length > 0) {
+          query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+          params.push(...orderNos);
+        }
+        break;
+      case "part_no":
+        query += " AND o.product_code LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+      case "product_name":
+        query += " AND p.product_name LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+      case "customer_name":
+        query += " AND c.customer_name LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+    }
+  }
+
+  // 진행상태 필터
+  if (filter_state) {
+    if (filter_state === "UN_CLOSED") {
+      // 미마감: 출하등록 이상, 출하마감 미만
+      query += ` AND o.order_state_code >= ${STATE.출하_등록} AND o.order_state_code < ${STATE.출하_마감_등록}`;
+    } else {
+      query += " AND o.order_state_code = ?";
+      params.push(filter_state);
+    }
+  }
+
+  // 날짜 필터
+  if (date_from && date_to) {
+    if (!date_type) {
+      // 전체: 수주일, 납기일, 출하일, 마감일 모두 검색
+      query += ` AND ( DATE(o.issue_dt) BETWEEN ? AND ? 
+                    OR DATE(o.closing_dt) BETWEEN ? AND ?
+                    OR DATE(o.shipped_at) BETWEEN ? AND ?
+                    OR DATE(o.closed_at) BETWEEN ? AND ? )`;
+      params.push(date_from, date_to, date_from, date_to, date_from, date_to, date_from, date_to);
+    } else if (date_type === "order") {
+      query += " AND DATE(o.issue_dt) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    } else if (date_type === "delivery") {
+      query += " AND DATE(o.closing_dt) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    } else if (date_type === "shipment_order") {
+      query += " AND DATE(o.shipped_at) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    } else if (date_type === "shipment_close") {
+      query += " AND DATE(o.closed_at) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    }
+  }
+
+  query += " ORDER BY o.created_at DESC";
 
   const [rows] = await db_query(query, params);
 
