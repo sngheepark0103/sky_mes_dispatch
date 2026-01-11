@@ -24,14 +24,12 @@
 
         <div class="col-md-4">
           <label class="form-label fw-semibold">자재명 *</label>
-          <input type="text" name="material_name" class="form-control form-control-sm"
-                 value="<%= material.material_name %>" required>
+          <input type="text" name="material_name" class="form-control form-control-sm" value="<%= material.material_name %>" required>
         </div>
 
         <div class="col-md-4">
           <label class="form-label fw-semibold">영문명</label>
-          <input type="text" name="material_en_name" class="form-control form-control-sm"
-                 value="<%= material.material_en_name || '' %>">
+          <input type="text" name="material_en_name" class="form-control form-control-sm" value="<%= material.material_en_name || '' %>">
         </div>
 
         <div class="col-md-4">
@@ -40,33 +38,29 @@
             <option value="">선택</option>
             <option value="원자재" <%= material.material_type === '원자재' ? 'selected' : '' %>>원자재</option>
             <option value="부자재" <%= material.material_type === '부자재' ? 'selected' : '' %>>부자재</option>
-            <option value="포장재" <%= material.material_type === '포장재' ? 'selected' : '' %>>포장재</option>
+            <option value="하드웨어" <%= material.material_type === '하드웨어' ? 'selected' : '' %>>하드웨어</option>
           </select>
         </div>
 
         <div class="col-md-4">
           <label class="form-label fw-semibold">M TYPE</label>
-          <input type="text" name="m_type" class="form-control form-control-sm"
-                 value="<%= material.m_type || '' %>">
+          <input type="text" name="m_type" class="form-control form-control-sm" value="<%= material.m_type || '' %>">
         </div>
 
         <div class="col-md-4">
           <label class="form-label fw-semibold">Alloy</label>
-          <input type="text" name="alloy" class="form-control form-control-sm"
-                 value="<%= material.alloy || '' %>">
+          <input type="text" name="alloy" class="form-control form-control-sm" value="<%= material.alloy || '' %>">
         </div>
 
         <!-- 형상 / 단위 -->
         <div class="col-md-4">
           <label class="form-label fw-semibold">SHAPE</label>
-          <input type="text" name="shape" class="form-control form-control-sm"
-                 value="<%= material.shape || '' %>">
+          <input type="text" name="shape" class="form-control form-control-sm" value="<%= material.shape || '' %>">
         </div>
 
         <div class="col-md-4">
           <label class="form-label fw-semibold">단위(UI)</label>
-          <input type="text" name="ui" class="form-control form-control-sm"
-                 value="<%= material.ui || '' %>">
+          <input type="text" name="ui" class="form-control form-control-sm" value="<%= material.ui || '' %>">
         </div>
 
         <!-- 치수 -->
@@ -94,39 +88,33 @@
         <!-- SPEC / 열처리 -->
         <div class="col-md-6">
           <label class="form-label fw-semibold">SPEC</label>
-          <input type="text" name="spec" class="form-control form-control-sm"
-                 value="<%= material.spec || '' %>">
+          <input type="text" name="spec" class="form-control form-control-sm" value="<%= material.spec || '' %>">
         </div>
 
         <div class="col-md-6">
           <label class="form-label fw-semibold">SPEC2</label>
-          <input type="text" name="spec2" class="form-control form-control-sm"
-                 value="<%= material.spec2 || '' %>">
+          <input type="text" name="spec2" class="form-control form-control-sm" value="<%= material.spec2 || '' %>">
         </div>
 
         <div class="col-md-4">
           <label class="form-label fw-semibold">Temper</label>
-          <input type="text" name="temper" class="form-control form-control-sm"
-                 value="<%= material.temper || '' %>">
+          <input type="text" name="temper" class="form-control form-control-sm" value="<%= material.temper || '' %>">
         </div>
 
         <div class="col-md-4">
           <label class="form-label fw-semibold">열처리 시작조건</label>
-          <input type="text" name="temper_s" class="form-control form-control-sm"
-                 value="<%= material.temper_s || '' %>">
+          <input type="text" name="temper_s" class="form-control form-control-sm" value="<%= material.temper_s || '' %>">
         </div>
 
         <div class="col-md-4">
           <label class="form-label fw-semibold">열처리 종료조건</label>
-          <input type="text" name="temper_e" class="form-control form-control-sm"
-                 value="<%= material.temper_e || '' %>">
+          <input type="text" name="temper_e" class="form-control form-control-sm" value="<%= material.temper_e || '' %>">
         </div>
 
         <!-- 비고 -->
         <div class="col-md-12">
           <label class="form-label fw-semibold">비고</label>
-          <input type="text" name="remark" class="form-control form-control-sm"
-                 value="<%= material.remark || '' %>">
+          <input type="text" name="remark" class="form-control form-control-sm" value="<%= material.remark || '' %>">
         </div>
 
         <div class="col-12 text-end mt-4">
