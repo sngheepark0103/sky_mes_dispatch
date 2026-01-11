@@ -771,6 +771,7 @@ export const viewOrderSheet = async (req, res) => {
         SELECT 
           r.*,
           p.process_name,
+          p.description AS process_description,
           f.facility_name,
           f.facility_type,
           f.location,
@@ -790,6 +791,7 @@ export const viewOrderSheet = async (req, res) => {
         SELECT
           r.*,
           '페이지전환' AS process_name,
+          '-' AS process_description,
           '-' AS facility_name,
           '-' AS facility_type,
           '-' AS location,

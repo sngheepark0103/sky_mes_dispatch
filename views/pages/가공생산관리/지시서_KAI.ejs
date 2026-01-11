@@ -244,47 +244,46 @@
       .section-layer {
         page-break-inside: avoid;
       }
-        }
+    }
 
-        /* 우측 상단 인쇄 버튼 */
+    /* 우측 상단 인쇄 버튼 */
+    .print-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: bold;
+      border: 1px solid #333;
+      background: #fff;
+      cursor: pointer;
+      border-radius: 4px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .print-btn:hover {
+      background: #333;
+      color: #fff;
+    }
+
+    /* 인쇄 시 버튼 숨김 */
+    @media print {
       .print-btn {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 9999;
-        padding: 8px 14px;
-        font-size: 13px;
-        font-weight: bold;
-        border: 1px solid #333;
-        background: #fff;
-        cursor: pointer;
-        border-radius: 4px;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        display: none !important;
       }
-
-      .print-btn:hover {
-        background: #333;
-        color: #fff;
-      }
-
-      /* 인쇄 시 버튼 숨김 */
-      @media print {
-        .print-btn {
-          display: none !important;
-        }
-      }
-  
+    }
   </style>
 </head>
 
 <body>
-<button class="print-btn" onclick="window.print()">
-  🖨 인쇄
-</button>
+  <button class="print-btn" onclick="window.print()">
+    🖨 인쇄
+  </button>
   <div class="page-container">
 
     <div class="page-top">
-      
+
       <div class="header-title">Operation Sheet</div>
       <div class="top-info">
         <div>Print Date : <%= cur_date %> </div>
@@ -487,11 +486,11 @@
 
         <% for(const [idx, routing] of item.routings.entries()) { %>
         <% if (routing.process_code === '페이지전환') { %>
-          <!-- ✅ 페이지 전환 지점 -->
-          <div class="page-break"></div>
-            <% continue; %>
+        <!-- ✅ 페이지 전환 지점 -->
+        <div class="page-break"></div>
+        <% continue; %>
         <%} %>
-                  
+
         <div class="section-layer instruction block">
           <div style="margin-bottom: 20px;">
             <div style="display:flex; align-items:center; justify-content:space-between;">
@@ -528,7 +527,7 @@
               </table>
             </div>
 
-            <h4><%= routing.process_code %>(<%= routing.process_name %>)</h4>
+            <h4><%= routing.process_name %></h4>
 
             <table>
               <tr>
@@ -539,7 +538,7 @@
               <tr>
                 <td class="text-center">00<%= routing.routing_seq %></td>
                 <td class="text-center"><%= routing.facility_name %></td>
-                <td class="text-center"><%= routing.work_type === 'in' ? 'In House' : '외주' %></td>
+                <td class="text-center"><%= routing.work_type === 'in' ? 'In House' : 'In House' %></td>
               </tr>
             </table>
 
@@ -572,6 +571,7 @@
 
 
           </div>
+          <h4><%= routing.process_description %></h4>
         </div>
         <% } %>
 
