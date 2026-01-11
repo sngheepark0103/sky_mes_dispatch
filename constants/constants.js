@@ -42,6 +42,9 @@ export const TABLE = {
   TB_ASSM_BOM_MATERIAL: "tb_assm_bom_material", // 조립 BOM 자재 목록 정보
   TB_ASSM_PROCESS_DOCUMENT: "tb_assm_process_document", // 조립 공정-문서 연계 테이블
   TB_ASSM_PRODUCT_ROUTING: "tb_assm_product_routing", // 조립 라우팅 정보 (제품-공정 연계)
+
+  // 치공구 테이블
+  TB_TOOL: "tb_tool", // 치공구 정보
 };
 
 export const STATE = {
@@ -62,6 +65,11 @@ export const PERFORMANCE_STATE = {
   작업_일시정지: 50,
   작업_완료: 90,
   작업_강제완료: 92,
+};
+
+export const ASSEMBLY_BOM_MATERIAL_TYPE = {
+  제품재고: "product", // 생산 완료 제품
+  자재: "material", // 자재
 };
 
 export const ACTION = {

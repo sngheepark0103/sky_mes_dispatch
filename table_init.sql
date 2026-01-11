@@ -452,14 +452,14 @@ CREATE TABLE
         UNIQUE INDEX uk_assm_process_document (process_code, document_id)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 공정-문서 연계 테이블';
 
--- 조립 BOM 자재 목록 정보 (material_type 추가: 제품(재고), 자재, 원자재, 부자재, 하드웨어 등)
+-- 조립 BOM 자재 목록 정보
 CREATE TABLE
     tb_assm_bom_material (
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
         bom_rev VARCHAR(10) NOT NULL COMMENT 'Rev',
         bom_seq INT UNSIGNED NOT NULL COMMENT '순서',
+        bom_material_type VARCHAR(50) DEFAULT NULL COMMENT 'bom 자재구분 (product or material 등)',
         material_code VARCHAR(100) NOT NULL COMMENT '자재 코드',
-        material_type VARCHAR(50) DEFAULT NULL COMMENT '자재구분 (제품(재고), 자재, 원자재, 부자재, 하드웨어 등)',
         qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '소요량',
         unit VARCHAR(50) DEFAULT 'EA' COMMENT '단위',
         PRIMARY KEY (product_code, bom_rev, bom_seq)
@@ -516,3 +516,24 @@ CREATE TABLE
         PRIMARY KEY (id),
         INDEX idx_assm_order_id (order_id)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 수주 생산 실적 불량 이력';
+
+-- ##############################################################################################################################
+-- 치공구 테이블
+-- ##############################################################################################################################
+-- 치공구 정보
+CREATE TABLE
+    tb_tool (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+        oper VARCHAR(50) DEFAULT NULL COMMENT '공정 (OP10, OP20 등)',
+        tool_number VARCHAR(100) NOT NULL COMMENT 'Tool Number',
+        customer_tool_number VARCHAR(100) DEFAULT NULL COMMENT '고객 Tool Number',
+        tool_code VARCHAR(100) NOT NULL COMMENT 'Tool Code',
+        property VARCHAR(255) DEFAULT NULL COMMENT '속성 (절단용, 조립용 등)',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_tool_code (tool_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '치공구 정보';

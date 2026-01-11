@@ -13,21 +13,22 @@
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" class="row g-2 align-items-end">
+    <form id="searchForm" method="GET" action="/tools" class="row g-2 align-items-end">
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">Tool Code</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: T-001">
+        <input type="text" class="form-control form-control-sm" name="tool_code" placeholder="예: T-001" value="<%= filters?.tool_code || '' %>">
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">Tool Number</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 100-01">
+        <input type="text" class="form-control form-control-sm" name="tool_number" placeholder="예: 100-01" value="<%= filters?.tool_number || '' %>">
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">Property</label>
-        <input type="text" class="form-control form-control-sm" placeholder="예: 절단용, 조립용">
+        <input type="text" class="form-control form-control-sm" name="property" placeholder="예: 절단용, 조립용" value="<%= filters?.property || '' %>">
       </div>
       <div class="col-md-3 text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
+        <a href="/tools" class="btn btn-outline-secondary btn-sm px-3">초기화</a>
       </div>
     </form>
   </div>
@@ -35,53 +36,68 @@
   <!-- 📋 치공구정보 테이블 -->
   <div class="card p-3 shadow-sm">
     <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
-      <a href="#" class="btn btn-success btn-sm px-3">등록</a>
-      <button type="button" class="btn btn-danger btn-sm">선택삭제</button>
+      <a href="/tools/ins" class="btn btn-success btn-sm px-3">등록</a>
+      <button type="button" id="btnDelete" class="btn btn-danger btn-sm">선택삭제</button>
     </div>
 
-    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
-      <thead class="table-light">
-        <tr>
-          <th><input type="checkbox" id="checkAll" /></th>
-          <th>No</th>
-          <th>Oper</th>
-          <th>Tool Number</th>
-          <th>고객 Tool Number</th>
-          <th>Tool Code</th>
-          <th>Property</th>
-          <th>등록일</th>
-        </tr>
-      </thead>
-      <tbody>
-
-        <!-- 예시 데이터 -->
-        <tr>
-          <td><input type="checkbox" class="row-check"></td>
-          <td>1</td>
-          <td>OP10</td>
-          <td>100-01</td>
-          <td>C-001</td>
-          <td>T-001</td>
-          <td>절단용</td>
-          <td>2025-01-10</td>
-        </tr>
-
-        <tr>
-          <td><input type="checkbox" class="row-check"></td>
-          <td>2</td>
-          <td>OP20</td>
-          <td>100-02</td>
-          <td>C-002</td>
-          <td>T-002</td>
-          <td>조립용</td>
-          <td>2025-01-11</td>
-        </tr>
-
-        <tr>
-          <td colspan="8" class="text-center text-muted">등록된 치공구가 없습니다.</td>
-        </tr>
-
-      </tbody>
-    </table>
+    <form id="deleteForm" method="POST" action="/tools/delete">
+      <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+        <thead class="table-light">
+          <tr>
+            <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
+            <th style="width:60px;">No</th>
+            <th>Oper</th>
+            <th>Tool Number</th>
+            <th>고객 Tool Number</th>
+            <th>Tool Code</th>
+            <th>Property</th>
+            <th>등록일</th>
+            <th style="width:80px;">관리</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (tools && tools.length > 0) { %>
+          <% tools.forEach((tool, index) => { %>
+          <tr>
+            <td><input type="checkbox" class="row-check" name="ids" value="<%= tool.id %>"></td>
+            <td><%= index + 1 %></td>
+            <td><%= tool.oper || '-' %></td>
+            <td><%= tool.tool_number %></td>
+            <td><%= tool.customer_tool_number || '-' %></td>
+            <td><%= tool.tool_code %></td>
+            <td><%= tool.property || '-' %></td>
+            <td><%= tool.created_at ? new Date(tool.created_at).toISOString().split('T')[0] : '-' %></td>
+            <td>
+              <a href="/tools/upd/<%= tool.id %>" class="btn btn-outline-primary btn-sm">수정</a>
+            </td>
+          </tr>
+          <% }); %>
+          <% } else { %>
+          <tr>
+            <td colspan="9" class="text-center text-muted">등록된 치공구가 없습니다.</td>
+          </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </form>
   </div>
 </div>
+
+<script>
+  // 전체 선택
+  document.getElementById('checkAll')?.addEventListener('change', function() {
+    const checkboxes = document.querySelectorAll('.row-check');
+    checkboxes.forEach(cb => cb.checked = this.checked);
+  });
+
+  // 선택 삭제
+  document.getElementById('btnDelete')?.addEventListener('click', function() {
+    const checked = document.querySelectorAll('.row-check:checked');
+    if (checked.length === 0) {
+      return alert('삭제할 항목을 선택하세요.');
+    }
+    if (confirm(`선택된 ${checked.length}개 항목을 삭제하시겠습니까?`)) {
+      document.getElementById('deleteForm').submit();
+    }
+  });
+</script>

@@ -1,0 +1,215 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<style>
+  .file-icon {
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+
+  .file-icon:hover {
+    color: #0d6efd;
+  }
+</style>
+
+<div class="main-content p-4">
+  <div class="content-wrapper" style="max-width:1200px; margin:0 auto;">
+
+    <!-- 페이지 헤더 -->
+    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-gear fs-4 text-primary"></i>
+        <h2 class="fw-bold mb-0 text-dark">조립 공정정보 등록</h2>
+      </div>
+      <small class="text-secondary fw-semibold">기준정보 ＞ 조립 공정정보 ＞ 등록</small>
+    </div>
+
+    <form method="POST" action="/assm-processes/ins">
+      <!-- 공정 기본정보 -->
+      <div class="card p-4 shadow-sm mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-info-circle"></i> 기본정보</h5>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">공정코드 <span class="text-danger">*</span></label>
+            <input type="text" name="process_code" class="form-control form-control-sm" required placeholder="예: PRC001" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">공정명 <span class="text-danger">*</span></label>
+            <input type="text" name="process_name" class="form-control form-control-sm" required placeholder="예: 절단" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">리드타임(일)</label>
+            <input type="number" name="daily_capacity" class="form-control form-control-sm" value="1" min="0" placeholder="예: 1" />
+          </div>
+          <div class="col-md-12">
+            <label class="form-label fw-semibold">세부내용</label>
+            <textarea name="description" class="form-control form-control-sm" rows="3" placeholder="예: 절단기 1호기를 이용한 소재 절단 작업"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 문서 연결 -->
+      <div class="card p-4 shadow-sm mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-file-earmark-text"></i> 연결 문서</h5>
+
+        <!-- 문서 추가 UI -->
+        <div class="row g-2 mb-3 align-items-end">
+          <div class="col-md-5">
+            <label class="form-label fw-semibold mb-1">문서 선택</label>
+            <select id="documentSelect" class="form-select form-select-sm">
+              <option value="">-- 문서 선택 --</option>
+              <% allDocs.forEach(doc => { %>
+              <option value="<%= doc.id %>" data-code="<%= doc.document_code %>" data-type="<%= doc.document_type || '' %>" data-rev="<%= doc.rev || '' %>" data-name="<%= doc.document_name || '' %>" data-filepath="<%= doc.file_path || '' %>">
+                [<%= doc.document_code %>] <%= doc.document_name || '' %> <%= doc.rev ? '(REV: ' + doc.rev + ')' : '' %>
+              </option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label fw-semibold mb-1">비고</label>
+            <input type="text" id="docRemark" class="form-control form-control-sm" placeholder="비고" />
+          </div>
+          <div class="col-md-2">
+            <button type="button" class="btn btn-primary btn-sm w-100" onclick="addDocumentRow()">추가</button>
+          </div>
+        </div>
+
+        <!-- 추가된 문서 목록 -->
+        <div class="d-flex justify-content-end mb-2">
+          <button type="button" class="btn btn-danger btn-sm" onclick="removeSelectedDocs()">선택 삭제</button>
+        </div>
+        <table id="linkedDocsTable" class="table table-bordered table-hover table-sm align-middle">
+          <thead class="table-light">
+            <tr>
+              <th style="width:40px;"><input type="checkbox" id="checkAllDocs" /></th>
+              <th>문서코드</th>
+              <th>문서유형</th>
+              <th>REV</th>
+              <th>문서명</th>
+              <!-- <th>파일</th> -->
+              <th>비고</th>
+            </tr>
+          </thead>
+          <tbody id="docsTableBody">
+            <tr id="noDataRow">
+              <td colspan="7" class="text-center text-muted">추가된 문서가 없습니다.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2">
+        <a href="/assm-processes" class="btn btn-secondary btn-sm px-4">목록</a>
+        <button type="submit" class="btn btn-success btn-sm px-4">등록</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 파일 미리보기 모달 -->
+<div class="modal fade" id="viewModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">📄 파일 미리보기</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="height: 80vh;">
+        <iframe id="viewFrame" src="" style="width: 100%; height: 100%; border: none;"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let rowIndex = 0;
+
+  // 전체 선택
+  document.getElementById('checkAllDocs').addEventListener('change', function() {
+    document.querySelectorAll('.doc-check').forEach(cb => cb.checked = this.checked);
+  });
+
+  // 문서 행 추가
+  function addDocumentRow() {
+    const select = document.getElementById('documentSelect');
+    const option = select.options[select.selectedIndex];
+    const docId = select.value;
+    const remark = document.getElementById('docRemark').value || '';
+
+    if (!docId) {
+      alert('문서를 선택해주세요.');
+      return;
+    }
+
+    // 중복 체크
+    const existingIds = Array.from(document.querySelectorAll('input[name="document_ids"]')).map(i => i.value);
+    if (existingIds.includes(docId)) {
+      alert('이미 추가된 문서입니다.');
+      return;
+    }
+
+    const docCode = option.dataset.code;
+    const docType = option.dataset.type;
+    const docRev = option.dataset.rev;
+    const docName = option.dataset.name;
+    const filePath = option.dataset.filepath;
+
+    // 빈 행 제거
+    const noDataRow = document.getElementById('noDataRow');
+    if (noDataRow) noDataRow.remove();
+
+    const tbody = document.getElementById('docsTableBody');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="checkbox" class="doc-check" data-row="${rowIndex}" /></td>
+      <td>${docCode}</td>
+      <td>${docType}</td>
+      <td>${docRev}</td>
+      <td>${docName}</td>
+      <td>${remark}</td>
+      <input type="hidden" name="document_ids" value="${docId}" />
+      <input type="hidden" name="document_remarks" value="${remark}" />
+    `;
+    tr.dataset.rowIndex = rowIndex;
+    tbody.appendChild(tr);
+
+    // 입력 초기화
+    select.value = '';
+    document.getElementById('docRemark').value = '';
+    rowIndex++;
+  }
+
+  // 선택 삭제
+  function removeSelectedDocs() {
+    const checked = document.querySelectorAll('.doc-check:checked');
+    if (checked.length === 0) {
+      alert('삭제할 항목을 선택해주세요.');
+      return;
+    }
+
+    checked.forEach(cb => {
+      const tr = cb.closest('tr');
+      if (tr) tr.remove();
+    });
+
+    // 남은 행이 없으면 빈 행 추가
+    const tbody = document.getElementById('docsTableBody');
+    if (tbody.children.length === 0) {
+      const emptyRow = document.createElement('tr');
+      emptyRow.id = 'noDataRow';
+      emptyRow.innerHTML = '<td colspan="7" class="text-center text-muted">추가된 문서가 없습니다.</td>';
+      tbody.appendChild(emptyRow);
+    }
+  }
+
+  // 파일 다운로드
+  function downloadFile(id) {
+    window.open(`/documents/download/${id}`, '_blank');
+  }
+
+  // 파일 미리보기
+  function viewFile(id) {
+    document.getElementById('viewFrame').src = `/documents/view/${id}`;
+    new bootstrap.Modal(document.getElementById('viewModal')).show();
+  }
+</script>

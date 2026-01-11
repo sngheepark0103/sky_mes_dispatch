@@ -48,6 +48,48 @@ router.post("/products/ins", insertProduct);
 router.get("/products/upd/:product_id", renderProductUpdate);
 router.post("/products/upd/:product_id", updateProduct);
 
+// 기준정보 - 조립 제품정보
+import {
+  getAllAssmProducts,
+  renderAssmProductInsert,
+  insertAssmProduct,
+  renderAssmProductUpdate,
+  updateAssmProduct,
+  batchDeleteAssmProducts,
+} from "./controllers/assembly/assmProductController.js";
+
+router.get("/assm-products", getAllAssmProducts);
+router.post("/assm-products/delete", batchDeleteAssmProducts);
+router.get("/assm-products/ins", renderAssmProductInsert);
+router.post("/assm-products/ins", insertAssmProduct);
+router.get("/assm-products/upd/:product_id", renderAssmProductUpdate);
+router.post("/assm-products/upd/:product_id", updateAssmProduct);
+
+// 기준정보 - 조립 공정정보
+import {
+  getAllAssmProcesses,
+  renderAssmProcessInsert,
+  insertAssmProcess,
+  renderAssmProcessUpdate,
+  updateAssmProcess,
+  batchDeleteAssmProcesses,
+  addAssmProcessDocument,
+  removeAssmProcessDocument,
+  getAssmProcessDocuments,
+} from "./controllers/assembly/assmProcessController.js";
+
+router.get("/assm-processes", getAllAssmProcesses);
+router.get("/assm-processes/ins", renderAssmProcessInsert);
+router.post("/assm-processes/ins", insertAssmProcess);
+router.get("/assm-processes/upd/:id", renderAssmProcessUpdate);
+router.post("/assm-processes/upd/:id", updateAssmProcess);
+router.post("/assm-processes/delete", batchDeleteAssmProcesses);
+
+// 조립 공정-문서 연결 관리
+router.post("/assm-processes/documents/add", addAssmProcessDocument);
+router.post("/assm-processes/documents/remove", removeAssmProcessDocument);
+router.get("/assm-processes/documents/:process_code", getAssmProcessDocuments);
+
 // 기준정보 - KAI제품정보
 import {
   getAllKaiProducts,
@@ -166,12 +208,33 @@ router.get("/customers/upd/:customer_id", renderCustomerUpdate);
 router.post("/customers/upd/:customer_id", updateCustomer);
 router.post("/customers/delete", batchDeleteCustomers);
 
+// 기준정보 - 치공구정보
+import {
+  getAllTools,
+  renderToolInsert,
+  insertTool,
+  renderToolUpdate,
+  updateTool,
+  batchDeleteTools,
+} from "./controllers/basic/toolController.js";
+
+router.get("/tools", getAllTools);
+router.get("/tools/ins", renderToolInsert);
+router.post("/tools/ins", insertTool);
+router.get("/tools/upd/:id", renderToolUpdate);
+router.post("/tools/upd/:id", updateTool);
+router.post("/tools/delete", batchDeleteTools);
+
 /* 🧾 기준정보 - BOM정보 */
 import { getAllBoms, saveBom } from "./controllers/basic/bomController.js";
 
 router.get("/boms", getAllBoms);
 router.post("/boms/save", saveBom);
+/* 🧶 기준정보 - 조립 BOM정보 */
+import { getAllAssmBoms, saveAssmBom } from "./controllers/assembly/assmBomController.js";
 
+router.get("/assm-boms", getAllAssmBoms);
+router.post("/assm-boms/save", saveAssmBom);
 /* ⚙ 기준정보 - 라우팅정보 */
 import {
   getAllRoutings,
@@ -184,6 +247,23 @@ import {
 router.get("/routings", getAllRoutings);
 router.get("/routings/:product_code", getRoutingsByProduct);
 router.post("/routings/save", saveRoutingRows);
+
+/* ⚙ 기준정보 - 조립 라우팅정보 */
+import {
+  getAllAssmRoutings,
+  getAssmRoutingsByProduct,
+  saveAssmRoutingRows,
+  getAssmProcessList,
+  getToolList,
+} from "./controllers/assembly/assmRoutingController.js";
+
+router.get("/assm-routings", getAllAssmRoutings);
+router.get("/assm-routings/:product_code", getAssmRoutingsByProduct);
+router.post("/assm-routings/save", saveAssmRoutingRows);
+
+// 조립 라우팅용 콤보박스 AJAX
+router.get("/assm-processes/list", getAssmProcessList);
+router.get("/tools/list", getToolList);
 
 // 콤보박스용 AJAX 라우트
 router.get("/processes/list", getProcessList);

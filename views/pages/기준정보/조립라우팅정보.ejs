@@ -1,0 +1,522 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<style>
+  html,
+  body {
+    height: 1500px;
+  }
+
+  .routing-row.selected {
+    background-color: #e3f2fd !important;
+  }
+</style>
+
+<div class="main-content p-4">
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-diagram-3 fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">조립 라우팅정보</h2>
+    </div>
+    <small class="text-secondary fw-semibold">기준정보 ＞ 조립 라우팅정보</small>
+  </div>
+
+  <!-- 🔍 Part no 검색 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form id="searchForm" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold mb-1">Part no</label>
+        <input type="text" id="searchProductCode" class="form-control form-control-sm" placeholder="Part no 입력" value="<%= product_code || '' %>" />
+      </div>
+      <div class="col-md-8 text-end align-self-end">
+        <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 제품 정보 표시 영역 -->
+  <% if (product_code && !product) { %>
+  <!-- 일치하는 제품이 없는 경우 -->
+  <div class="alert alert-warning mb-3">
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    일치하는 조립 제품이 없습니다. (<%= product_code %>)
+  </div>
+  <% } else if (product) { %>
+  <!-- 제품 정보 표시 -->
+  <div class="card p-3 shadow-sm mb-3">
+    <h6 class="fw-bold mb-2">조립 제품 정보</h6>
+    <div class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">Part no</label>
+        <input type="text" class="form-control form-control-sm" value="<%= product.product_code %>" disabled />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">Part name</label>
+        <input type="text" class="form-control form-control-sm" value="<%= product.product_name %>" disabled />
+      </div>
+    </div>
+  </div>
+
+  <!-- 라우팅 구성 -->
+  <div class="card p-3 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="fw-bold mb-0">조립 라우팅 구성</h6>
+      <span id="selectedProductLabel" class="fw-bold text-danger">[Part no : <%= product.product_code %>]</span>
+      <div class="d-flex gap-2">
+        <button type="button" id="page_conversion" class="btn btn-outline-secondary btn-sm">페이지 전환</button>
+        <button type="button" id="btnAddRow" class="btn btn-outline-secondary btn-sm">행추가</button>
+        <button type="button" id="btnDeleteRow" class="btn btn-danger btn-sm">삭제</button>
+        <button type="button" id="btnSave" class="btn btn-success btn-sm">저장</button>
+      </div>
+    </div>
+
+    <!-- ✅ 승인 정보 영역 -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">App. By <span class="text-danger">*</span></label>
+        <select id="appByUserId" class="form-select form-select-sm" required>
+          <option value="">-- 선택 --</option>
+          <% user_list.forEach(u => { %>
+          <option value="<%= u.user_id %>" <%= routing_list.length > 0 && routing_list[0].app_by_user_id === u.user_id ? 'selected' : '' %>><%= u.user_name %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">QA App. By <span class="text-danger">*</span></label>
+        <select id="qaAppByUserId" class="form-select form-select-sm" required>
+          <option value="">-- 선택 --</option>
+          <% user_list.forEach(u => { %>
+          <option value="<%= u.user_id %>" <%= routing_list.length > 0 && routing_list[0].qa_app_by_user_id === u.user_id ? 'selected' : '' %>><%= u.user_name %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+
+    <table class="table table-bordered table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
+          <th>Oper</th>
+          <th>공정코드 / 공정명</th>
+          <th>치공구코드 / Tool Number</th>
+          <th>표준공수(분)</th>
+          <th>구분</th>
+        </tr>
+      </thead>
+      <tbody id="routingTable">
+        <% if (routing_list && routing_list.length > 0) { %>
+        <% routing_list.forEach((r, i) => { 
+              const isPageBreak = r.process_code === '페이지전환';
+          %>
+
+        <tr class="routing-row <%= isPageBreak ? 'page-break-row' : '' %>" data-oper="<%= r.routing_seq %>" data-id="<%= r.routing_id || '' %>">
+
+          <!-- 체크 -->
+          <td>
+            <input type="checkbox" class="row-check" />
+          </td>
+
+          <!-- Oper -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <input type="number" class="form-control form-control-sm oper-input" value="<%= r.routing_seq %>" style="width:60px;" disabled />
+          </td>
+
+          <!-- 공정 -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <select class="form-select form-select-sm process-code">
+              <option value="">선택</option>
+              <% process_list.forEach(p => { %>
+              <option value="<%= p.process_code %>" <%= p.process_code === r.process_code ? 'selected' : '' %>>
+                <%= p.process_code %> / <%= p.process_name %>
+              </option>
+              <% }) %>
+              <!-- 페이지전환 보존 -->
+              <% if (isPageBreak) { %>
+              <option value="페이지전환" selected>페이지전환</option>
+              <% } %>
+            </select>
+          </td>
+
+          <!-- 치공구 -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <select class="form-select form-select-sm tool-code">
+              <option value="">선택</option>
+              <% tool_list.forEach(t => { %>
+              <option value="<%= t.tool_code %>" <%= t.tool_code === r.facility_code ? 'selected' : '' %>>
+                <%= t.tool_code %> / <%= t.tool_number %>
+              </option>
+              <% }) %>
+              <% if (isPageBreak) { %>
+              <option value="페이지전환" selected>페이지전환</option>
+              <% } %>
+            </select>
+          </td>
+
+          <!-- 표준공수 -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <input type="number" class="form-control form-control-sm std-time" value="<%= r.std_time %>" />
+          </td>
+
+          <!-- 구분 -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <select class="form-select form-select-sm work-type">
+              <option value="사내" <%= r.work_type === '사내' ? 'selected' : '' %>>사내</option>
+              <option value="외주" <%= r.work_type === '외주' ? 'selected' : '' %>>외주</option>
+              <% if (isPageBreak) { %>
+              <option value="페이지전환" selected>페이지전환</option>
+              <% } %>
+            </select>
+          </td>
+
+          <!-- ✅ Page Break 표시 전용 -->
+          <% if (isPageBreak) { %>
+          <td colspan="5" class="text-center text-muted py-4">
+            ─────────── Page Break ───────────
+          </td>
+          <% } %>
+
+        </tr>
+        <% }) %>
+        <% } else { %>
+        <tr class="empty-row">
+          <td colspan="6" class="text-center text-muted">
+            등록된 조립 라우팅 정보가 없습니다.
+          </td>
+        </tr>
+        <% } %>
+      </tbody>
+
+
+    </table>
+  </div>
+  <% } %>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const productCode = "<%= product ? product.product_code : '' %>";
+
+    // 서버에서 전달받은 공정/치공구 리스트
+    const processList = <%- JSON.stringify(process_list || []) %>;
+    const toolList = <%- JSON.stringify(tool_list || []) %>;
+
+    // 검색 폼 submit
+    const searchForm = document.getElementById("searchForm");
+    if (searchForm) {
+      searchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const code = document.getElementById("searchProductCode").value.trim();
+        if (code) {
+          window.location.href = `/assm-routings?product_code=${encodeURIComponent(code)}`;
+        }
+      });
+    }
+
+    // 제품이 없으면 이후 스크립트 실행 안함
+    if (!productCode) return;
+
+    const routingTable = document.getElementById("routingTable");
+
+    // 전체 선택
+    const checkAll = document.getElementById("checkAll");
+    if (checkAll) {
+      checkAll.addEventListener("change", (e) => {
+        document.querySelectorAll(".row-check").forEach(cb => cb.checked = e.target.checked);
+      });
+    }
+
+    // 공정코드 변경 시 공정명 자동 입력
+    document.addEventListener("change", (e) => {
+      if (e.target.classList.contains("process-code")) {
+        const row = e.target.closest("tr");
+        const selected = processList.find(p => p.process_code === e.target.value);
+        const processNameInput = row.querySelector(".process-name");
+        if (processNameInput) {
+          processNameInput.value = selected ? selected.process_name : "";
+        }
+      }
+      if (e.target.classList.contains("tool-code")) {
+        const row = e.target.closest("tr");
+        const selected = toolList.find(t => t.tool_code === e.target.value);
+        const toolNumberInput = row.querySelector(".tool-number");
+        if (toolNumberInput) {
+          toolNumberInput.value = selected ? selected.tool_number : "";
+        }
+      }
+    });
+
+    // 페이지 전환 행 추가
+    const page_conversion = document.getElementById("page_conversion");
+
+    if (page_conversion) {
+      page_conversion.addEventListener("click", () => {
+        // empty-row 제거
+        const emptyRow = routingTable.querySelector(".empty-row");
+        if (emptyRow) emptyRow.remove();
+
+        const allRows = [...routingTable.querySelectorAll("tr.routing-row")];
+        const checkedRows = [...routingTable.querySelectorAll(".row-check:checked")];
+
+        let insertAfterRow = null;
+        let pageOper = 0;
+
+        if (checkedRows.length > 0) {
+          // ✅ 체크된 마지막 행 기준
+          insertAfterRow = checkedRows[checkedRows.length - 1].closest("tr");
+          pageOper = parseInt(insertAfterRow.querySelector(".oper-input")?.value) + 1;
+        } else if (allRows.length > 0) {
+          // ✅ 체크 없으면 마지막 행 기준
+          const lastRow = allRows[allRows.length - 1];
+          pageOper = parseInt(lastRow.querySelector(".oper-input")?.value) + 1;
+        } else {
+          pageOper = 1;
+        }
+
+        const pageRowHtml = `
+          <tr class="routing-row page-break-row" data-oper="${pageOper}">
+            <td><input type="checkbox" class="row-check" /></td>
+            <td colspan="5" class="text-center text-muted py-4">
+              ─────────── Page Break ───────────
+            </td>
+            <td style="display: none;">
+              <input type="number"
+                    class="form-control form-control-sm oper-input"
+                    value="${pageOper}"
+                    style="width:60px;" disabled />
+            </td>
+            <td style="display: none;">
+              <select class="form-select form-select-sm process-code">
+                <option value="페이지전환" selected></option>
+              </select>
+            </td>
+            <td style="display: none;">
+              <select class="form-select form-select-sm tool-code">
+                <option value="페이지전환" selected></option>
+              </select>
+            </td>
+            <td style="display: none;">
+              <input type="number"
+                    class="form-control form-control-sm std-time"
+                    value="0" />
+            </td>
+            <td style="display: none;">
+              <select class="form-select form-select-sm work-type">
+                <option value="페이지 전환" selected></option>
+              </select>
+            </td>
+          </tr>
+        `;
+
+        if (insertAfterRow) {
+          insertAfterRow.insertAdjacentHTML("afterend", pageRowHtml);
+        } else {
+          routingTable.insertAdjacentHTML("beforeend", pageRowHtml);
+        }
+      });
+    }
+
+    // 행추가
+    const btnAddRow = document.getElementById("btnAddRow");
+    if (btnAddRow) {
+      btnAddRow.addEventListener("click", () => {
+        // 빈 행 제거
+        const emptyRow = routingTable.querySelector(".empty-row");
+        if (emptyRow) emptyRow.remove();
+
+        const allRows = [...routingTable.querySelectorAll("tr.routing-row")];
+        const checkedRows = [...routingTable.querySelectorAll(".row-check:checked")];
+
+        let insertAfterRow = null;
+        let newOper = 10;
+
+        if (checkedRows.length > 0) {
+          // ✅ 가장 마지막으로 체크된 행
+          insertAfterRow = checkedRows[checkedRows.length - 1].closest("tr");
+          const baseOper = parseInt(insertAfterRow.querySelector(".oper-input").value) || 0;
+          newOper = baseOper + 10;
+
+          // ✅ 아래쪽 행 oper 10씩 밀기
+          let shift = false;
+          allRows.forEach(row => {
+            if (row === insertAfterRow) {
+              shift = true;
+              return;
+            }
+            if (shift) {
+              const operInput = row.querySelector(".oper-input");
+              operInput.value = parseInt(operInput.value) + 10;
+            }
+          });
+        } else {
+          // 체크된 행 없으면 맨 마지막
+          let lastOper = 0;
+          allRows.forEach(r => {
+            const v = parseInt(r.querySelector(".oper-input")?.value) || 0;
+            if (v > lastOper) lastOper = v;
+          });
+          newOper = lastOper + 10;
+        }
+
+        // 공정 옵션
+        const processOptions = processList.map(p =>
+          `<option value="${p.process_code}">${p.process_code} / ${p.process_name}</option>`
+        ).join("");
+
+        // 치공구 옵션
+        const toolOptions = toolList.map(t =>
+          `<option value="${t.tool_code}">${t.tool_code} / ${t.tool_number}</option>`
+        ).join("");
+
+        const newRowHtml = `
+          <tr class="routing-row" data-oper="${newOper}" data-id="">
+            <td><input type="checkbox" class="row-check" /></td>
+            <td>
+              <input type="number" class="form-control form-control-sm oper-input"
+                    value="${newOper}" style="width:60px;" disabled />
+            </td>
+            <td>
+              <select class="form-select form-select-sm process-code">
+                <option value="">선택</option>
+                ${processOptions}
+              </select>
+            </td>
+            <td>
+              <select class="form-select form-select-sm tool-code">
+                <option value="">선택</option>
+                ${toolOptions}
+              </select>
+            </td>
+            <td>
+              <input type="number" class="form-control form-control-sm std-time" value="0" />
+            </td>
+            <td>
+              <select class="form-select form-select-sm work-type">
+                <option value="사내">사내</option>
+                <option value="외주">외주</option>
+              </select>
+            </td>
+          </tr>
+        `;
+
+        if (insertAfterRow) {
+          insertAfterRow.insertAdjacentHTML("afterend", newRowHtml);
+        } else {
+          routingTable.insertAdjacentHTML("beforeend", newRowHtml);
+        }
+      });
+    }
+
+
+    // 삭제
+    const btnDeleteRow = document.getElementById("btnDeleteRow");
+    if (btnDeleteRow) {
+      btnDeleteRow.addEventListener("click", async () => {
+        const checkedRows = document.querySelectorAll(".row-check:checked");
+        if (!checkedRows.length) {
+          alert("삭제할 항목을 선택하세요.");
+          return;
+        }
+
+        if (!confirm("선택한 항목을 삭제하시겠습니까?")) return;
+
+        // 체크된 행 삭제 (UI에서만 제거, 저장 시 서버에서 전체 삭제 후 재삽입)
+        checkedRows.forEach(cb => {
+          cb.closest("tr").remove();
+        });
+
+        // 남은 행이 없으면 빈 행 표시
+        if (!routingTable.querySelector("tr.routing-row")) {
+          routingTable.innerHTML = `
+          <tr class="empty-row">
+            <td colspan="6" class="text-center text-muted">등록된 조립 라우팅 정보가 없습니다.</td>
+          </tr>
+        `;
+        }
+      });
+    }
+
+    // 저장
+    const btnSave = document.getElementById("btnSave");
+    if (btnSave) {
+      btnSave.addEventListener("click", async () => {
+        const rows = routingTable.querySelectorAll("tr.routing-row");
+        if (!rows.length) {
+          alert("저장할 조립 라우팅 정보가 없습니다.");
+          return;
+        }
+
+        // App. By, QA App. By 필수 검증
+        const appByUserId = document.getElementById("appByUserId")?.value;
+        const qaAppByUserId = document.getElementById("qaAppByUserId")?.value;
+
+        if (!appByUserId || !qaAppByUserId) {
+          alert("App. By와 QA App. By는 필수 입력 항목입니다.");
+          return;
+        }
+
+        // 필수 입력 체크
+        let isValid = true;
+        let errorRowNum = 0;
+        rows.forEach((row, idx) => {
+          const processCode = row.querySelector(".process-code")?.value;
+          const toolCode = row.querySelector(".tool-code")?.value;
+
+          if (!processCode || !toolCode) {
+            isValid = false;
+            errorRowNum = idx + 1;
+          }
+        });
+
+        if (!isValid) {
+          alert(`${errorRowNum}번째 행의 공정코드와 치공구코드를 모두 입력해주세요.`);
+          return;
+        }
+
+        const routingData = [];
+        rows.forEach(row => {
+          const routing_seq = parseInt(row.querySelector(".oper-input")?.value) || 0;
+          const process_code = row.querySelector(".process-code")?.value || null;
+          const tool_code = row.querySelector(".tool-code")?.value || null;
+          const std_time = parseFloat(row.querySelector(".std-time")?.value) || 0;
+          const work_type = row.querySelector(".work-type")?.value || '사내';
+
+          routingData.push({
+            routing_seq,
+            process_code,
+            tool_code,
+            std_time,
+            work_type
+          });
+        });
+
+        try {
+          const res = await fetch("/assm-routings/save", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              product_code: productCode,
+              routing_list: routingData,
+              app_by_user_id: appByUserId,
+              qa_app_by_user_id: qaAppByUserId
+            })
+          });
+
+          const result = await res.json();
+          if (result.success) {
+            alert("저장되었습니다.");
+            window.location.reload();
+          } else {
+            alert("저장 실패: " + result.message);
+          }
+        } catch (err) {
+          console.error("저장 오류:", err);
+          alert("저장 중 오류가 발생했습니다.");
+        }
+      });
+    }
+  });
+</script>

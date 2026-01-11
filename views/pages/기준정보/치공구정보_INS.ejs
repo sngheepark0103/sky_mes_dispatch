@@ -1,0 +1,62 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+  <!-- 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-tools fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">치공구 등록</h2>
+    </div>
+    <small class="text-secondary fw-semibold">기준정보 ＞ 치공구정보 ＞ 등록</small>
+  </div>
+
+  <!-- 등록 폼 -->
+  <div class="card p-4 shadow-sm">
+    <form method="POST" action="/tools/ins">
+      <div class="row g-3">
+        <!-- Tool Code -->
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Tool Code <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="tool_code" placeholder="예: T-001" required>
+        </div>
+
+        <!-- Tool Number -->
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Tool Number <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="tool_number" placeholder="예: 100-01" required>
+        </div>
+
+        <!-- Oper -->
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Oper</label>
+          <input type="text" class="form-control" name="oper" placeholder="예: OP10, OP20">
+        </div>
+
+        <!-- 고객 Tool Number -->
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">고객 Tool Number</label>
+          <input type="text" class="form-control" name="customer_tool_number" placeholder="예: C-001">
+        </div>
+
+        <!-- Property -->
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Property</label>
+          <input type="text" class="form-control" name="property" placeholder="예: 절단용, 조립용">
+        </div>
+
+        <!-- 비고 -->
+        <div class="col-md-12">
+          <label class="form-label fw-semibold">비고</label>
+          <textarea class="form-control" name="remark" rows="3" placeholder="비고를 입력하세요"></textarea>
+        </div>
+      </div>
+
+      <!-- 버튼 -->
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <a href="/tools" class="btn btn-secondary px-4">취소</a>
+        <button type="submit" class="btn btn-primary px-4">등록</button>
+      </div>
+    </form>
+  </div>
+</div>
