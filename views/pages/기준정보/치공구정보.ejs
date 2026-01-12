@@ -52,7 +52,6 @@
             <th>고객 Tool Number</th>
             <th>Property</th>
             <th>등록일</th>
-            <th style="width:80px;">관리</th>
           </tr>
         </thead>
         <tbody>
@@ -67,14 +66,11 @@
             <td><%= tool.customer_tool_number || '-' %></td>
             <td><%= tool.property || '-' %></td>
             <td><%= tool.created_at ? new Date(tool.created_at).toISOString().split('T')[0] : '-' %></td>
-            <td>
-              <a href="/tools/upd/<%= tool.id %>" class="btn btn-outline-primary btn-sm">수정</a>
-            </td>
           </tr>
           <% }); %>
           <% } else { %>
           <tr>
-            <td colspan="9" class="text-center text-muted">등록된 치공구가 없습니다.</td>
+            <td colspan="8" class="text-center text-muted">등록된 치공구가 없습니다.</td>
           </tr>
           <% } %>
         </tbody>
@@ -84,20 +80,35 @@
 </div>
 
 <script>
-  // 전체 선택
-  document.getElementById('checkAll')?.addEventListener('change', function() {
-    const checkboxes = document.querySelectorAll('.row-check');
-    checkboxes.forEach(cb => cb.checked = this.checked);
-  });
+  document.addEventListener('DOMContentLoaded', function() {
+    // ✅ 더블클릭 수정 이동
+    const table = document.querySelector('#datatable');
+    if (table) {
+      table.addEventListener('dblclick', function(e) {
+        const tr = e.target.closest('tr');
+        if (!tr) return;
+        const checkbox = tr.querySelector('.row-check');
+        if (checkbox && checkbox.value) {
+          window.location.href = `/tools/upd/${checkbox.value}`;
+        }
+      });
+    }
 
-  // 선택 삭제
-  document.getElementById('btnDelete')?.addEventListener('click', function() {
-    const checked = document.querySelectorAll('.row-check:checked');
-    if (checked.length === 0) {
-      return alert('삭제할 항목을 선택하세요.');
-    }
-    if (confirm(`선택된 ${checked.length}개 항목을 삭제하시겠습니까?`)) {
-      document.getElementById('deleteForm').submit();
-    }
+    // 전체 선택
+    document.getElementById('checkAll')?.addEventListener('change', function() {
+      const checkboxes = document.querySelectorAll('.row-check');
+      checkboxes.forEach(cb => cb.checked = this.checked);
+    });
+
+    // 선택 삭제
+    document.getElementById('btnDelete')?.addEventListener('click', function() {
+      const checked = document.querySelectorAll('.row-check:checked');
+      if (checked.length === 0) {
+        return alert('삭제할 항목을 선택하세요.');
+      }
+      if (confirm(`선택된 ${checked.length}개 항목을 삭제하시겠습니까?`)) {
+        document.getElementById('deleteForm').submit();
+      }
+    });
   });
 </script>

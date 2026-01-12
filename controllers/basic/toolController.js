@@ -105,37 +105,23 @@ export const renderToolUpdate = async (req, res) => {
 /** ✏️ 수정 처리 */
 export const updateTool = async (req, res) => {
   const { id } = req.params;
-  const { oper, tool_number, customer_tool_number, tool_code, property, remark } = req.body;
+  const { oper, tool_number, customer_tool_number, property, remark } = req.body;
 
-  if (!tool_code || !tool_number) {
+  if (!tool_number) {
     return res.send(`
       <script>
-        alert('Tool Code와 Tool Number는 필수 항목입니다.');
+        alert('Tool Number는 필수 항목입니다.');
         history.back();
       </script>
     `);
   }
 
   try {
-    // 중복 체크 (자기 자신 제외)
-    const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_TOOL} WHERE tool_code = ? AND id != ?`, [
-      tool_code,
-      id,
-    ]);
-    if (existing.length > 0) {
-      return res.send(`
-        <script>
-          alert('이미 존재하는 Tool Code입니다.');
-          history.back();
-        </script>
-      `);
-    }
-
     await db_query(
       `UPDATE ${TABLE.TB_TOOL}
-       SET oper = ?, tool_number = ?, customer_tool_number = ?, tool_code = ?, property = ?, remark = ?, updated_user_id = ?
+       SET oper = ?, tool_number = ?, customer_tool_number = ?, property = ?, remark = ?, updated_user_id = ?
        WHERE id = ?`,
-      [oper, tool_number, customer_tool_number, tool_code, property, remark, req?.user?.id ?? "system", id]
+      [oper, tool_number, customer_tool_number, property, remark, req?.user?.id ?? "system", id]
     );
 
     return res.send(`
