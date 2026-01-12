@@ -11,6 +11,96 @@
     </div>
     <small class="text-secondary fw-semibold">생산관리 ＞ 외주실적등록</small>
   </div>
+    <!-- 🔍 검색 필터 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form class="row g-2 align-items-end">
+            <!-- order no 다중검색 -->
+      <div class="border rounded p-2 mb-3 bg-light">
+        <div class="row g-2 align-items-end">
+
+          <div class="col-md-8">
+            <label class="form-label fw-semibold mb-1">
+              Order No 다중 입력
+              <small class="text-secondary ms-1">9자리 기준 자동 분할</small>
+            </label>
+            <input
+              type="text"
+              id="multiOrderInput"
+              class="form-control form-control-sm"
+              placeholder="예: 202600007 202600006"
+            >
+          </div>
+
+          <div class="col-md-2">
+            <button type="button" id="multiAddBtn" class="btn btn-primary btn-sm w-100">
+              <i class="bi bi-plus-circle me-1"></i> 추가
+            </button>
+          </div>
+
+          <div class="col-md-2">
+            <div
+              id="multiAddResultMsg"
+              class="small fw-semibold
+                <%= (typeof filters !== 'undefined' && filters.order_no_list) ? 'text-success' : '' %>"
+              style="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? '' : 'display:none;' %>"
+            >
+              <% if (typeof filters !== 'undefined' && filters.order_no_list) { %>
+                다중검색 적용중 (<%= [...new Set(filters.order_no_list.split(' '))].length %>건)
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <!-- 서버 전달용 -->
+        <input
+          type="hidden"
+          name="order_no_list"
+          id="orderNoList"
+          value="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? filters.order_no_list : '' %>"
+        >
+      </div>
+
+      
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select id="filterType" class="form-select form-select-sm">
+          <option value="part_no">Part no</option>
+          <option value="product_name">Part name</option>
+          <option value="vendor_name">외주업체</option>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력" />
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select id="filterDateType" class="form-select form-select-sm">
+          <option value="all">전체</option>
+          <option value="send_date">외주반출일</option>
+          <option value="receive_date">외주반입일</option>
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold mb-1">기간선택</label>
+        <div class="d-flex align-items-center">
+          <input type="date" id="dateStart" class="form-control form-control-sm me-2" style="width:45%;" />
+          <span class="me-2">~</span>
+          <input type="date" id="dateEnd" class="form-control form-control-sm" style="width:45%;" />
+        </div>
+      </div>
+
+      <div class="col-md-2 text-end">
+        <button type="button" class="btn btn-primary btn-sm px-4" id="searchBtn">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+    </form>
+  </div>
+
 
   <!-- 📋 외주실적 목록 -->
   <div class="card p-3 shadow-sm">
@@ -117,140 +207,3 @@
   </div>
 </div>
 
-<script>
-  document.addEventListener("DOMContentLoaded", () => {
-
-    let outsourcingData = [];
-    let noSeq = 1;
-
-    const tbody = document.querySelector("#outsourcingTable tbody");
-
-    /* --------------------------------------
-       🔹 메인 테이블 렌더링
-    -------------------------------------- */
-    const render = () => {
-      if (outsourcingData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted">외주 실적 데이터가 없습니다.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = "";
-      outsourcingData.forEach((d) => {
-        tbody.insertAdjacentHTML("beforeend", `
-        <tr>
-          <td class="text-center"><input type="checkbox" class="row-check" /></td>
-          <td>${d.no}</td>
-          <td>${d.order_no}</td>
-          <td>${d.part_no}</td>
-          <td>Part name</td>
-          <td>${d.vendor_name}</td>
-          <td class="text-end">${d.qty_out}</td>
-          <td class="text-end">${d.qty_in ?? "-"}</td>
-          <td>${d.send_date ?? "-"}</td>
-          <td>${d.receive_date ?? "-"}</td>
-          <td class="text-center">
-            ${d.state === "반출완료"
-              ? `<span class="badge bg-warning text-dark">반출완료</span>`
-              : `<span class="badge bg-success">반입완료</span>`}
-          </td>
-        </tr>
-      `);
-      });
-    };
-
-    /* --------------------------------------
-       🔹 반출등록 팝업 열기
-    -------------------------------------- */
-    document.getElementById("btnOutPopup").addEventListener("click", () => {
-      document.getElementById("barcodeOut").value = "";
-      document.getElementById("vendorOut").value = "";
-      new bootstrap.Modal(document.getElementById("modalOut")).show();
-    });
-
-    /* --------------------------------------
-       🔹 반출 등록 처리
-         ★ 수량 제거 → 자동 qty_out = 1
-    -------------------------------------- */
-    document.getElementById("btnOutSave").addEventListener("click", () => {
-      const barcode = document.getElementById("barcodeOut").value.trim();
-      const vendor = document.getElementById("vendorOut").value;
-
-      if (!barcode) return alert("바코드를 입력하세요.");
-      if (!vendor) return alert("외주업체를 선택하세요.");
-
-      // 바코드 → order_no / part_no 더미 매핑
-      const order_no = "ORD-" + barcode;
-      const part_no = "PART-" + barcode;
-
-      outsourcingData.push({
-        no: noSeq++,
-        order_no,
-        part_no,
-        vendor_name: vendor,
-        qty_out: 1, // ★ 자동 1
-        qty_in: null,
-        send_date: new Date().toISOString().slice(0, 10),
-        receive_date: null,
-        state: "반출완료"
-      });
-
-      render();
-      bootstrap.Modal.getInstance(document.getElementById("modalOut")).hide();
-    });
-
-    /* --------------------------------------
-       🔹 반입등록 팝업 열기
-    -------------------------------------- */
-    document.getElementById("btnInPopup").addEventListener("click", () => {
-      document.getElementById("barcodeIn").value = "";
-      new bootstrap.Modal(document.getElementById("modalIn")).show();
-    });
-
-    /* --------------------------------------
-       🔹 반입 처리
-    -------------------------------------- */
-    document.getElementById("btnInSave").addEventListener("click", () => {
-      const barcode = document.getElementById("barcodeIn").value.trim();
-      if (!barcode) return alert("바코드를 입력하세요.");
-
-      const order_no = "ORD-" + barcode;
-
-      // 반입 상태 업데이트
-      const target = outsourcingData.find(d => d.order_no === order_no);
-      if (!target) return alert("해당 바코드의 반출 내역이 없습니다.");
-
-      target.qty_in = target.qty_out; // 동일 수량 반입
-      target.receive_date = new Date().toISOString().slice(0, 10);
-      target.state = "반입완료";
-
-      alert("반입이 완료되었습니다.");
-
-      render();
-      bootstrap.Modal.getInstance(document.getElementById("modalIn")).hide();
-    });
-
-    /* --------------------------------------
-       🔹 반출취소 (선택삭제)
-    -------------------------------------- */
-    document.getElementById("deleteSelectedBtn").addEventListener("click", () => {
-      const selected = [...document.querySelectorAll(".row-check:checked")];
-      if (selected.length === 0) return alert("항목을 선택하세요.");
-
-      selected.forEach(chk => {
-        const row = chk.closest("tr");
-        const no = Number(row.children[1].textContent);
-
-        const data = outsourcingData.find(d => d.no === no);
-
-        if (data.state === "반입완료") {
-          alert(`No.${no} 은(는) 반입완료 상태라 취소할 수 없습니다.`);
-        } else {
-          outsourcingData = outsourcingData.filter(d => d.no !== no);
-        }
-      });
-
-      render();
-    });
-
-  });
-</script>
