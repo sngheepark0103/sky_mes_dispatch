@@ -295,19 +295,36 @@ router.get("/documents/view/:id", viewDocument);
 ──────────────────────────────── */
 
 /* 📦 자재관리 - 원자재 재고현황 */
-import { renderRawMaterialStockPage } from "./controllers/material/materialStockController.js";
-
-router.get("/materials/raw-stock", renderRawMaterialStockPage);
+import { renderRawMaterialPage,
+  deleteRawMaterialHistory,
+  rawstockdownloadSampleExcel
+ } from "./controllers/material/rawMaterialController.js";
+router.get("/materials/raw-stock", renderRawMaterialPage);
+router.post("/materials/raw-stock/delete", deleteRawMaterialHistory);
+router.get("/materials/raw-stock/sample-excel", rawstockdownloadSampleExcel);
 
 /* 📦 자재관리 - 부자재 재고현황 */
-import { renderSubMaterialStockPage } from "./controllers/material/subMaterialStockController.js";
-
-router.get("/materials/sub-stock", renderSubMaterialStockPage);
+import { renderSubMaterialPage,
+  deleteSubMaterialHistory,
+  substockdownloadSampleExcel
+ } from "./controllers/material/subMaterialController.js";
+router.get("/materials/sub-stock", renderSubMaterialPage);
+router.post("/materials/sub-stock/delete", deleteSubMaterialHistory);
+router.get("/materials/sub-stock/sample-excel", substockdownloadSampleExcel);
 
 /* 📦 자재관리 - 하드웨어 재고현황 */
-import { renderHardwareStockPage } from "./controllers/material/materialHwStockPageController.js";
+import { renderHardwareMaterialPage,
+  deleteHwMaterialHistory,
+  hwstockdownloadSampleExcel
+ } from "./controllers/material/hardwareMaterialController.js";
+router.get("/materials/hw-stock", renderHardwareMaterialPage);
+router.post("/materials/hw-stock/delete", deleteHwMaterialHistory);
+router.get("/materials/hw-stock/sample-excel", hwstockdownloadSampleExcel);
 
-router.get("/materials/hw-stock", renderHardwareStockPage);
+
+
+
+
 
 /* 📦 자재관리 - 제품 재고현황 */
 import {

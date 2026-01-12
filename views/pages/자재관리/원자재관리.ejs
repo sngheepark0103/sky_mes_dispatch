@@ -1,0 +1,304 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<%
+  /* stockItems가 컨트롤러에서 안 넘어와도 에러 안 나게 */
+  const _stockItems = (typeof stockItems !== 'undefined' && Array.isArray(stockItems))
+    ? stockItems
+    : [];
+%>
+
+<div class="main-content p-4">
+  <!-- 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-box-seam fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">원자재</h2>
+    </div>
+    <small class="text-secondary fw-semibold">자재관리 ＞ 원자재</small>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form class="row g-2 align-items-end" method="GET" action="/materials/raw-stock">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">자재코드</label>
+        <input type="text" name="material_code" class="form-control form-control-sm"
+               value="<%= filters?.material_code || '' %>">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">자재명</label>
+        <input type="text" name="material_name" class="form-control form-control-sm"
+               value="<%= filters?.material_name || '' %>">
+      </div>
+      <div class="col-md-3"></div>
+      <div class="col-md-3 text-end">
+        <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 📋 원자재 입/출고 이력 -->
+  <div class="card p-3 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="fw-bold mb-0">원자재 입/출고 이력</h6>
+
+      <!-- 🔹 우측 버튼 영역 -->
+      <div class="d-flex align-items-center gap-2">
+
+        <!-- 📥 엑셀 양식 다운로드 -->
+        <button type="button" class="btn btn-outline-success btn-sm"id="getSampleExceldBtn">
+          <i class="bi bi-download me-1"></i>
+          엑셀양식 다운로드
+        </button>
+
+        <!-- 📤 엑셀 업로드 -->
+        <button type="button" class="btn btn-success btn-sm" id="excelUploadBtn">
+          <i class="bi bi-upload me-1"></i>
+          엑셀 업로드
+        </button>
+
+        <!-- 🗑 선택 삭제 -->
+        <button type="button" class="btn btn-outline-danger btn-sm" id="deleteSelectedBtn">
+          <i class="bi bi-trash me-1"></i>
+          선택삭제
+        </button>
+      </div>
+    </div>
+
+
+    
+  <table class="table table-bordered table-hover align-middle datatable nowrap">
+        <thead class="table-light text-center">
+          <tr>
+            <th><input type="checkbox" id="checkAll" /></th>
+            <th>No</th>
+            <th>사업</th>
+            <th>PO</th>
+            <th>자재코드</th>
+            <th>MATERIAL</th>
+            <th>입/출고 수량</th>
+            <th>M TYPE</th>
+            <th>ALLOY</th>
+            <th>TEMPER</th>
+            <th>SPEC(1)</th>
+            <th>SPEC(2)</th>
+            <th>SHAPE</th>
+            <th>UI</th>
+            <th>REMARK</th>
+            <th>OD</th>
+            <th>WT</th>
+            <th>T</th>
+            <th>W</th>
+            <th>L</th>
+            <th>단위</th>
+            <th>실자재 입고일</th>
+            <th>자재 TAG</th>
+            <th>자재 Lot No</th>
+            <th>자재 Location</th>
+            <th>비고</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% if (items && items.length > 0) { %>
+            <% items.forEach((it, idx) => { %>
+              <tr>
+                <td>
+                  <input type="checkbox" class="row-check" value="<%= it.id %>">
+                </td>
+                <td><%= idx + 1 %></td>
+                <td><%= it.biz_name || '-' %></td>
+                <td><%= it.po_no || '-' %></td>
+                <td><%= it.material_code %></td>
+                <td><%= it.material_name %></td>
+
+                <td class="<%= it.io_qty > 0 ? 'text-primary' : 'text-danger' %> fw-semibold text-end">
+                  <%= it.io_qty %>
+                </td>
+
+                <td><%= it.material_type %></td>
+                <td><%= it.alloy %></td>
+                <td><%= it.temper %></td>
+                <td><%= it.spec_1 %></td>
+                <td><%= it.spec_2 || '-' %></td>
+                <td><%= it.shape %></td>
+                <td><%= it.ui %></td>
+                <td><%= it.remark %></td>
+                <td><%= it.od %></td>
+                <td><%= it.wt %></td>
+                <td><%= it.thickness_t %></td>
+                <td><%= it.width_w %></td>
+                <td><%= it.length_l %></td>
+                <td><%= it.unit %></td>
+                <td><%= it.real_in_dt || '-' %></td>
+                <td><%= it.material_tag %></td>
+                <td><%= it.material_lot_no %></td>
+                <td><%= it.material_location %></td>
+                <td><%= it.note || '-' %></td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr>
+              <td colspan="26" class="text-center text-muted">조회된 데이터가 없습니다.</td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+  </div>
+
+      <!-- 📋 원자재 테이블 -->
+  <form method="post" action="">
+    <div class="card p-3 shadow-sm  mt-5">
+    <h6 class="fw-bold mb-0">원자재 재고현황</h6>
+      <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+        <thead class="table-light">
+         <tr>
+            <th><input type="checkbox" id="checkAll" /></th>
+            <th>no</th>
+            <th>사업</th>
+            <th>PO</th>
+            <th>자재코드</th>
+            <th>MATERIAL</th>
+            <th>재고 현황</th>
+            <th>잉여 현황</th>
+            <th>총 재고</th>
+            <th>M TYPE</th>
+            <th>ALLOY</th>
+            <th>TEMPER</th>
+            <th>SPEC(1)</th>
+            <th>SPEC(2)</th>
+            <th>SHAPE</th>
+            <th>UI</th>
+            <th>REMARK</th>
+            <th>OD</th>
+            <th>WT</th>
+            <th>T</th>
+            <th>W</th>
+            <th>L</th>
+            <th>단위</th>
+            <th>실자재 입고일</th>
+            <th>자재 TAG</th>
+            <th>자재 Lot No</th>
+            <th>자재 Location</th>
+            <th>비고</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (stockItems && stockItems.length > 0) { %>
+            <% stockItems.forEach((it, idx) => { %>
+              <tr>
+                <td><input type="checkbox" class="row-check"></td>
+                <td><%= idx + 1 %></td>
+
+                <!-- 사업 / PO : 재고집계 기준에서는 통합 -->
+                <td><%= it.biz_name || '통합' %></td>
+                <td>-</td>
+
+                <!-- 자재 기본 -->
+                <td><%= it.material_code %></td>
+                <td><%= it.material_name %></td>
+
+                <!-- 재고 현황 -->
+                <td class="text-primary fw-semibold text-end">
+                  <%= it.total_stock %>
+                </td>
+
+                <!-- 잉여 현황 (일단 미사용 → - 처리) -->
+                <td class="text-danger fw-semibold text-center">-</td>
+
+                <!-- 총 재고 -->
+                <td class="fw-bold text-end">
+                  <%= it.total_stock %>
+                </td>
+
+                <!-- 자재 스펙 -->
+                <td><%= it.material_type %></td>
+                <td><%= it.alloy %></td>
+                <td><%= it.temper %></td>
+                <td><%= it.spec_1 %></td>
+                <td><%= it.spec_2 || '-' %></td>
+                <td><%= it.shape %></td>
+                <td><%= it.ui %></td>
+                <td>재고 집계</td>
+
+                <!-- 치수 -->
+                <td><%= it.od || '-' %></td>
+                <td><%= it.wt || '-' %></td>
+                <td><%= it.thickness_t || '-' %></td>
+                <td><%= it.width_w || '-' %></td>
+                <td><%= it.length_l || '-' %></td>
+
+                <!-- 기타 -->
+                <td><%= it.unit %></td>
+                <td>-</td>
+                <td>통합</td>
+                <td>LOT-ALL</td>
+                <td><%= it.material_location || '-' %></td>
+                <td>-</td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr>
+              <td colspan="28" class="text-center text-muted">
+                재고 데이터가 없습니다.
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+
+
+      </table>
+
+    </div>
+  </form>
+
+
+</div>
+
+
+<script>
+/* ===============================
+   선택 삭제
+================================ */
+document.getElementById('deleteSelectedBtn')?.addEventListener('click', async () => {
+  const checked = Array.from(document.querySelectorAll('.row-check:checked'));
+
+  if (checked.length === 0) {
+    alert('삭제할 항목을 선택하세요.');
+    return;
+  }
+
+  const ids = checked.map(chk => chk.value);
+
+  if (!confirm(`선택한 ${ids.length}건을 삭제하시겠습니까?`)) return;
+
+  try {
+    const res = await fetch('/materials/raw-stock/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids })
+    });
+
+    const result = await res.json();
+
+    if (result.success) {
+      alert('삭제가 완료되었습니다.');
+      location.reload();
+    } else {
+      alert(result.message || '삭제 실패');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('서버 오류');
+  }
+});
+
+ // 샘플 엑셀 다운로드 버튼
+    document.getElementById("getSampleExceldBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      window.location.href = "/materials/raw-stock/sample-excel";
+    });
+
+
+</script>

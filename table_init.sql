@@ -565,3 +565,91 @@ CREATE TABLE
   INDEX idx_pause_process_code (process_code),
   INDEX idx_pause_created_at (created_at)
 ) COMMENT='생산/조립 공용 일시정지 이력 테이블';
+
+
+-- 원자재 테이블
+CREATE TABLE tb_material_raw_stock (
+  id                INT AUTO_INCREMENT PRIMARY KEY COMMENT 'PK',
+  biz_name          VARCHAR(50)  COMMENT '사업',
+  po_no             VARCHAR(50)  COMMENT 'PO 번호',
+  material_code     VARCHAR(50)  NOT NULL COMMENT '자재코드',
+  material_name     VARCHAR(100) COMMENT 'MATERIAL',
+  io_qty            DECIMAL(12,3) DEFAULT 0 COMMENT '입/출고 수량 (+입고 / -출고)',
+  material_type     VARCHAR(30)  COMMENT 'M TYPE',
+  alloy             VARCHAR(30)  COMMENT 'ALLOY',
+  temper            VARCHAR(30)  COMMENT 'TEMPER',
+  spec_1            VARCHAR(50)  COMMENT 'SPEC(1)',
+  spec_2            VARCHAR(50)  COMMENT 'SPEC(2)',
+  shape             VARCHAR(30)  COMMENT 'SHAPE',
+  ui                VARCHAR(20)  COMMENT 'UI',
+  remark            VARCHAR(100) COMMENT 'REMARK',
+  od                DECIMAL(10,3) COMMENT 'OD',
+  wt                DECIMAL(10,3) COMMENT 'WT',
+  thickness_t       DECIMAL(10,3) COMMENT 'T',
+  width_w           DECIMAL(10,3) COMMENT 'W',
+  length_l          DECIMAL(10,3) COMMENT 'L',
+  unit              VARCHAR(10)  COMMENT '단위',
+  real_in_dt        DATE          COMMENT '실자재 입고일',
+  material_tag      VARCHAR(50)  COMMENT '자재 TAG',
+  material_lot_no   VARCHAR(50)  COMMENT '자재 Lot No',
+  material_location VARCHAR(50)  COMMENT '자재 Location',
+  note              VARCHAR(200) COMMENT '비고',
+  created_at        DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '등록일',
+  updated_at        DATETIME DEFAULT CURRENT_TIMESTAMP
+                              ON UPDATE CURRENT_TIMESTAMP COMMENT '수정일',
+  INDEX idx_material_code (material_code),
+  INDEX idx_po_no (po_no),
+  INDEX idx_lot_no (material_lot_no),
+  INDEX idx_tag (material_tag)
+) COMMENT='원자재 입출고 이력 및 재고 관리';
+
+-- 부자재
+CREATE TABLE tb_material_sub_stock (
+  id INT AUTO_INCREMENT PRIMARY KEY COMMENT 'PK',
+  biz_name        VARCHAR(50)  COMMENT '사업',
+  po_no           VARCHAR(50)  COMMENT 'PO 번호',
+  material_code   VARCHAR(50)  NOT NULL COMMENT '자재코드',
+  part_name       VARCHAR(100) COMMENT 'Part name',
+  description     VARCHAR(200) COMMENT 'Description',
+  material_type   VARCHAR(30)  COMMENT 'TYPE',
+  lot_no          VARCHAR(50)  COMMENT 'LOT NO',
+  io_qty          DECIMAL(12,3) DEFAULT 0 COMMENT '입/출고 수량 (+입고 / -출고)',
+  unit            VARCHAR(10)  COMMENT '단위',
+  real_in_dt      DATE         COMMENT '실자재 입고일',
+  mfg_date        DATE         COMMENT 'MFG DATE',
+  shelf_life_days INT          COMMENT 'SHELF LIFE (일)',
+  expire_date     DATE         COMMENT 'EXPIRE DATE',
+  mfg_vendor      VARCHAR(100) COMMENT 'MFG 업체',
+  hazard_yn       CHAR(1)      DEFAULT 'N' COMMENT '유해여부(Y/N)',
+  product_alias   VARCHAR(100) COMMENT '각 제품의 명칭',
+  usage_amount    DECIMAL(12,3) COMMENT '사용량 (L / kg 환산)',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_material_code (material_code),
+  KEY idx_lot_no (lot_no),
+  KEY idx_expire_date (expire_date)
+) COMMENT='부자재 입출고 이력';
+
+-- 하드웨어
+CREATE TABLE `tb_material_hw_stock` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'PK',
+  `biz_name` varchar(50) DEFAULT NULL COMMENT '사업',
+  `po_no` varchar(50) DEFAULT NULL COMMENT 'PO 번호',
+  `part_name` varchar(100) NOT NULL COMMENT 'Part name',
+  `description` varchar(200) DEFAULT NULL COMMENT 'Description',
+  `material_tag` varchar(50) DEFAULT NULL COMMENT '자재 TAG',
+  `lot_no` varchar(50) DEFAULT NULL COMMENT 'Lot No',
+  `io_qty` decimal(12,3) NOT NULL DEFAULT 0 COMMENT '구매 수량 (+입고 / -출고)',
+  `unit` varchar(20) DEFAULT NULL COMMENT '단위',
+  `real_in_dt` date DEFAULT NULL COMMENT '실자재 입고일',
+  `mfg_vendor` varchar(100) DEFAULT NULL COMMENT 'MFG 업체',
+  `note` varchar(200) DEFAULT NULL COMMENT '비고',
+  `created_at` datetime DEFAULT current_timestamp COMMENT '등록일',
+  `updated_at` datetime DEFAULT current_timestamp ON UPDATE current_timestamp COMMENT '수정일',
+  PRIMARY KEY (`id`),
+  KEY `idx_part_name` (`part_name`),
+  KEY `idx_tag` (`material_tag`),
+  KEY `idx_lot_no` (`lot_no`)
+) ENGINE=InnoDB
+DEFAULT CHARSET=utf8mb4
+COMMENT='하드웨어 입출고 이력 및 재고 관리';
