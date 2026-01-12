@@ -43,6 +43,7 @@ export const TABLE = {
   TB_ASSM_PROCESS_DOCUMENT: "tb_assm_process_document", // 조립 공정-문서 연계 테이블
   TB_ASSM_PRODUCT_ROUTING: "tb_assm_product_routing", // 조립 라우팅 정보 (제품-공정 연계)
 
+  TB_PAUSE_HISTORY: "tb_pause_history",
   // 치공구 테이블
   TB_TOOL: "tb_tool", // 치공구 정보
 };

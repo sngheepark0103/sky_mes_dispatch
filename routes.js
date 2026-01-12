@@ -538,16 +538,7 @@ import {
 router.get("/facility-repair", renderFacilityRepairPage);
 router.post("/api/facility-checks", upload.single("file"), insertFacilityCheck);
 
-router.get("/test_111", (req, res) => {
-  res.render("pages/현장단말기/생산실적등록_origin");
-});
-router.get("/test_222", (req, res) => {
-  res.render("pages/가공생산관리/생산실적등록(다중)_origin");
-});
 
-router.get("/test_333", (req, res) => {
-  res.render("pages/가공생산관리/설비부하율_origin");
-});
 
 /* 현장단말기 > [조립] 생산실적등록 */
 import {
@@ -570,5 +561,103 @@ router.post("/assm-performance/resume", resumeAssmWork);
 router.post("/assm-performance/defect", registerAssmDefect);
 router.post("/assm-performance/end", endAssmWork);
 router.get("/assm-performance/work-plan-status", getAssmWorkPlanStatus);
+
+
+
+
+/* 생산관리 > 생산 일시정지 이력 */
+import {
+  renderproductionPauseHistoryPage
+} from "./controllers/production/productionpauseHistoryController.js";
+router.get("/production-pause-history", renderproductionPauseHistoryPage);
+
+
+import {
+  renderassemblyPauseHistoryPage
+} from "./controllers/assembly/assemblypauseHistoryController.js";
+router.get("/assembly-pause-history", renderassemblyPauseHistoryPage);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+router.get("/test_111", (req, res) => {
+  res.render("pages/현장단말기/생산실적등록_origin");
+});
+router.get("/test_222", (req, res) => {
+  res.render("pages/가공생산관리/생산실적등록(다중)_origin");
+});
+
+router.get("/test_333", (req, res) => {
+  res.render("pages/가공생산관리/설비부하율_origin");
+});
+
+router.get("/test_4", (req, res) => {
+  res.render("pages/가공생산관리/생산일시정지현황");
+});
 
 export default router;

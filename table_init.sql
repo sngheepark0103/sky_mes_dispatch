@@ -538,3 +538,30 @@ CREATE TABLE
         PRIMARY KEY (id),
         UNIQUE KEY uk_tool_code (tool_code)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '치공구 정보';
+
+
+
+-- 일시정지 히스토리
+    CREATE TABLE tb_pause_history (
+  pause_id            BIGINT AUTO_INCREMENT COMMENT '일시정지 이력 ID',
+  work_type           VARCHAR(20) NOT NULL COMMENT '작업구분 (PRODUCTION, ASSEMBLY)',
+  order_no            VARCHAR(50)  NOT NULL COMMENT 'Order No',
+  product_code        VARCHAR(50)  NOT NULL COMMENT 'Part No',
+  product_name        VARCHAR(100) NOT NULL COMMENT 'Part Name',
+  process_code        VARCHAR(50)  NOT NULL COMMENT '공정 코드',
+  process_name        VARCHAR(100) NOT NULL COMMENT '공정명',
+  pause_start_dt      DATETIME     NOT NULL COMMENT '일시정지 시작시간',
+  pause_end_dt        DATETIME     DEFAULT NULL COMMENT '일시정지 종료시간',
+  pause_minutes       INT          DEFAULT NULL COMMENT '일시정지 시간(분)',
+  pause_reason        VARCHAR(255) NOT NULL COMMENT '일시정지 사유',
+  worker_1            VARCHAR(50)  DEFAULT NULL COMMENT '작업자1',
+  worker_2            VARCHAR(50)  DEFAULT NULL COMMENT '작업자2',
+  worker_3            VARCHAR(50)  DEFAULT NULL COMMENT '작업자3',
+  created_at          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록일시',
+  PRIMARY KEY (pause_id),
+  INDEX idx_pause_work_type (work_type),
+  INDEX idx_pause_order_no (order_no),
+  INDEX idx_pause_product_code (product_code),
+  INDEX idx_pause_process_code (process_code),
+  INDEX idx_pause_created_at (created_at)
+) COMMENT='생산/조립 공용 일시정지 이력 테이블';
