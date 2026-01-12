@@ -429,6 +429,40 @@ export const startAssmWork = async (req, res) => {
       return res.json({ success: false, message: "작업 대기 상태가 아닙니다." });
     }
 
+    // ========== 첫 공정 시작 시 (order_state_code가 생산_지시등록일 때) 제품 재고 확인 ==========
+    let bomMaterials = [];
+    if (order.order_state_code === STATE.생산_지시등록) {
+      // BOM에서 bom_material_type이 'product'인 자재 목록 조회 (tb_assm_product의 적용된 bom_rev 사용)
+      [bomMaterials] = await conn.query(
+        `SELECT bm.material_code, bm.qty AS bom_qty
+         FROM ${TABLE.TB_ASSM_BOM_MATERIAL} bm
+         INNER JOIN ${TABLE.TB_ASSM_PRODUCT} ap ON bm.product_code = ap.product_code AND bm.bom_rev = ap.bom_rev
+         WHERE bm.product_code = ? AND bm.bom_material_type = 'product'`,
+        [order.product_code]
+      );
+
+      // 각 자재별로 재고 확인
+      for (const bom of bomMaterials) {
+        const requiredQty = bom.bom_qty * order.qty; // 필요 수량 = BOM 소요량 × 수주 수량
+
+        // 해당 material_code의 총 가용 재고 확인
+        const [[stockSum]] = await conn.query(
+          `SELECT COALESCE(SUM(current_qty), 0) AS total_qty
+           FROM ${TABLE.TB_PRODUCT_STOCK}
+           WHERE product_code = ? AND current_qty > 0`,
+          [bom.material_code]
+        );
+
+        if (stockSum.total_qty < requiredQty) {
+          conn.release();
+          return res.json({
+            success: false,
+            message: `제품 재고 부족: ${bom.material_code} (필요: ${requiredQty}, 가용: ${stockSum.total_qty})`,
+          });
+        }
+      }
+    }
+
     // 트랜잭션 시작
     await conn.beginTransaction();
 
@@ -456,6 +490,52 @@ export const startAssmWork = async (req, res) => {
 
     // 3. tb_assm_order 상태 확인 및 업데이트 (첫 공정 작업 시작 시)
     if (order && order.order_state_code === STATE.생산_지시등록) {
+      // ========== 제품 재고 차감 실행 ==========
+      for (const bom of bomMaterials) {
+        let remainingQty = bom.bom_qty * order.qty; // 차감해야 할 수량
+
+        // 가장 오래된 재고부터 순차적으로 차감 (in_dt 기준 오름차순)
+        const [stocks] = await conn.query(
+          `SELECT id, current_qty
+           FROM ${TABLE.TB_PRODUCT_STOCK}
+           WHERE product_code = ? AND current_qty > 0
+           ORDER BY in_dt ASC`,
+          [bom.material_code]
+        );
+
+        for (const stock of stocks) {
+          if (remainingQty <= 0) break;
+
+          const deductQty = Math.min(stock.current_qty, remainingQty);
+
+          // 재고 차감
+          await conn.query(
+            `UPDATE ${TABLE.TB_PRODUCT_STOCK}
+             SET current_qty = current_qty - ?,
+                 updated_at = NOW(),
+                 updated_user_id = ?
+             WHERE id = ?`,
+            [deductQty, req?.user?.id ?? "system", stock.id]
+          );
+
+          // 출고 이력 기록
+          await conn.query(
+            `INSERT INTO ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY}
+             (stock_id, assm_order_id, out_qty, out_dt, remark, created_user_id)
+             VALUES (?, ?, ?, NOW(), ?, ?)`,
+            [
+              stock.id,
+              order_id,
+              deductQty,
+              `조립 수주 ${order_id} 첫 공정 시작 시 자동 출고`,
+              req?.user?.id ?? "system",
+            ]
+          );
+
+          remainingQty -= deductQty;
+        }
+      }
+
       // tb_assm_order 상태를 "생산_공정시작"으로 변경
       await conn.query(
         `UPDATE ${TABLE.TB_ASSM_ORDER}
