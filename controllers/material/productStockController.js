@@ -72,8 +72,8 @@ export const renderProductStockPage = async (req, res) => {
 
     const [stockList] = await db_query(stockQuery, params);
 
-    res.render("pages/자재관리/제품재고현황", {
-      title: "자재관리 - 제품재고현황",
+    res.render("pages/재고관리/제품재고현황", {
+      title: "재고관리 - 제품재고현황",
       stockList: stockList || [],
       filters: req.query,
     });

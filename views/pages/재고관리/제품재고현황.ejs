@@ -1,0 +1,313 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<style>
+  .stock-card {
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .stock-card:hover {
+    background-color: #f8f9fa;
+  }
+
+  .stock-card.active {
+    background-color: #e7f1ff;
+    border-color: #0d6efd !important;
+  }
+
+  .history-section {
+    min-height: 300px;
+  }
+
+  .tab-content {
+    border: 1px solid #dee2e6;
+    border-top: none;
+    padding: 1rem;
+    background: #fff;
+  }
+
+  .nav-tabs .nav-link.active {
+    font-weight: 600;
+  }
+</style>
+
+<div class="main-content p-4">
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-box-seam fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">제품 재고현황</h2>
+    </div>
+    <small class="text-secondary fw-semibold">자재관리 ＞ 제품재고현황</small>
+  </div>
+
+  <!-- 🔍 검색 필터 영역 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form id="searchForm" method="get" action="/product-stock" class="row g-2 align-items-end">
+
+      <!-- 검색유형 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select name="filter_type" class="form-select form-select-sm">
+          <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>제품코드</option>
+          <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>제품명</option>
+        </select>
+      </div>
+
+      <!-- 검색어 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" name="filter_keyword" class="form-control form-control-sm" placeholder="검색어 입력" value="<%= filters?.filter_keyword || '' %>">
+      </div>
+
+      <!-- 기간 -->
+      <div class="col-md-4">
+        <label class="form-label fw-semibold mb-1">입고기간</label>
+        <div class="d-flex align-items-center">
+          <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;" value="<%= filters?.date_from || '' %>">
+          <span class="mx-1">~</span>
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;" value="<%= filters?.date_to || '' %>">
+        </div>
+      </div>
+
+      <!-- 조회버튼 -->
+      <div class="col-md-4 text-end">
+        <button type="submit" class="btn btn-primary btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- 📋 상단: 제품별 재고 현황 -->
+  <div class="card p-3 shadow-sm mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-bold mb-0"><i class="bi bi-boxes me-1"></i> 제품별 재고 현황</h6>
+      <span class="badge bg-secondary">총 <%= stockList.length %>건</span>
+    </div>
+
+    <table id="stockTable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+      <thead class="table-light text-center">
+        <tr>
+          <th>No</th>
+          <th>제품코드</th>
+          <th>제품명</th>
+          <th>단가</th>
+          <th>총 입고수량</th>
+          <th>현재 재고수량</th>
+          <th>입고 건수</th>
+          <th>최근 입고일</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (stockList && stockList.length > 0) { %>
+        <% stockList.forEach(function(row, idx) { %>
+        <tr class="stock-row" data-product-code="<%= row.product_code %>" style="cursor:pointer;">
+          <td class="text-center"><%= idx + 1 %></td>
+          <td><%= row.product_code %></td>
+          <td><%= row.product_name || '-' %></td>
+          <td class="text-end"><%= row.cost ? row.cost.toLocaleString() : '-' %></td>
+          <td class="text-end"><%= row.total_in_qty ? row.total_in_qty.toLocaleString() : '0' %></td>
+          <td class="text-end fw-bold text-primary"><%= row.total_current_qty ? row.total_current_qty.toLocaleString() : '0' %></td>
+          <td class="text-center"><%= row.stock_count || 0 %></td>
+          <td class="text-center"><%= row.last_in_dt ? new Date(row.last_in_dt).toISOString().split('T')[0] : '-' %></td>
+        </tr>
+        <% }); %>
+        <% } else { %>
+        <tr>
+          <td colspan="8" class="text-center text-muted">조회된 데이터가 없습니다.</td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 📋 하단: 입/출고 이력 (탭) -->
+  <div class="card p-3 shadow-sm history-section">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-1"></i> 입/출고 이력</h6>
+      <span id="selectedProductCode" class="badge bg-primary" style="display:none;"></span>
+    </div>
+
+    <!-- 탭 네비게이션 -->
+    <ul class="nav nav-tabs" id="historyTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="in-tab" data-bs-toggle="tab" data-bs-target="#inHistory" type="button" role="tab">
+          <i class="bi bi-box-arrow-in-down me-1"></i> 입고 이력
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="out-tab" data-bs-toggle="tab" data-bs-target="#outHistory" type="button" role="tab">
+          <i class="bi bi-box-arrow-up me-1"></i> 출고 이력
+        </button>
+      </li>
+    </ul>
+
+    <!-- 탭 컨텐츠 -->
+    <div class="tab-content" id="historyTabContent">
+      <!-- 입고 이력 탭 -->
+      <div class="tab-pane fade show active" id="inHistory" role="tabpanel">
+        <table id="inHistoryTable" class="table table-bordered table-hover align-middle text-center" style="width:100%;">
+          <thead class="table-light">
+            <tr>
+              <th>No</th>
+              <th>재고ID</th>
+              <th>Order No</th>
+              <th>제품코드</th>
+              <th>제품명</th>
+              <th>입고수량</th>
+              <th>현재수량</th>
+              <th>입고일시</th>
+              <th>비고</th>
+              <th>등록자</th>
+            </tr>
+          </thead>
+          <tbody id="inHistoryBody">
+            <tr>
+              <td colspan="10" class="text-muted">상단 테이블에서 제품을 선택하세요.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 출고 이력 탭 -->
+      <div class="tab-pane fade" id="outHistory" role="tabpanel">
+        <table id="outHistoryTable" class="table table-bordered table-hover align-middle text-center" style="width:100%;">
+          <thead class="table-light">
+            <tr>
+              <th>No</th>
+              <th>출고ID</th>
+              <th>재고ID</th>
+              <th>입고 Order No</th>
+              <th>조립 Order No</th>
+              <th>제품코드</th>
+              <th>출고수량</th>
+              <th>출고일시</th>
+              <th>비고</th>
+              <th>등록자</th>
+            </tr>
+          </thead>
+          <tbody id="outHistoryBody">
+            <tr>
+              <td colspan="10" class="text-muted">상단 테이블에서 제품을 선택하세요.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    let selectedProductCode = null;
+
+    // 상단 테이블 행 클릭 이벤트
+    document.querySelectorAll('.stock-row').forEach(row => {
+      row.addEventListener('click', function() {
+        const productCode = this.dataset.productCode;
+
+        // 기존 선택 해제
+        document.querySelectorAll('.stock-row').forEach(r => r.classList.remove('table-active'));
+        // 현재 행 선택
+        this.classList.add('table-active');
+
+        selectedProductCode = productCode;
+        document.getElementById('selectedProductCode').textContent = productCode;
+        document.getElementById('selectedProductCode').style.display = 'inline';
+
+        // 입/출고 이력 조회
+        loadInHistory(productCode);
+        loadOutHistory(productCode);
+      });
+    });
+
+    // 입고 이력 조회
+    async function loadInHistory(productCode) {
+      const tbody = document.getElementById('inHistoryBody');
+      tbody.innerHTML = '<tr><td colspan="10" class="text-muted">로딩 중...</td></tr>';
+
+      try {
+        const res = await fetch(`/product-stock/in-history?product_code=${encodeURIComponent(productCode)}`);
+        const json = await res.json();
+
+        if (!json.success) {
+          tbody.innerHTML = `<tr><td colspan="10" class="text-danger">${json.message}</td></tr>`;
+          return;
+        }
+
+        if (!json.data || json.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="10" class="text-muted">입고 이력이 없습니다.</td></tr>';
+          return;
+        }
+
+        let html = '';
+        json.data.forEach((row, idx) => {
+          html += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${row.stock_id}</td>
+            <td>${row.order_id || '-'}</td>
+            <td>${row.product_code}</td>
+            <td>${row.product_name || '-'}</td>
+            <td class="text-end text-success fw-bold">+${row.in_qty?.toLocaleString() || 0}</td>
+            <td class="text-end fw-bold">${row.current_qty?.toLocaleString() || 0}</td>
+            <td>${row.in_dt || '-'}</td>
+            <td>${row.remark || '-'}</td>
+            <td>${row.created_user_id || '-'}</td>
+          </tr>
+        `;
+        });
+        tbody.innerHTML = html;
+      } catch (err) {
+        console.error('입고 이력 조회 오류:', err);
+        tbody.innerHTML = '<tr><td colspan="10" class="text-danger">조회 중 오류가 발생했습니다.</td></tr>';
+      }
+    }
+
+    // 출고 이력 조회
+    async function loadOutHistory(productCode) {
+      const tbody = document.getElementById('outHistoryBody');
+      tbody.innerHTML = '<tr><td colspan="10" class="text-muted">로딩 중...</td></tr>';
+
+      try {
+        const res = await fetch(`/product-stock/out-history?product_code=${encodeURIComponent(productCode)}`);
+        const json = await res.json();
+
+        if (!json.success) {
+          tbody.innerHTML = `<tr><td colspan="10" class="text-danger">${json.message}</td></tr>`;
+          return;
+        }
+
+        if (!json.data || json.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="10" class="text-muted">출고 이력이 없습니다.</td></tr>';
+          return;
+        }
+
+        let html = '';
+        json.data.forEach((row, idx) => {
+          html += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${row.out_history_id}</td>
+            <td>${row.stock_id}</td>
+            <td>${row.in_order_id || '-'}</td>
+            <td>${row.assm_order_id || '-'}</td>
+            <td>${row.product_code}</td>
+            <td class="text-end text-danger fw-bold">-${row.out_qty?.toLocaleString() || 0}</td>
+            <td>${row.out_dt || '-'}</td>
+            <td>${row.remark || '-'}</td>
+            <td>${row.created_user_id || '-'}</td>
+          </tr>
+        `;
+        });
+        tbody.innerHTML = html;
+      } catch (err) {
+        console.error('출고 이력 조회 오류:', err);
+        tbody.innerHTML = '<tr><td colspan="10" class="text-danger">조회 중 오류가 발생했습니다.</td></tr>';
+      }
+    }
+  });
+</script>
