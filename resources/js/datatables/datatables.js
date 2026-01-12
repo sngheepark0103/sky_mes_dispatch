@@ -36,6 +36,7 @@ $(document).ready(function () {
       autoWidth: false,   
       //colReorder: {fixedColumnsLeft: 1},
       pageLength: 10,
+      colResize: true,
       language: {
         emptyTable: "데이터가 없습니다.",
         info: "총 _TOTAL_개 중 _START_ ~ _END_ 표시",
@@ -68,6 +69,53 @@ $(document).ready(function () {
       document.execCommand("copy");
       $temp.remove();
     };
+
+    const enableColResize = ($table) => {
+      const $thead = $table.find("thead");
+      const $headerCells = $thead.find("th");
+      if (!$headerCells.length) return;
+
+      let $colgroup = $table.find("colgroup");
+      if (!$colgroup.length) {
+        $colgroup = $("<colgroup></colgroup>");
+        $headerCells.each(() => $colgroup.append("<col>"));
+        $table.prepend($colgroup);
+      }
+
+      $headerCells.each((i, th) => {
+        const $th = $(th);
+        const $col = $colgroup.find("col").eq(i);
+        if (!$col.attr("style")) {
+          $col.css("width", $th.outerWidth());
+        }
+
+        if ($th.find(".col-resize-handle").length) return;
+        $th.css("position", "relative");
+
+        const $handle = $("<span class=\"col-resize-handle\"></span>");
+        $th.append($handle);
+
+        $handle.on("mousedown", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const startX = e.pageX;
+          const startWidth = $th.outerWidth();
+          const minWidth = 30;
+
+          $(document).on("mousemove.colresize", (ev) => {
+            const diff = ev.pageX - startX;
+            const newWidth = Math.max(minWidth, startWidth + diff);
+            $col.css("width", newWidth);
+          });
+
+          $(document).on("mouseup.colresize", () => {
+            $(document).off(".colresize");
+          });
+        });
+      });
+    };
+
+    enableColResize($table);
 
      /* ==================================================
        ✅ 셀 단위 선택 (핵심)
@@ -279,6 +327,15 @@ $(document).ready(function () {
           color: #777;
           font-size: 13px;
           opacity: 0.7;
+        }
+        .col-resize-handle {
+          position: absolute;
+          right: 0;
+          top: 0;
+          height: 100%;
+          width: 6px;
+          cursor: col-resize;
+          z-index: 2;
         }
       </style>
     `;
