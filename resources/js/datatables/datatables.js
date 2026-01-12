@@ -1,8 +1,9 @@
-// /resources/js/datatables/datatables.js
+﻿// /resources/js/datatables/datatables.js
 $(document).ready(function () {
 
   $(".datatable").each(function () {
     const $table = $(this);
+    let selectedCell = null;
 
     /* --------------------------------------------------
       ⭐ 이미 초기화된 DataTable이면 재초기화 방지
@@ -54,54 +55,102 @@ $(document).ready(function () {
       },
     });
 
-    /* --------------------------------------------------
-      ⭐ 헤더 아이콘
-    -------------------------------------------------- */
-    /*
-    $table.find("thead th").each(function (i) {
-      const $th = $(this);
-      if (!$th.find(".header-icon").length) {
-        const icon = (i === 0) ? " " : "≡";
-        $th.prepend(`<span class="header-icon">${icon}</span>`);
+     /* ==================================================
+       ✅ 셀 단위 선택 (핵심)
+    ================================================== */
+    $table.on("click", "tbody td", function (e) {
+
+      // 체크박스 / 빈 row 무시
+      // if ($(e.target).is('input[type="checkbox"]')) return;
+      const $cell = $(this);
+      const $row = $cell.closest("tr");
+      if ($row.hasClass("empty-row")) return;
+
+      const isCheckbox = $(e.target).is('input[type="checkbox"]');
+      const $checkbox = $row.find("input.row-check");
+
+      if (!isCheckbox && $checkbox.length && $checkbox.prop("checked")) {
+        selectedCell && selectedCell.css("box-shadow", "");
+        selectedCell && selectedCell.removeAttr("data-selected-cell");
+        selectedCell = null;
+        $checkbox.prop("checked", false).trigger("change");
+        e.stopPropagation();
+        return;
       }
+
+      // 🔥 기존 선택 셀 제거
+      if (selectedCell) {
+        selectedCell.css("box-shadow", "");
+        selectedCell.removeAttr("data-selected-cell");
+      }
+
+      // 🔥 현재 셀만 선택
+      $cell
+        .attr("data-selected-cell", "Y")
+        .css("box-shadow", "inset 0 0 0 2px #0d6efd");
+
+      selectedCell = $cell;
+
+      if ($checkbox.length && !isCheckbox) {
+        if (!$checkbox.prop("checked")) {
+          $checkbox.prop("checked", true).trigger("change");
+        } else {
+          $row.addClass("selected");
+        }
+      }
+
+
+      // ❗ row 클릭 이벤트로 전파 차단 (중요)
+      e.stopPropagation();
     });
-*/
+
+    /* ==================================================
+       ✅ 테이블 밖 클릭 → 셀 선택 해제
+    ================================================== */
+    $(document).on("click", function (e) {
+      if ($(e.target).closest(".datatable").length) return;
+      if (!selectedCell) return;
+
+      selectedCell.css("box-shadow", "");
+      selectedCell.removeAttr("data-selected-cell");
+      selectedCell = null;
+    });
+
     /* --------------------------------------------------
       ⭐ 여러 개 행 선택 가능 + 토글 선택
     -------------------------------------------------- */
-    let selectedCell = null;
+
 
    $table.on("click", "tbody tr", function (e) {
-  
-  // 🔥 특정 페이지에서 선택 비활성화
-  if (window.disableRowSelect) return;
+    if (window.disableRowSelect) return;
+    const $row = $(this);
+    if ($row.hasClass("empty-row")) return;
+    const $checkbox = $row.find("input.row-check");
+    const isCheckbox = $(e.target).is('input[type="checkbox"]');
+    if (isCheckbox) {
+      $row.toggleClass("selected", $checkbox.is(":checked"));
+    }
+    if (!isCheckbox) {
+      const newState = !$checkbox.prop("checked");
+      $checkbox.prop("checked", newState);
+      $row.toggleClass("selected", newState);
+    }
+  });
 
-  const $row = $(this);
-  if ($row.hasClass("empty-row")) return;
-
-  const $checkbox = $row.find("input.row-check");
-  const isCheckbox = $(e.target).is('input[type="checkbox"]');
-
-  if (isCheckbox) {
-    $row.toggleClass("selected", $checkbox.is(":checked"));
-  }
-
-  if (!isCheckbox) {
-    const newState = !$checkbox.prop("checked");
-    $checkbox.prop("checked", newState);
-    $row.toggleClass("selected", newState);
-  }
-
-});
-
-
-    /* --------------------------------------------------
-      ⭐ 개별 체크박스
-    -------------------------------------------------- */
+/* ==================================================
+       체크박스 row 선택 (기존 로직 유지)
+    ================================================== */
     $table.on("change", "input.row-check", function () {
       const $row = $(this).closest("tr");
       $row.toggleClass("selected", $(this).is(":checked"));
     });
+
+    $(document).on("change", "#checkAll", function () {
+      const check = $(this).is(":checked");
+      $table.find("tbody input.row-check").prop("checked", check);
+      $table.find("tbody tr").toggleClass("selected", check);
+    });
+ 
 
     /* --------------------------------------------------
       ⭐ 전체 선택 / 전체 해제

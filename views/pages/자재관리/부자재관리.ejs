@@ -128,7 +128,6 @@
     <table class="table table-bordered table-hover align-middle datatable nowrap">
       <thead class="table-light text-center">
         <tr>
-          <th><input type="checkbox" id="checkAll" /></th>
           <th>No</th>
           <th>사업</th>
           <th>PO</th>
@@ -153,7 +152,6 @@
         <% if (stockItems && stockItems.length > 0) { %>
           <% stockItems.forEach((it, idx) => { %>
             <tr>
-              <td><input type="checkbox" class="row-check"></td>
               <td class="text-center"><%= idx + 1 %></td>
               <td><%= it.biz_name || '통합' %></td>
               <td><%= it.po_no || '-' %></td>

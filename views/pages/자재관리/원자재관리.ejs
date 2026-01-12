@@ -154,7 +154,6 @@
       <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
         <thead class="table-light">
          <tr>
-            <th><input type="checkbox" id="checkAll" /></th>
             <th>no</th>
             <th>사업</th>
             <th>PO</th>
@@ -188,7 +187,6 @@
           <% if (stockItems && stockItems.length > 0) { %>
             <% stockItems.forEach((it, idx) => { %>
               <tr>
-                <td><input type="checkbox" class="row-check"></td>
                 <td><%= idx + 1 %></td>
 
                 <!-- 사업 / PO : 재고집계 기준에서는 통합 -->
@@ -240,7 +238,7 @@
             <% }) %>
           <% } else { %>
             <tr>
-              <td colspan="28" class="text-center text-muted">
+              <td colspan="27" class="text-center text-muted">
                 재고 데이터가 없습니다.
               </td>
             </tr>

@@ -103,11 +103,6 @@ table.dataTable tbody tr:hover {
   background-color: #e9ecef;
 }
 
-table.dataTable tbody tr.selected,
-table.dataTable tbody tr.selected td {
-  background-color: #b0d0eb !important;
-}
-
 /* Column Drag */
 th.reorder-handle {
   position: relative;
