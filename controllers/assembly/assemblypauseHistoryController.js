@@ -7,35 +7,44 @@ import { db_query } from "../../database/connection.js";
  * - Order No 다중검색 + 검색유형 콤보박스 지원
  */
 export const renderassemblyPauseHistoryPage = async (req, res) => {
-  const {
-    work_type = "조립",
-    order_no_list,
-    filter_type,
-    filter_keyword
-  } = req.query;
+  const { work_type = "ASSEMBLY", order_no_list, filter_type, filter_keyword } = req.query;
 
   try {
     /* ------------------------------------------------------
-       📌 기본 쿼리
+       📌 기본 쿼리 - 관련 테이블 JOIN
     ------------------------------------------------------ */
     let query = `
       SELECT
-        pause_id,
-        work_type,
-        order_no,
-        product_code,
-        product_name,
-        process_code,
-        process_name,
-        DATE_FORMAT(pause_start_dt, '%Y-%m-%d %H:%i') AS pause_start_dt,
-        DATE_FORMAT(pause_end_dt, '%Y-%m-%d %H:%i')   AS pause_end_dt,
-        CONCAT(pause_minutes, '분')                   AS pause_minutes,
-        pause_reason,
-        worker_1,
-        worker_2,
-        worker_3
-      FROM ${TABLE.TB_PAUSE_HISTORY}
-      WHERE work_type = ?
+        ph.pause_id,
+        ph.work_type,
+        ph.order_no,
+        ph.product_code,
+        COALESCE(p.product_name, ph.product_name) AS product_name,
+        ph.process_code,
+        COALESCE(pr.process_name, ph.process_name) AS process_name,
+        DATE_FORMAT(ph.pause_start_dt, '%Y-%m-%d %H:%i') AS pause_start_dt,
+        DATE_FORMAT(ph.pause_end_dt, '%Y-%m-%d %H:%i')   AS pause_end_dt,
+        CASE 
+          WHEN ph.pause_minutes IS NOT NULL THEN CONCAT(ph.pause_minutes, '분')
+          ELSE NULL
+        END AS pause_minutes,
+        ph.pause_reason,
+        ph.worker_1,
+        ph.worker_2,
+        ph.worker_3,
+        u1.user_name AS worker_1_name,
+        u2.user_name AS worker_2_name,
+        u3.user_name AS worker_3_name,
+        o.qty AS order_qty,
+        DATE_FORMAT(o.closing_dt, '%Y-%m-%d') AS closing_dt
+      FROM ${TABLE.TB_PAUSE_HISTORY} ph
+      LEFT JOIN ${TABLE.TB_ASSM_ORDER} o ON ph.order_no COLLATE utf8mb4_general_ci = o.id COLLATE utf8mb4_general_ci
+      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p ON ph.product_code COLLATE utf8mb4_general_ci = p.product_code COLLATE utf8mb4_general_ci
+      LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON ph.process_code COLLATE utf8mb4_general_ci = pr.process_code COLLATE utf8mb4_general_ci
+      LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON ph.worker_1 COLLATE utf8mb4_general_ci = u1.user_id COLLATE utf8mb4_general_ci
+      LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON ph.worker_2 COLLATE utf8mb4_general_ci = u2.user_id COLLATE utf8mb4_general_ci
+      LEFT JOIN ${TABLE.TB_USER_INFO} u3 ON ph.worker_3 COLLATE utf8mb4_general_ci = u3.user_id COLLATE utf8mb4_general_ci
+      WHERE ph.work_type = ?
     `;
     const params = [work_type];
 
@@ -54,7 +63,7 @@ export const renderassemblyPauseHistoryPage = async (req, res) => {
       }
 
       if (orderNos.length > 0) {
-        query += ` AND order_no IN (${orderNos.map(() => "?").join(", ")})`;
+        query += ` AND ph.order_no IN (${orderNos.map(() => "?").join(", ")})`;
         params.push(...orderNos);
       }
     }
@@ -67,39 +76,42 @@ export const renderassemblyPauseHistoryPage = async (req, res) => {
 
       switch (filter_type) {
         case "order_no":
-          query += ` AND order_no LIKE ?`;
+          query += ` AND ph.order_no LIKE ?`;
           params.push(keyword);
           break;
 
         case "product_code":
-          query += ` AND product_code LIKE ?`;
+          query += ` AND ph.product_code LIKE ?`;
           params.push(keyword);
           break;
 
         case "product_name":
-          query += ` AND product_name LIKE ?`;
-          params.push(keyword);
+          query += ` AND (ph.product_name LIKE ? OR p.product_name LIKE ?)`;
+          params.push(keyword, keyword);
           break;
 
         case "process":
-          query += ` AND (process_code LIKE ? OR process_name LIKE ?)`;
-          params.push(keyword, keyword);
+          query += ` AND (ph.process_code LIKE ? OR ph.process_name LIKE ? OR pr.process_name LIKE ?)`;
+          params.push(keyword, keyword, keyword);
           break;
 
         case "worker":
           query += `
             AND (
-              worker_1 LIKE ?
-              OR worker_2 LIKE ?
-              OR worker_3 LIKE ?
+              ph.worker_1 LIKE ?
+              OR ph.worker_2 LIKE ?
+              OR ph.worker_3 LIKE ?
+              OR u1.user_name LIKE ?
+              OR u2.user_name LIKE ?
+              OR u3.user_name LIKE ?
             )
           `;
-          params.push(keyword, keyword, keyword);
+          params.push(keyword, keyword, keyword, keyword, keyword, keyword);
           break;
       }
     }
 
-    query += ` ORDER BY pause_start_dt DESC, pause_id DESC`;
+    query += ` ORDER BY ph.pause_start_dt DESC, ph.pause_id DESC`;
 
     /* ------------------------------------------------------
        📌 실행
@@ -116,10 +128,9 @@ export const renderassemblyPauseHistoryPage = async (req, res) => {
         work_type,
         order_no_list,
         filter_type,
-        filter_keyword
-      }
+        filter_keyword,
+      },
     });
-
   } catch (err) {
     /* ------------------------------------------------------
        ❌ 에러 로그
@@ -127,12 +138,12 @@ export const renderassemblyPauseHistoryPage = async (req, res) => {
     console.error("❌ 조립/조립 일시정지 조회 오류", {
       page: "renderassemblyPauseHistoryPage",
       params: req.query,
-      error: err
+      error: err,
     });
 
     return res.status(500).render("error/error", {
       message: "일시정지 이력 조회 중 오류가 발생했습니다.",
-      error: err
+      error: err,
     });
   }
 };

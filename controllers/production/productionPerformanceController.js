@@ -543,7 +543,12 @@ export const pauseWork = async (req, res) => {
 
     // 1. 현재 실적 상태 확인
     const [[performance]] = await conn.query(
-      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} WHERE order_id = ? AND routing_seq = ?`,
+      `SELECT pp.*, o.product_code, p.product_name, pr.process_name
+       FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
+       LEFT JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
+       LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
+       LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
+       WHERE pp.order_id = ? AND pp.routing_seq = ?`,
       [orderIdStr, routingSeqNum]
     );
 
@@ -570,9 +575,24 @@ export const pauseWork = async (req, res) => {
       [PERFORMANCE_STATE.작업_일시정지, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
     );
 
-    // TODO:: 일시정지 사유 INSERT (추후 추가 예정)
-    // pauseReasonStr 변수에 일시정지 사유가 저장되어 있음
-    // 예: await conn.query(`INSERT INTO tb_pause_history (order_id, routing_seq, pause_reason, ...) VALUES (?, ?, ?, ...)`, [orderIdStr, routingSeqNum, pauseReasonStr, ...]);
+    // 3. tb_pause_history에 일시정지 이력 INSERT
+    await conn.query(
+      `INSERT INTO ${TABLE.TB_PAUSE_HISTORY}
+        (work_type, order_no, product_code, product_name, process_code, process_name,
+         pause_start_dt, pause_reason, worker_1, worker_2)
+       VALUES (?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?)`,
+      [
+        "PRODUCTION",
+        orderIdStr,
+        performance.product_code || "",
+        performance.product_name || "",
+        performance.process_code || "",
+        performance.process_name || "",
+        pauseReasonStr,
+        performance.worker_user_id || null,
+        performance.sub_worker_user_id || null,
+      ]
+    );
 
     // 트랜잭션 커밋
     await conn.commit();
@@ -645,6 +665,20 @@ export const resumeWork = async (req, res) => {
            updated_user_id = ?
        WHERE order_id = ? AND routing_seq = ?`,
       [PERFORMANCE_STATE.작업_시작, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
+
+    // 3. tb_pause_history에서 가장 최근 일시정지 이력 UPDATE (종료시간, 일시정지 시간 기록)
+    await conn.query(
+      `UPDATE ${TABLE.TB_PAUSE_HISTORY}
+       SET pause_end_dt = NOW(),
+           pause_minutes = TIMESTAMPDIFF(MINUTE, pause_start_dt, NOW())
+       WHERE work_type = 'PRODUCTION'
+         AND order_no = ?
+         AND process_code = ?
+         AND pause_end_dt IS NULL
+       ORDER BY pause_id DESC
+       LIMIT 1`,
+      [orderIdStr, performance.process_code]
     );
 
     // 트랜잭션 커밋

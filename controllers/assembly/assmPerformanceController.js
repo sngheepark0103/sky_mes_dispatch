@@ -598,7 +598,12 @@ export const pauseAssmWork = async (req, res) => {
 
     // 1. 현재 실적 상태 확인
     const [[performance]] = await conn.query(
-      `SELECT * FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} WHERE order_id = ? AND routing_seq = ?`,
+      `SELECT pp.*, o.product_code, p.product_name, pr.process_name
+       FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
+       LEFT JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
+       LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
+       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
+       WHERE pp.order_id = ? AND pp.routing_seq = ?`,
       [orderIdStr, routingSeqNum]
     );
 
@@ -612,6 +617,8 @@ export const pauseAssmWork = async (req, res) => {
       return res.json({ success: false, message: "작업 중 상태에서만 일시정지할 수 있습니다." });
     }
 
+    const pauseReasonStr = pause_reason.trim();
+
     // 트랜잭션 시작
     await conn.beginTransaction();
 
@@ -623,6 +630,26 @@ export const pauseAssmWork = async (req, res) => {
            updated_user_id = ?
        WHERE order_id = ? AND routing_seq = ?`,
       [PERFORMANCE_STATE.작업_일시정지, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
+
+    // 3. tb_pause_history에 일시정지 이력 INSERT
+    await conn.query(
+      `INSERT INTO ${TABLE.TB_PAUSE_HISTORY}
+        (work_type, order_no, product_code, product_name, process_code, process_name,
+         pause_start_dt, pause_reason, worker_1, worker_2, worker_3)
+       VALUES (?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?)`,
+      [
+        "ASSEMBLY",
+        orderIdStr,
+        performance.product_code || "",
+        performance.product_name || "",
+        performance.process_code || "",
+        performance.process_name || "",
+        pauseReasonStr,
+        performance.worker_user_id_1 || null,
+        performance.worker_user_id_2 || null,
+        performance.worker_user_id_3 || null,
+      ]
     );
 
     // 트랜잭션 커밋
@@ -696,6 +723,20 @@ export const resumeAssmWork = async (req, res) => {
            updated_user_id = ?
        WHERE order_id = ? AND routing_seq = ?`,
       [PERFORMANCE_STATE.작업_시작, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
+
+    // 3. tb_pause_history에서 가장 최근 일시정지 이력 UPDATE (종료시간, 일시정지 시간 기록)
+    await conn.query(
+      `UPDATE ${TABLE.TB_PAUSE_HISTORY}
+       SET pause_end_dt = NOW(),
+           pause_minutes = TIMESTAMPDIFF(MINUTE, pause_start_dt, NOW())
+       WHERE work_type = 'ASSEMBLY'
+         AND order_no = ?
+         AND process_code = ?
+         AND pause_end_dt IS NULL
+       ORDER BY pause_id DESC
+       LIMIT 1`,
+      [orderIdStr, performance.process_code]
     );
 
     // 트랜잭션 커밋
