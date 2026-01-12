@@ -185,6 +185,7 @@ CREATE TABLE
         email varchar(100) DEFAULT NULL COMMENT '이메일',
         created_at datetime DEFAULT current_timestamp() COMMENT '등록일',
         password varchar(255) NOT NULL COMMENT '비밀번호',
+        menu_permissions LONGTEXT NOT NULL COMMENT '메뉴 권한 (/ 기준 메뉴명 리스트)',
         PRIMARY KEY (user_id),
         KEY idx_user_name (user_name),
         KEY idx_department (department),

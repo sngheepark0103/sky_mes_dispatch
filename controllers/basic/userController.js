@@ -54,6 +54,7 @@ export const authLogin = async (req, res) => {
     email: user.email,
     department: user.department,
     position: user.position,
+    menu_permissions: user.menu_permissions,
   };
 
   await insertLoginLog(user.user_id, ACTION.로그인, req.ip);
@@ -68,6 +69,178 @@ export const authLogout = async (req, res) => {
   }
   await req.session.destroy();
   res.redirect("/auth/login");
+};
+
+export const renderPermissionPage = async (req, res) => {
+  const { search_field, keyword } = req.query;
+  const fieldMap = {
+    user_id: "user_id",
+    user_name: "user_name",
+    department: "department",
+  };
+
+  let query = `SELECT user_id, user_name, department, position, email, menu_permissions FROM ${TABLE.TB_USER_INFO} WHERE 1=1`;
+  const params = [];
+
+  const trimmedKeyword = keyword?.trim();
+  if (search_field && trimmedKeyword && fieldMap[search_field]) {
+    query += ` AND ${fieldMap[search_field]} LIKE ?`;
+    params.push(`%${trimmedKeyword}%`);
+  }
+
+  query += " ORDER BY created_at DESC";
+  const [rows] = await db_query(query, params);
+
+  const normalizeMenuValue = (label) => label.replace(/[\[\]\s]/g, "");
+
+  const menuGroups = [
+    {
+      title: "기준정보",
+      items: [
+        "[생산] 제품정보",
+        "[생산] 공정정보",
+        "[생산] BOM정보",
+        "[생산] 라우팅정보",
+        "[조립] 제품정보",
+        "[조립] 공정정보",
+        "[조립] BOM정보",
+        "[조립] 라우팅정보",
+        "자재정보",
+        "설비정보",
+        "사용자정보",
+        "거래처정보",
+        "치공구정보",
+        "권한관리",
+        "일일가동률관리",
+      ].map((label) => ({ label, value: normalizeMenuValue(label) })),
+    },
+    {
+      title: "자재관리",
+      items: ["원자재관리", "부자재관리", "하드웨어관리"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "영업관리",
+      items: ["예상수주", "[생산] 일반수주", "[조립] 일반수주"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "기술관리",
+      items: ["도면관리"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "가공생산관리",
+      items: [
+        "생산지시",
+        "생산실적등록",
+        "가공생산지시현황",
+        "품목별공정진행현황",
+        "공정별진행현황",
+        "공정별생산매출집계",
+        "설비 부하율",
+        "예상 설비 부하율",
+        "생산 일시정지 현황",
+      ].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "조립생산관리",
+      items: [
+        "생산지시",
+        "생산실적등록",
+        "생산지시현황",
+        "품목별공정진행현황",
+        "공정별진행현황",
+        "조립 일시정지 현황",
+      ].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "출하관리",
+      items: ["출하등록", "출하현황", "마감현황"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "재고관리",
+      items: ["제품 재고현황"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "설비관리",
+      items: ["설비수리이력"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "현장실적",
+      items: ["[생산] 실적등록", "[조립] 실적등록"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "품질관리",
+      items: ["불량관리", "불량현황"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "시스템관리",
+      items: ["로그인로그", "에러코드관리"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "SCM관리",
+      items: ["견적실적등록", "견적실적현황"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+    {
+      title: "KPI",
+      items: ["설비가동률", "조립리드타임"].map((label) => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
+    },
+  ];
+
+  return res.render("pages/기준정보/권한관리", {
+    title: "기준정보 - 권한관리",
+    users: rows,
+    menuGroups,
+    filters: { search_field, keyword },
+  });
+};
+
+export const updateUserMenuPermissions = async (req, res) => {
+  const { user_id, menu_permissions } = req.body;
+  if (!user_id) {
+    return res.status(400).json({ success: false, message: "user_id required" });
+  }
+
+  const query = `UPDATE ${TABLE.TB_USER_INFO} SET menu_permissions = ? WHERE user_id = ?`;
+  await db_query(query, [menu_permissions || "", user_id]);
+  return res.json({ success: true });
 };
 
 /** 사용자 목록 조회 + 검색 */
@@ -125,7 +298,8 @@ export const insertUser = async (req, res) => {
       `);
   }
 
-  const hashedPassword = await hashPassword(password);
+  const rawPassword = password?.trim() || "123456";
+  const hashedPassword = await hashPassword(rawPassword);
 
   let query = `
       INSERT INTO ${TABLE.TB_USER_INFO} 

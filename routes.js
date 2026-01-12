@@ -177,6 +177,8 @@ import {
   renderLoginPage,
   authLogin,
   authLogout,
+  renderPermissionPage,
+  updateUserMenuPermissions,
 } from "./controllers/basic/userController.js";
 
 router.get("/users", getAllUsers);
@@ -185,6 +187,10 @@ router.post("/users/ins", insertUser);
 router.get("/users/upd/:user_id", renderUserUpdate);
 router.post("/users/upd/:user_id", updateUser);
 router.post("/users/delete", batchDeleteUsers);
+
+// 권한관리
+router.get("/permissions", renderPermissionPage);
+router.post("/permissions/update", updateUserMenuPermissions);
 
 router.get("/auth/login", renderLoginPage);
 router.post("/auth/login", authLogin);

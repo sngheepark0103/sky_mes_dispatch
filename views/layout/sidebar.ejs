@@ -61,6 +61,7 @@
       <a href="/users">사용자정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
       <a href="/customers">거래처정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
       <a href="/tools">치공구정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
+      <a href="/permissions">권한관리<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
       <a href="/daily-capacity">표준공수관리<i class="bi bi-x-circle-fill menu-icon icon-done"></i> </a>
     </div>
   </div>
@@ -270,6 +271,51 @@
         main.style.width = "auto";
 
         main.style.paddingTop = "80px";
+      }
+    });
+  });
+</script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const permRaw = <%- JSON.stringify(user?.menu_permissions || "") %>;
+    if (!permRaw) {
+      document.querySelectorAll(".sidebar .submenu a").forEach((link) => {
+        link.style.display = "none";
+      });
+      document.querySelectorAll(".sidebar .menu-item").forEach((item) => {
+        item.style.display = "none";
+      });
+      return;
+    }
+
+    const normalize = (text) =>
+      (text || "")
+        .replace(/[\[\]\s]/g, "")
+        .replace(/\s+/g, "")
+        .trim();
+
+    const allowSet = new Set(
+      permRaw
+        .split("/")
+        .map((item) => normalize(item))
+        .filter(Boolean)
+    );
+
+    const menuItems = document.querySelectorAll(".sidebar .submenu a");
+    menuItems.forEach((link) => {
+      const label = normalize(link.textContent);
+      if (!allowSet.has(label)) {
+        link.style.display = "none";
+      }
+    });
+
+    document.querySelectorAll(".sidebar .menu-item").forEach((item) => {
+      const hasVisible = Array.from(
+        item.querySelectorAll(".submenu a")
+      ).some((link) => link.style.display !== "none");
+      if (!hasVisible) {
+        item.style.display = "none";
       }
     });
   });

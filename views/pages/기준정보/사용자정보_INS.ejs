@@ -13,14 +13,14 @@
       <small class="text-secondary fw-semibold">기준정보 ＞ 사용자정보</small>
     </div>
     <div class="card p-4 shadow-sm">
-      <form method="POST" action="/users/ins" class="row g-3">
+      <form method="POST" action="/users/ins" class="row g-3" autocomplete="off">
         <div class="col-md-4">
           <label class="form-label fw-semibold">사용자ID</label>
-          <input type="text" name="user_id" class="form-control form-control-sm" required placeholder="예: admin" />
+          <input type="text" name="user_id" class="form-control form-control-sm" required placeholder="예: admin" autocomplete="off" />
         </div>
         <div class="col-md-4">
           <label class="form-label fw-semibold">사용자명</label>
-          <input type="text" name="user_name" class="form-control form-control-sm" required placeholder="예: 홍길동" />
+          <input type="text" name="user_name" class="form-control form-control-sm" required placeholder="예: 홍길동" autocomplete="off" />
         </div>
         <div class="col-md-4">
           <label class="form-label fw-semibold">부서명</label>
@@ -40,7 +40,7 @@
         </div>
         <div class="col-md-4">
           <label class="form-label fw-semibold">password</label>
-          <input type="password" name="password" class="form-control form-control-sm" required placeholder="password" />
+          <input type="password" name="password" class="form-control form-control-sm" placeholder="미입력 시 123456" autocomplete="new-password" />
         </div>
         <div class="col-12 text-end mt-3">
           <a href="/users" class="btn btn-secondary btn-sm px-4">목록</a>
