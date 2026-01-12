@@ -35,8 +35,7 @@ $(document).ready(function () {
       responsive: true,
       autoWidth: false,   
       //colReorder: {fixedColumnsLeft: 1},
-      pageLength: 15,
-
+      pageLength: 10,
       language: {
         emptyTable: "데이터가 없습니다.",
         info: "총 _TOTAL_개 중 _START_ ~ _END_ 표시",
@@ -54,6 +53,21 @@ $(document).ready(function () {
         },
       },
     });
+
+    const copyTextToClipboard = (text) => {
+      if (!text) return;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text);
+        return;
+      }
+
+      const $temp = $("<textarea>");
+      $("body").append($temp);
+      $temp.val(text).trigger("select");
+      document.execCommand("copy");
+      $temp.remove();
+    };
 
      /* ==================================================
        ✅ 셀 단위 선택 (핵심)
@@ -167,7 +181,7 @@ $(document).ready(function () {
     $(document).on("keydown", function (e) {
       if (e.ctrlKey && e.key.toLowerCase() === "c") {
         if (selectedCell && !selectedCell.closest("tr").hasClass("empty-row")) {
-          navigator.clipboard.writeText(selectedCell.text().trim());
+          copyTextToClipboard(selectedCell.text().trim());
           selectedCell.addClass("copied");
           setTimeout(() => selectedCell.removeClass("copied"), 300);
         }
@@ -191,6 +205,7 @@ $(document).ready(function () {
           <ul class="list-unstyled mb-0">
             <li data-action="copy-cell">셀 복사</li>
             <li data-action="copy-row">행 전체 복사</li>
+            <li data-action="excel-download">엑셀 다운로드</li>
           </ul>
         </div>
       `;
@@ -218,9 +233,13 @@ $(document).ready(function () {
       const text = selectedCell ? selectedCell.text().trim() : "";
 
       if (action === "copy-cell") {
-        navigator.clipboard.writeText(text);
+        copyTextToClipboard(text);
       } else if (action === "copy-row") {
-        navigator.clipboard.writeText(selectedCell.closest("tr").text().trim());
+        copyTextToClipboard(selectedCell.closest("tr").text().trim());
+      } else if (action === "excel-download") {
+        if (table && table.button) {
+          table.button(".buttons-excel").trigger();
+        }
       }
 
       $(".custom-context-menu").remove();

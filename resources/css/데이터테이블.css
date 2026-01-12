@@ -144,7 +144,9 @@ table.dataTable thead th::after {
 
 /* 기타 */
 .dataTables_wrapper .dt-buttons {
-  display: none !important;
+  display: inline-flex;
+  gap: 6px;
+  margin: 6px 0;
 }
 
 table.dataTable thead th.sorting,
