@@ -4,30 +4,32 @@
  * - 중복 제거
  * - 형식 검증
  */
-window.initOrderMultiSearch = function ({
-  inputId,
-  hiddenId,
-  addBtnId,
-  msgId
-}) {
-  const input  = document.getElementById(inputId);
+window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) {
+  const input = document.getElementById(inputId);
   const hidden = document.getElementById(hiddenId);
   const addBtn = document.getElementById(addBtnId);
-  const msg    = document.getElementById(msgId);
+  const msg = document.getElementById(msgId);
 
   if (!input || !hidden || !addBtn || !msg) {
     console.warn("[orderMultiSearch] element not found", {
-      inputId, hiddenId, addBtnId, msgId
+      inputId,
+      hiddenId,
+      addBtnId,
+      msgId,
     });
     return;
   }
 
   /* 🔁 페이지 로드 시 상태 유지 */
   if (hidden.value) {
-    const count = hidden.value.split(" ").length;
+    const orderList = hidden.value.split(" ");
+    const count = orderList.length;
     msg.style.display = "block";
     msg.className = "small fw-semibold text-success";
-    msg.textContent = `다중검색 적용중 (${count}건)`;
+    msg.innerHTML = `다중검색 적용중 (${count}건)<br>`;
+
+    // 디버깅용으로 order 밑에 출력되게
+    msg.innerHTML += `<span class="text-muted">${orderList.join(", ")}</span>`;
   }
 
   addBtn.addEventListener("click", () => {
@@ -41,7 +43,7 @@ window.initOrderMultiSearch = function ({
     }
 
     /* ❌ 형식 오류 */
-    if (chunks.some(v => v.length !== 9)) {
+    if (chunks.some((v) => v.length !== 9)) {
       msg.style.display = "block";
       msg.className = "small fw-semibold text-danger";
       msg.textContent = "형식이 올바르지 않습니다. (9자리 오더번호만 가능)";
@@ -61,12 +63,13 @@ window.initOrderMultiSearch = function ({
 
     msg.style.display = "block";
     msg.className = "small fw-semibold text-success";
-    msg.textContent = `다중검색 적용중 (${uniqueList.length}건)`;
+    msg.innerHTML = `다중검색 적용중 (${uniqueList.length}건)<br><span class="text-muted">${uniqueList.join(
+      ", "
+    )}</span>`;
 
     input.value = "";
   });
 };
-
 
 /* 적용 html
 
