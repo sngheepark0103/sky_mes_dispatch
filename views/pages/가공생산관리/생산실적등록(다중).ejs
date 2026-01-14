@@ -25,12 +25,7 @@
               Order No 다중 입력
               <small class="text-secondary ms-1">9자리 기준 자동 분할</small>
             </label>
-            <input
-              type="text"
-              id="multiOrderInput"
-              class="form-control form-control-sm"
-              placeholder="예: 202600007 202600006"
-            >
+            <input type="text" id="multiOrderInput" class="form-control form-control-sm" placeholder="예: 202600007 202600006">
           </div>
 
           <div class="col-md-2">
@@ -40,26 +35,17 @@
           </div>
 
           <div class="col-md-2">
-            <div
-              id="multiAddResultMsg"
-              class="small fw-semibold
-                <%= (typeof filters !== 'undefined' && filters.order_no_list) ? 'text-success' : '' %>"
-              style="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? '' : 'display:none;' %>"
-            >
+            <div id="multiAddResultMsg" class="small fw-semibold
+                <%= (typeof filters !== 'undefined' && filters.order_no_list) ? 'text-success' : '' %>" style="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? '' : 'display:none;' %>">
               <% if (typeof filters !== 'undefined' && filters.order_no_list) { %>
-                다중검색 적용중 (<%= [...new Set(filters.order_no_list.split(' '))].length %>건)
+              다중검색 적용중 (<%= [...new Set(filters.order_no_list.split(' '))].length %>건)
               <% } %>
             </div>
           </div>
         </div>
 
         <!-- 서버 전달용 -->
-        <input
-          type="hidden"
-          name="order_no_list"
-          id="orderNoList"
-          value="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? filters.order_no_list : '' %>"
-        >
+        <input type="hidden" name="order_no_list" id="orderNoList" value="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? filters.order_no_list : '' %>">
       </div>
 
 
@@ -434,6 +420,21 @@
       const min = String(d.getMinutes()).padStart(2, '0');
       const sec = String(d.getSeconds()).padStart(2, '0');
       return `${year}.${month}.${day} ${hour}:${min}:${sec}`;
+    }
+  });
+</script>
+
+<!-- Order No 다중 검색 스크립트 -->
+<script src="/js/orderMultiSearch.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    if (typeof initOrderMultiSearch === "function") {
+      initOrderMultiSearch({
+        inputId: "multiOrderInput",
+        hiddenId: "orderNoList",
+        addBtnId: "multiAddBtn",
+        msgId: "multiAddResultMsg"
+      });
     }
   });
 </script>

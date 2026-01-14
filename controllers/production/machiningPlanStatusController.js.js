@@ -6,7 +6,7 @@ import { db_query } from "../../database/connection.js";
  * - STATE: 생산_지시등록(200) ~ 출하_등록(300) 미만
  */
 export const renderMachiningPlanListPage = async (req, res) => {
-  const { filter_type, filter_keyword, date_type, date_from, date_to, status } = req.query;
+  const { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to, status } = req.query;
 
   /* ------------------------------------------------------
      📌 기본 쿼리: tb_order + tb_product + tb_customer_info 조인
@@ -33,6 +33,20 @@ export const renderMachiningPlanListPage = async (req, res) => {
         AND o.order_state_code < ${STATE.출하_등록}
     `;
   const params = [];
+
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
 
   /* ------------------------------------------------------
      📌 검색유형 필터
@@ -98,7 +112,7 @@ export const renderMachiningPlanListPage = async (req, res) => {
   return res.render("pages/가공생산관리/가공생산지시현황", {
     title: "가공생산관리 - 생산지시현황",
     items: rows,
-    filters: { filter_type, filter_keyword, date_type, date_from, date_to, status },
+    filters: { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to, status },
     state_map: STATE,
   });
 };
@@ -109,7 +123,7 @@ export const renderMachiningPlanListPage = async (req, res) => {
  * - 각 수주별 공정(라우팅) 진행 상태 표시
  */
 export const renderProductProcessStatusPage = async (req, res) => {
-  const { filter_type, filter_keyword, process_code, status, urgency, urgency_reason } = req.query;
+  const { order_no_list, filter_type, filter_keyword, process_code, status, urgency, urgency_reason } = req.query;
 
   // urgency는 배열 또는 단일 값일 수 있음
   const urgencyArray = urgency ? (Array.isArray(urgency) ? urgency : [urgency]) : [];
@@ -161,6 +175,20 @@ export const renderProductProcessStatusPage = async (req, res) => {
   const params = [];
 
   /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
+  /* ------------------------------------------------------
      📌 검색유형 필터
     ------------------------------------------------------ */
   if (filter_type && filter_keyword?.trim()) {
@@ -173,19 +201,8 @@ export const renderProductProcessStatusPage = async (req, res) => {
         break;
 
       case "order_id":
-        // order_id: 공백 제거 후 9자리씩 끊어서 IN 검색
-        const cleaned = keyword.replace(/\s+/g, "");
-        const orderNos = [];
-        for (let i = 0; i < cleaned.length; i += 9) {
-          const chunk = cleaned.substring(i, i + 9);
-          if (chunk.length > 0) {
-            orderNos.push(chunk);
-          }
-        }
-        if (orderNos.length > 0) {
-          query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
-          params.push(...orderNos);
-        }
+        query += " AND o.id LIKE ?";
+        params.push(`%${keyword}%`);
         break;
 
       case "product_name":
@@ -278,7 +295,15 @@ export const renderProductProcessStatusPage = async (req, res) => {
     title: "가공생산관리 - 품목별공정진행현황",
     items: filteredItems,
     processList,
-    filters: { filter_type, filter_keyword, process_code, status, urgency: urgencyArray, urgency_reason },
+    filters: {
+      order_no_list,
+      filter_type,
+      filter_keyword,
+      process_code,
+      status,
+      urgency: urgencyArray,
+      urgency_reason,
+    },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
   });
@@ -289,7 +314,7 @@ export const renderProductProcessStatusPage = async (req, res) => {
  * - 특정 공정을 선택하면 해당 공정에 해당하는 수주들의 진행 상태 표시
  */
 export const renderProcessStatusPage = async (req, res) => {
-  const { process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+  const { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
 
   /* ------------------------------------------------------
      📌 공정 목록 조회 (콤보박스용)
@@ -309,7 +334,7 @@ export const renderProcessStatusPage = async (req, res) => {
       items: [],
       processList,
       selectedProcess: null,
-      filters: { process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+      filters: { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
       state_map: STATE,
       performance_state_map: PERFORMANCE_STATE,
     });
@@ -370,6 +395,20 @@ export const renderProcessStatusPage = async (req, res) => {
   }
 
   /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
+  /* ------------------------------------------------------
      📌 검색유형 필터
     ------------------------------------------------------ */
   if (filter_type && filter_keyword?.trim()) {
@@ -414,7 +453,7 @@ export const renderProcessStatusPage = async (req, res) => {
     items: rows,
     processList,
     selectedProcess,
-    filters: { process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+    filters: { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
   });

@@ -5,7 +5,7 @@ import { db_query } from "../../database/connection.js";
  * 조립 생산지시현황 조회 페이지
  */
 export const renderAssmMachiningPlanListPage = async (req, res) => {
-  const { filter_type, filter_keyword, date_type, date_from, date_to, status } = req.query;
+  const { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to, status } = req.query;
 
   let query = `
       SELECT
@@ -29,16 +29,26 @@ export const renderAssmMachiningPlanListPage = async (req, res) => {
     `;
   const params = [];
 
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
   if (filter_type && filter_keyword?.trim()) {
     const keyword = `%${filter_keyword.trim()}%`;
 
     switch (filter_type) {
       case "product_code":
         query += " AND o.product_code LIKE ?";
-        params.push(keyword);
-        break;
-      case "order_no":
-        query += " AND o.id LIKE ?";
         params.push(keyword);
         break;
       case "product_name":
@@ -78,7 +88,7 @@ export const renderAssmMachiningPlanListPage = async (req, res) => {
   return res.render("pages/조립생산관리/조립생산지시현황", {
     title: "조립 생산관리 - 생산지시현황",
     items: rows,
-    filters: { filter_type, filter_keyword, date_type, date_from, date_to, status },
+    filters: { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to, status },
     state_map: STATE,
   });
 };
@@ -87,7 +97,7 @@ export const renderAssmMachiningPlanListPage = async (req, res) => {
  * 조립 품목별 공정진행현황 조회 페이지
  */
 export const renderAssmProductProcessStatusPage = async (req, res) => {
-  const { filter_type, filter_keyword, process_code, status, urgency, urgency_reason } = req.query;
+  const { order_no_list, filter_type, filter_keyword, process_code, status, urgency, urgency_reason } = req.query;
 
   const urgencyArray = urgency ? (Array.isArray(urgency) ? urgency : [urgency]) : [];
 
@@ -138,6 +148,20 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
   `;
   const params = [];
 
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
   if (filter_type && filter_keyword?.trim()) {
     const keyword = filter_keyword.trim();
 
@@ -146,8 +170,6 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
         query += " AND o.product_code LIKE ?";
         params.push(`%${keyword}%`);
         break;
-      case "order_id":
-        const cleaned = keyword.replace(/\s+/g, "");
         const orderNos = [];
         for (let i = 0; i < cleaned.length; i += 9) {
           const chunk = cleaned.substring(i, i + 9);
@@ -235,7 +257,15 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
     title: "조립 생산관리 - 품목별공정진행현황",
     items: filteredItems,
     processList,
-    filters: { filter_type, filter_keyword, process_code, status, urgency: urgencyArray, urgency_reason },
+    filters: {
+      order_no_list,
+      filter_type,
+      filter_keyword,
+      process_code,
+      status,
+      urgency: urgencyArray,
+      urgency_reason,
+    },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
   });
@@ -245,7 +275,7 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
  * 조립 공정별 진행현황 조회 페이지
  */
 export const renderAssmProcessStatusPage = async (req, res) => {
-  const { process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+  const { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
 
   const [processList] = await db_query(`
     SELECT process_code, process_name 
@@ -259,7 +289,7 @@ export const renderAssmProcessStatusPage = async (req, res) => {
       items: [],
       processList,
       selectedProcess: null,
-      filters: { process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+      filters: { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
       state_map: STATE,
       performance_state_map: PERFORMANCE_STATE,
     });
@@ -318,16 +348,26 @@ export const renderAssmProcessStatusPage = async (req, res) => {
                AND o.order_state_code < ${STATE.출하_등록}`;
   }
 
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
   if (filter_type && filter_keyword?.trim()) {
     const keyword = `%${filter_keyword.trim()}%`;
 
     switch (filter_type) {
       case "product_code":
         query += " AND o.product_code LIKE ?";
-        params.push(keyword);
-        break;
-      case "order_id":
-        query += " AND o.id LIKE ?";
         params.push(keyword);
         break;
       case "product_name":
@@ -355,7 +395,7 @@ export const renderAssmProcessStatusPage = async (req, res) => {
     items: rows,
     processList,
     selectedProcess,
-    filters: { process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+    filters: { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
   });

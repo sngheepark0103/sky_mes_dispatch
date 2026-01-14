@@ -4,7 +4,7 @@ import { logError } from "../../utils/errorLogger.js";
 import { insertMainHistory } from "../../utils/mainHisotry.js";
 
 export const renderShipPage = async (req, res) => {
-  const { filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
+  const { order_no_list, filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
 
   let query = `
     SELECT 
@@ -22,26 +22,25 @@ export const renderShipPage = async (req, res) => {
 
   const params = [];
 
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
   // 검색 필터
   if (filter_type && filter_keyword?.trim()) {
     const keyword = filter_keyword.trim();
 
     switch (filter_type) {
-      case "order_no":
-        // 다중검색: 공백 제거 후 9자리씩 분할
-        const cleanKeyword = keyword.replace(/\s+/g, "");
-        const orderNos = [];
-        for (let i = 0; i < cleanKeyword.length; i += 9) {
-          const chunk = cleanKeyword.substring(i, i + 9);
-          if (chunk.length > 0) {
-            orderNos.push(chunk);
-          }
-        }
-        if (orderNos.length > 0) {
-          query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
-          params.push(...orderNos);
-        }
-        break;
       case "part_no":
         query += " AND o.product_code LIKE ?";
         params.push(`%${keyword}%`);
@@ -204,7 +203,7 @@ export const registerShip = async (req, res) => {
  * 출하 현황 조회 페이지
  */
 export const renderShipListPage = async (req, res) => {
-  const { filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
+  const { order_no_list, filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
 
   let query = `
     SELECT 
@@ -222,26 +221,25 @@ export const renderShipListPage = async (req, res) => {
 
   const params = [];
 
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
   // 검색 필터
   if (filter_type && filter_keyword?.trim()) {
     const keyword = filter_keyword.trim();
 
     switch (filter_type) {
-      case "order_no":
-        // 다중검색: 공백 제거 후 9자리씩 분할
-        const cleanKeyword = keyword.replace(/\s+/g, "");
-        const orderNos = [];
-        for (let i = 0; i < cleanKeyword.length; i += 9) {
-          const chunk = cleanKeyword.substring(i, i + 9);
-          if (chunk.length > 0) {
-            orderNos.push(chunk);
-          }
-        }
-        if (orderNos.length > 0) {
-          query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
-          params.push(...orderNos);
-        }
-        break;
       case "part_no":
         query += " AND o.product_code LIKE ?";
         params.push(`%${keyword}%`);
@@ -386,7 +384,7 @@ export const closeShipments = async (req, res) => {
 };
 
 export const renderShipClosedPage = async (req, res) => {
-  const { filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+  const { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
 
   let query = `
     SELECT 
@@ -403,6 +401,20 @@ export const renderShipClosedPage = async (req, res) => {
 
   const params = [];
 
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
   // 검색 필터
   if (filter_type && filter_keyword?.trim()) {
     const keyword = `%${filter_keyword.trim()}%`;
@@ -410,10 +422,6 @@ export const renderShipClosedPage = async (req, res) => {
     switch (filter_type) {
       case "part_no":
         query += " AND o.product_code LIKE ?";
-        params.push(keyword);
-        break;
-      case "order_no":
-        query += " AND o.id LIKE ?";
         params.push(keyword);
         break;
       case "product_name":

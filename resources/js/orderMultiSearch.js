@@ -35,7 +35,7 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
   addBtn.addEventListener("click", () => {
     const raw = input.value || "";
 
-    const onlyNums = raw.replace(/\D/g, "");
+    const onlyNums = raw.replace(/[^0-9L]/g, "");
     const chunks = [];
 
     for (let i = 0; i < onlyNums.length; i += 9) {

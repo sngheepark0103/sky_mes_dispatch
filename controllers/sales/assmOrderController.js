@@ -102,30 +102,34 @@ export const renderAssmOrderPage = (req, res) => {
 --------------------------------------------------------- */
 export const getAssmOrderList = async (req, res) => {
   try {
-    const { filterType, filterKeyword, filterDateType, dateStart, dateEnd } = req.query;
+    const { order_no_list, filterType, filterKeyword, filterDateType, dateStart, dateEnd } = req.query;
 
     // 기본 쿼리 및 파라미터
     let whereConditions = [`o.order_state_code >= ${STATE.일반수주_등록}`, `o.order_state_code != ${STATE.삭제}`];
     let queryParams = [];
 
+    /* ------------------------------------------------------
+       📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+      ------------------------------------------------------ */
+    if (order_no_list && order_no_list.trim()) {
+      const orderNos = order_no_list
+        .trim()
+        .split(/\s+/)
+        .filter((v) => v.length > 0);
+      if (orderNos.length > 0) {
+        const placeholders = orderNos.map(() => "?").join(", ");
+        whereConditions.push(`o.id IN (${placeholders})`);
+        queryParams.push(...orderNos);
+      }
+    }
+
     // 검색유형 + 검색어 필터
     if (filterType && filterKeyword && filterKeyword.trim()) {
       const keyword = filterKeyword.trim();
 
-      if (filterType === "order_no") {
-        // order_no: 공백 제거 후 9자리씩 끊어서 WHERE IN 다중검색
-        const cleanedKeyword = keyword.replace(/\s+/g, ""); // 모든 공백 제거
-        const orderNos = [];
-        for (let i = 0; i < cleanedKeyword.length; i += 9) {
-          const chunk = cleanedKeyword.substring(i, i + 9);
-          if (chunk) orderNos.push(chunk);
-        }
-
-        if (orderNos.length > 0) {
-          const placeholders = orderNos.map(() => "?").join(", ");
-          whereConditions.push(`o.id IN (${placeholders})`);
-          queryParams.push(...orderNos);
-        }
+      if (filterType === "product_no") {
+        whereConditions.push(`o.product_code LIKE ?`);
+        queryParams.push(`%${keyword}%`);
       } else if (filterType === "product_name") {
         whereConditions.push(`p.product_name LIKE ?`);
         queryParams.push(`%${keyword}%`);

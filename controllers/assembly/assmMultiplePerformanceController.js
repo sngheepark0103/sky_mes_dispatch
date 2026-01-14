@@ -7,28 +7,28 @@ import pool, { db_query } from "../../database/connection.js";
 export const renderAssmMultiplePerformancePage = async (req, res) => {
   try {
     // 검색 파라미터 추출
-    const { filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+    const { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
     let where = `WHERE order_state_code >= ? AND order_state_code < ?`;
     const params = [STATE.생산_지시등록, STATE.출하_등록];
+
+    /* ------------------------------------------------------
+       📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+      ------------------------------------------------------ */
+    if (order_no_list && order_no_list.trim()) {
+      const orderNos = order_no_list
+        .trim()
+        .split(/\s+/)
+        .filter((v) => v.length > 0);
+      if (orderNos.length > 0) {
+        where += ` AND id IN (${orderNos.map(() => "?").join(", ")})`;
+        params.push(...orderNos);
+      }
+    }
 
     // 검색유형
     if (filter_keyword && filter_keyword.trim()) {
       const keyword = filter_keyword.trim();
-
-      if (filter_type === "order_no") {
-        const cleaned = keyword.replace(/\s+/g, "");
-        const orderNos = [];
-        for (let i = 0; i < cleaned.length; i += 9) {
-          const chunk = cleaned.substring(i, i + 9);
-          if (chunk.length > 0) {
-            orderNos.push(chunk);
-          }
-        }
-        if (orderNos.length > 0) {
-          where += ` AND id IN (${orderNos.map(() => "?").join(", ")})`;
-          params.push(...orderNos);
-        }
-      } else if (filter_type === "part_no") {
+      if (filter_type === "part_no") {
         where += " AND product_code LIKE ?";
         params.push(`%${keyword}%`);
       }
@@ -62,6 +62,7 @@ export const renderAssmMultiplePerformancePage = async (req, res) => {
       items: rows,
       STATE,
       PERFORMANCE_STATE,
+      filters: { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to },
       filter_type: filter_type || "",
       filter_keyword: filter_keyword || "",
       date_type: date_type || "",

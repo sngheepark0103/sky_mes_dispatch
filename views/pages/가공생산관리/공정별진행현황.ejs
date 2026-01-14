@@ -30,6 +30,38 @@
   <div class="card p-3 shadow-sm mb-3">
     <form class="row g-2 align-items-end" method="get" action="/process-status">
 
+      <!-- order no 다중검색 -->
+      <div class="border rounded p-2 mb-3 bg-light">
+        <div class="row g-2 align-items-end">
+
+          <div class="col-md-8">
+            <label class="form-label fw-semibold mb-1">
+              Order No 다중 입력
+              <small class="text-secondary ms-1">9자리 기준 자동 분할</small>
+            </label>
+            <input type="text" id="multiOrderInput" class="form-control form-control-sm" placeholder="예: 202600007 202600006">
+          </div>
+
+          <div class="col-md-2">
+            <button type="button" id="multiAddBtn" class="btn btn-primary btn-sm w-100">
+              <i class="bi bi-plus-circle me-1"></i> 추가
+            </button>
+          </div>
+
+          <div class="col-md-2">
+            <div id="multiAddResultMsg" class="small fw-semibold
+                <%= (typeof filters !== 'undefined' && filters.order_no_list) ? 'text-success' : '' %>" style="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? '' : 'display:none;' %>">
+              <% if (typeof filters !== 'undefined' && filters.order_no_list) { %>
+              다중검색 적용중 (<%= [...new Set(filters.order_no_list.split(' '))].length %>건)
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <!-- 서버 전달용 -->
+        <input type="hidden" name="order_no_list" id="orderNoList" value="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? filters.order_no_list : '' %>">
+      </div>
+
       <!-- 🔥 공정선택 (첫 위치 추가) -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">공정선택</label>
@@ -48,7 +80,6 @@
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select name="filter_type" class="form-select form-select-sm">
           <option value="product_code" <%= filters?.filter_type === 'product_code' ? 'selected' : '' %>>Part no</option>
-          <option value="order_id" <%= filters?.filter_type === 'order_id' ? 'selected' : '' %>>Order no</option>
           <option value="product_name" <%= filters?.filter_type === 'product_name' ? 'selected' : '' %>>Part name</option>
         </select>
       </div>
@@ -90,12 +121,12 @@
 
   <!-- 📋 공정별 진행현황 테이블 -->
   <div class="card p-3 shadow-sm">
-   <div class="d-flex align-items-center mb-3">
-    <h6 class="fw-bold mb-0">공정별 진행현황 목록</h6>
-    <span class="process-title-right">
-      [<%= selectedProcess?.process_name || '전체공정' %>]
-    </span>
-  </div>
+    <div class="d-flex align-items-center mb-3">
+      <h6 class="fw-bold mb-0">공정별 진행현황 목록</h6>
+      <span class="process-title-right">
+        [<%= selectedProcess?.process_name || '전체공정' %>]
+      </span>
+    </div>
 
     <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
       <thead class="table-light">
@@ -188,4 +219,19 @@
 
 <script>
   window.disableRowSelect = true;
+</script>
+
+<!-- Order No 다중 검색 스크립트 -->
+<script src="/js/orderMultiSearch.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    if (typeof initOrderMultiSearch === "function") {
+      initOrderMultiSearch({
+        inputId: "multiOrderInput",
+        hiddenId: "orderNoList",
+        addBtnId: "multiAddBtn",
+        msgId: "multiAddResultMsg"
+      });
+    }
+  });
 </script>
