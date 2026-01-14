@@ -25,12 +25,7 @@
               Order No 다중 입력
               <small class="text-secondary ms-1">9자리 기준 자동 분할</small>
             </label>
-            <input
-              type="text"
-              id="multiOrderInput"
-              class="form-control form-control-sm"
-              placeholder="예: 202600007 202600006"
-            >
+            <input type="text" id="multiOrderInput" class="form-control form-control-sm" placeholder="예: 202600007 202600006">
           </div>
 
           <div class="col-md-2">
@@ -40,25 +35,16 @@
           </div>
 
           <div class="col-md-2">
-            <div
-              id="multiAddResultMsg"
-              class="small fw-semibold <%= filters?.order_no_list ? 'text-success' : '' %>"
-              style="<%= filters?.order_no_list ? '' : 'display:none;' %>"
-            >
+            <div id="multiAddResultMsg" class="small fw-semibold <%= filters?.order_no_list ? 'text-success' : '' %>" style="<%= filters?.order_no_list ? '' : 'display:none;' %>">
               <% if (filters?.order_no_list) { %>
-                다중검색 적용중 (<%= filters.order_no_list.split(' ').length %>건)
+              다중검색 적용중 (<%= filters.order_no_list.split(' ').length %>건)
               <% } %>
             </div>
           </div>
         </div>
 
         <!-- 서버 전달용 -->
-        <input
-          type="hidden"
-          name="order_no_list"
-          id="orderNoList"
-          value="<%= filters?.order_no_list || '' %>"
-        >
+        <input type="hidden" name="order_no_list" id="orderNoList" value="<%= filters?.order_no_list || '' %>">
       </div>
 
       <div class="col-md-2">
@@ -221,6 +207,12 @@
 
 
 <script>
+  initOrderMultiSearch({
+    inputId: "multiOrderInput",
+    hiddenId: "orderNoList",
+    addBtnId: "multiAddBtn",
+    msgId: "multiAddResultMsg"
+  });
   /* ==========================================================
      🔵 생산지시 등록 (지시일 + 상태 변경)
   ==========================================================*/

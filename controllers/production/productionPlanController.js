@@ -8,30 +8,28 @@ import { insertMainHistory } from "../../utils/mainHisotry.js";
 ============================================================ */
 export const renderPlanPage = async (req, res) => {
   try {
-    const { filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+    const { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
 
     let whereClause = `WHERE o.order_state_code != ${STATE.삭제}`;
     const params = [];
+
+    // Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    if (order_no_list && order_no_list.trim()) {
+      const orderNos = order_no_list
+        .trim()
+        .split(/\s+/)
+        .filter((v) => v.length > 0);
+      if (orderNos.length > 0) {
+        whereClause += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+        params.push(...orderNos);
+      }
+    }
 
     // 검색 필터 적용
     if (filter_keyword && filter_keyword.trim()) {
       const keyword = filter_keyword.trim();
 
-      if (filter_type === "order_no") {
-        // order_no: 공백 제거 후 9자리씩 끊어서 IN 검색
-        const cleaned = keyword.replace(/\s+/g, "");
-        const orderNos = [];
-        for (let i = 0; i < cleaned.length; i += 9) {
-          const chunk = cleaned.substring(i, i + 9);
-          if (chunk.length > 0) {
-            orderNos.push(chunk);
-          }
-        }
-        if (orderNos.length > 0) {
-          whereClause += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
-          params.push(...orderNos);
-        }
-      } else if (filter_type === "product_code") {
+      if (filter_type === "product_code") {
         whereClause += ` AND o.product_code LIKE ?`;
         params.push(`%${keyword}%`);
       } else if (filter_type === "product_name") {
