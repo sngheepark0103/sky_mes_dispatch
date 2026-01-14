@@ -111,7 +111,7 @@ export const renderPermissionPage = async (req, res) => {
         "거래처정보",
         "치공구정보",
         "권한관리",
-        "일일가동률관리",
+        "표준공수관리",
       ].map((label) => ({ label, value: normalizeMenuValue(label) })),
     },
     {
@@ -130,7 +130,7 @@ export const renderPermissionPage = async (req, res) => {
     },
     {
       title: "기술관리",
-      items: ["도면관리"].map((label) => ({
+      items: ["도면관리대장"].map((label) => ({
         label,
         value: normalizeMenuValue(label),
       })),
@@ -143,7 +143,7 @@ export const renderPermissionPage = async (req, res) => {
         "가공생산지시현황",
         "품목별공정진행현황",
         "공정별진행현황",
-        "공정별생산매출집계",
+        "공정별생산매출통계",
         "설비 부하율",
         "예상 설비 부하율",
         "생산 일시정지 현황",
@@ -182,13 +182,13 @@ export const renderPermissionPage = async (req, res) => {
     },
     {
       title: "설비관리",
-      items: ["설비수리이력"].map((label) => ({
+      items: ["설비수리점검이력"].map((label) => ({
         label,
         value: normalizeMenuValue(label),
       })),
     },
     {
-      title: "현장실적",
+      title: "현장단말기",
       items: ["[생산] 실적등록", "[조립] 실적등록"].map((label) => ({
         label,
         value: normalizeMenuValue(label),
@@ -210,14 +210,14 @@ export const renderPermissionPage = async (req, res) => {
     },
     {
       title: "SCM관리",
-      items: ["견적실적등록", "견적실적현황"].map((label) => ({
+      items: ["외주실적등록", "외주실적현황"].map((label) => ({
         label,
         value: normalizeMenuValue(label),
       })),
     },
     {
       title: "KPI",
-      items: ["설비가동률", "조립리드타임"].map((label) => ({
+      items: ["설비가동률", "제조리드타임"].map((label) => ({
         label,
         value: normalizeMenuValue(label),
       })),
