@@ -119,10 +119,6 @@
           <i class="bi bi-box-arrow-in-down me-1"></i> 반입등록
         </button>
 
-        <!-- 🔸 반출취소 -->
-        <button class="btn btn-outline-danger btn-sm" id="deleteSelectedBtn">
-          <i class="bi bi-x-circle me-1"></i> 반출취소
-        </button>
       </div>
     </div>
 
@@ -135,6 +131,7 @@
           <th>Part no</th>
           <th>Part name</th>
           <th>외주업체</th>
+          <th>외주비용</th>
           <th>반출수량</th>
           <th>반입수량</th>
           <th>외주반출일</th>
@@ -144,7 +141,7 @@
       </thead>
       <tbody>
         <tr>
-          <td colspan="11" class="text-center text-muted">외주 실적 데이터가 없습니다.</td>
+          <td colspan="12" class="text-center text-muted">외주 실적 데이터가 없습니다.</td>
         </tr>
       </tbody>
     </table>
@@ -152,7 +149,7 @@
 </div>
 
 <!-- ================================
-     🔶 반출등록 팝업 (수량 제거 버전)
+     🔶 반출등록 팝업 (날짜만)
 ================================ -->
 <div class="modal fade" id="modalOut" tabindex="-1">
   <div class="modal-dialog modal-sm modal-dialog-centered">
@@ -163,29 +160,25 @@
       </div>
 
       <div class="modal-body">
-        <label class="form-label fw-bold">바코드 인식</label> (#엑셀자료에서 Order no 세로열 복사 후 붙여 넣었을때 여러건 동시에 진행 되도록 필요)
-        <input type="text" id="barcodeOut" class="form-control" placeholder="바코드를 스캔하세요" autofocus />
-
-        <div class="mt-3">
-          <label class="form-label fw-bold">외주업체</label>
-          <select id="vendorOut" class="form-select">
-            <option value="">선택</option>
-            <option value="삼화정밀">삼화정밀</option>
-            <option value="한빛테크">한빛테크</option>
-            <option value="오성금속">오성금속</option>
-          </select>
-        </div>
+        <label class="form-label fw-bold">외주 반출일</label>
+        <input
+          type="date"
+          id="outDate"
+          class="form-control"
+        />
       </div>
 
       <div class="modal-footer">
-        <button class="btn btn-primary w-100" id="btnOutSave">등록</button>
+        <button class="btn btn-primary w-100" id="btnOutSave">
+          반출 저장
+        </button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- ================================
-     🔶 반입등록 팝업
+     🔶 반입등록 팝업 (날짜만)
 ================================ -->
 <div class="modal fade" id="modalIn" tabindex="-1">
   <div class="modal-dialog modal-sm modal-dialog-centered">
@@ -196,14 +189,88 @@
       </div>
 
       <div class="modal-body">
-        <label class="form-label fw-bold">바코드 인식</label>
-        <input type="text" id="barcodeIn" class="form-control" placeholder="바코드를 스캔하세요" autofocus />
+        <!-- 외주 반입일 -->
+        <div class="mb-3">
+          <label class="form-label fw-bold">외주 반입일</label>
+          <input
+            type="date"
+            id="inDate"
+            class="form-control"
+          />
+        </div>
+
+        <!-- 반입 수량 -->
+        <div>
+          <label class="form-label fw-bold">반입 수량</label>
+          <input
+            type="number"
+            id="inQty"
+            class="form-control"
+            min="1"
+            step="1"
+            placeholder="반입 수량 입력"
+          />
+        </div>
       </div>
 
       <div class="modal-footer">
-        <button class="btn btn-success w-100" id="btnInSave">반입처리</button>
+        <button class="btn btn-success w-100" id="btnInSave">
+          반입 저장
+        </button>
       </div>
     </div>
   </div>
 </div>
 
+
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+
+    // 🔸 반출 팝업 오픈
+    document.getElementById("btnOutPopup")?.addEventListener("click", function () {
+      new bootstrap.Modal(document.getElementById("modalOut")).show();
+    });
+
+    // 🔸 반입 팝업 오픈
+    document.getElementById("btnInPopup")?.addEventListener("click", function () {
+      new bootstrap.Modal(document.getElementById("modalIn")).show();
+    });
+
+    // 🔸 반출 저장
+    document.getElementById("btnOutSave")?.addEventListener("click", function () {
+      const outDate = document.getElementById("outDate").value;
+
+      if (!outDate) {
+        alert("반출일을 선택하세요.");
+        return;
+      }
+
+      console.log("반출일 저장:", outDate);
+
+      // TODO: API 호출
+      // fetch('/outsourcing/out', { ... })
+
+      bootstrap.Modal.getInstance(document.getElementById("modalOut")).hide();
+    });
+
+    // 🔸 반입 저장
+    document.getElementById("btnInSave")?.addEventListener("click", function () {
+      const inDate = document.getElementById("inDate").value;
+
+      if (!inDate) {
+        alert("반입일을 선택하세요.");
+        return;
+      }
+
+      console.log("반입일 저장:", inDate);
+
+      // TODO: API 호출
+      // fetch('/outsourcing/in', { ... })
+
+      bootstrap.Modal.getInstance(document.getElementById("modalIn")).hide();
+    });
+
+  });
+</script>

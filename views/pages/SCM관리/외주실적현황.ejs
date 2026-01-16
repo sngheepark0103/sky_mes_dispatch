@@ -2,16 +2,18 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content p-4">
+
+  
   <!-- 📘 페이지 헤더 -->
   <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
     <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-truck fs-4 text-primary"></i>
+      <i class="bi bi-graph-up fs-4 text-primary"></i>
       <h2 class="fw-bold mb-0 text-dark">생산관리 - 외주실적현황</h2>
     </div>
     <small class="text-secondary fw-semibold">생산관리 ＞ 외주실적현황</small>
   </div>
 
-  <!-- 🔍 검색 필터 -->
+      <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
     <form class="row g-2 align-items-end">
             <!-- order no 다중검색 -->
@@ -60,7 +62,7 @@
         >
       </div>
 
-
+      
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
@@ -100,182 +102,374 @@
       </div>
     </form>
   </div>
+  
+  <!-- =========================
+       📊 업체별 외주 현황 그래프
+  ========================== -->
+  <div class="card p-3 mb-4 shadow-sm">
+    <h6 class="fw-bold mb-3">외주업체별 외주 현황</h6>
+    <canvas id="vendorChart" height="360"></canvas>
+  </div>
 
-  <!-- 📋 외주실적 목록 -->
+  <!-- =========================
+       📋 외주 실적 현황 테이블
+  ========================== -->
   <div class="card p-3 shadow-sm">
+    <h6 class="fw-bold mb-2">외주 실적 상세</h6>
 
-    <table id="outsourcingTable" class="table table-bordered table-hover align-middle datatable nowrap">
+    <table class="table table-bordered table-hover align-middle datatable nowrap">
       <thead class="table-light text-center">
         <tr>
-          <th style="width:35px;"><input type="checkbox" id="checkAll" /></th>
           <th>No</th>
           <th>Order no</th>
           <th>Part no</th>
           <th>Part name</th>
           <th>외주업체</th>
+          <th>반출일</th>
+          <th>반입일</th>
           <th>반출수량</th>
           <th>반입수량</th>
-          <th>외주반출일</th>
-          <th>외주반입일</th>
-          <th>외주단가(₩)</th>
-          <th>외주비용(₩)</th>
-          <th>수주단가(₩)</th>
-          <th>수주비용(₩)</th> <!-- 🔥 추가 -->
-          <th>비고</th>
+          <th>외주단가</th>
+          <th>외주비용</th>
+          <th>상태</th>
         </tr>
       </thead>
-
-      <tbody>
-        <tr>
-          <td colspan="15" class="text-center text-muted">외주 실적 데이터가 없습니다.</td>
-        </tr>
-      </tbody>
-
-      <tfoot>
-        <tr>
-          <td colspan="12" class="text-end fw-bold">총 외주비용(₩)</td>
-          <td id="totalSum" class="text-end fw-bold text-primary">0</td>
-          <td colspan="2"></td>
-        </tr>
-      </tfoot>
-
+      <tbody id="statusTbody"></tbody>
     </table>
   </div>
 </div>
 
-<script>
-  document.addEventListener("DOMContentLoaded", () => {
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    /* ---------------------------------------
-        더미 데이터(수주비용 계산용 데이터 포함)
-    --------------------------------------- */
-    const outsourcingData = [{
-        no: 1,
-        order_no: "ORD-20251101-001",
-        part_no: "P-001",
-        product_name: "기어하우징",
-        vendor_name: "삼화정밀",
-        qty_out: 200,
-        qty_in: 200,
-        send_date: "2025-11-02",
-        receive_date: "2025-11-05",
-        unit_price: 1500, // 외주단가
-        order_unit_price: 3200, // 수주단가
-        remark: "정상입고"
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  /* ===============================
+     🔹 외주 실적 데이터 (반입/반출 기반)
+     → 실제로는 DB에서 SELECT
+  =============================== */
+const outsourcingData = [
+  /* =======================
+     삼화정밀
+  ======================= */
+  {
+    order_no: "202600001",
+    part_no: "P-001",
+    part_name: "기어하우징",
+    vendor: "삼화정밀",
+    out_date: "2026-01-02",
+    in_date: "2026-01-05",
+    qty_out: 200,
+    qty_in: 200,
+    unit_price: 1500
+  },
+  {
+    order_no: "202600002",
+    part_no: "P-001",
+    part_name: "기어하우징",
+    vendor: "삼화정밀",
+    out_date: "2026-01-06",
+    in_date: "2026-01-10",
+    qty_out: 180,
+    qty_in: 175,
+    unit_price: 1500
+  },
+  {
+    order_no: "202600003",
+    part_no: "P-002",
+    part_name: "샤프트",
+    vendor: "삼화정밀",
+    out_date: "2026-01-12",
+    in_date: null,
+    qty_out: 120,
+    qty_in: 0,
+    unit_price: 900
+  },
+
+  /* =======================
+     한빛테크
+  ======================= */
+  {
+    order_no: "202600004",
+    part_no: "P-003",
+    part_name: "터빈케이스",
+    vendor: "한빛테크",
+    out_date: "2026-01-03",
+    in_date: "2026-01-07",
+    qty_out: 100,
+    qty_in: 100,
+    unit_price: 1800
+  },
+  {
+    order_no: "202600005",
+    part_no: "P-003",
+    part_name: "터빈케이스",
+    vendor: "한빛테크",
+    out_date: "2026-01-09",
+    in_date: "2026-01-13",
+    qty_out: 130,
+    qty_in: 125,
+    unit_price: 1800
+  },
+  {
+    order_no: "202600006",
+    part_no: "P-004",
+    part_name: "플랜지",
+    vendor: "한빛테크",
+    out_date: "2026-01-15",
+    in_date: null,
+    qty_out: 90,
+    qty_in: 0,
+    unit_price: 1100
+  },
+
+  /* =======================
+     대성정공
+  ======================= */
+  {
+    order_no: "202600007",
+    part_no: "P-005",
+    part_name: "베어링하우스",
+    vendor: "대성정공",
+    out_date: "2026-01-04",
+    in_date: "2026-01-08",
+    qty_out: 160,
+    qty_in: 160,
+    unit_price: 2100
+  },
+  {
+    order_no: "202600008",
+    part_no: "P-005",
+    part_name: "베어링하우스",
+    vendor: "대성정공",
+    out_date: "2026-01-11",
+    in_date: "2026-01-16",
+    qty_out: 140,
+    qty_in: 138,
+    unit_price: 2100
+  },
+  {
+    order_no: "202600009",
+    part_no: "P-006",
+    part_name: "브라켓",
+    vendor: "대성정공",
+    out_date: "2026-01-18",
+    in_date: null,
+    qty_out: 200,
+    qty_in: 0,
+    unit_price: 750
+  },
+
+  /* =======================
+     세진테크
+  ======================= */
+  {
+    order_no: "202600010",
+    part_no: "P-007",
+    part_name: "커버플레이트",
+    vendor: "세진테크",
+    out_date: "2026-01-05",
+    in_date: "2026-01-09",
+    qty_out: 300,
+    qty_in: 300,
+    unit_price: 680
+  },
+  {
+    order_no: "202600011",
+    part_no: "P-007",
+    part_name: "커버플레이트",
+    vendor: "세진테크",
+    out_date: "2026-01-12",
+    in_date: "2026-01-18",
+    qty_out: 280,
+    qty_in: 270,
+    unit_price: 680
+  },
+  {
+    order_no: "202600012",
+    part_no: "P-008",
+    part_name: "하우징커버",
+    vendor: "세진테크",
+    out_date: "2026-01-20",
+    in_date: null,
+    qty_out: 150,
+    qty_in: 0,
+    unit_price: 1250
+  },
+
+  /* =======================
+     미래산업
+  ======================= */
+  {
+    order_no: "202600013",
+    part_no: "P-009",
+    part_name: "서포트암",
+    vendor: "미래산업",
+    out_date: "2026-01-06",
+    in_date: "2026-01-11",
+    qty_out: 90,
+    qty_in: 90,
+    unit_price: 1600
+  },
+  {
+    order_no: "202600014",
+    part_no: "P-010",
+    part_name: "마운트베이스",
+    vendor: "미래산업",
+    out_date: "2026-01-14",
+    in_date: "2026-01-19",
+    qty_out: 110,
+    qty_in: 108,
+    unit_price: 1700
+  },
+  {
+    order_no: "202600015",
+    part_no: "P-010",
+    part_name: "마운트베이스",
+    vendor: "미래산업",
+    out_date: "2026-01-22",
+    in_date: null,
+    qty_out: 100,
+    qty_in: 0,
+    unit_price: 1700
+  }
+];
+
+  /* ===============================
+     📋 테이블 렌더링
+  =============================== */
+  const tbody = document.getElementById("statusTbody");
+
+  outsourcingData.forEach((d, idx) => {
+    const cost = d.qty_in * d.unit_price;
+    const status = (d.in_date && d.qty_in > 0) ? "완료" : "미반입";
+
+    const statusColor =
+      status === "완료" ? "text-success" : "text-secondary";
+
+
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td class="text-center">${idx + 1}</td>
+        <td>${d.order_no}</td>
+        <td>${d.part_no}</td>
+        <td>${d.part_name}</td>
+        <td>${d.vendor}</td>
+        <td class="text-center">${d.out_date || "-"}</td>
+        <td class="text-center">${d.in_date || "-"}</td>
+        <td class="text-end">${d.qty_out}</td>
+        <td class="text-end">${d.qty_in}</td>
+        <td class="text-end">${d.unit_price.toLocaleString()}</td>
+        <td class="text-end">${cost.toLocaleString()}</td>
+        <td class="text-center fw-bold ${statusColor}">${status}</td>
+      </tr>
+    `);
+  });
+
+  /* ===============================
+     📊 업체별 집계 (그래프용)
+  =============================== */
+  const vendorMap = {};
+
+  outsourcingData.forEach(d => {
+    if (!vendorMap[d.vendor]) {
+      vendorMap[d.vendor] = { cost: 0, qty: 0, count: 0 };
+    }
+    vendorMap[d.vendor].cost += d.qty_in * d.unit_price;
+    vendorMap[d.vendor].qty += d.qty_in;
+    vendorMap[d.vendor].count += 1;
+  });
+
+  const vendors = Object.keys(vendorMap);
+  const costData = vendors.map(v => vendorMap[v].cost);
+  const qtyData = vendors.map(v => vendorMap[v].qty);
+  const countData = vendors.map(v => vendorMap[v].count);
+
+  /* ===============================
+     📈 Chart.js
+  =============================== */
+new Chart(document.getElementById("vendorChart"), {
+  type: "bar",
+  data: {
+    labels: vendors,
+    datasets: [
+      {
+        label: "외주건수",
+        data: countData,
+        backgroundColor: "#ffc107",
+        yAxisID: "yLeft"
       },
       {
-        no: 2,
-        order_no: "ORD-20251102-003",
-        part_no: "P-003",
-        product_name: "터빈케이스",
-        vendor_name: "한빛테크",
-        qty_out: 150,
-        qty_in: 145,
-        send_date: "2025-11-03",
-        receive_date: "2025-11-06",
-        unit_price: 1800,
-        order_unit_price: 3500,
-        remark: "불량 5EA"
+        label: "외주수량",
+        data: qtyData,
+        backgroundColor: "#198754",
+        yAxisID: "yLeft"
+      },
+      {
+        label: "외주비용(₩)",
+        data: costData,
+        backgroundColor: "#0d6efd",
+        yAxisID: "yRight"
       }
-    ];
-
-    const tbody = document.querySelector("#outsourcingTable tbody");
-    const totalSumEl = document.querySelector("#totalSum");
-
-    /* ---------------------------------------
-        렌더링 함수
-    --------------------------------------- */
-    const renderOutsourcing = (data) => {
-      tbody.innerHTML = "";
-      if (data.length === 0) {
-        tbody.innerHTML = "<tr><td colspan='15' class='text-center text-muted'>외주 실적 데이터가 없습니다.</td></tr>";
-        totalSumEl.textContent = "0";
-        return;
+    ]
+  },
+  options: {
+    responsive: true,
+    interaction: {
+      mode: "index",
+      intersect: false
+    },
+    plugins: {
+      legend: {
+        position: "top"
+      },
+      tooltip: {
+        callbacks: {
+          label: function (context) {
+            const label = context.dataset.label || "";
+            const value = context.parsed.y;
+            if (label.includes("비용")) {
+              return `${label}: ${value.toLocaleString()} 원`;
+            }
+            return `${label}: ${value.toLocaleString()}`;
+          }
+        }
       }
-
-      let totalSum = 0;
-
-      data.forEach((d) => {
-        const outsourcingCost = d.qty_in * d.unit_price; // 외주비용
-        const orderCost = d.qty_in * d.order_unit_price; // 수주비용 ⭐추가
-        totalSum += outsourcingCost;
-
-        tbody.insertAdjacentHTML("beforeend", `
-        <tr data-id="${d.no}">
-          <td class="text-center"><input type="checkbox" class="row-check" /></td>
-          <td>${d.no}</td>
-          <td>${d.order_no}</td>
-          <td>${d.part_no}</td>
-          <td>${d.product_name}</td>
-          <td>${d.vendor_name}</td>
-          <td class="text-end">${d.qty_out}</td>
-          <td class="text-end">${d.qty_in}</td>
-          <td>${d.send_date}</td>
-          <td>${d.receive_date}</td>
-          <td class="text-end">${d.unit_price.toLocaleString()}</td>
-          <td class="text-end">${outsourcingCost.toLocaleString()}</td>
-          <td class="text-end">${d.order_unit_price.toLocaleString()}</td>
-          <td class="text-end">${orderCost.toLocaleString()}</td>
-          <td>${d.remark || ""}</td>
-        </tr>
-      `);
-      });
-
-      totalSumEl.textContent = totalSum.toLocaleString();
-    };
-
-    renderOutsourcing(outsourcingData);
-
-    /* ---------------------------------------
-        검색 기능
-    --------------------------------------- */
-    document.querySelector("#searchBtn").addEventListener("click", () => {
-      const type = document.querySelector("#filterType").value;
-      const keyword = document.querySelector("#filterKeyword").value.trim().toLowerCase();
-      const dateType = document.querySelector("#filterDateType").value;
-      const start = document.querySelector("#dateStart").value;
-      const end = document.querySelector("#dateEnd").value;
-
-      let filtered = [...outsourcingData];
-
-      if (keyword) filtered = filtered.filter(d => d[type]?.toLowerCase().includes(keyword));
-
-      if (dateType !== "all") {
-        const field = dateType === "send_date" ? "send_date" : "receive_date";
-        if (start) filtered = filtered.filter(d => d[field] >= start);
-        if (end) filtered = filtered.filter(d => d[field] <= end);
+    },
+    scales: {
+      yLeft: {
+        type: "linear",
+        position: "left",
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: "건수 / 수량"
+        },
+        grid: {
+          drawOnChartArea: true
+        }
+      },
+      yRight: {
+        type: "linear",
+        position: "right",
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: "외주비용 (₩)"
+        },
+        grid: {
+          drawOnChartArea: false
+        },
+        ticks: {
+          callback: function (value) {
+            return value.toLocaleString();
+          }
+        }
       }
+    }
+  }
+});
 
-      renderOutsourcing(filtered);
-    });
-
-    /* ---------------------------------------
-        더블클릭 수정 이동
-    --------------------------------------- */
-    tbody.addEventListener("dblclick", (e) => {
-      const tr = e.target.closest("tr");
-      if (!tr || !tr.dataset.id) return;
-      window.location.href = "/pages/생산관리/외주실적현황_UPD";
-    });
-
-    /* ---------------------------------------
-        전체 선택
-    --------------------------------------- */
-    document.getElementById("checkAll").addEventListener("change", (e) => {
-      document.querySelectorAll(".row-check").forEach(chk => chk.checked = e.target.checked);
-    });
-
-    /* ---------------------------------------
-        선택삭제
-    --------------------------------------- */
-    document.getElementById("deleteSelectedBtn").addEventListener("click", () => {
-      const selected = [...document.querySelectorAll(".row-check:checked")];
-      if (selected.length === 0) return alert("삭제할 항목을 선택하세요.");
-      if (!confirm(`${selected.length}건을 삭제하시겠습니까?`)) return;
-
-      selected.forEach(chk => chk.closest("tr").remove());
-      alert("선택된 항목이 삭제되었습니다.");
-    });
-
-  });
+});
 </script>

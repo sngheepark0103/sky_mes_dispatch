@@ -683,4 +683,12 @@ router.get("/test_4", (req, res) => {
   res.render("pages/가공생산관리/생산일시정지현황");
 });
 
+router.get("/불량관리", (req, res) => {
+  res.render("pages/품질관리/불량관리");
+});
+router.get("/불량현황", (req, res) => {
+  res.render("pages/품질관리/불량현황");
+});
+
+
 export default router;

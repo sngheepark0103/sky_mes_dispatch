@@ -50,8 +50,8 @@
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select name="filter_type" class="form-select form-select-sm">
-          <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>제품코드</option>
-          <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>제품명</option>
+          <option value="product_code" <%= filters?.filter_type === "product_code" ? "selected" : "" %>>Part no</option>
+          <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>Part name</option>
         </select>
       </div>
 
@@ -92,8 +92,8 @@
       <thead class="table-light text-center">
         <tr>
           <th>No</th>
-          <th>제품코드</th>
-          <th>제품명</th>
+          <th>Part no</th>
+          <th>Part name</th>
           <th>단가</th>
           <th>총 입고수량</th>
           <th>현재 재고수량</th>
@@ -155,8 +155,8 @@
               <th>No</th>
               <th>재고ID</th>
               <th>Order No</th>
-              <th>제품코드</th>
-              <th>제품명</th>
+              <th>Part no</th>
+              <th>Part name</th>
               <th>입고수량</th>
               <th>현재수량</th>
               <th>입고일시</th>
@@ -182,7 +182,7 @@
               <th>재고ID</th>
               <th>입고 Order No</th>
               <th>조립 Order No</th>
-              <th>제품코드</th>
+              <th>Part no</th>
               <th>출고수량</th>
               <th>출고일시</th>
               <th>비고</th>

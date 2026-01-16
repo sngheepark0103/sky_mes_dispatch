@@ -37,6 +37,15 @@ $(document).ready(function () {
       //colReorder: {fixedColumnsLeft: 1},
       pageLength: 10,
       colResize: true,
+      dom: 'Bfrtip',
+       buttons: [
+          {
+            extend: 'excelHtml5',
+            title: 'datatable_export',
+            text: '',
+            className: 'dt-excel-only'
+          }
+        ],
       language: {
         emptyTable: "데이터가 없습니다.",
         info: "총 _TOTAL_개 중 _START_ ~ _END_ 표시",

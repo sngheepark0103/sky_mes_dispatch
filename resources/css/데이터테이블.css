@@ -162,3 +162,20 @@ table.dataTable thead th.sorting_desc {
   border-top: 1px solid #f0f0f0;
 }
 
+/* 엑셀 버튼 자체 */
+button.dt-excel-only {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+}
+
+/* DataTables 버튼 영역 자체 제거 */
+div.dt-buttons {
+  display: none !important;
+  height: 0 !important;
+  margin: 0 !important;
+}
