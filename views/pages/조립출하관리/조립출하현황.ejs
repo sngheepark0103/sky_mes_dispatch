@@ -1,0 +1,352 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<%
+  function formatDateOnly(dt) {
+    if (!dt) return '';
+    try {
+      if (typeof dt === 'string') return dt.substring(0, 10);
+      if (dt instanceof Date) return dt.toISOString().substring(0, 10);
+      return String(dt).substring(0, 10);
+    } catch (e) {
+      return '';
+    }
+  }
+%>
+
+<div class="main-content p-4">
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-truck-front fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">[조립] 출하관리 - 출하현황</h2>
+    </div>
+    <small class="text-secondary fw-semibold">[조립] 출하관리 ＞ 출하현황</small>
+  </div>
+
+  <!-- 🔍 검색 필터 영역 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form id="searchForm" method="get" action="/assm-ships/list" class="row g-2 align-items-end">
+
+      <!-- order no 다중검색 -->
+      <div class="border rounded p-2 mb-3 bg-light">
+        <div class="row g-2 align-items-end">
+
+          <div class="col-md-8">
+            <label class="form-label fw-semibold mb-1">
+              Order No 다중 입력
+              <small class="text-secondary ms-1">9자리 기준 자동 분할</small>
+            </label>
+            <input type="text" id="multiOrderInput" class="form-control form-control-sm" placeholder="예: 202600007 202600006">
+          </div>
+
+          <div class="col-md-2">
+            <button type="button" id="multiAddBtn" class="btn btn-primary btn-sm w-100">
+              <i class="bi bi-plus-circle me-1"></i> 추가
+            </button>
+          </div>
+
+          <div class="col-md-2">
+            <div id="multiAddResultMsg" class="small fw-semibold
+                <%= (typeof filters !== 'undefined' && filters.order_no_list) ? 'text-success' : '' %>" style="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? '' : 'display:none;' %>">
+              <% if (typeof filters !== 'undefined' && filters.order_no_list) { %>
+              다중검색 적용중 (<%= [...new Set(filters.order_no_list.split(' '))].length %>건)
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <!-- 서버 전달용 -->
+        <input type="hidden" name="order_no_list" id="orderNoList" value="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? filters.order_no_list : '' %>">
+      </div>
+
+      <!-- 검색유형 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select name="filter_type" class="form-select form-select-sm">
+          <option value="part_no" <%= filters?.filter_type === "part_no" ? "selected" : "" %>>Part no</option>
+          <option value="product_name" <%= filters?.filter_type === "product_name" ? "selected" : "" %>>Part name</option>
+          <option value="customer_name" <%= filters?.filter_type === "customer_name" ? "selected" : "" %>>거래처명</option>
+        </select>
+      </div>
+
+      <!-- 검색어 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" name="filter_keyword" class="form-control form-control-sm" placeholder="검색어 입력" value="<%= filters?.filter_keyword || '' %>">
+      </div>
+
+      <!-- 진행상태 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">진행상태</label>
+        <select name="filter_state" class="form-select form-select-sm">
+          <option value="">전체</option>
+
+          <option value="<%= state_map.출하_등록 %>" <%= filters?.filter_state == state_map.출하_등록 ? "selected" : "" %>>
+            출하등록
+          </option>
+
+          <option value="<%= state_map.출하_강제실적처리 %>" <%= filters?.filter_state == state_map.출하_강제실적처리 ? "selected" : "" %>>
+            출하등록(강제실적)
+          </option>
+
+          <option value="<%= state_map.출하_마감_등록 %>" <%= filters?.filter_state == state_map.출하_마감_등록 ? "selected" : "" %>>
+            출하마감
+          </option>
+
+          <!-- 🔥 핵심: 미마감 (가상 값) -->
+          <option value="UN_CLOSED" <%= filters?.filter_state === "UN_CLOSED" ? "selected" : "" %>>
+            미마감
+          </option>
+        </select>
+
+      </div>
+
+      <!-- 날짜구분 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select name="date_type" class="form-select form-select-sm">
+          <option value="">전체</option>
+          <option value="order" <%= filters?.date_type === "order" ? "selected" : "" %>>수주일</option>
+          <option value="delivery" <%= filters?.date_type === "delivery" ? "selected" : "" %>>납기일</option>
+          <option value="shipment_order" <%= filters?.date_type === "shipment_order" ? "selected" : "" %>>출하일</option>
+          <option value="shipment_close" <%= filters?.date_type === "shipment_close" ? "selected" : "" %>>마감일</option>
+        </select>
+      </div>
+
+      <!-- 기간 -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기간</label>
+        <div class="d-flex align-items-center">
+          <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;" value="<%= filters?.date_from || '' %>">
+          <span class="mx-1">~</span>
+          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;" value="<%= filters?.date_to || '' %>">
+        </div>
+      </div>
+
+      <!-- 조회버튼 -->
+      <div class="col-md-1 text-end">
+        <button type="submit" class="btn btn-primary btn-sm px-4" id="searchBtn">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+
+  <!-- 📋 출하현황 테이블 -->
+  <div class="card p-3 shadow-sm">
+
+    <!-- 마감 버튼 -->
+    <div class="d-flex justify-content-end mb-3">
+      <button id="closeBtn" type="button" class="btn btn-warning btn-sm px-3">
+        <i class="fas fa-lock me-1"></i> 마감처리
+      </button>
+    </div>
+
+    <!-- 마감일 선택 모달 -->
+    <div class="modal fade" id="closeDateModal" tabindex="-1" aria-labelledby="closeDateModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="closeDateModalLabel">마감일 선택</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text">마감일</span>
+              <input type="date" id="modalCloseDate" class="form-control" />
+            </div>
+            <small class="text-secondary">마감 처리할 날짜를 선택하세요.</small>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
+            <button type="button" class="btn btn-warning btn-sm" id="confirmCloseDate">확인</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <table id="shipTable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+      <thead class="table-light text-center">
+        <tr>
+          <th><input type="checkbox" id="checkAll" /></th>
+          <th>Order no</th>
+          <th>Part no</th>
+          <th>Part name</th>
+          <th>거래처명</th>
+          <th>진행상태</th>
+          <th>출하수량</th>
+          <th>수주일</th>
+          <th>납기일</th>
+          <th>출하일</th>
+          <th>마감일</th>
+          <th>마감여부</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% if (items && items.length) { %>
+        <% items.forEach(function (item) { %>
+        <tr data-order_id="<%= item.id %>" data-state="<%= item.order_state_code %>">
+          <td><input type="checkbox" class="row-check" /></td>
+          <td><%= item.id || '' %></td>
+          <td><%= item.product_code || '' %></td>
+          <td><%= item.product_name || '' %></td>
+          <td><%= item.customer_name || '' %></td>
+          <%
+              const stateLabelMap = {
+                [state_map.출하_등록]: ['출하등록', 'bg-secondary'],
+                [state_map.출하_강제실적처리]: ['출하등록(강제실적)', 'bg-danger'],
+                [state_map.출하_마감_등록]: ['출하마감', 'badge bg-success']
+              };
+              const [label, badgeClass] = stateLabelMap[item.order_state_code] || [item.order_state_code, 'bg-danger'];
+              %>
+          <td><span class="badge <%= badgeClass %>"><%= label %></span></td>
+          <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
+          <td><%= item.issue_dt ||'' %></td>
+          <td><%= item.closing_dt || '' %></td>
+          <td><%= formatDateOnly(item.shipped_at) %></td>
+          <td><%= formatDateOnly(item.closed_at) %></td>
+          <% if(item.closed_at) { %>
+          <td><span class="badge bg-dark">Y</span></td>
+          <% } else { %>
+          <td><span class="badge bg-secondary">N</span></td>
+          <% } %>
+        </tr>
+        <% }); %>
+        <% } else { %>
+        <tr>
+          <td colspan="12" class="text-center">조회된 데이터가 없습니다.</td>
+        </tr>
+        <% } %>
+      </tbody>
+
+    </table>
+  </div>
+</div>
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const stateMap = <%- JSON.stringify(state_map) %>;
+    const closeBtn = document.getElementById("closeBtn");
+
+    // 전체 선택
+    document.getElementById("checkAll").addEventListener("change", (e) => {
+      const checked = e.target.checked;
+      document.querySelectorAll(".row-check").forEach((chk) => (chk.checked = checked));
+    });
+
+    // 🔥 마감 처리 기능
+    closeBtn.addEventListener("click", async () => {
+      const selected = document.querySelectorAll(".row-check:checked");
+
+      if (selected.length === 0) {
+        alert("마감처리할 항목을 선택하세요.");
+        return;
+      }
+
+      // 선택된 항목의 state 확인
+      const invalidRows = Array.from(selected).filter((chk) => {
+        const row = chk.closest("tr");
+        const state = parseInt(row.dataset.state, 10); // state 값 가져오기
+
+        if (state < stateMap.출하_등록 || state >= stateMap.출하_마감_등록) return true;
+      });
+
+      if (invalidRows.length > 0) {
+        alert("출하등록 상태인 항목만 마감처리가 가능합니다.");
+        return;
+      }
+
+      // 모달 오픈 및 데이트피커 초기화
+      const modalEl = document.getElementById('closeDateModal');
+      const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+      const modalDateInput = document.getElementById('modalCloseDate');
+
+      // 이미 열려 있으면 중복 show 방지
+      if (!modalEl.classList.contains('show')) {
+        bsModal.show();
+        // 기본값: 오늘 날짜 (로컬)
+        const t = new Date();
+        const yyyy = t.getFullYear();
+        const mm = String(t.getMonth() + 1).padStart(2, '0');
+        const dd = String(t.getDate()).padStart(2, '0');
+        modalDateInput.value = modalDateInput.value || `${yyyy}-${mm}-${dd}`;
+      }
+
+      // 확인 버튼 핸들러 (한 번만 바인드)
+      const confirmBtn = document.getElementById('confirmCloseDate');
+      const handler = async () => {
+        const closeDate = modalDateInput.value.trim();
+        if (!closeDate) {
+          alert('마감일을 선택해주세요.');
+          modalDateInput.focus();
+          return;
+        }
+        await proceedClose(selected, closeDate);
+        confirmBtn.removeEventListener('click', handler);
+        bsModal.hide();
+      };
+      // 기존 핸들러 중복 방지 위해 재바인딩
+      confirmBtn.addEventListener('click', handler);
+    });
+
+    // 마감 실행 함수
+    async function proceedClose(selected, closeDate) {
+      const orderIds = Array.from(selected).map((chk) => {
+        const row = chk.closest("tr");
+        return row.dataset.order_id; // order_id 추출
+      });
+
+      try {
+        // 서버로 order_ids 리스트 전송
+        const response = await fetch("/assm-ships/close", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            order_ids: orderIds,
+            close_date: closeDate
+          }),
+        });
+
+        const result = await response.json();
+        if (result.success) {
+          alert(result.message || "마감처리가 완료되었습니다.");
+          location.reload(); // 페이지 새로고침
+        } else {
+          alert(result.message || "마감처리 중 오류가 발생했습니다.");
+        }
+      } catch (err) {
+        console.error("마감처리 중 오류:", err);
+        alert("서버와 통신 중 오류가 발생했습니다.");
+      }
+    }
+
+    // 모달 닫힐 때 입력 초기화
+    const closeDateModalEl = document.getElementById('closeDateModal');
+    const closeDateInput = document.getElementById('modalCloseDate');
+    closeDateModalEl.addEventListener('hidden.bs.modal', () => {
+      closeDateInput.value = '';
+    });
+  });
+</script>
+
+<!-- Order No 다중 검색 스크립트 -->
+<script src="/js/orderMultiSearch.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    if (typeof initOrderMultiSearch === "function") {
+      initOrderMultiSearch({
+        inputId: "multiOrderInput",
+        hiddenId: "orderNoList",
+        addBtnId: "multiAddBtn",
+        msgId: "multiAddResultMsg"
+      });
+    }
+  });
+</script>

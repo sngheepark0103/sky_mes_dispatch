@@ -301,36 +301,34 @@ router.get("/documents/view/:id", viewDocument);
 ──────────────────────────────── */
 
 /* 📦 자재관리 - 원자재 재고현황 */
-import { renderRawMaterialPage,
+import {
+  renderRawMaterialPage,
   deleteRawMaterialHistory,
-  rawstockdownloadSampleExcel
- } from "./controllers/material/rawMaterialController.js";
+  rawstockdownloadSampleExcel,
+} from "./controllers/material/rawMaterialController.js";
 router.get("/materials/raw-stock", renderRawMaterialPage);
 router.post("/materials/raw-stock/delete", deleteRawMaterialHistory);
 router.get("/materials/raw-stock/sample-excel", rawstockdownloadSampleExcel);
 
 /* 📦 자재관리 - 부자재 재고현황 */
-import { renderSubMaterialPage,
+import {
+  renderSubMaterialPage,
   deleteSubMaterialHistory,
-  substockdownloadSampleExcel
- } from "./controllers/material/subMaterialController.js";
+  substockdownloadSampleExcel,
+} from "./controllers/material/subMaterialController.js";
 router.get("/materials/sub-stock", renderSubMaterialPage);
 router.post("/materials/sub-stock/delete", deleteSubMaterialHistory);
 router.get("/materials/sub-stock/sample-excel", substockdownloadSampleExcel);
 
 /* 📦 자재관리 - 하드웨어 재고현황 */
-import { renderHardwareMaterialPage,
+import {
+  renderHardwareMaterialPage,
   deleteHwMaterialHistory,
-  hwstockdownloadSampleExcel
- } from "./controllers/material/hardwareMaterialController.js";
+  hwstockdownloadSampleExcel,
+} from "./controllers/material/hardwareMaterialController.js";
 router.get("/materials/hw-stock", renderHardwareMaterialPage);
 router.post("/materials/hw-stock/delete", deleteHwMaterialHistory);
 router.get("/materials/hw-stock/sample-excel", hwstockdownloadSampleExcel);
-
-
-
-
-
 
 /* 📦 자재관리 - 제품 재고현황 */
 import {
@@ -514,18 +512,39 @@ import {
   closeShipments,
   renderShipClosedPage,
 } from "./controllers/ship/shipController.js";
+
+/** [조립] 출하관리 */
+import {
+  renderAssmShipPage,
+  registerAssmShip,
+  renderAssmShipListPage,
+  closeAssmShipments,
+  renderAssmShipClosedPage,
+} from "./controllers/ship/assmShipController.js";
+
 import { isLoggedIn } from "./middlewares/authMiddleware.js";
 
-// 출하등록
+// [생산] 출하등록
 router.get("/ships", renderShipPage);
 router.post("/ships/register", registerShip);
 
-// 출하현황
+// [생산] 출하현황
 router.get("/ships/list", renderShipListPage);
 router.post("/ships/close", closeShipments);
 
-// 마감현황
+// [생산] 마감현황
 router.get("/ships/closed", renderShipClosedPage);
+
+// [조립] 출하등록
+router.get("/assm-ships", renderAssmShipPage);
+router.post("/assm-ships/register", registerAssmShip);
+
+// [조립] 출하현황
+router.get("/assm-ships/list", renderAssmShipListPage);
+router.post("/assm-ships/close", closeAssmShipments);
+
+// [조립] 마감현황
+router.get("/assm-ships/closed", renderAssmShipClosedPage);
 
 /* 현장단말기 > 생산실적등록 */
 import {
@@ -561,8 +580,6 @@ import {
 router.get("/facility-repair", renderFacilityRepairPage);
 router.post("/api/facility-checks", upload.single("file"), insertFacilityCheck);
 
-
-
 /* 현장단말기 > [조립] 생산실적등록 */
 import {
   renderAssmPerformancePage,
@@ -585,88 +602,12 @@ router.post("/assm-performance/defect", registerAssmDefect);
 router.post("/assm-performance/end", endAssmWork);
 router.get("/assm-performance/work-plan-status", getAssmWorkPlanStatus);
 
-
-
-
 /* 생산관리 > 생산 일시정지 이력 */
-import {
-  renderproductionPauseHistoryPage
-} from "./controllers/production/productionpauseHistoryController.js";
+import { renderproductionPauseHistoryPage } from "./controllers/production/productionpauseHistoryController.js";
 router.get("/production-pause-history", renderproductionPauseHistoryPage);
 
-
-import {
-  renderassemblyPauseHistoryPage
-} from "./controllers/assembly/assemblypauseHistoryController.js";
+import { renderassemblyPauseHistoryPage } from "./controllers/assembly/assemblypauseHistoryController.js";
 router.get("/assembly-pause-history", renderassemblyPauseHistoryPage);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 router.get("/test_111", (req, res) => {
   res.render("pages/현장단말기/생산실적등록_origin");
@@ -689,6 +630,5 @@ router.get("/불량관리", (req, res) => {
 router.get("/불량현황", (req, res) => {
   res.render("pages/품질관리/불량현황");
 });
-
 
 export default router;

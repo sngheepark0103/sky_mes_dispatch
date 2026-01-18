@@ -20,6 +20,17 @@
   }
 
   /* △ 진행 */
+
+  /* 가공/조립 구분 색상 */
+  .label-machining {
+    color: #007bff;
+    font-weight: 600;
+  }
+
+  .label-assembly {
+    color: #28a745;
+    font-weight: 600;
+  }
 </style>
 
 <!-- 완료 -->
@@ -44,16 +55,16 @@
     <div class="submenu">
 
       <!-- [생산] -->
-      <a href="/products">[생산] 제품정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
-      <a href="/processes">[생산] 공정정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
-      <a href="/boms">[생산] BOM정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
-      <a href="/routings">[생산] 라우팅정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
+      <a href="/products"><span class="label-machining">[생산]</span> 제품정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
+      <a href="/processes"><span class="label-machining">[생산]</span> 공정정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
+      <a href="/boms"><span class="label-machining">[생산]</span> BOM정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
+      <a href="/routings"><span class="label-machining">[생산]</span> 라우팅정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
 
       <!-- [조립] -->
-      <a href="/assm-products">[조립] 제품정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
-      <a href="/assm-processes">[조립] 공정정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
-      <a href="/assm-boms">[조립] BOM정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
-      <a href="/assm-routings">[조립] 라우팅정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
+      <a href="/assm-products"><span class="label-assembly">[조립]</span> 제품정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
+      <a href="/assm-processes"><span class="label-assembly">[조립]</span> 공정정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
+      <a href="/assm-boms"><span class="label-assembly">[조립]</span> BOM정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
+      <a href="/assm-routings"><span class="label-assembly">[조립]</span> 라우팅정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
       <a href="/materials">자재정보<i class="bi bi-check-circle-fill menu-icon icon-done"></i> </a>
 
       <!-- 공통 -->
@@ -85,8 +96,8 @@
     <div class="menu-link">영업관리 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/pages/영업관리/예상수주">예상수주<i class="bi bi-x-circle-fill menu-icon icon-todo"></i></a>
-      <a href="/orders">[생산] 일반수주<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
-      <a href="/assm-orders">[조립] 일반수주<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/orders"><span class="label-machining">[생산]</span> 일반수주<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/assm-orders"><span class="label-assembly">[조립]</span> 일반수주<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
     </div>
   </div>
 
@@ -100,7 +111,7 @@
 
   <!-- 4. 가공 생산관리 -->
   <div class="menu-item">
-    <div class="menu-link">[가공] 생산관리 <span class="arrow">▸</span></div>
+    <div class="menu-link"><span class="label-machining">[생산]</span> 생산관리 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/machining-plans">생산지시<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
       <a href="/multiple-performance">생산실적등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
@@ -116,7 +127,7 @@
 
   <!-- 5. [조립] 생산관리 -->
   <div class="menu-item">
-    <div class="menu-link">[조립] 생산관리 <span class="arrow">▸</span></div>
+    <div class="menu-link"><span class="label-assembly">[조립]</span> 생산관리 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/assm-machining-plans">생산지시<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
       <a href="/assm-multiple-performance">생산실적등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
@@ -129,7 +140,7 @@
 
   <!-- 6. 출하관리 -->
   <div class="menu-item">
-    <div class="menu-link">[가공] 출하관리 <span class="arrow">▸</span></div>
+    <div class="menu-link"><span class="label-machining">[생산]</span> 출하관리 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/ships">출하등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
       <a href="/ships/list">출하현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
@@ -138,7 +149,7 @@
   </div>
 
   <div class="menu-item">
-    <div class="menu-link">[조립] 출하관리 <span class="arrow">▸</span></div>
+    <div class="menu-link"><span class="label-assembly">[조립]</span> 출하관리 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/assm-ships">출하등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
       <a href="/assm-ships/list">출하현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
@@ -150,8 +161,8 @@
   <div class="menu-item">
     <div class="menu-link">재고관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/product-stock">[가공] 제품 재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i></a>
-      <a href="/assm-product-stock">[조립] 제품 재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i></a>
+      <a href="/product-stock"><span class="label-machining">[생산]</span> 제품 재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i></a>
+      <a href="/assm-product-stock"><span class="label-assembly">[조립]</span> 제품 재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i></a>
     </div>
   </div>
 
@@ -168,8 +179,8 @@
   <div class="menu-item">
     <div class="menu-link">현장단말기 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/performance">[생산] 실적등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
-      <a href="/assm-performance">[조립] 실적등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/performance"><span class="label-machining">[생산]</span> 실적등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/assm-performance"><span class="label-assembly">[조립]</span> 실적등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
     </div>
   </div>
 

@@ -1,0 +1,519 @@
+import { STATE, TABLE } from "../../constants/constants.js";
+import pool, { db_query } from "../../database/connection.js";
+import { logError } from "../../utils/errorLogger.js";
+
+/**
+ * [조립] 출하등록 페이지
+ */
+export const renderAssmShipPage = async (req, res) => {
+  const { order_no_list, filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
+
+  let query = `
+    SELECT 
+      o.*,
+      p.product_name,
+      c.customer_name,
+      u.user_name AS issue_user_name
+    FROM ${TABLE.TB_ASSM_ORDER} o
+    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
+    WHERE o.order_state_code >= ${STATE.생산_지시등록}
+      AND o.order_state_code <= ${STATE.출하_마감_등록}
+  `;
+
+  const params = [];
+
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
+  // 검색 필터
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = filter_keyword.trim();
+
+    switch (filter_type) {
+      case "part_no":
+        query += " AND o.product_code LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+      case "product_name":
+        query += " AND p.product_name LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+      case "customer_name":
+        query += " AND c.customer_name LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+    }
+  }
+
+  // 진행상태 필터
+  if (filter_state) {
+    if (filter_state === "ing") {
+      // 작업중: 공정시작 이상, 공정완료 미만
+      query += ` AND o.order_state_code >= ${STATE.생산_공정시작} AND o.order_state_code < ${STATE.생산_공정완료}`;
+    } else {
+      query += " AND o.order_state_code = ?";
+      params.push(filter_state);
+    }
+  }
+
+  // 날짜 필터
+  if (date_from && date_to) {
+    if (!date_type) {
+      // 전체: 수주일, 지시일, 납기일 모두 검색
+      query += ` AND ( DATE(o.issue_dt) BETWEEN ? AND ? 
+                    OR DATE(o.instruction_dt) BETWEEN ? AND ?
+                    OR DATE(o.closing_dt) BETWEEN ? AND ? )`;
+      params.push(date_from, date_to, date_from, date_to, date_from, date_to);
+    } else if (date_type === "order") {
+      query += " AND DATE(o.issue_dt) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    } else if (date_type === "shipment_order") {
+      query += " AND DATE(o.instruction_dt) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    } else if (date_type === "delivery") {
+      query += " AND DATE(o.closing_dt) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    }
+  }
+
+  query += " ORDER BY o.created_at DESC";
+
+  const [rows] = await db_query(query, params);
+
+  return res.render("pages/조립출하관리/조립출하등록", {
+    title: "[조립] 출하관리 - 출하등록",
+    items: rows,
+    filters: req.query,
+    state_map: STATE,
+  });
+};
+
+/**
+ * [조립] 출하등록 처리
+ */
+export const registerAssmShip = async (req, res) => {
+  const { order_ids, shipment_date, is_force } = req.body;
+  const isForce = is_force ? true : false;
+
+  let message = "";
+
+  if (!order_ids || !Array.isArray(order_ids) || order_ids.length === 0) {
+    return res.status(400).json({ success: false, message: "등록할 항목이 없습니다." });
+  }
+
+  let successes_cnt = 0;
+  let failures = [];
+
+  for (const order_id of order_ids) {
+    const order_id_str = String(order_id);
+    let conn = await pool.getConnection();
+    try {
+      if (isForce) {
+        // 강제 출하 등록
+        const [[order]] = await conn.query(
+          `SELECT * FROM ${TABLE.TB_ASSM_ORDER}
+           WHERE id = ?
+             AND order_state_code >= ${STATE.생산_지시등록}
+             AND order_state_code < ${STATE.출하_등록}
+          `,
+          [order_id]
+        );
+        if (!order) {
+          conn.release();
+          throw new Error("수주 정보가 올바르지 않거나 출하할 수 없는 상태입니다.");
+        }
+      } else {
+        // 일반 출하 등록
+        const [[order]] = await conn.query(
+          `SELECT * FROM ${TABLE.TB_ASSM_ORDER}
+           WHERE id = ?
+             AND order_state_code >= ${STATE.생산_공정완료}
+             AND order_state_code < ${STATE.출하_등록}
+          `,
+          [order_id]
+        );
+        if (!order) {
+          conn.release();
+          throw new Error("수주 정보가 올바르지 않거나 출하할 수 없는 상태입니다.");
+        }
+      }
+      await conn.beginTransaction();
+
+      // 업데이트: 상태 코드 및 출하일자/출하 유저
+      const updateQuery = `
+        UPDATE ${TABLE.TB_ASSM_ORDER}
+        SET order_state_code = ?, shipped_at = ?, shipped_user_id = ?
+        WHERE id = ?
+      `;
+      const updateParams = [
+        isForce ? STATE.출하_강제실적처리 : STATE.출하_등록,
+        shipment_date,
+        req.user?.id ?? "system",
+        order_id_str,
+      ];
+      await conn.query(updateQuery, updateParams);
+
+      // 이력 추가
+      const insertHistoryQuery = `
+        INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
+          (order_id, order_state_code, remark, created_user_id)
+        VALUES (?, ?, ?, ?)
+      `;
+      const insertHistoryParams = [
+        order_id_str,
+        isForce ? STATE.출하_강제실적처리 : STATE.출하_등록,
+        isForce ? "강제 출하 등록" : "출하 등록",
+        req.user?.id ?? "system",
+      ];
+      await conn.query(insertHistoryQuery, insertHistoryParams);
+
+      /* ------------------------------------------------------
+         📌 재고 차감 처리: tb_assm_product_stock에서 order_id로 조회하여 차감
+        ------------------------------------------------------ */
+      const [stocks] = await conn.query(
+        `SELECT id, current_qty
+         FROM ${TABLE.TB_ASSM_PRODUCT_STOCK}
+         WHERE order_id = ? AND current_qty > 0`,
+        [order_id_str]
+      );
+
+      for (const stock of stocks) {
+        const outQty = stock.current_qty;
+
+        // 재고 차감 (현재 수량을 0으로)
+        await conn.query(
+          `UPDATE ${TABLE.TB_ASSM_PRODUCT_STOCK}
+           SET current_qty = 0,
+               updated_at = NOW(),
+               updated_user_id = ?
+           WHERE id = ?`,
+          [req.user?.id ?? "system", stock.id]
+        );
+
+        // 출고 이력 기록
+        await conn.query(
+          `INSERT INTO ${TABLE.TB_ASSM_PRODUCT_STOCK_OUT_HISTORY}
+           (stock_id, out_order_id, out_qty, out_dt, remark, created_user_id)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            stock.id,
+            order_id_str,
+            outQty,
+            shipment_date,
+            `출하 등록 시 자동 출고 (Order: ${order_id_str})`,
+            req.user?.id ?? "system",
+          ]
+        );
+      }
+
+      await conn.commit();
+      successes_cnt++;
+    } catch (err) {
+      await conn.rollback();
+      failures.push(`${order_id} - ${err.message}`);
+    } finally {
+      conn.release();
+    }
+  }
+
+  message += `${successes_cnt}건 출하 성공.\n`;
+  message += `${failures.length}건 출하 실패.\n`;
+  if (failures.length > 0) {
+    message += "실패 내역:\n" + failures.join("\n");
+  }
+
+  return res.json({
+    success: true,
+    message: message,
+  });
+};
+
+/**
+ * [조립] 출하 현황 조회 페이지
+ */
+export const renderAssmShipListPage = async (req, res) => {
+  const { order_no_list, filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
+
+  let query = `
+    SELECT 
+      o.*,
+      p.product_name,
+      c.customer_name,
+      u.user_name AS issue_user_name
+    FROM ${TABLE.TB_ASSM_ORDER} o
+    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
+    WHERE o.order_state_code >= ${STATE.출하_등록}
+      AND o.order_state_code <= ${STATE.출하_마감_등록}
+  `;
+
+  const params = [];
+
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
+  // 검색 필터
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = filter_keyword.trim();
+
+    switch (filter_type) {
+      case "part_no":
+        query += " AND o.product_code LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+      case "product_name":
+        query += " AND p.product_name LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+      case "customer_name":
+        query += " AND c.customer_name LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+    }
+  }
+
+  // 진행상태 필터
+  if (filter_state) {
+    if (filter_state === "UN_CLOSED") {
+      // 미마감: 출하등록 이상, 출하마감 미만
+      query += ` AND o.order_state_code >= ${STATE.출하_등록} AND o.order_state_code < ${STATE.출하_마감_등록}`;
+    } else {
+      query += " AND o.order_state_code = ?";
+      params.push(filter_state);
+    }
+  }
+
+  // 날짜 필터
+  if (date_from && date_to) {
+    if (!date_type) {
+      // 전체: 수주일, 납기일, 출하일, 마감일 모두 검색
+      query += ` AND ( DATE(o.issue_dt) BETWEEN ? AND ? 
+                    OR DATE(o.closing_dt) BETWEEN ? AND ?
+                    OR DATE(o.shipped_at) BETWEEN ? AND ?
+                    OR DATE(o.closed_at) BETWEEN ? AND ? )`;
+      params.push(date_from, date_to, date_from, date_to, date_from, date_to, date_from, date_to);
+    } else if (date_type === "order") {
+      query += " AND DATE(o.issue_dt) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    } else if (date_type === "delivery") {
+      query += " AND DATE(o.closing_dt) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    } else if (date_type === "shipment_order") {
+      query += " AND DATE(o.shipped_at) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    } else if (date_type === "shipment_close") {
+      query += " AND DATE(o.closed_at) BETWEEN ? AND ?";
+      params.push(date_from, date_to);
+    }
+  }
+
+  query += " ORDER BY o.created_at DESC";
+
+  const [rows] = await db_query(query, params);
+
+  return res.render("pages/조립출하관리/조립출하현황", {
+    title: "[조립] 출하관리 - 출하현황",
+    items: rows,
+    filters: req.query,
+    state_map: STATE,
+  });
+};
+
+/**
+ * [조립] 출하 마감 처리
+ */
+export const closeAssmShipments = async (req, res) => {
+  const { order_ids, close_date } = req.body;
+
+  if (!order_ids || !Array.isArray(order_ids) || order_ids.length === 0) {
+    return res.status(400).json({ success: false, message: "마감처리할 항목이 없습니다." });
+  }
+
+  if (!close_date) {
+    return res.status(400).json({ success: false, message: "마감일을 선택해주세요." });
+  }
+
+  let successes_cnt = 0;
+  let failures = [];
+
+  for (const order_id of order_ids) {
+    const order_id_str = String(order_id);
+    let conn = await pool.getConnection();
+    try {
+      // 유효성 검사: 출하등록 상태인지 확인
+      const [[order]] = await conn.query(
+        `SELECT * FROM ${TABLE.TB_ASSM_ORDER}
+         WHERE id = ?
+           AND order_state_code >= ${STATE.출하_등록}
+           AND order_state_code < ${STATE.출하_마감_등록}
+        `,
+        [order_id_str]
+      );
+
+      if (!order) {
+        conn.release();
+        throw new Error("수주 정보가 올바르지 않거나 마감할 수 없는 상태입니다.");
+      }
+
+      await conn.beginTransaction();
+
+      // tb_assm_order 업데이트: 상태 코드 및 마감일자/마감 유저
+      const updateQuery = `
+        UPDATE ${TABLE.TB_ASSM_ORDER}
+        SET order_state_code = ?, closed_at = ?, closed_user_id = ?, updated_user_id = ?
+        WHERE id = ?
+      `;
+      const updateParams = [
+        STATE.출하_마감_등록,
+        close_date,
+        req.user?.id ?? "system",
+        req.user?.id ?? "system",
+        order_id_str,
+      ];
+      await conn.query(updateQuery, updateParams);
+
+      // tb_assm_order_state_history 이력 추가
+      const insertHistoryQuery = `
+        INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
+          (order_id, order_state_code, remark, created_user_id)
+        VALUES (?, ?, ?, ?)
+      `;
+      const insertHistoryParams = [order_id_str, STATE.출하_마감_등록, "출하 마감 처리", req.user?.id ?? "system"];
+      await conn.query(insertHistoryQuery, insertHistoryParams);
+
+      await conn.commit();
+      successes_cnt++;
+    } catch (err) {
+      await conn.rollback();
+      failures.push(`${order_id} - ${err.message}`);
+    } finally {
+      conn.release();
+    }
+  }
+
+  let message = `${successes_cnt}건 마감 성공.\n`;
+  message += `${failures.length}건 마감 실패.\n`;
+  if (failures.length > 0) {
+    message += "실패 내역:\n" + failures.join("\n");
+  }
+
+  return res.json({
+    success: true,
+    message: message,
+  });
+};
+
+/**
+ * [조립] 마감현황 페이지
+ */
+export const renderAssmShipClosedPage = async (req, res) => {
+  const { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+
+  let query = `
+    SELECT 
+      o.*,
+      p.product_name,
+      c.customer_name,
+      u.user_name AS issue_user_name
+    FROM ${TABLE.TB_ASSM_ORDER} o
+    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
+    WHERE o.order_state_code = ${STATE.출하_마감_등록}
+  `;
+
+  const params = [];
+
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+    if (orderNos.length > 0) {
+      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
+      params.push(...orderNos);
+    }
+  }
+
+  // 검색 필터
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = `%${filter_keyword.trim()}%`;
+
+    switch (filter_type) {
+      case "part_no":
+        query += " AND o.product_code LIKE ?";
+        params.push(keyword);
+        break;
+      case "product_name":
+        query += " AND p.product_name LIKE ?";
+        params.push(keyword);
+        break;
+      case "customer_name":
+        query += " AND c.customer_name LIKE ?";
+        params.push(keyword);
+        break;
+    }
+  }
+
+  // 날짜 필터
+  if (date_from && date_to) {
+    if (!date_type) {
+      query += ` AND ( DATE(o.issue_dt) BETWEEN ? AND ? 
+                    OR DATE(o.closing_dt) BETWEEN ? AND ?
+                    OR DATE(o.shipped_at) BETWEEN ? AND ?
+                    OR DATE(o.closed_at) BETWEEN ? AND ? ) `;
+      params.push(date_from, date_to, date_from, date_to, date_from, date_to, date_from, date_to);
+    } else if (date_type === "order") {
+      query += ` AND DATE(o.issue_dt) BETWEEN ? AND ?`;
+      params.push(date_from, date_to);
+    } else if (date_type === "delivery") {
+      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
+      params.push(date_from, date_to);
+    } else if (date_type === "shipment_order") {
+      query += ` AND DATE(o.shipped_at) BETWEEN ? AND ?`;
+      params.push(date_from, date_to);
+    } else if (date_type === "shipment_close") {
+      query += ` AND DATE(o.closed_at) BETWEEN ? AND ?`;
+      params.push(date_from, date_to);
+    }
+  }
+
+  query += " ORDER BY o.closed_at DESC";
+
+  const [rows] = await db_query(query, params);
+
+  return res.render("pages/조립출하관리/조립마감현황", {
+    title: "[조립] 출하관리 - 마감현황",
+    items: rows,
+    filters: req.query,
+    state_map: STATE,
+  });
+};
