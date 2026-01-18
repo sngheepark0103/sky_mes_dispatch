@@ -336,8 +336,8 @@ export const endAssmMultipleWork = async (req, res) => {
         [order_id, STATE.생산_공정완료, req?.user?.id ?? "system"]
       );
 
-      // 조립 제품 재고 입고
-      if (order) {
+      // customer_code가 KAI가 아니면 조립 제품 재고 입고
+      if (order && order.customer_code && order.customer_code.toUpperCase() !== "KAI") {
         await conn.query(
           `INSERT INTO ${TABLE.TB_ASSM_PRODUCT_STOCK}
             (order_id, product_code, in_qty, current_qty, in_dt, created_user_id)
