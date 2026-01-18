@@ -721,3 +721,19 @@ CREATE TABLE
         KEY `idx_tag` (`material_tag`),
         KEY `idx_lot_no` (`lot_no`)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '하드웨어 입출고 이력 및 재고 관리';
+
+-- 외주업체 정보
+CREATE TABLE
+    tb_vendor (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '외주업체 ID',
+        vendor_name VARCHAR(255) NOT NULL COMMENT '업체명',
+        manager_name VARCHAR(100) DEFAULT NULL COMMENT '담당자명',
+        phone VARCHAR(50) DEFAULT NULL COMMENT '연락처',
+        address VARCHAR(255) DEFAULT NULL COMMENT '주소',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '외주업체 정보';

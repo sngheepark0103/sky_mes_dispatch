@@ -1,0 +1,46 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content d-flex justify-content-center p-4">
+  <div class="content-wrapper" style="width:800px;">
+
+    <!-- 페이지 헤더 -->
+    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-building fs-4 text-primary"></i>
+        <h2 class="fw-bold mb-0 text-dark">외주업체 수정</h2>
+      </div>
+      <small class="text-secondary fw-semibold">기준정보 ＞ 외주업체정보</small>
+    </div>
+
+    <div class="card p-4 shadow-sm">
+      <form method="POST" action="/vendors/upd/<%= vendor.id %>" class="row g-3">
+        <div class="col-md-12">
+          <label class="form-label fw-semibold">업체명 <span class="text-danger">*</span></label>
+          <input type="text" name="vendor_name" value="<%= vendor.vendor_name %>" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">담당자명</label>
+          <input type="text" name="manager_name" value="<%= vendor.manager_name || '' %>" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">연락처</label>
+          <input type="text" name="phone" value="<%= vendor.phone || '' %>" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label fw-semibold">주소</label>
+          <input type="text" name="address" value="<%= vendor.address || '' %>" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-12">
+          <label class="form-label fw-semibold">비고</label>
+          <textarea name="remark" class="form-control form-control-sm" rows="2"><%= vendor.remark || '' %></textarea>
+        </div>
+
+        <div class="col-12 text-end mt-3">
+          <a href="/vendors" class="btn btn-secondary btn-sm px-4">목록</a>
+          <button type="submit" class="btn btn-success btn-sm px-3">수정</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
