@@ -5,15 +5,15 @@ import { db_query } from "../../database/connection.js";
 export const getAllAssmProcesses = async (req, res) => {
   const { process_code, process_name } = req.query;
 
-  let query = `SELECT * FROM ${TABLE.TB_ASSM_PROCESS} WHERE 1=1`;
+  let query = `SELECT p.*, v.vendor_name FROM ${TABLE.TB_ASSM_PROCESS} p LEFT JOIN ${TABLE.TB_VENDOR} v ON p.vendor_id = v.id WHERE 1=1`;
   const params = [];
 
   if (process_code?.trim()) {
-    query += " AND process_code LIKE ?";
+    query += " AND p.process_code LIKE ?";
     params.push(`%${process_code.trim()}%`);
   }
   if (process_name?.trim()) {
-    query += " AND process_name LIKE ?";
+    query += " AND p.process_name LIKE ?";
     params.push(`%${process_name.trim()}%`);
   }
 
@@ -30,16 +30,19 @@ export const getAllAssmProcesses = async (req, res) => {
 export const renderAssmProcessInsert = async (req, res) => {
   // 전체 문서 목록 (연결용)
   const [allDocs] = await db_query(`SELECT * FROM ${TABLE.TB_DOCUMENT} ORDER BY document_code`);
+  // 외주업체 목록
+  const [vendors] = await db_query(`SELECT id, vendor_name FROM ${TABLE.TB_VENDOR} ORDER BY vendor_name`);
 
   res.render("pages/기준정보/조립공정정보_INS", {
     title: "기준정보 - 조립 공정등록",
     allDocs,
+    vendors,
   });
 };
 
 /** 🆕 조립 공정 등록 처리 */
 export const insertAssmProcess = async (req, res) => {
-  const { process_code, process_name, description, daily_capacity } = req.body;
+  const { process_code, process_name, description, daily_capacity, vendor_id, outsource_price } = req.body;
   let { document_ids, document_remarks } = req.body;
 
   if (!process_code || !process_name) {
@@ -64,10 +67,18 @@ export const insertAssmProcess = async (req, res) => {
   await db_query(
     `
       INSERT INTO ${TABLE.TB_ASSM_PROCESS}
-        (process_code, process_name, description, daily_capacity, created_user_id)
-      VALUES (?, ?, ?, ?, ?)
+        (process_code, process_name, description, daily_capacity, vendor_id, outsource_price, created_user_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
       `,
-    [process_code, process_name, description, daily_capacity || 0, req?.user?.id ?? "system"]
+    [
+      process_code,
+      process_name,
+      description,
+      daily_capacity || 0,
+      vendor_id || null,
+      outsource_price || null,
+      req?.user?.id ?? "system",
+    ]
   );
 
   // 문서 연결 처리
@@ -115,26 +126,38 @@ export const renderAssmProcessUpdate = async (req, res) => {
   // 전체 문서 목록 (연결용)
   const [allDocs] = await db_query(`SELECT * FROM ${TABLE.TB_DOCUMENT} ORDER BY document_code`);
 
+  // 외주업체 목록
+  const [vendors] = await db_query(`SELECT id, vendor_name FROM ${TABLE.TB_VENDOR} ORDER BY vendor_name`);
+
   return res.render("pages/기준정보/조립공정정보_UPD", {
     title: "기준정보 - 조립 공정수정",
     process,
     linkedDocs,
     allDocs,
+    vendors,
   });
 };
 
 /** ✏️ 조립 공정 수정 처리 */
 export const updateAssmProcess = async (req, res) => {
   const { id } = req.params;
-  const { process_name, description, daily_capacity } = req.body;
+  const { process_name, description, daily_capacity, vendor_id, outsource_price } = req.body;
 
   await db_query(
     `
       UPDATE ${TABLE.TB_ASSM_PROCESS}
-      SET process_name=?, description=?, daily_capacity=?, updated_user_id=?
+      SET process_name=?, description=?, daily_capacity=?, vendor_id=?, outsource_price=?, updated_user_id=?
       WHERE id=?
       `,
-    [process_name, description, daily_capacity || 0, req?.user?.id ?? "system", id]
+    [
+      process_name,
+      description,
+      daily_capacity || 0,
+      vendor_id || null,
+      outsource_price || null,
+      req?.user?.id ?? "system",
+      id,
+    ]
   );
 
   return res.send(`
