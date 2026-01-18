@@ -42,10 +42,10 @@ export const TABLE = {
   TB_ASSM_BOM_MATERIAL: "tb_assm_bom_material", // 조립 BOM 자재 목록 정보
   TB_ASSM_PROCESS_DOCUMENT: "tb_assm_process_document", // 조립 공정-문서 연계 테이블
   TB_ASSM_PRODUCT_ROUTING: "tb_assm_product_routing", // 조립 라우팅 정보 (제품-공정 연계)
+  TB_ASSM_PRODUCT_STOCK: "tb_assm_product_stock", // 조립 제품 재고
+  TB_ASSM_PRODUCT_STOCK_OUT_HISTORY: "tb_assm_product_stock_out_history", // 조립 제품 재고 출고 이력
 
   TB_PAUSE_HISTORY: "tb_pause_history", // 일시정지 현황
-
-
 
   TB_MATERIAL_RAW_STOCK: "tb_material_raw_stock", // 원자재관리
   TB_MATERIAL_SUB_STOCK: "tb_material_sub_stock", // 부자재
