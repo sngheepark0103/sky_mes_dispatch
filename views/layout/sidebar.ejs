@@ -129,7 +129,7 @@
 
   <!-- 6. 출하관리 -->
   <div class="menu-item">
-    <div class="menu-link">출하관리 <span class="arrow">▸</span></div>
+    <div class="menu-link">[가공] 출하관리 <span class="arrow">▸</span></div>
     <div class="submenu">
       <a href="/ships">출하등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
       <a href="/ships/list">출하현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
@@ -137,12 +137,21 @@
     </div>
   </div>
 
+  <div class="menu-item">
+    <div class="menu-link">[조립] 출하관리 <span class="arrow">▸</span></div>
+    <div class="submenu">
+      <a href="/assm-ships">출하등록<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/assm-ships/list">출하현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+      <a href="/assm-ships/closed">마감현황<i class="bi bi-check-circle-fill menu-icon icon-done"></i></a>
+    </div>
+  </div>
+
   <!-- 7. 재고관리 -->
   <div class="menu-item">
     <div class="menu-link">재고관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/product-stock">제품 재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i>
-      </a>
+      <a href="/product-stock">[가공] 제품 재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i></a>
+      <a href="/assm-product-stock">[조립] 제품 재고현황<i class="bi bi-x-circle-fill menu-icon icon-todo"></i></a>
     </div>
   </div>
 
@@ -195,7 +204,7 @@
     </div>
   </div>
 
-   <!-- 13. KPI -->
+  <!-- 13. KPI -->
   <div class="menu-item">
     <div class="menu-link">KPI <span class="arrow">▸</span></div>
     <div class="submenu">
@@ -291,15 +300,15 @@
 
     const normalize = (text) =>
       (text || "")
-        .replace(/[\[\]\s]/g, "")
-        .replace(/\s+/g, "")
-        .trim();
+      .replace(/[\[\]\s]/g, "")
+      .replace(/\s+/g, "")
+      .trim();
 
     const allowSet = new Set(
       permRaw
-        .split("/")
-        .map((item) => normalize(item))
-        .filter(Boolean)
+      .split("/")
+      .map((item) => normalize(item))
+      .filter(Boolean)
     );
 
     const menuItems = document.querySelectorAll(".sidebar .submenu a");
