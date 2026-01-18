@@ -19,6 +19,139 @@ export const renderOutsourcingPage = async (req, res) => {
 };
 
 /**
+ * 📊 외주실적현황 페이지 렌더링
+ */
+export const renderOutsourcingStatusPage = async (req, res) => {
+  try {
+    res.render("pages/SCM관리/외주실적현황", {
+      title: "생산관리 - 외주실적현황",
+      filters: req.query,
+    });
+  } catch (err) {
+    console.error("외주실적현황 페이지 렌더링 오류:", err);
+    res.status(500).send("페이지를 불러올 수 없습니다.");
+  }
+};
+
+/**
+ * 📊 외주실적현황 목록 조회 API
+ * - 외주 공정의 반출/반입 완료된 실적 조회 (최근 6개월 기본)
+ */
+export const fetchOutsourcingStatusList = async (req, res) => {
+  try {
+    const { order_no_list, filterType, filterKeyword, filterDateType, dateStart, dateEnd } = req.query;
+
+    let query = `
+      SELECT 
+        pp.id,
+        pp.order_id,
+        pp.routing_seq,
+        pp.process_code,
+        pp.state_code,
+        pp.start_dt,
+        pp.end_dt,
+        pp.qty,
+        o.product_code,
+        o.qty AS order_qty,
+        p.product_name,
+        pr.process_name,
+        v.vendor_name,
+        v.id AS vendor_id,
+        pr.outsource_price
+      FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
+      INNER JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
+      INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
+      INNER JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq
+      LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
+      LEFT JOIN ${TABLE.TB_VENDOR} v ON pr.vendor_id = v.id
+      WHERE r.work_type = 'out'
+    `;
+
+    const params = [];
+
+    // Order No 다중 검색
+    if (order_no_list && order_no_list.trim()) {
+      const orderNos = order_no_list.trim().split(/\s+/).filter(Boolean);
+      if (orderNos.length > 0) {
+        query += ` AND pp.order_id IN (${orderNos.map(() => "?").join(",")})`;
+        params.push(...orderNos);
+      }
+    }
+
+    // 검색 유형별 필터
+    if (filterKeyword && filterKeyword.trim()) {
+      const keyword = `%${filterKeyword.trim()}%`;
+      if (filterType === "part_no") {
+        query += ` AND o.product_code LIKE ?`;
+        params.push(keyword);
+      } else if (filterType === "product_name") {
+        query += ` AND p.product_name LIKE ?`;
+        params.push(keyword);
+      } else if (filterType === "vendor_name") {
+        query += ` AND v.vendor_name LIKE ?`;
+        params.push(keyword);
+      }
+    }
+
+    // 날짜 유형별 필터 (기본: 최근 6개월)
+    if (filterDateType && filterDateType !== "all" && dateStart && dateEnd) {
+      if (filterDateType === "send_date") {
+        query += ` AND DATE(pp.start_dt) BETWEEN ? AND ?`;
+        params.push(dateStart, dateEnd);
+      } else if (filterDateType === "receive_date") {
+        query += ` AND DATE(pp.end_dt) BETWEEN ? AND ?`;
+        params.push(dateStart, dateEnd);
+      }
+    } else if (!order_no_list && !filterKeyword) {
+      // 기본값: 최근 6개월 반출일 기준
+      query += ` AND pp.start_dt >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`;
+    }
+
+    query += ` ORDER BY pp.start_dt DESC, pp.order_id DESC, pp.routing_seq ASC`;
+
+    const [rows] = await db_query(query, params);
+
+    // 상태명 매핑
+    const stateMap = {
+      [PERFORMANCE_STATE.작업_대기]: "대기",
+      [PERFORMANCE_STATE.작업_대기_외주]: "대기(외주)",
+      [PERFORMANCE_STATE.작업_시작]: "작업중",
+      [PERFORMANCE_STATE.작업_시작_외주반출]: "반출완료",
+      [PERFORMANCE_STATE.작업_일시정지]: "일시정지",
+      [PERFORMANCE_STATE.작업_완료]: "완료",
+      [PERFORMANCE_STATE.작업_완료_외주반입]: "반입완료",
+      [PERFORMANCE_STATE.작업_강제완료]: "강제완료",
+    };
+
+    const result = rows.map((row, idx) => ({
+      no: idx + 1,
+      id: row.id,
+      order_id: row.order_id,
+      routing_seq: row.routing_seq,
+      product_code: row.product_code,
+      product_name: row.product_name || "",
+      process_code: row.process_code,
+      process_name: row.process_name || "",
+      vendor_id: row.vendor_id || null,
+      vendor_name: row.vendor_name || "-",
+      outsource_price: row.outsource_price || 0,
+      order_qty: row.order_qty || 0,
+      qty_out: row.start_dt ? row.order_qty : 0,
+      qty_in: row.state_code >= PERFORMANCE_STATE.작업_완료 ? row.order_qty : 0,
+      state_code: row.state_code,
+      state_name: stateMap[row.state_code] || "알수없음",
+      start_dt: row.start_dt,
+      end_dt: row.end_dt,
+    }));
+
+    return res.json({ success: true, data: result });
+  } catch (err) {
+    console.error("외주실적현황 목록 조회 오류:", err);
+    return res.json({ success: false, message: "목록 조회 중 오류가 발생했습니다." });
+  }
+};
+
+/**
  * 📋 외주실적 목록 조회 API
  * - product_routing의 work_type이 'out'인 항목만 조회
  */

@@ -1,0 +1,426 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-graph-up fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">조립생산관리 - 외주실적현황</h2>
+    </div>
+    <small class="text-secondary fw-semibold">조립생산관리 ＞ 외주실적현황</small>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form class="row g-2 align-items-end">
+      <!-- order no 다중검색 -->
+      <div class="border rounded p-2 mb-3 bg-light">
+        <div class="row g-2 align-items-end">
+
+          <div class="col-md-8">
+            <label class="form-label fw-semibold mb-1">
+              Order No 다중 입력
+              <small class="text-secondary ms-1">9자리 기준 자동 분할</small>
+            </label>
+            <input type="text" id="multiOrderInput" class="form-control form-control-sm" placeholder="예: 202600007 202600006">
+          </div>
+
+          <div class="col-md-2">
+            <button type="button" id="multiAddBtn" class="btn btn-primary btn-sm w-100">
+              <i class="bi bi-plus-circle me-1"></i> 추가
+            </button>
+          </div>
+
+          <div class="col-md-2">
+            <div id="multiAddResultMsg" class="small fw-semibold" style="display:none;">
+            </div>
+          </div>
+        </div>
+
+        <!-- 서버 전달용 -->
+        <input type="hidden" name="order_no_list" id="orderNoList" value="">
+      </div>
+
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select id="filterType" class="form-select form-select-sm">
+          <option value="part_no">Part no</option>
+          <option value="product_name">Part name</option>
+          <option value="vendor_name">외주업체</option>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="검색어 입력" />
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
+        <select id="filterDateType" class="form-select form-select-sm">
+          <option value="send_date" selected>외주반출일</option>
+          <option value="receive_date">외주반입일</option>
+          <option value="all">전체</option>
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold mb-1">기간선택</label>
+        <div class="d-flex align-items-center">
+          <input type="date" id="dateStart" class="form-control form-control-sm me-2" style="width:45%;" />
+          <span class="me-2">~</span>
+          <input type="date" id="dateEnd" class="form-control form-control-sm" style="width:45%;" />
+        </div>
+      </div>
+
+      <div class="col-md-2 text-end">
+        <button type="button" class="btn btn-primary btn-sm px-4" id="searchBtn">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- =========================
+       📊 업체별 외주 현황 그래프
+  ========================== -->
+  <div class="card p-3 mb-4 shadow-sm">
+    <h6 class="fw-bold mb-3">외주업체별 외주 현황</h6>
+    <canvas id="vendorChart" height="360"></canvas>
+  </div>
+
+  <!-- =========================
+       📋 외주 실적 현황 테이블
+  ========================== -->
+  <div class="card p-3 shadow-sm">
+    <h6 class="fw-bold mb-2">외주 실적 상세</h6>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap">
+      <thead class="table-light text-center">
+        <tr>
+          <th>No</th>
+          <th>Order no</th>
+          <th>Part no</th>
+          <th>Part name</th>
+          <th>외주업체</th>
+          <th>반출일</th>
+          <th>반입일</th>
+          <th>반출수량</th>
+          <th>반입수량</th>
+          <th>외주단가</th>
+          <th>외주비용</th>
+          <th>상태</th>
+        </tr>
+      </thead>
+      <tbody id="statusTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+
+    /* ===============================
+       🔹 초기 설정 - 최근 6개월 기본값
+    =============================== */
+    const dateStartInput = document.getElementById("dateStart");
+    const dateEndInput = document.getElementById("dateEnd");
+
+    // 오늘 날짜
+    const today = new Date();
+    const endDate = today.toISOString().split("T")[0];
+
+    // 6개월 전
+    const sixMonthsAgo = new Date(today);
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+    const startDate = sixMonthsAgo.toISOString().split("T")[0];
+
+    dateStartInput.value = startDate;
+    dateEndInput.value = endDate;
+
+    // 전역 변수
+    let outsourcingData = [];
+    let vendorChart = null;
+    const tbody = document.getElementById("statusTbody");
+
+    /* ===============================
+       🔹 다중 Order No 검색
+    =============================== */
+    const multiOrderInput = document.getElementById("multiOrderInput");
+    const multiAddBtn = document.getElementById("multiAddBtn");
+    const multiAddResultMsg = document.getElementById("multiAddResultMsg");
+    const orderNoListInput = document.getElementById("orderNoList");
+
+    multiAddBtn.addEventListener("click", () => {
+      const raw = multiOrderInput.value.trim();
+      if (!raw) {
+        multiAddResultMsg.textContent = "Order No를 입력해주세요.";
+        multiAddResultMsg.className = "small fw-semibold text-danger";
+        multiAddResultMsg.style.display = "";
+        return;
+      }
+
+      // 기존 값 + 새 값 합쳐서 중복 제거
+      const existingList = orderNoListInput.value.trim().split(/\s+/).filter(Boolean);
+      const newList = raw.replace(/,/g, " ").split(/\s+/).filter(Boolean);
+      const merged = [...new Set([...existingList, ...newList])];
+
+      orderNoListInput.value = merged.join(" ");
+      multiOrderInput.value = "";
+
+      multiAddResultMsg.textContent = `다중검색 적용중 (${merged.length}건)`;
+      multiAddResultMsg.className = "small fw-semibold text-success";
+      multiAddResultMsg.style.display = "";
+    });
+
+    // Enter 키로 추가
+    multiOrderInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        multiAddBtn.click();
+      }
+    });
+
+    /* ===============================
+       🔹 데이터 조회 함수
+    =============================== */
+    async function fetchOutsourcingStatus() {
+      const params = new URLSearchParams();
+
+      const orderNoList = orderNoListInput.value.trim();
+      const filterType = document.getElementById("filterType").value;
+      const filterKeyword = document.getElementById("filterKeyword").value.trim();
+      const filterDateType = document.getElementById("filterDateType").value;
+
+      if (orderNoList) params.append("order_no_list", orderNoList);
+      if (filterKeyword) {
+        params.append("filterType", filterType);
+        params.append("filterKeyword", filterKeyword);
+      }
+      if (filterDateType !== "all") {
+        params.append("filterDateType", filterDateType);
+        params.append("dateStart", dateStartInput.value);
+        params.append("dateEnd", dateEndInput.value);
+      }
+
+      try {
+        const res = await fetch(`/assm-outsourcing-status/list?${params.toString()}`);
+        const json = await res.json();
+
+        if (json.success) {
+          outsourcingData = json.data;
+          renderTable();
+          renderChart();
+        } else {
+          alert(json.message || "조회 실패");
+        }
+      } catch (err) {
+        console.error("조회 오류:", err);
+        alert("데이터 조회 중 오류가 발생했습니다.");
+      }
+    }
+
+    /* ===============================
+       📋 테이블 렌더링
+    =============================== */
+    function renderTable() {
+      tbody.innerHTML = "";
+
+      if (outsourcingData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" class="text-center text-secondary py-4">조회된 데이터가 없습니다.</td></tr>`;
+        return;
+      }
+
+      outsourcingData.forEach((d, idx) => {
+        const cost = d.qty_in * (d.outsource_price || 0);
+        const status = d.state_code >= 90 ? "반입완료" : (d.state_code >= 21 ? "반출완료" : "대기");
+
+        let statusClass = "";
+        if (status === "반입완료") statusClass = "text-success";
+        else if (status === "반출완료") statusClass = "text-primary";
+        else statusClass = "text-secondary";
+
+        // 날짜 포맷팅
+        const outDate = d.start_dt ? new Date(d.start_dt).toLocaleDateString("ko-KR") : "-";
+        const inDate = d.end_dt ? new Date(d.end_dt).toLocaleDateString("ko-KR") : "-";
+
+        tbody.insertAdjacentHTML("beforeend", `
+        <tr>
+          <td class="text-center">${idx + 1}</td>
+          <td>${d.order_id}</td>
+          <td>${d.product_code}</td>
+          <td>${d.product_name}</td>
+          <td>${d.vendor_name}</td>
+          <td class="text-center">${outDate}</td>
+          <td class="text-center">${inDate}</td>
+          <td class="text-end">${d.qty_out.toLocaleString()}</td>
+          <td class="text-end">${d.qty_in.toLocaleString()}</td>
+          <td class="text-end">${(d.outsource_price || 0).toLocaleString()}</td>
+          <td class="text-end">${cost.toLocaleString()}</td>
+          <td class="text-center fw-bold ${statusClass}">${status}</td>
+        </tr>
+      `);
+      });
+    }
+
+    /* ===============================
+       📊 차트 렌더링
+    =============================== */
+    function renderChart() {
+      // 업체별 집계
+      const vendorMap = {};
+
+      outsourcingData.forEach(d => {
+        const vendorName = d.vendor_name || "미지정";
+        if (!vendorMap[vendorName]) {
+          vendorMap[vendorName] = {
+            cost: 0,
+            qty: 0,
+            count: 0
+          };
+        }
+        vendorMap[vendorName].cost += d.qty_in * (d.outsource_price || 0);
+        vendorMap[vendorName].qty += d.qty_in;
+        vendorMap[vendorName].count += 1;
+      });
+
+      const vendors = Object.keys(vendorMap);
+      const costData = vendors.map(v => vendorMap[v].cost);
+      const qtyData = vendors.map(v => vendorMap[v].qty);
+      const countData = vendors.map(v => vendorMap[v].count);
+
+      // 기존 차트 제거
+      if (vendorChart) {
+        vendorChart.destroy();
+      }
+
+      // 데이터 없으면 빈 차트
+      if (vendors.length === 0) {
+        const ctx = document.getElementById("vendorChart").getContext("2d");
+        vendorChart = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: [],
+            datasets: []
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              title: {
+                display: true,
+                text: "조회된 데이터가 없습니다."
+              }
+            }
+          }
+        });
+        return;
+      }
+
+      // 차트 생성
+      vendorChart = new Chart(document.getElementById("vendorChart"), {
+        type: "bar",
+        data: {
+          labels: vendors,
+          datasets: [{
+              label: "외주건수",
+              data: countData,
+              backgroundColor: "#ffc107",
+              yAxisID: "yLeft"
+            },
+            {
+              label: "외주수량",
+              data: qtyData,
+              backgroundColor: "#198754",
+              yAxisID: "yLeft"
+            },
+            {
+              label: "외주비용(₩)",
+              data: costData,
+              backgroundColor: "#0d6efd",
+              yAxisID: "yRight"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          interaction: {
+            mode: "index",
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              position: "top"
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const label = context.dataset.label || "";
+                  const value = context.parsed.y;
+                  if (label.includes("비용")) {
+                    return `${label}: ${value.toLocaleString()} 원`;
+                  }
+                  return `${label}: ${value.toLocaleString()}`;
+                }
+              }
+            }
+          },
+          scales: {
+            yLeft: {
+              type: "linear",
+              position: "left",
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: "건수 / 수량"
+              },
+              grid: {
+                drawOnChartArea: true
+              }
+            },
+            yRight: {
+              type: "linear",
+              position: "right",
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: "외주비용 (₩)"
+              },
+              grid: {
+                drawOnChartArea: false
+              },
+              ticks: {
+                callback: function(value) {
+                  return value.toLocaleString();
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /* ===============================
+       🔹 이벤트 바인딩
+    =============================== */
+    document.getElementById("searchBtn").addEventListener("click", fetchOutsourcingStatus);
+
+    // Enter 키로 검색
+    document.getElementById("filterKeyword").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        fetchOutsourcingStatus();
+      }
+    });
+
+    // 초기 데이터 로드
+    fetchOutsourcingStatus();
+
+  });
+</script>

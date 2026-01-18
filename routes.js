@@ -720,6 +720,8 @@ import {
   fetchOutsourcingList,
   registerOutsourceSend,
   registerOutsourceReceive,
+  renderOutsourcingStatusPage,
+  fetchOutsourcingStatusList,
 } from "./controllers/production/outsourcingController.js";
 
 router.get("/outsourcing", renderOutsourcingPage);
@@ -727,17 +729,27 @@ router.get("/outsourcing/list", fetchOutsourcingList);
 router.post("/outsourcing/send", registerOutsourceSend);
 router.post("/outsourcing/receive", registerOutsourceReceive);
 
+/* 외주실적현황 */
+router.get("/outsourcing-status", renderOutsourcingStatusPage);
+router.get("/outsourcing-status/list", fetchOutsourcingStatusList);
+
 /* 조립 외주실적등록 */
 import {
   renderAssmOutsourcingPage,
   fetchAssmOutsourcingList,
   registerAssmOutsourceSend,
   registerAssmOutsourceReceive,
+  renderAssmOutsourcingStatusPage,
+  fetchAssmOutsourcingStatusList,
 } from "./controllers/assembly/assmOutsourcingController.js";
 
 router.get("/assm-outsourcing", renderAssmOutsourcingPage);
 router.get("/assm-outsourcing/list", fetchAssmOutsourcingList);
 router.post("/assm-outsourcing/send", registerAssmOutsourceSend);
 router.post("/assm-outsourcing/receive", registerAssmOutsourceReceive);
+
+/* 조립 외주실적현황 */
+router.get("/assm-outsourcing-status", renderAssmOutsourcingStatusPage);
+router.get("/assm-outsourcing-status/list", fetchAssmOutsourcingStatusList);
 
 export default router;
