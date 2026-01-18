@@ -16,11 +16,17 @@ export const renderPerformancePage = async (req, res) => {
       `SELECT facility_code, facility_name FROM ${TABLE.TB_FACILITY} ORDER BY facility_name`
     );
 
+    // 불량유형 목록 조회
+    const [defectTypes] = await db_query(
+      `SELECT defect_type_code, defect_type_name FROM ${TABLE.TB_DEFECT_TYPE} WHERE is_active = 1 ORDER BY defect_type_name`
+    );
+
     res.render("pages/현장단말기/생산실적등록", {
       title: "현장단말기 - 생산실적등록",
       users,
       processList,
       facilityList,
+      defectTypes,
       STATE,
       PERFORMANCE_STATE,
     });
@@ -703,7 +709,7 @@ export const registerDefect = async (req, res) => {
   const conn = await pool.getConnection();
 
   try {
-    const { order_id, routing_seq, defect_qty, defect_reason } = req.body;
+    const { order_id, routing_seq, defect_qty, defect_type_code } = req.body;
 
     if (!order_id || !routing_seq) {
       conn.release();
@@ -715,9 +721,9 @@ export const registerDefect = async (req, res) => {
       return res.json({ success: false, message: "불량수량을 입력해주세요." });
     }
 
-    if (!defect_reason || !defect_reason.trim()) {
+    if (!defect_type_code || !defect_type_code.trim()) {
       conn.release();
-      return res.json({ success: false, message: "불량사유를 입력해주세요." });
+      return res.json({ success: false, message: "불량유형을 선택해주세요." });
     }
 
     const orderIdStr = String(order_id);
@@ -766,9 +772,9 @@ export const registerDefect = async (req, res) => {
     // 2. tb_order_defect_history에 불량 이력 추가
     await conn.query(
       `INSERT INTO ${TABLE.TB_ORDER_DEFECT_HISTORY}
-        (order_id, production_performance_id, defect_qty, defect_reason, created_user_id)
+        (order_id, production_performance_id, defect_qty, defect_type_code, created_user_id)
        VALUES (?, ?, ?, ?, ?)`,
-      [orderIdStr, performance.id, defectQtyNum, defect_reason.trim(), req?.user?.id ?? "system"]
+      [orderIdStr, performance.id, defectQtyNum, defect_type_code.trim(), req?.user?.id ?? "system"]
     );
 
     // 3. tb_order_production_performance의 defect_qty 증가

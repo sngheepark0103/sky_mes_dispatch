@@ -270,33 +270,38 @@ export const getAssmDefectTypeStats = async (req, res) => {
   const { search_type, search_text, start_date, end_date } = req.query;
 
   try {
-    let whereClause = "WHERE 1=1";
-    const params = [];
-
-    if (search_text) {
-      if (search_type === "product_code") {
-        whereClause += " AND p.product_code LIKE ?";
-        params.push(`%${search_text}%`);
-      } else if (search_type === "product_name") {
-        whereClause += " AND p.product_name LIKE ?";
-        params.push(`%${search_text}%`);
-      } else if (search_type === "defect_type") {
-        whereClause += " AND dt.defect_type_name LIKE ?";
-        params.push(`%${search_text}%`);
-      }
-    }
+    // 날짜 필터 조건 (dh 테이블용)
+    let dateFilter = "";
+    const dateParams = [];
 
     if (start_date) {
-      whereClause += " AND dh.created_at >= ?";
-      params.push(start_date + " 00:00:00");
+      dateFilter += " AND dh.created_at >= ?";
+      dateParams.push(start_date + " 00:00:00");
     }
 
     if (end_date) {
-      whereClause += " AND dh.created_at <= ?";
-      params.push(end_date + " 23:59:59");
+      dateFilter += " AND dh.created_at <= ?";
+      dateParams.push(end_date + " 23:59:59");
     }
 
-    // 불량 유형별 통계
+    // 검색 필터 조건
+    let searchFilter = "";
+    const searchParams = [];
+
+    if (search_text) {
+      if (search_type === "product_code") {
+        searchFilter = " AND p.product_code LIKE ?";
+        searchParams.push(`%${search_text}%`);
+      } else if (search_type === "product_name") {
+        searchFilter = " AND p.product_name LIKE ?";
+        searchParams.push(`%${search_text}%`);
+      } else if (search_type === "defect_type") {
+        searchFilter = " AND dt.defect_type_name LIKE ?";
+        searchParams.push(`%${search_text}%`);
+      }
+    }
+
+    // 모든 활성 불량유형을 기준으로 LEFT JOIN
     const [stats] = await connection.query(
       `
       SELECT 
@@ -304,15 +309,20 @@ export const getAssmDefectTypeStats = async (req, res) => {
         dt.defect_type_name,
         COUNT(dh.id) AS defect_count,
         COALESCE(SUM(dh.defect_qty), 0) AS total_defect_qty
-      FROM ${TABLE.TB_ASSM_ORDER_DEFECT_HISTORY} dh
-      INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON dh.order_id = o.id
-      INNER JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
-      LEFT JOIN ${TABLE.TB_ASSM_DEFECT_TYPE} dt ON dh.defect_type_code = dt.defect_type_code
-      ${whereClause}
+      FROM ${TABLE.TB_ASSM_DEFECT_TYPE} dt
+      LEFT JOIN (
+        SELECT dh.id, dh.defect_type_code, dh.defect_qty
+        FROM ${TABLE.TB_ASSM_ORDER_DEFECT_HISTORY} dh
+        INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON dh.order_id = o.id
+        INNER JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
+        WHERE 1=1 ${dateFilter} ${searchFilter}
+      ) dh ON dt.defect_type_code = dh.defect_type_code
+      WHERE dt.is_active = 1
+      ${search_type === "defect_type" && search_text ? "AND dt.defect_type_name LIKE ?" : ""}
       GROUP BY dt.defect_type_code, dt.defect_type_name
-      ORDER BY total_defect_qty DESC
+      ORDER BY total_defect_qty DESC, dt.defect_type_name ASC
     `,
-      params
+      [...dateParams, ...searchParams, ...(search_type === "defect_type" && search_text ? [`%${search_text}%`] : [])]
     );
 
     // 전체 불량 수량 계산
