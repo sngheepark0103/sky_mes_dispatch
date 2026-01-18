@@ -316,8 +316,11 @@ export const endAssmMultipleWork = async (req, res) => {
       [order_id]
     );
 
-    // 모든 공정 완료시 수주 상태 업데이트
+    // 모든 공정 완료시 수주 상태 업데이트 및 재고 입고
     if (countResult.cnt === 0) {
+      // 수주 정보 조회
+      const [[order]] = await conn.query(`SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?`, [order_id]);
+
       await conn.query(
         `UPDATE ${TABLE.TB_ASSM_ORDER}
          SET order_state_code = ${STATE.생산_공정완료},
@@ -325,6 +328,23 @@ export const endAssmMultipleWork = async (req, res) => {
          WHERE id = ?`,
         [order_id]
       );
+
+      await conn.query(
+        `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
+           (order_id, order_state_code, created_at, created_user_id)
+         VALUES (?, ?, NOW(), ?)`,
+        [order_id, STATE.생산_공정완료, req?.user?.id ?? "system"]
+      );
+
+      // 조립 제품 재고 입고
+      if (order) {
+        await conn.query(
+          `INSERT INTO ${TABLE.TB_ASSM_PRODUCT_STOCK}
+            (order_id, product_code, in_qty, current_qty, in_dt, created_user_id)
+           VALUES (?, ?, ?, ?, NOW(), ?)`,
+          [order_id, order.product_code, order.qty, order.qty, req?.user?.id ?? "system"]
+        );
+      }
     }
 
     await conn.commit();
@@ -379,6 +399,33 @@ export const rollbackAssmWork = async (req, res) => {
       await conn.rollback();
       conn.release();
       return res.json({ success: false, message: "롤백할 수 없는 상태입니다." });
+    }
+
+    // 수주 정보 조회 (생산_공정완료 상태인지 확인)
+    const [[order]] = await conn.query(`SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?`, [order_id]);
+
+    // 생산_공정완료 상태에서 롤백 시 조립 제품 재고 삭제
+    if (order && order.order_state_code === STATE.생산_공정완료) {
+      await conn.query(
+        `DELETE FROM ${TABLE.TB_ASSM_PRODUCT_STOCK}
+         WHERE order_id = ?`,
+        [order_id]
+      );
+
+      // 수주 상태를 생산_공정시작으로 변경
+      await conn.query(
+        `UPDATE ${TABLE.TB_ASSM_ORDER}
+         SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
+         WHERE id = ?`,
+        [STATE.생산_공정시작, req?.user?.id ?? "system", order_id]
+      );
+
+      await conn.query(
+        `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
+          (order_id, order_state_code, remark, created_user_id)
+         VALUES (?, ?, ?, ?)`,
+        [order_id, STATE.생산_공정시작, `공정 ${routing_seq} 롤백 (다중)`, req?.user?.id ?? "system"]
+      );
     }
 
     // 상태 롤백

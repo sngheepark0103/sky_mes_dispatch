@@ -343,13 +343,28 @@ export const endAssmWork = async (req, res) => {
     );
     const allDone = rows.length > 0 && rows.every((r) => r.state_code >= PERFORMANCE_STATE.작업_완료);
 
-    // 3. 모두 완료면 tb_assm_order 상태 변경
+    // 3. 모두 완료면 tb_assm_order 상태 변경 및 재고 입고
     if (allDone) {
       await conn.query(
         `UPDATE ${TABLE.TB_ASSM_ORDER}
          SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
          WHERE id = ?`,
         [STATE.생산_공정완료, req?.user?.id ?? "system", orderIdStr]
+      );
+
+      await conn.query(
+        `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
+           (order_id, order_state_code, created_at, created_user_id)
+         VALUES (?, ?, NOW(), ?)`,
+        [orderIdStr, STATE.생산_공정완료, req?.user?.id ?? "system"]
+      );
+
+      // 조립 제품 재고 입고
+      await conn.query(
+        `INSERT INTO ${TABLE.TB_ASSM_PRODUCT_STOCK}
+          (order_id, product_code, in_qty, current_qty, in_dt, created_user_id)
+         VALUES (?, ?, ?, ?, NOW(), ?)`,
+        [orderIdStr, order.product_code, order.qty, order.qty, req?.user?.id ?? "system"]
       );
     }
 
