@@ -714,4 +714,30 @@ router.post("/assm-defect/types/insert", insertAssmDefectType);
 router.post("/assm-defect/types/toggle", toggleAssmDefectTypeActive);
 router.post("/assm-defect/types/delete", deleteAssmDefectType);
 
+/* 외주실적등록 */
+import {
+  renderOutsourcingPage,
+  fetchOutsourcingList,
+  registerOutsourceSend,
+  registerOutsourceReceive,
+} from "./controllers/production/outsourcingController.js";
+
+router.get("/outsourcing", renderOutsourcingPage);
+router.get("/outsourcing/list", fetchOutsourcingList);
+router.post("/outsourcing/send", registerOutsourceSend);
+router.post("/outsourcing/receive", registerOutsourceReceive);
+
+/* 조립 외주실적등록 */
+import {
+  renderAssmOutsourcingPage,
+  fetchAssmOutsourcingList,
+  registerAssmOutsourceSend,
+  registerAssmOutsourceReceive,
+} from "./controllers/assembly/assmOutsourcingController.js";
+
+router.get("/assm-outsourcing", renderAssmOutsourcingPage);
+router.get("/assm-outsourcing/list", fetchAssmOutsourcingList);
+router.post("/assm-outsourcing/send", registerAssmOutsourceSend);
+router.post("/assm-outsourcing/receive", registerAssmOutsourceReceive);
+
 export default router;

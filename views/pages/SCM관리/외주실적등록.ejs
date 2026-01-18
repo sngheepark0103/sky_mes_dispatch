@@ -11,10 +11,10 @@
     </div>
     <small class="text-secondary fw-semibold">생산관리 ＞ 외주실적등록</small>
   </div>
-    <!-- 🔍 검색 필터 -->
+  <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
     <form class="row g-2 align-items-end">
-            <!-- order no 다중검색 -->
+      <!-- order no 다중검색 -->
       <div class="border rounded p-2 mb-3 bg-light">
         <div class="row g-2 align-items-end">
 
@@ -23,12 +23,7 @@
               Order No 다중 입력
               <small class="text-secondary ms-1">9자리 기준 자동 분할</small>
             </label>
-            <input
-              type="text"
-              id="multiOrderInput"
-              class="form-control form-control-sm"
-              placeholder="예: 202600007 202600006"
-            >
+            <input type="text" id="multiOrderInput" class="form-control form-control-sm" placeholder="예: 202600007 202600006">
           </div>
 
           <div class="col-md-2">
@@ -38,29 +33,20 @@
           </div>
 
           <div class="col-md-2">
-            <div
-              id="multiAddResultMsg"
-              class="small fw-semibold
-                <%= (typeof filters !== 'undefined' && filters.order_no_list) ? 'text-success' : '' %>"
-              style="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? '' : 'display:none;' %>"
-            >
+            <div id="multiAddResultMsg" class="small fw-semibold
+                <%= (typeof filters !== 'undefined' && filters.order_no_list) ? 'text-success' : '' %>" style="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? '' : 'display:none;' %>">
               <% if (typeof filters !== 'undefined' && filters.order_no_list) { %>
-                다중검색 적용중 (<%= [...new Set(filters.order_no_list.split(' '))].length %>건)
+              다중검색 적용중 (<%= [...new Set(filters.order_no_list.split(' '))].length %>건)
               <% } %>
             </div>
           </div>
         </div>
 
         <!-- 서버 전달용 -->
-        <input
-          type="hidden"
-          name="order_no_list"
-          id="orderNoList"
-          value="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? filters.order_no_list : '' %>"
-        >
+        <input type="hidden" name="order_no_list" id="orderNoList" value="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? filters.order_no_list : '' %>">
       </div>
 
-      
+
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
         <select id="filterType" class="form-select form-select-sm">
@@ -125,21 +111,21 @@
     <table id="outsourcingTable" class="table table-bordered table-hover align-middle datatable nowrap">
       <thead class="table-light text-center">
         <tr>
-          <th style="width:35px;"><input type="checkbox" id="checkAll" /></th>
+          <th style="width:35px;"><input type="checkbox" id="checkAll" disabled /></th>
           <th>No</th>
           <th>Order no</th>
           <th>Part no</th>
           <th>Part name</th>
+          <th>공정명</th>
           <th>외주업체</th>
           <th>외주비용</th>
-          <th>반출수량</th>
-          <th>반입수량</th>
+          <th>수량</th>
           <th>외주반출일</th>
           <th>외주반입일</th>
           <th>상태</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody id="outsourcingTableBody">
         <tr>
           <td colspan="12" class="text-center text-muted">외주 실적 데이터가 없습니다.</td>
         </tr>
@@ -160,12 +146,12 @@
       </div>
 
       <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-bold">선택 항목</label>
+          <div id="outSelectedInfo" class="text-muted small">-</div>
+        </div>
         <label class="form-label fw-bold">외주 반출일</label>
-        <input
-          type="date"
-          id="outDate"
-          class="form-control"
-        />
+        <input type="date" id="outDate" class="form-control" />
       </div>
 
       <div class="modal-footer">
@@ -189,27 +175,13 @@
       </div>
 
       <div class="modal-body">
-        <!-- 외주 반입일 -->
         <div class="mb-3">
-          <label class="form-label fw-bold">외주 반입일</label>
-          <input
-            type="date"
-            id="inDate"
-            class="form-control"
-          />
+          <label class="form-label fw-bold">선택 항목</label>
+          <div id="inSelectedInfo" class="text-muted small">-</div>
         </div>
-
-        <!-- 반입 수량 -->
         <div>
-          <label class="form-label fw-bold">반입 수량</label>
-          <input
-            type="number"
-            id="inQty"
-            class="form-control"
-            min="1"
-            step="1"
-            placeholder="반입 수량 입력"
-          />
+          <label class="form-label fw-bold">외주 반입일</label>
+          <input type="date" id="inDate" class="form-control" />
         </div>
       </div>
 
@@ -226,20 +198,187 @@
 
 
 <script>
-  document.addEventListener("DOMContentLoaded", function () {
+  document.addEventListener("DOMContentLoaded", function() {
+    let selectedRow = null; // 선택된 행 데이터
+    let tableData = []; // 테이블 전체 데이터
+
+    // 오늘 날짜 기본값 설정
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('outDate').value = today;
+    document.getElementById('inDate').value = today;
+
+    // 🔸 Order No 다중 입력 처리
+    document.getElementById("multiAddBtn")?.addEventListener("click", function() {
+      const input = document.getElementById("multiOrderInput");
+      const rawValue = input.value.trim();
+
+      if (!rawValue) {
+        alert("Order No를 입력해주세요.");
+        return;
+      }
+
+      // 9자리 기준 자동 분할
+      const orderNos = rawValue.replace(/\s+/g, ' ').split(' ').filter(Boolean);
+      const uniqueOrders = [...new Set(orderNos)];
+
+      document.getElementById("orderNoList").value = uniqueOrders.join(' ');
+
+      const msgDiv = document.getElementById("multiAddResultMsg");
+      msgDiv.textContent = `다중검색 적용중 (${uniqueOrders.length}건)`;
+      msgDiv.className = "small fw-semibold text-success";
+      msgDiv.style.display = "block";
+    });
+
+    // 🔸 조회 버튼 클릭
+    document.getElementById("searchBtn")?.addEventListener("click", fetchList);
+
+    // 🔸 목록 조회 함수
+    async function fetchList() {
+      const params = new URLSearchParams({
+        order_no_list: document.getElementById("orderNoList").value,
+        filterType: document.getElementById("filterType").value,
+        filterKeyword: document.getElementById("filterKeyword").value,
+        filterDateType: document.getElementById("filterDateType").value,
+        dateStart: document.getElementById("dateStart").value,
+        dateEnd: document.getElementById("dateEnd").value,
+      });
+
+      try {
+        const res = await fetch(`/outsourcing/list?${params.toString()}`);
+        const result = await res.json();
+
+        if (result.success) {
+          tableData = result.data;
+          renderTable(result.data);
+        } else {
+          alert(result.message || "목록 조회에 실패했습니다.");
+        }
+      } catch (err) {
+        console.error("목록 조회 오류:", err);
+        alert("목록 조회 중 오류가 발생했습니다.");
+      }
+    }
+
+    // 🔸 테이블 렌더링 함수
+    function renderTable(data) {
+      const tbody = document.getElementById("outsourcingTableBody");
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" class="text-center text-muted">외주 실적 데이터가 없습니다.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map((row, idx) => {
+        // 상태에 따른 배지 색상
+        let stateBadge = '';
+        if (row.state_code === 10) { // 대기
+          stateBadge = '<span class="badge bg-secondary">대기</span>';
+        } else if (row.state_code === 23) { // 반출완료
+          stateBadge = '<span class="badge bg-warning text-dark">반출완료</span>';
+        } else if (row.state_code === 91) { // 반입완료 (외주)
+          stateBadge = '<span class="badge bg-success">반입완료</span>';
+        } else if (row.state_code >= 90) { // 완료/강제완료
+          stateBadge = '<span class="badge bg-primary">완료</span>';
+        } else {
+          stateBadge = `<span class="badge bg-info">${row.state_name || '진행중'}</span>`;
+        }
+
+        return `
+        <tr class="outsource-row" data-id="${row.id}" data-idx="${idx}" style="cursor:pointer;">
+          <td class="text-center">
+            <input type="radio" name="selectedRow" class="row-radio" value="${row.id}" />
+          </td>
+          <td class="text-center">${row.no}</td>
+          <td>${row.order_id || ''}</td>
+          <td>${row.product_code || ''}</td>
+          <td>${row.product_name || ''}</td>
+          <td>${row.process_name || ''}</td>
+          <td>${row.vendor_name || '-'}</td>
+          <td class="text-end">${row.outsource_price ? row.outsource_price.toLocaleString() : 0}</td>
+          <td class="text-center">${row.order_qty || 0}</td>
+          <td class="text-center">${row.start_dt ? row.start_dt.substring(0, 10) : '-'}</td>
+          <td class="text-center">${row.end_dt ? row.end_dt.substring(0, 10) : '-'}</td>
+          <td class="text-center">${stateBadge}</td>
+        </tr>
+      `;
+      }).join('');
+
+      // 행 클릭 이벤트
+      document.querySelectorAll('.outsource-row').forEach(row => {
+        row.addEventListener('click', function(e) {
+          // 라디오 버튼 클릭 시 중복 처리 방지
+          if (e.target.type === 'radio') return;
+
+          const idx = parseInt(this.dataset.idx);
+          selectedRow = tableData[idx];
+
+          // 라디오 버튼 체크
+          const radio = this.querySelector('.row-radio');
+          if (radio) radio.checked = true;
+
+          // 행 선택 스타일
+          document.querySelectorAll('.outsource-row').forEach(r => r.classList.remove('table-primary'));
+          this.classList.add('table-primary');
+        });
+
+        // 라디오 버튼 변경 이벤트
+        const radio = row.querySelector('.row-radio');
+        if (radio) {
+          radio.addEventListener('change', function() {
+            const idx = parseInt(row.dataset.idx);
+            selectedRow = tableData[idx];
+
+            document.querySelectorAll('.outsource-row').forEach(r => r.classList.remove('table-primary'));
+            row.classList.add('table-primary');
+          });
+        }
+      });
+    }
 
     // 🔸 반출 팝업 오픈
-    document.getElementById("btnOutPopup")?.addEventListener("click", function () {
+    document.getElementById("btnOutPopup")?.addEventListener("click", function() {
+      if (!selectedRow) {
+        alert("반출등록할 항목을 선택해주세요.");
+        return;
+      }
+
+      if (selectedRow.state_code !== 10) {
+        alert("작업 대기 상태에서만 반출등록이 가능합니다.");
+        return;
+      }
+
+      document.getElementById("outSelectedInfo").innerHTML = `
+      <strong>Order:</strong> ${selectedRow.order_id || ''}<br>
+      <strong>Part:</strong> ${selectedRow.product_code || ''}<br>
+      <strong>공정:</strong> ${selectedRow.process_name || ''}
+    `;
+
       new bootstrap.Modal(document.getElementById("modalOut")).show();
     });
 
     // 🔸 반입 팝업 오픈
-    document.getElementById("btnInPopup")?.addEventListener("click", function () {
+    document.getElementById("btnInPopup")?.addEventListener("click", function() {
+      if (!selectedRow) {
+        alert("반입등록할 항목을 선택해주세요.");
+        return;
+      }
+
+      if (selectedRow.state_code !== 23) {
+        alert("반출완료 상태에서만 반입등록이 가능합니다.");
+        return;
+      }
+
+      document.getElementById("inSelectedInfo").innerHTML = `
+      <strong>Order:</strong> ${selectedRow.order_id || ''}<br>
+      <strong>Part:</strong> ${selectedRow.product_code || ''}<br>
+      <strong>공정:</strong> ${selectedRow.process_name || ''}
+    `;
+
       new bootstrap.Modal(document.getElementById("modalIn")).show();
     });
 
     // 🔸 반출 저장
-    document.getElementById("btnOutSave")?.addEventListener("click", function () {
+    document.getElementById("btnOutSave")?.addEventListener("click", async function() {
       const outDate = document.getElementById("outDate").value;
 
       if (!outDate) {
@@ -247,16 +386,41 @@
         return;
       }
 
-      console.log("반출일 저장:", outDate);
+      if (!selectedRow) {
+        alert("선택된 항목이 없습니다.");
+        return;
+      }
 
-      // TODO: API 호출
-      // fetch('/outsourcing/out', { ... })
+      try {
+        const res = await fetch('/outsourcing/send', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            performance_id: selectedRow.id,
+            send_date: outDate
+          })
+        });
 
-      bootstrap.Modal.getInstance(document.getElementById("modalOut")).hide();
+        const result = await res.json();
+
+        if (result.success) {
+          alert(result.message);
+          bootstrap.Modal.getInstance(document.getElementById("modalOut")).hide();
+          selectedRow = null;
+          fetchList(); // 목록 새로고침
+        } else {
+          alert(result.message || "반출등록에 실패했습니다.");
+        }
+      } catch (err) {
+        console.error("반출등록 오류:", err);
+        alert("반출등록 중 오류가 발생했습니다.");
+      }
     });
 
     // 🔸 반입 저장
-    document.getElementById("btnInSave")?.addEventListener("click", function () {
+    document.getElementById("btnInSave")?.addEventListener("click", async function() {
       const inDate = document.getElementById("inDate").value;
 
       if (!inDate) {
@@ -264,13 +428,40 @@
         return;
       }
 
-      console.log("반입일 저장:", inDate);
+      if (!selectedRow) {
+        alert("선택된 항목이 없습니다.");
+        return;
+      }
 
-      // TODO: API 호출
-      // fetch('/outsourcing/in', { ... })
+      try {
+        const res = await fetch('/outsourcing/receive', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            performance_id: selectedRow.id,
+            receive_date: inDate
+          })
+        });
 
-      bootstrap.Modal.getInstance(document.getElementById("modalIn")).hide();
+        const result = await res.json();
+
+        if (result.success) {
+          alert(result.message);
+          bootstrap.Modal.getInstance(document.getElementById("modalIn")).hide();
+          selectedRow = null;
+          fetchList(); // 목록 새로고침
+        } else {
+          alert(result.message || "반입등록에 실패했습니다.");
+        }
+      } catch (err) {
+        console.error("반입등록 오류:", err);
+        alert("반입등록 중 오류가 발생했습니다.");
+      }
     });
 
+    // 페이지 로드 시 자동 조회
+    fetchList();
   });
 </script>
