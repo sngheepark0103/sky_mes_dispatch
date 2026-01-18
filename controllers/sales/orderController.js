@@ -26,17 +26,17 @@ const generateOrderId = async (customerCode, offset = 0) => {
 
     return `${year}${String(seq + offset).padStart(5, "0")}`;
   } else {
-    // 그 외: L3 + 7자리 시퀀스 (총 9자리)
-    const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id LIKE 'L3%' ORDER BY id DESC LIMIT 1`);
+    // 그 외: E + 8자리 시퀀스 (총 9자리)
+    const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id LIKE 'E%' ORDER BY id DESC LIMIT 1`);
 
     let seq = 1;
     if (rows.length > 0) {
       const lastId = rows[0].id;
-      const lastSeq = parseInt(lastId.slice(2), 10); // "L3" 이후 7자리 추출
+      const lastSeq = parseInt(lastId.slice(1), 10); // "E" 이후 8자리 추출
       seq = lastSeq + 1;
     }
 
-    return `L3${String(seq + offset).padStart(7, "0")}`;
+    return `E${String(seq + offset).padStart(8, "0")}`;
   }
 };
 
@@ -626,17 +626,17 @@ export const uploadOrdersExcel = async (req, res) => {
     // 유효성 검사 통과한 항목만 필터링
     const validItems = parsed.filter((p) => p.validated);
 
-    // 2단계: Order ID 생성 (L3 패턴용 offset 관리)
-    let l3Offset = 0;
+    // 2단계: Order ID 생성 (E~~ 패턴용 offset 관리)
+    let eOffset = 0;
     for (const p of validItems) {
       const upperCustomerCode = p.customer_code.toUpperCase();
       if (upperCustomerCode === "KAI") {
         // KAI는 입력받은 Order No 사용
         p.generated_order_id = p.order_no;
       } else {
-        // L3 패턴: offset을 사용하여 순차적으로 ID 생성
-        p.generated_order_id = await generateOrderId(p.customer_code, l3Offset);
-        l3Offset++;
+        // E 패턴: offset을 사용하여 순차적으로 ID 생성
+        p.generated_order_id = await generateOrderId(p.customer_code, eOffset);
+        eOffset++;
       }
     }
 
