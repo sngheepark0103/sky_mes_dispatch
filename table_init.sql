@@ -277,6 +277,22 @@ CREATE TABLE
         INDEX idx_order_routing (order_id, routing_seq)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '수주 생산 실적';
 
+-- 불량 유형 (가공/생산용)
+CREATE TABLE
+    tb_defect_type (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '불량유형 ID',
+        defect_type_code VARCHAR(50) NOT NULL COMMENT '불량유형 코드',
+        defect_type_name VARCHAR(255) NOT NULL COMMENT '불량유형 명',
+        is_active TINYINT (1) NOT NULL DEFAULT 1 COMMENT '사용여부 (1: 사용, 0: 미사용)',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_defect_type_code (defect_type_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '불량 유형 (가공/생산용)';
+
 -- 수주 생산 실적 불량 이력
 CREATE TABLE
     tb_order_defect_history (
@@ -284,7 +300,8 @@ CREATE TABLE
         order_id VARCHAR(20) NOT NULL COMMENT '수주 ID',
         production_performance_id BIGINT UNSIGNED NOT NULL COMMENT '생산 실적 ID',
         defect_qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '불량 수량',
-        defect_reason VARCHAR(510) DEFAULT '' COMMENT '불량 사유',
+        defect_type_code VARCHAR(50) DEFAULT NULL COMMENT '불량유형 코드',
+        action_content TEXT DEFAULT NULL COMMENT '조치내용',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
         PRIMARY KEY (id),
@@ -540,6 +557,22 @@ CREATE TABLE
         INDEX idx_assm_order_routing (order_id, routing_seq)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 수주 생산 실적';
 
+-- 조립 불량 유형
+CREATE TABLE
+    tb_assm_defect_type (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '불량유형 ID',
+        defect_type_code VARCHAR(50) NOT NULL COMMENT '불량유형 코드',
+        defect_type_name VARCHAR(255) NOT NULL COMMENT '불량유형 명',
+        is_active TINYINT (1) NOT NULL DEFAULT 1 COMMENT '사용여부 (1: 사용, 0: 미사용)',
+        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        PRIMARY KEY (id),
+        UNIQUE KEY uk_assm_defect_type_code (defect_type_code)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '불량 유형 (조립용)';
+
 -- 조립 수주 생산 실적 불량 이력
 CREATE TABLE
     tb_assm_order_defect_history (
@@ -547,7 +580,8 @@ CREATE TABLE
         order_id VARCHAR(20) NOT NULL COMMENT '조립 수주 ID',
         production_performance_id BIGINT UNSIGNED NOT NULL COMMENT '생산 실적 ID',
         defect_qty FLOAT NOT NULL DEFAULT 0.0 COMMENT '불량 수량',
-        defect_reason VARCHAR(510) DEFAULT '' COMMENT '불량 사유',
+        defect_type_code VARCHAR(50) DEFAULT NULL COMMENT '불량유형 코드',
+        action_content TEXT DEFAULT NULL COMMENT '조치내용',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
         PRIMARY KEY (id),

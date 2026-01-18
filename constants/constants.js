@@ -3,6 +3,7 @@ export const TABLE = {
   TB_ORDER_STATE_HISTORY: "tb_order_state_history", // 수주 상태 변경 이력
   TB_ORDER_PRODUCTION_PERFORMANCE: "tb_order_production_performance", // 수주-라우팅 이력 테이블
   TB_ORDER_DEFECT_HISTORY: "tb_order_defect_history", // 수주 불량 이력 테이블
+  TB_DEFECT_TYPE: "tb_defect_type", // 불량 유형 (가공/생산용)
 
   TB_PRODUCT: "tb_product", // 제품 정보
   TB_MATERIAL: "tb_material", // 자재 정보
@@ -36,6 +37,7 @@ export const TABLE = {
   TB_ASSM_ORDER_STATE_HISTORY: "tb_assm_order_state_history", // 조립 수주 상태 변경 이력
   TB_ASSM_ORDER_PRODUCTION_PERFORMANCE: "tb_assm_order_production_performance", // 조립 수주 생산 실적
   TB_ASSM_ORDER_DEFECT_HISTORY: "tb_assm_order_defect_history", // 조립 수주 불량 이력
+  TB_ASSM_DEFECT_TYPE: "tb_assm_defect_type", // 불량 유형 (조립용)
   TB_ASSM_PRODUCT: "tb_assm_product", // 조립 제품 정보
   TB_ASSM_PROCESS: "tb_assm_process", // 조립 공정 정보
   TB_ASSM_BOM: "tb_assm_bom", // 조립 BOM 정보
