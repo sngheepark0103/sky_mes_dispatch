@@ -24,8 +24,12 @@ export const getAllRoutings = async (req, res) => {
     product = productResult[0].length > 0 ? productResult[0][0] : null;
 
     if (product) {
-      // 공정 목록 조회
-      process_list = (await db_query(`SELECT * FROM ${TABLE.TB_PROCESS} order by process_code`))[0];
+      // 공정 목록 조회 (외주업체 정보 포함)
+      process_list = (
+        await db_query(
+          `SELECT p.*, v.vendor_name FROM ${TABLE.TB_PROCESS} p LEFT JOIN ${TABLE.TB_VENDOR} v ON p.vendor_id = v.id ORDER BY p.process_code`
+        )
+      )[0];
       for (const p of process_list) {
         process_obj[p.process_code] = p;
       }

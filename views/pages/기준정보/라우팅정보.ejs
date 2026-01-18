@@ -107,94 +107,88 @@
       </thead>
       <tbody id="routingTable">
         <% if (routing_list && routing_list.length > 0) { %>
-          <% routing_list.forEach((r, i) => { 
+        <% routing_list.forEach((r, i) => { 
               const isPageBreak = r.process_code === '페이지전환';
           %>
 
-          <tr class="routing-row <%= isPageBreak ? 'page-break-row' : '' %>"
-              data-oper="<%= r.routing_seq %>"
-              data-id="<%= r.routing_id || '' %>">
+        <tr class="routing-row <%= isPageBreak ? 'page-break-row' : '' %>" data-oper="<%= r.routing_seq %>" data-id="<%= r.routing_id || '' %>">
 
-            <!-- 체크 -->
-            <td>
-              <input type="checkbox" class="row-check" />
-            </td>
+          <!-- 체크 -->
+          <td>
+            <input type="checkbox" class="row-check" />
+          </td>
 
-            <!-- Oper -->
-            <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-              <input type="number"
-                    class="form-control form-control-sm oper-input"
-                    value="<%= r.routing_seq %>"
-                    style="width:60px;"
-                    disabled />
-            </td>
+          <!-- Oper -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <input type="number" class="form-control form-control-sm oper-input" value="<%= r.routing_seq %>" style="width:60px;" disabled />
+          </td>
 
-            <!-- 공정 -->
-            <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-              <select class="form-select form-select-sm process-code">
-                <option value="">선택</option>
-                <% process_list.forEach(p => { %>
-                  <option value="<%= p.process_code %>"
-                    <%= p.process_code === r.process_code ? 'selected' : '' %>>
-                    <%= p.process_code %> / <%= p.process_name %>
-                  </option>
-                <% }) %>
-                <!-- 페이지전환 보존 -->
-                <% if (isPageBreak) { %>
-                  <option value="페이지전환" selected>페이지전환</option>
-                <% } %>
-              </select>
-            </td>
+          <!-- 공정 -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <select class="form-select form-select-sm process-code">
+              <option value="">선택</option>
+              <% process_list.forEach(p => { %>
+              <option value="<%= p.process_code %>" <%= p.process_code === r.process_code ? 'selected' : '' %>>
+                <%= p.process_code %> / <%= p.process_name %>
+              </option>
+              <% }) %>
+              <!-- 페이지전환 보존 -->
+              <% if (isPageBreak) { %>
+              <option value="페이지전환" selected>페이지전환</option>
+              <% } %>
+            </select>
+          </td>
 
-            <!-- 설비 -->
-            <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-              <select class="form-select form-select-sm facility-code">
-                <option value="">선택</option>
-                <% facility_list.forEach(f => { %>
-                  <option value="<%= f.facility_code %>"
-                    <%= f.facility_code === r.facility_code ? 'selected' : '' %>>
-                    <%= f.facility_code %> / <%= f.model %>
-                  </option>
-                <% }) %>
-                <% if (isPageBreak) { %>
-                  <option value="페이지전환" selected>페이지전환</option>
-                <% } %>
-              </select>
-            </td>
+          <!-- 설비 -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <select class="form-select form-select-sm facility-code">
+              <option value="">선택</option>
+              <% facility_list.forEach(f => { %>
+              <option value="<%= f.facility_code %>" <%= f.facility_code === r.facility_code ? 'selected' : '' %>>
+                <%= f.facility_code %> / <%= f.model %>
+              </option>
+              <% }) %>
+              <% if (isPageBreak) { %>
+              <option value="페이지전환" selected>페이지전환</option>
+              <% } %>
+            </select>
+          </td>
 
-            <!-- 표준공수 -->
-            <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-              <input type="number"
-                    class="form-control form-control-sm std-time"
-                    value="<%= r.std_time %>" />
-            </td>
+          <!-- 표준공수 -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <input type="number" class="form-control form-control-sm std-time" value="<%= r.std_time %>" />
+          </td>
 
-            <!-- 구분 -->
-            <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-              <select class="form-select form-select-sm work-type">
-                <option value="사내" <%= r.work_type === '사내' ? 'selected' : '' %>>사내</option>
-                <option value="외주" <%= r.work_type === '외주' ? 'selected' : '' %>>외주</option>
-                <% if (isPageBreak) { %>
-                  <option value="페이지전환" selected>페이지전환</option>
-                <% } %>
-              </select>
-            </td>
+          <!-- 구분 -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <% const hasVendor = process_list.find(p => p.process_code === r.process_code)?.vendor_id; %>
+            <select class="form-select form-select-sm work-type" <%= !hasVendor ? 'disabled' : '' %>>
+              <option value="사내" <%= r.work_type === '사내' ? 'selected' : '' %>>사내</option>
+              <% if (hasVendor) { %>
+              <% const vendorName = process_list.find(p => p.process_code === r.process_code)?.vendor_name || '외주'; %>
+              <option value="외주" <%= r.work_type === '외주' ? 'selected' : '' %>>외주(<%= vendorName %>)</option>
+              <% } %>
+              <% if (isPageBreak) { %>
+              <option value="페이지전환" selected>페이지전환</option>
+              <% } %>
+            </select>
+          </td>
 
-            <!-- ✅ Page Break 표시 전용 -->
-            <% if (isPageBreak) { %>
-              <td colspan="5" class="text-center text-muted py-4">
-                ─────────── Page Break ───────────
-              </td>
-            <% } %>
+          <!-- ✅ Page Break 표시 전용 -->
+          <% if (isPageBreak) { %>
+          <td colspan="5" class="text-center text-muted py-4">
+            ─────────── Page Break ───────────
+          </td>
+          <% } %>
 
-          </tr>
-          <% }) %>
+        </tr>
+        <% }) %>
         <% } else { %>
-          <tr class="empty-row">
-            <td colspan="6" class="text-center text-muted">
-              등록된 라우팅 정보가 없습니다.
-            </td>
-          </tr>
+        <tr class="empty-row">
+          <td colspan="6" class="text-center text-muted">
+            등록된 라우팅 정보가 없습니다.
+          </td>
+        </tr>
         <% } %>
       </tbody>
 
@@ -237,48 +231,71 @@
       });
     }
 
-    // 공정코드 변경 시 공정명 자동 입력
+    // 공정코드 변경 시 공정명 자동 입력 + 구분(work_type) 처리
     document.addEventListener("change", (e) => {
       if (e.target.classList.contains("process-code")) {
         const row = e.target.closest("tr");
         const selected = processList.find(p => p.process_code === e.target.value);
-        row.querySelector(".process-name").value = selected ? selected.process_name : "";
+        const processNameInput = row.querySelector(".process-name");
+        if (processNameInput) {
+          processNameInput.value = selected ? selected.process_name : "";
+        }
+
+        // 구분(work_type) select 업데이트
+        const workTypeSelect = row.querySelector(".work-type");
+        if (workTypeSelect) {
+          if (selected && selected.vendor_id) {
+            // vendor_id가 있으면 선택 가능
+            workTypeSelect.disabled = false;
+            workTypeSelect.innerHTML = `
+              <option value="사내">사내</option>
+              <option value="외주">외주(${selected.vendor_name || '외주'})</option>
+            `;
+          } else {
+            // vendor_id가 없으면 사내 고정, 선택 불가
+            workTypeSelect.disabled = true;
+            workTypeSelect.innerHTML = `<option value="사내" selected>사내</option>`;
+          }
+        }
       }
       if (e.target.classList.contains("facility-code")) {
         const row = e.target.closest("tr");
         const selected = facilityList.find(f => f.facility_code === e.target.value);
-        row.querySelector(".facility-name").value = selected ? selected.facility_name : "";
+        const facilityNameInput = row.querySelector(".facility-name");
+        if (facilityNameInput) {
+          facilityNameInput.value = selected ? selected.facility_name : "";
+        }
       }
     });
 
     // 행추가
-      const page_conversion = document.getElementById("page_conversion");
+    const page_conversion = document.getElementById("page_conversion");
 
-      if (page_conversion) {
-        page_conversion.addEventListener("click", () => {
-          // empty-row 제거
-          const emptyRow = routingTable.querySelector(".empty-row");
-          if (emptyRow) emptyRow.remove();
+    if (page_conversion) {
+      page_conversion.addEventListener("click", () => {
+        // empty-row 제거
+        const emptyRow = routingTable.querySelector(".empty-row");
+        if (emptyRow) emptyRow.remove();
 
-          const allRows = [...routingTable.querySelectorAll("tr.routing-row")];
-          const checkedRows = [...routingTable.querySelectorAll(".row-check:checked")];
+        const allRows = [...routingTable.querySelectorAll("tr.routing-row")];
+        const checkedRows = [...routingTable.querySelectorAll(".row-check:checked")];
 
-          let insertAfterRow = null;
-          let pageOper = 0;
+        let insertAfterRow = null;
+        let pageOper = 0;
 
-          if (checkedRows.length > 0) {
-            // ✅ 체크된 마지막 행 기준
-            insertAfterRow = checkedRows[checkedRows.length - 1].closest("tr");
-            pageOper = parseInt(insertAfterRow.querySelector(".oper-input")?.value) + 1;
-          } else if (allRows.length > 0) {
-            // ✅ 체크 없으면 마지막 행 기준
-            const lastRow = allRows[allRows.length - 1];
-            pageOper = parseInt(lastRow.querySelector(".oper-input")?.value) + 1;
-          } else {
-            pageOper = 1;
-          }
+        if (checkedRows.length > 0) {
+          // ✅ 체크된 마지막 행 기준
+          insertAfterRow = checkedRows[checkedRows.length - 1].closest("tr");
+          pageOper = parseInt(insertAfterRow.querySelector(".oper-input")?.value) + 1;
+        } else if (allRows.length > 0) {
+          // ✅ 체크 없으면 마지막 행 기준
+          const lastRow = allRows[allRows.length - 1];
+          pageOper = parseInt(lastRow.querySelector(".oper-input")?.value) + 1;
+        } else {
+          pageOper = 1;
+        }
 
-          const pageRowHtml = `
+        const pageRowHtml = `
             <tr class="routing-row page-break-row" data-oper="${pageOper}">
               <td><input type="checkbox" class="row-check" /></td>
               <td colspan="5" class="text-center text-muted py-4">
@@ -313,20 +330,18 @@
             </tr>
           `;
 
-          if (insertAfterRow) {
-            insertAfterRow.insertAdjacentHTML("afterend", pageRowHtml);
-          } else {
-            routingTable.insertAdjacentHTML("beforeend", pageRowHtml);
-          }
-        });
-      }
+        if (insertAfterRow) {
+          insertAfterRow.insertAdjacentHTML("afterend", pageRowHtml);
+        } else {
+          routingTable.insertAdjacentHTML("beforeend", pageRowHtml);
+        }
+      });
+    }
 
 
 
 
-
-
-     // 행추가
+    // 행추가
     const btnAddRow = document.getElementById("btnAddRow");
     if (btnAddRow) {
       btnAddRow.addEventListener("click", () => {
@@ -401,9 +416,8 @@
               <input type="number" class="form-control form-control-sm std-time" value="0" />
             </td>
             <td>
-              <select class="form-select form-select-sm work-type">
-                <option value="사내">사내</option>
-                <option value="외주">외주</option>
+              <select class="form-select form-select-sm work-type" disabled>
+                <option value="사내" selected>사내</option>
               </select>
             </td>
           </tr>

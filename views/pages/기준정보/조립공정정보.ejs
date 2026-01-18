@@ -61,7 +61,7 @@
             <td><%= p.process_name %></td>
             <td><%= p.daily_capacity || 0 %></td>
             <td><%= p.vendor_name || '' %></td>
-            <td><%= p.outsource_price ? p.outsource_price.toLocaleString() : '' %></td>
+            <td><%= p.outsource_price ? p.outsource_price.toLocaleString() : 0 %></td>
             <td><%= p.description || '' %></td>
             <td><%= p.created_at ||'' %></td>
           </tr>
