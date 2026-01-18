@@ -149,7 +149,7 @@ export const getAssmProductStockOutHistory = async (req, res) => {
         oh.id AS out_history_id,
         oh.stock_id,
         ps.order_id AS in_order_id,
-        oh.ship_order_id,
+        oh.out_order_id,
         ps.product_code,
         p.product_name,
         oh.out_qty,
