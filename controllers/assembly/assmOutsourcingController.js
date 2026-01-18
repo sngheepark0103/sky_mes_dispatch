@@ -49,8 +49,8 @@ export const fetchAssmOutsourcingList = async (req, res) => {
       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
       LEFT JOIN ${TABLE.TB_VENDOR} v ON pr.vendor_id = v.id
       WHERE r.work_type = 'out'
-        AND o.order_state_code >= ${STATE.생산_지시등록}
-        AND o.order_state_code < ${STATE.출하_등록}
+        AND pp.state_code >= ${PERFORMANCE_STATE.작업_대기}
+        AND pp.state_code < ${PERFORMANCE_STATE.작업_완료}
     `;
 
     const params = [];
@@ -97,11 +97,12 @@ export const fetchAssmOutsourcingList = async (req, res) => {
     // 상태명 매핑
     const stateMap = {
       [PERFORMANCE_STATE.작업_대기]: "대기",
+      [PERFORMANCE_STATE.작업_대기_외주]: "대기(외주)",
       [PERFORMANCE_STATE.작업_시작]: "작업중",
-      [PERFORMANCE_STATE.작업_시작_외주반출]: "반출완료",
+      [PERFORMANCE_STATE.작업_시작_외주반출]: "작업중(외주_반출완료)",
       [PERFORMANCE_STATE.작업_일시정지]: "일시정지",
       [PERFORMANCE_STATE.작업_완료]: "완료",
-      [PERFORMANCE_STATE.작업_완료_외주반입]: "반입완료",
+      [PERFORMANCE_STATE.작업_완료_외주반입]: "완료(외주_반입완료)",
       [PERFORMANCE_STATE.작업_강제완료]: "강제완료",
     };
 
@@ -149,7 +150,7 @@ export const registerAssmOutsourceSend = async (req, res) => {
 
     if (!send_date) {
       conn.release();
-      return res.json({ success: false, message: "반출일을 선택해주세요." });
+      return res.json({ success: false, message: "반출일시를 선택해주세요." });
     }
 
     // 현재 실적 정보 조회
@@ -166,10 +167,25 @@ export const registerAssmOutsourceSend = async (req, res) => {
       return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
     }
 
-    // 상태 체크: 작업_대기 상태만 반출 가능
-    if (performance.state_code !== PERFORMANCE_STATE.작업_대기) {
+    // 상태 체크: 작업_대기 또는 작업_대기_외주 상태만 반출 가능
+    if (
+      performance.state_code !== PERFORMANCE_STATE.작업_대기 &&
+      performance.state_code !== PERFORMANCE_STATE.작업_대기_외주
+    ) {
       conn.release();
       return res.json({ success: false, message: "작업 대기 상태에서만 반출등록이 가능합니다." });
+    }
+
+    // 이전 공정 완료 여부 체크
+    const [prevPerformances] = await conn.query(
+      `SELECT routing_seq, state_code FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq < ?`,
+      [performance.order_id, performance.routing_seq]
+    );
+    const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
+    if (hasIncompletePrev) {
+      conn.release();
+      return res.json({ success: false, message: "이전 공정을 완료해야 반출등록이 가능합니다." });
     }
 
     // 트랜잭션 시작
@@ -241,7 +257,7 @@ export const registerAssmOutsourceReceive = async (req, res) => {
 
     if (!receive_date) {
       conn.release();
-      return res.json({ success: false, message: "반입일을 선택해주세요." });
+      return res.json({ success: false, message: "반입일시를 선택해주세요." });
     }
 
     // 현재 실적 정보 조회

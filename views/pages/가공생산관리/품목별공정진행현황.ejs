@@ -22,45 +22,73 @@
     border: 1px solid #ccc;
   }
 
+  .legend-none {
+    background: #e0e0e0;
+  }
+
+  .legend-outsource {
+    background: #d7ccc8;
+  }
+
   .legend-running {
-    background: #d4f7d4;
+    background: #c8e6c9;
+  }
+
+  .legend-outsource-out {
+    background: #a5d6a7;
   }
 
   .legend-done {
-    background: #d7eafe;
+    background: #bbdefb;
+  }
+
+  .legend-outsource-in {
+    background: #90caf9;
   }
 
   .legend-force-done {
-    background: #e0c8ff;
+    background: #d1c4e9;
   }
 
   .legend-hold {
-    background: #ffd6d6;
+    background: #ffcdd2;
   }
 
-  .legend-none {
-    background: #f5f5f5;
-  }
 
   .proc-running {
-    background: #d4f7d4 !important;
+    background: #c8e6c9 !important;
   }
 
   .proc-done {
-    background: #d7eafe !important;
+    background: #bbdefb !important;
   }
 
   .proc-force-done {
-    background: #e0c8ff !important;
+    background: #d1c4e9 !important;
   }
 
   .proc-hold {
-    background: #ffd6d6 !important;
+    background: #ffcdd2 !important;
   }
 
   .proc-none {
-    background: #f5f5f5 !important;
-    color: #999;
+    background: #e0e0e0 !important;
+    color: #666;
+  }
+
+  .proc-outsource {
+    background: #d7ccc8 !important;
+    color: #5d4037;
+  }
+
+  .proc-outsource-out {
+    background: #a5d6a7 !important;
+    color: #2e7d32;
+  }
+
+  .proc-outsource-in {
+    background: #90caf9 !important;
+    color: #1565c0;
   }
 
   .order-link {
@@ -222,10 +250,19 @@
           <div class="legend-box legend-none"></div> 시작전
         </div>
         <div class="legend-item">
+          <div class="legend-box legend-outsource"></div> 시작전(외주)
+        </div>
+        <div class="legend-item">
           <div class="legend-box legend-running"></div> 작업중
         </div>
         <div class="legend-item">
+          <div class="legend-box legend-outsource-out"></div> 작업중(외주_반출)
+        </div>
+        <div class="legend-item">
           <div class="legend-box legend-done"></div> 완료
+        </div>
+        <div class="legend-item">
+          <div class="legend-box legend-outsource-in"></div> 완료(외주_반입)
         </div>
         <div class="legend-item">
           <div class="legend-box legend-force-done"></div> 강제완료
@@ -287,14 +324,20 @@
                   procName = proc.process_name || proc.process_code;
                   if (proc.performance_state === performance_state_map.작업_대기) {
                     procClass = 'proc-none'; // 대기
+                  } else if (proc.performance_state === performance_state_map.작업_대기_외주) {
+                    procClass = 'proc-outsource'; // 대기(외주)
                   } else if (proc.performance_state === performance_state_map.작업_시작) {
                     procClass = 'proc-running'; // 작업중
+                  } else if (proc.performance_state === performance_state_map.작업_시작_외주반출) {
+                    procClass = 'proc-outsource-out'; // 반출완료
                   } else if (proc.performance_state === performance_state_map.작업_일시정지) {
                     procClass = 'proc-hold'; // 일시정지
                   } else if (proc.performance_state === performance_state_map.작업_강제완료) {
                     procClass = 'proc-force-done'; // 강제완료
                   } else if (proc.performance_state === performance_state_map.작업_완료) {
                     procClass = 'proc-done'; // 완료
+                  } else if (proc.performance_state === performance_state_map.작업_완료_외주반입) {
+                    procClass = 'proc-outsource-in'; // 반입완료
                   }
                 }
               %>

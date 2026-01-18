@@ -235,16 +235,24 @@ export const startAssmMultipleWork = async (req, res) => {
       [order_id, routing_seq]
     );
 
-    // 현재 공정 작업시작 처리
+    // 현재 공정 작업시작 처리 (routing의 work_type 확인)
+    const [[routing]] = await conn.query(
+      `SELECT work_type FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING}
+       WHERE product_code = ? AND routing_seq = ?`,
+      [order.product_code, routing_seq]
+    );
+    const isOutsourcing = routing && routing.work_type === "out";
+    const startState = isOutsourcing ? PERFORMANCE_STATE.작업_시작_외주반출 : PERFORMANCE_STATE.작업_시작;
+
     await conn.query(
       `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
-       SET state_code = ${PERFORMANCE_STATE.작업_시작},
+       SET state_code = ?,
            start_dt = NOW(),
            worker_user_id_1 = ?,
            updated_at = NOW()
        WHERE order_id = ?
          AND routing_seq = ?`,
-      [req?.user?.id ?? "system", order_id, routing_seq]
+      [startState, req?.user?.id ?? "system", order_id, routing_seq]
     );
 
     // 수주 상태 업데이트
@@ -282,6 +290,13 @@ export const endAssmMultipleWork = async (req, res) => {
       return res.json({ success: false, message: "order_id, routing_seq가 필요합니다." });
     }
 
+    // 수주 정보 조회
+    const [[order]] = await conn.query(`SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?`, [order_id]);
+    if (!order) {
+      conn.release();
+      return res.json({ success: false, message: "수주 정보를 찾을 수 없습니다." });
+    }
+
     await conn.beginTransaction();
 
     // 이전 공정들 강제완료 처리
@@ -296,10 +311,10 @@ export const endAssmMultipleWork = async (req, res) => {
       [order_id, routing_seq]
     );
 
-    // 현재 공정 작업완료 처리
+    // 현재 공정 작업 강제완료 처리
     await conn.query(
       `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
-       SET state_code = ${PERFORMANCE_STATE.작업_완료},
+       SET state_code = ${PERFORMANCE_STATE.작업_강제완료},
            end_dt = NOW(),
            updated_at = NOW()
        WHERE order_id = ?
@@ -318,9 +333,6 @@ export const endAssmMultipleWork = async (req, res) => {
 
     // 모든 공정 완료시 수주 상태 업데이트 및 재고 입고
     if (countResult.cnt === 0) {
-      // 수주 정보 조회
-      const [[order]] = await conn.query(`SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?`, [order_id]);
-
       await conn.query(
         `UPDATE ${TABLE.TB_ASSM_ORDER}
          SET order_state_code = ${STATE.생산_공정완료},
@@ -387,22 +399,42 @@ export const rollbackAssmWork = async (req, res) => {
       return res.json({ success: false, message: "해당 공정을 찾을 수 없습니다." });
     }
 
+    // 수주 정보 조회 (생산_공정완료 상태인지 확인)
+    const [[order]] = await conn.query(`SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?`, [order_id]);
+
+    // routing 정보 조회 (work_type 확인)
+    const [[routing]] = await conn.query(
+      `SELECT work_type FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING}
+       WHERE product_code = ? AND routing_seq = ?`,
+      [order.product_code, routing_seq]
+    );
+    const isOutsourcing = routing && routing.work_type === "out";
+
     let newState;
-    if (current.state_code === PERFORMANCE_STATE.작업_완료 || current.state_code === PERFORMANCE_STATE.작업_강제완료) {
-      newState = PERFORMANCE_STATE.작업_시작;
+    if (
+      current.state_code === PERFORMANCE_STATE.작업_완료 ||
+      current.state_code === PERFORMANCE_STATE.작업_완료_외주반입 ||
+      current.state_code === PERFORMANCE_STATE.작업_강제완료
+    ) {
+      newState = isOutsourcing ? PERFORMANCE_STATE.작업_시작_외주반출 : PERFORMANCE_STATE.작업_시작;
     } else if (
       current.state_code === PERFORMANCE_STATE.작업_시작 ||
+      current.state_code === PERFORMANCE_STATE.작업_시작_외주반출 ||
       current.state_code === PERFORMANCE_STATE.작업_일시정지
     ) {
-      newState = PERFORMANCE_STATE.작업_대기;
+      newState = isOutsourcing ? PERFORMANCE_STATE.작업_대기_외주 : PERFORMANCE_STATE.작업_대기;
+    } else if (
+      current.state_code === PERFORMANCE_STATE.작업_대기 ||
+      current.state_code === PERFORMANCE_STATE.작업_대기_외주
+    ) {
+      await conn.rollback();
+      conn.release();
+      return res.json({ success: false, message: "이미 작업 대기 상태입니다." });
     } else {
       await conn.rollback();
       conn.release();
       return res.json({ success: false, message: "롤백할 수 없는 상태입니다." });
     }
-
-    // 수주 정보 조회 (생산_공정완료 상태인지 확인)
-    const [[order]] = await conn.query(`SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?`, [order_id]);
 
     // 생산_공정완료 상태에서 롤백 시 조립 제품 재고 삭제
     if (order && order.order_state_code === STATE.생산_공정완료) {
@@ -433,11 +465,15 @@ export const rollbackAssmWork = async (req, res) => {
       `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?,
            ${
-             newState === PERFORMANCE_STATE.작업_대기
+             newState === PERFORMANCE_STATE.작업_대기 || newState === PERFORMANCE_STATE.작업_대기_외주
                ? "start_dt = NULL, worker_user_id_1 = NULL, worker_user_id_2 = NULL, worker_user_id_3 = NULL,"
                : ""
            }
-           ${newState === PERFORMANCE_STATE.작업_시작 ? "end_dt = NULL," : ""}
+           ${
+             newState === PERFORMANCE_STATE.작업_시작 || newState === PERFORMANCE_STATE.작업_시작_외주반출
+               ? "end_dt = NULL,"
+               : ""
+           }
            updated_at = NOW()
        WHERE order_id = ?
          AND routing_seq = ?`,
@@ -445,14 +481,13 @@ export const rollbackAssmWork = async (req, res) => {
     );
 
     // 수주 상태도 조정 필요시 처리
-    if (newState === PERFORMANCE_STATE.작업_대기) {
+    if (newState === PERFORMANCE_STATE.작업_대기 || newState === PERFORMANCE_STATE.작업_대기_외주) {
       // 다른 진행중인 공정이 없으면 수주 상태를 지시등록으로
       const [[activeCount]] = await conn.query(
         `SELECT COUNT(*) as cnt
          FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
          WHERE order_id = ?
-           AND state_code >= ${PERFORMANCE_STATE.작업_시작}
-           AND state_code < ${PERFORMANCE_STATE.작업_완료}`,
+           AND state_code IN (${PERFORMANCE_STATE.작업_시작}, ${PERFORMANCE_STATE.작업_시작_외주반출}, ${PERFORMANCE_STATE.작업_일시정지})`,
         [order_id]
       );
 

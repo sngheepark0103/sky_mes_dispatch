@@ -234,8 +234,7 @@ export const searchAssmByOrderIdAndRoutingSeq = async (req, res) => {
 export const endAssmWork = async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const { order_id, routing_seq, is_force } = req.body;
-    const isForce = is_force ? true : false;
+    const { order_id, routing_seq } = req.body;
     if (!order_id || !routing_seq) {
       conn.release();
       return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
@@ -243,65 +242,41 @@ export const endAssmWork = async (req, res) => {
     const orderIdStr = String(order_id);
     const routingSeqNum = Number(routing_seq);
 
-    // isForce가 false일 때만 이전 공정 완료 여부 체크
-    if (!isForce) {
-      const [prevPerformances] = await conn.query(
-        `SELECT routing_seq, state_code FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} 
-         WHERE order_id = ? AND routing_seq < ?`,
-        [orderIdStr, routingSeqNum]
-      );
-      const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
-      if (hasIncompletePrev) {
-        conn.release();
-        return res.json({ success: false, message: "이전 공정을 완료해야 가능합니다." });
-      }
+    // 이전 공정 완료 여부 체크
+    const [prevPerformances] = await conn.query(
+      `SELECT routing_seq, state_code FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq < ?`,
+      [orderIdStr, routingSeqNum]
+    );
+    const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
+    if (hasIncompletePrev) {
+      conn.release();
+      return res.json({ success: false, message: "이전 공정을 완료해야 가능합니다." });
     }
-
-    let order;
 
     // 0. 조립 수주 정보 확인
-    if (isForce) {
-      [[order]] = await conn.query(
-        `SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?
-        AND order_state_code >= ? AND order_state_code < ?
-      `,
-        [order_id, STATE.생산_지시등록, STATE.출하_등록]
-      );
-    } else {
-      [[order]] = await conn.query(
-        `SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?
-        AND order_state_code = ?
-      `,
-        [order_id, STATE.생산_공정시작]
-      );
-    }
+    const [[order]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?
+      AND order_state_code = ?
+    `,
+      [order_id, STATE.생산_공정시작]
+    );
 
     if (!order) {
       conn.release();
       return res.json({ success: false, message: "수주 정보가 올바르지 않거나 작업을 시작할 수 없는 상태입니다." });
     }
 
-    let performance;
-    if (isForce) {
-      // 강제 생산 작업 처리
-      [[performance]] = await conn.query(
-        `SELECT * FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} 
-      WHERE order_id = ?
-        AND routing_seq = ?
-        `,
-        [order_id, routing_seq]
-      );
-    } else {
-      [[performance]] = await conn.query(
-        `SELECT * FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} 
+    // 작업 중인 실적 확인
+    const [[performance]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} 
       WHERE order_id = ?
         AND routing_seq = ?
         AND state_code >= ${PERFORMANCE_STATE.작업_시작}
         AND state_code < ${PERFORMANCE_STATE.작업_완료}
-        `,
-        [order_id, routing_seq]
-      );
-    }
+      `,
+      [order_id, routing_seq]
+    );
     if (!performance) {
       conn.release();
       return res.json({ success: false, message: "작업 중인 실적이 없습니다." });
@@ -311,36 +286,12 @@ export const endAssmWork = async (req, res) => {
     await conn.beginTransaction();
 
     // 1. 해당 실적의 상태를 작업_완료로 변경
-
-    if (isForce) {
-      // 3. tb_assm_order 상태 확인 및 업데이트 (첫 공정 작업 시작 시)
-      if (order && order.order_state_code === STATE.생산_지시등록) {
-        // tb_assm_order 상태를 "생산_공정시작"으로 변경
-        await conn.query(
-          `UPDATE ${TABLE.TB_ASSM_ORDER}
-         SET order_state_code = ?,
-             updated_at = NOW(),
-             updated_user_id = ?
-         WHERE id = ?`,
-          [STATE.생산_공정시작, "system", order.id]
-        );
-      }
-
-      await conn.query(
-        `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
-       SET state_code = ?, start_dt = NOW(), end_dt = NOW(), updated_at = NOW()
-       , worker_user_id_1 = ?, worker_user_id_2 = ?, worker_user_id_3 = ?, updated_user_id = ?
-       WHERE order_id = ? AND routing_seq = ?`,
-        [PERFORMANCE_STATE.작업_강제완료, "system", "system", "system", "system", orderIdStr, routingSeqNum]
-      );
-    } else {
-      await conn.query(
-        `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
+    await conn.query(
+      `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?, end_dt = NOW(), updated_at = NOW(), updated_user_id = ?
        WHERE order_id = ? AND routing_seq = ?`,
-        [PERFORMANCE_STATE.작업_완료, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
-      );
-    }
+      [PERFORMANCE_STATE.작업_완료, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
 
     // 2. 해당 order_id의 모든 실적 state_code를 받아서 반복문으로 작업완료 상태인지 판단
     const [rows] = await conn.query(
@@ -914,7 +865,7 @@ export const getAssmWorkPlanStatus = async (req, res) => {
     const { dateType, dateFrom, dateTo, processCode, toolCode } = req.query;
 
     // 작업 대기, 작업 시작, 작업 일시정지 상태인 항목 조회
-    let whereConditions = `pp.state_code IN (${PERFORMANCE_STATE.작업_대기}, ${PERFORMANCE_STATE.작업_시작}, ${PERFORMANCE_STATE.작업_일시정지})`;
+    let whereConditions = `pp.state_code < ${PERFORMANCE_STATE.작업_완료}`;
     const params = [];
 
     // 공정 필터

@@ -136,6 +136,7 @@ export const registerAssmMachiningPlans = async (req, res) => {
       );
 
       // 3. 조립 생산 실적(tb_assm_order_production_performance) 초기 데이터 생성
+      // 외주(work_type='out') 라우팅은 작업_대기_외주(11), 그 외는 작업_대기(10)
       await db_query(
         `INSERT INTO ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} 
           (order_id, routing_seq, process_code, state_code, created_user_id, qty)
@@ -143,7 +144,7 @@ export const registerAssmMachiningPlans = async (req, res) => {
           o.id AS order_id,
           pr.routing_seq,
           pr.process_code,
-          ${PERFORMANCE_STATE.작업_대기} AS state_code,
+          CASE WHEN pr.work_type = 'out' THEN ${PERFORMANCE_STATE.작업_대기_외주} ELSE ${PERFORMANCE_STATE.작업_대기} END AS state_code,
           ? AS created_user_id,
           o.qty AS qty
         FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} pr

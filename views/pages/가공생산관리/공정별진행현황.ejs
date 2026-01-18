@@ -166,17 +166,24 @@
           <td>
             <% if (item.performance_state === performance_state_map.작업_대기) { %>
             <span class="badge bg-warning text-dark">대기</span>
+            <% } else if (item.performance_state === performance_state_map.작업_대기_외주) { %>
+            <span class="badge bg-warning text-dark">대기(외주)</span>
             <% } else if (item.performance_state === performance_state_map.작업_시작) { %>
             <span class="badge bg-primary">작업중</span>
+            <% } else if (item.performance_state === performance_state_map.작업_시작_외주반출) { %>
+            <span class="badge bg-info">반출완료</span>
             <% } else if (item.performance_state === performance_state_map.작업_일시정지) { %>
             <span class="badge bg-danger">일시정지</span>
             <% } else if (item.performance_state === performance_state_map.작업_완료) { %>
             <span class="badge bg-success">완료</span>
+            <% } else if (item.performance_state === performance_state_map.작업_완료_외주반입) { %>
+            <span class="badge bg-success">반입완료</span>
             <% } else if (item.performance_state === performance_state_map.작업_강제완료) { %>
             <span class="badge bg-secondary">강제완료</span>
             <% } else { %>
             <span class="badge bg-light text-dark"><%= item.performance_state %></span>
             <% } %>
+            <%= item.performance_state %>
           </td>
           <td><%= item.worker_name || '-' %></td>
           <td><%= item.labor ? item.labor + 'm' : '-' %></td>

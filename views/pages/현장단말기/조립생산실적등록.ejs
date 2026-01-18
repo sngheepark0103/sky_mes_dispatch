@@ -344,11 +344,14 @@
     // 상태코드에 따른 배지 생성
     function getStatusBadge(stateCode) {
       if (stateCode === PERFORMANCE_STATE.작업_대기) return '<span class="status-badge status-wait">대기</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_대기_외주) return '<span class="status-badge status-wait">대기(외주)</span>';
       if (stateCode === PERFORMANCE_STATE.작업_시작) return '<span class="status-badge status-run">작업중</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_시작_외주반출) return '<span class="status-badge status-run">작업중(외주_반출완료)</span>';
       if (stateCode === PERFORMANCE_STATE.작업_일시정지) return '<span class="status-badge status-hold">일시중지</span>';
       if (stateCode === PERFORMANCE_STATE.작업_완료) return '<span class="status-badge status-end">완료</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_완료_외주반입) return '<span class="status-badge status-end">완료(외주_반입완료)</span>';
       if (stateCode === PERFORMANCE_STATE.작업_강제완료) return '<span class="status-badge status-end">완료(강제)</span>';
-      return '<span class="status-badge status-wait">대기</span>';
+      return `<span class="status-badge status-wait">${stateCode}</span>`;
     }
 
     // 날짜 포맷 (Y.m.d H:i:s)
@@ -805,17 +808,15 @@
 
     // 상태 배지 생성
     function getPlanStatusBadge(stateCode) {
-      const code = Number(stateCode);
-      switch (code) {
-        case 10:
-          return '<span class="status-badge status-wait">대기</span>';
-        case 20:
-          return '<span class="status-badge status-run">작업중</span>';
-        case 50:
-          return '<span class="status-badge status-hold">일시정지</span>';
-        default:
-          return '<span class="status-badge">' + stateCode + '</span>';
-      }
+      if (stateCode === PERFORMANCE_STATE.작업_대기) return '<span class="status-badge status-wait">대기</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_대기_외주) return '<span class="status-badge status-wait">대기(외주)</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_시작) return '<span class="status-badge status-run">작업중</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_시작_외주반출) return '<span class="status-badge status-run">작업중(외주_반출완료)</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_일시정지) return '<span class="status-badge status-hold">일시중지</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_완료) return '<span class="status-badge status-end">완료</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_완료_외주반입) return '<span class="status-badge status-end">완료(외주_반입완료)</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_강제완료) return '<span class="status-badge status-end">완료(강제)</span>';
+      return `<span class="status-badge status-wait">${stateCode}</span>`;
     }
 
     // 작업 예상 현황 조회
