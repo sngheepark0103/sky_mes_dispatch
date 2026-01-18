@@ -639,7 +639,7 @@ export const renderFacilityLoadRatePage = async (req, res) => {
     const totalLabor = row.total_labor_hours || 0;
 
     // 부하율 계산: 합산표준공수가 0이면 부하율 0
-    const loadRate = totalCapacity > 0 ? Math.round((totalLabor / totalCapacity) * 100) : 0;
+    const loadRate = totalCapacity > 0 ? Math.round((totalLabor / totalCapacity) * 100) : 100;
 
     return {
       ...row,
