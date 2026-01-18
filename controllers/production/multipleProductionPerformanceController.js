@@ -536,6 +536,13 @@ export const rollbackWork = async (req, res) => {
          VALUES (?, ?, ?, ?)`,
         [orderIdStr, STATE.생산_공정시작, `공정 ${routingSeqNum} 롤백 (다중)`, req?.user?.id ?? "system"]
       );
+
+      // 5. 생산_공정완료 → 생산_공정시작 롤백 시 tb_product_stock 삭제
+      await conn.query(
+        `DELETE FROM ${TABLE.TB_PRODUCT_STOCK}
+         WHERE order_id = ?`,
+        [orderIdStr]
+      );
     }
 
     await conn.commit();
