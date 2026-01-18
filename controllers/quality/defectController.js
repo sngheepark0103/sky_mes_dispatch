@@ -1,0 +1,332 @@
+import connection from "../../database/connection.js";
+import { TABLE } from "../../constants/constants.js";
+
+// ==================== 불량 유형 관리 ====================
+
+// 불량 유형 목록 조회
+export const getDefectTypes = async (req, res) => {
+  try {
+    const [rows] = await connection.query(`
+      SELECT id, defect_type_code, defect_type_name, is_active, remark, created_at
+      FROM ${TABLE.TB_DEFECT_TYPE}
+      ORDER BY id ASC
+    `);
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error("불량 유형 목록 조회 오류:", err);
+    res.status(500).json({ success: false, message: "불량 유형 목록 조회 실패" });
+  }
+};
+
+// 불량 유형 등록
+export const insertDefectType = async (req, res) => {
+  const { defect_type_code, defect_type_name, remark } = req.body;
+  const userId = req.session?.user?.id || "system";
+
+  try {
+    // 중복 체크
+    const [exists] = await connection.query(`SELECT id FROM ${TABLE.TB_DEFECT_TYPE} WHERE defect_type_code = ?`, [
+      defect_type_code,
+    ]);
+    if (exists.length > 0) {
+      return res.json({ success: false, message: "이미 존재하는 불량유형 코드입니다." });
+    }
+
+    await connection.query(
+      `INSERT INTO ${TABLE.TB_DEFECT_TYPE} (defect_type_code, defect_type_name, remark, created_user_id)
+       VALUES (?, ?, ?, ?)`,
+      [defect_type_code, defect_type_name, remark || "", userId]
+    );
+    res.json({ success: true, message: "불량 유형이 등록되었습니다." });
+  } catch (err) {
+    console.error("불량 유형 등록 오류:", err);
+    res.status(500).json({ success: false, message: "불량 유형 등록 실패" });
+  }
+};
+
+// 불량 유형 사용여부 토글
+export const toggleDefectTypeActive = async (req, res) => {
+  const { id, is_active } = req.body;
+  const userId = req.session?.user?.id || "system";
+
+  try {
+    await connection.query(`UPDATE ${TABLE.TB_DEFECT_TYPE} SET is_active = ?, updated_user_id = ? WHERE id = ?`, [
+      is_active,
+      userId,
+      id,
+    ]);
+    res.json({ success: true, message: "사용여부가 변경되었습니다." });
+  } catch (err) {
+    console.error("불량 유형 사용여부 변경 오류:", err);
+    res.status(500).json({ success: false, message: "사용여부 변경 실패" });
+  }
+};
+
+// 불량 유형 삭제
+export const deleteDefectType = async (req, res) => {
+  const { id } = req.body;
+
+  try {
+    // 사용 중인지 확인
+    const [used] = await connection.query(
+      `SELECT id FROM ${TABLE.TB_ORDER_DEFECT_HISTORY} WHERE defect_type_code = (SELECT defect_type_code FROM ${TABLE.TB_DEFECT_TYPE} WHERE id = ?) LIMIT 1`,
+      [id]
+    );
+    if (used.length > 0) {
+      return res.json({ success: false, message: "사용 중인 불량 유형은 삭제할 수 없습니다." });
+    }
+
+    await connection.query(`DELETE FROM ${TABLE.TB_DEFECT_TYPE} WHERE id = ?`, [id]);
+    res.json({ success: true, message: "불량 유형이 삭제되었습니다." });
+  } catch (err) {
+    console.error("불량 유형 삭제 오류:", err);
+    res.status(500).json({ success: false, message: "불량 유형 삭제 실패" });
+  }
+};
+
+// ==================== 불량관리 페이지 ====================
+
+// 불량관리 페이지 렌더링
+export const renderDefectManagePage = async (req, res) => {
+  try {
+    // 활성화된 불량 유형 목록
+    const [defectTypes] = await connection.query(`
+      SELECT defect_type_code, defect_type_name 
+      FROM ${TABLE.TB_DEFECT_TYPE} 
+      WHERE is_active = 1 
+      ORDER BY id ASC
+    `);
+
+    res.render("pages/품질관리/불량관리_생산", { defectTypes });
+  } catch (err) {
+    console.error("불량관리 페이지 렌더링 오류:", err);
+    res.status(500).send("페이지 로드 실패");
+  }
+};
+
+// 제품별 불량 현황 조회
+export const getProductDefectList = async (req, res) => {
+  const { search_type, search_text, defect_type_code, start_date, end_date } = req.query;
+
+  try {
+    let whereClause = "WHERE 1=1";
+    const params = [];
+
+    if (search_text) {
+      if (search_type === "product_code") {
+        whereClause += " AND p.product_code LIKE ?";
+        params.push(`%${search_text}%`);
+      } else if (search_type === "product_name") {
+        whereClause += " AND p.product_name LIKE ?";
+        params.push(`%${search_text}%`);
+      }
+    }
+
+    if (defect_type_code) {
+      whereClause += " AND dh.defect_type_code = ?";
+      params.push(defect_type_code);
+    }
+
+    if (start_date) {
+      whereClause += " AND dh.created_at >= ?";
+      params.push(start_date + " 00:00:00");
+    }
+
+    if (end_date) {
+      whereClause += " AND dh.created_at <= ?";
+      params.push(end_date + " 23:59:59");
+    }
+
+    const [rows] = await connection.query(
+      `
+      SELECT 
+        p.product_code,
+        p.product_name,
+        COALESCE(SUM(o.qty), 0) AS total_qty,
+        COALESCE(SUM(dh.defect_qty), 0) AS defect_qty,
+        ROUND(COALESCE(SUM(dh.defect_qty), 0) / NULLIF(SUM(o.qty), 0) * 100, 2) AS defect_rate,
+        MAX(dh.created_at) AS last_defect_date
+      FROM ${TABLE.TB_ORDER_DEFECT_HISTORY} dh
+      INNER JOIN ${TABLE.TB_ORDER} o ON dh.order_id = o.id
+      INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
+      ${whereClause}
+      GROUP BY p.product_code, p.product_name
+      ORDER BY defect_qty DESC
+    `,
+      params
+    );
+
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error("제품별 불량 현황 조회 오류:", err);
+    res.status(500).json({ success: false, message: "조회 실패" });
+  }
+};
+
+// 제품별 불량 이력 조회
+export const getProductDefectHistory = async (req, res) => {
+  const { product_code } = req.params;
+
+  try {
+    const [rows] = await connection.query(
+      `
+      SELECT 
+        dh.id,
+        dh.order_id,
+        dt.defect_type_name,
+        dh.defect_type_code,
+        dh.defect_qty,
+        pr.process_code,
+        pc.process_name,
+        dh.created_at,
+        dh.action_content,
+        dh.created_user_id
+      FROM ${TABLE.TB_ORDER_DEFECT_HISTORY} dh
+      INNER JOIN ${TABLE.TB_ORDER} o ON dh.order_id = o.id
+      INNER JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pr ON dh.production_performance_id = pr.id
+      LEFT JOIN ${TABLE.TB_PROCESS} pc ON pr.process_code = pc.process_code
+      LEFT JOIN ${TABLE.TB_DEFECT_TYPE} dt ON dh.defect_type_code = dt.defect_type_code
+      WHERE o.product_code = ?
+      ORDER BY dh.created_at DESC
+    `,
+      [product_code]
+    );
+
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error("제품별 불량 이력 조회 오류:", err);
+    res.status(500).json({ success: false, message: "조회 실패" });
+  }
+};
+
+// 불량 이력 수정
+export const updateDefectHistory = async (req, res) => {
+  const { id, defect_qty, action_content } = req.body;
+  const userId = req.session?.user?.id || "system";
+
+  try {
+    // 기존 불량 이력 조회
+    const [existing] = await connection.query(
+      `SELECT dh.*, pp.defect_qty as perf_defect_qty, pp.id as perf_id 
+       FROM ${TABLE.TB_ORDER_DEFECT_HISTORY} dh
+       INNER JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp ON dh.production_performance_id = pp.id
+       WHERE dh.id = ?`,
+      [id]
+    );
+
+    if (existing.length === 0) {
+      return res.json({ success: false, message: "불량 이력을 찾을 수 없습니다." });
+    }
+
+    const oldQty = existing[0].defect_qty;
+    const qtyDiff = defect_qty - oldQty;
+
+    // 불량 이력 업데이트
+    await connection.query(
+      `UPDATE ${TABLE.TB_ORDER_DEFECT_HISTORY} 
+       SET defect_qty = ?, action_content = ?
+       WHERE id = ?`,
+      [defect_qty, action_content, id]
+    );
+
+    // 생산 실적의 불량 수량도 업데이트
+    if (qtyDiff !== 0) {
+      await connection.query(
+        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+         SET defect_qty = defect_qty + ?, updated_user_id = ?
+         WHERE id = ?`,
+        [qtyDiff, userId, existing[0].perf_id]
+      );
+    }
+
+    res.json({ success: true, message: "불량 이력이 수정되었습니다." });
+  } catch (err) {
+    console.error("불량 이력 수정 오류:", err);
+    res.status(500).json({ success: false, message: "수정 실패" });
+  }
+};
+
+// ==================== 불량현황 페이지 ====================
+
+// 불량현황 페이지 렌더링
+export const renderDefectStatusPage = async (req, res) => {
+  try {
+    const [defectTypes] = await connection.query(`
+      SELECT defect_type_code, defect_type_name 
+      FROM ${TABLE.TB_DEFECT_TYPE} 
+      WHERE is_active = 1 
+      ORDER BY id ASC
+    `);
+
+    res.render("pages/품질관리/불량현황_생산", { defectTypes });
+  } catch (err) {
+    console.error("불량현황 페이지 렌더링 오류:", err);
+    res.status(500).send("페이지 로드 실패");
+  }
+};
+
+// 불량 유형별 통계 조회
+export const getDefectTypeStats = async (req, res) => {
+  const { search_type, search_text, start_date, end_date } = req.query;
+
+  try {
+    let whereClause = "WHERE 1=1";
+    const params = [];
+
+    if (search_text) {
+      if (search_type === "product_code") {
+        whereClause += " AND p.product_code LIKE ?";
+        params.push(`%${search_text}%`);
+      } else if (search_type === "product_name") {
+        whereClause += " AND p.product_name LIKE ?";
+        params.push(`%${search_text}%`);
+      } else if (search_type === "defect_type") {
+        whereClause += " AND dt.defect_type_name LIKE ?";
+        params.push(`%${search_text}%`);
+      }
+    }
+
+    if (start_date) {
+      whereClause += " AND dh.created_at >= ?";
+      params.push(start_date + " 00:00:00");
+    }
+
+    if (end_date) {
+      whereClause += " AND dh.created_at <= ?";
+      params.push(end_date + " 23:59:59");
+    }
+
+    // 불량 유형별 통계
+    const [stats] = await connection.query(
+      `
+      SELECT 
+        dt.defect_type_code,
+        dt.defect_type_name,
+        COUNT(dh.id) AS defect_count,
+        COALESCE(SUM(dh.defect_qty), 0) AS total_defect_qty
+      FROM ${TABLE.TB_ORDER_DEFECT_HISTORY} dh
+      INNER JOIN ${TABLE.TB_ORDER} o ON dh.order_id = o.id
+      INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
+      LEFT JOIN ${TABLE.TB_DEFECT_TYPE} dt ON dh.defect_type_code = dt.defect_type_code
+      ${whereClause}
+      GROUP BY dt.defect_type_code, dt.defect_type_name
+      ORDER BY total_defect_qty DESC
+    `,
+      params
+    );
+
+    // 전체 불량 수량 계산
+    const totalQty = stats.reduce((sum, item) => sum + Number(item.total_defect_qty), 0);
+
+    // 비율 계산
+    const result = stats.map((item) => ({
+      ...item,
+      ratio: totalQty > 0 ? ((Number(item.total_defect_qty) / totalQty) * 100).toFixed(1) : 0,
+    }));
+
+    res.json({ success: true, data: result, totalQty });
+  } catch (err) {
+    console.error("불량 유형별 통계 조회 오류:", err);
+    res.status(500).json({ success: false, message: "조회 실패" });
+  }
+};

@@ -1,0 +1,196 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-success-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-bar-chart-fill fs-4 text-success"></i>
+      <h2 class="fw-bold mb-0 text-dark"><span class="label-assembly">[조립]</span> 불량 현황</h2>
+    </div>
+    <small class="text-secondary fw-semibold">품질관리 ＞ 불량현황</small>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form class="row g-2 align-items-end" id="searchForm">
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색유형</label>
+        <select class="form-select form-select-sm" id="searchType">
+          <option value="product_code">Part No</option>
+          <option value="product_name">Part Name</option>
+          <option value="defect_type">불량유형</option>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">검색어</label>
+        <input type="text" class="form-control form-control-sm" id="searchText">
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label fw-semibold mb-1">발생기간</label>
+        <div class="d-flex align-items-center">
+          <input type="date" class="form-control form-control-sm me-1" id="startDate" style="width:47%;">
+          <span class="mx-1">~</span>
+          <input type="date" class="form-control form-control-sm" id="endDate" style="width:47%;">
+        </div>
+      </div>
+
+      <div class="col-md-4 text-end">
+        <button type="button" class="btn btn-success btn-sm px-4" id="btnSearch">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- 📊 불량 유형별 그래프 -->
+  <div class="card p-3 shadow-sm mb-3">
+    <h6 class="fw-bold mb-3">
+      <i class="bi bi-pie-chart-fill me-1 text-success"></i> 불량 유형별 발생 건수
+    </h6>
+    <canvas id="defectTypeChart" height="100"></canvas>
+  </div>
+
+  <!-- 📋 불량 유형별 현황 -->
+  <div class="card p-3 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-bold mb-0">
+        <i class="bi bi-table me-1"></i> 불량 유형별 현황
+      </h6>
+      <span class="badge bg-secondary" id="totalCount">총 0건</span>
+    </div>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+      <thead class="table-light text-center">
+        <tr>
+          <th>No</th>
+          <th>불량유형 코드</th>
+          <th>불량유형</th>
+          <th>발생건수</th>
+          <th>총 불량수량</th>
+          <th>비율(%)</th>
+        </tr>
+      </thead>
+      <tbody id="defectStatsBody">
+        <!-- 동적 로드 -->
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  let defectChart = null;
+
+  // 페이지 로드 시 기본 데이터 조회
+  document.addEventListener('DOMContentLoaded', () => {
+    // 기본 날짜 설정 (최근 6개월)
+    const today = new Date();
+    const lastMonth = new Date();
+    lastMonth.setMonth(lastMonth.getMonth() - 6);
+
+    document.getElementById('endDate').value = today.toISOString().split('T')[0];
+    document.getElementById('startDate').value = lastMonth.toISOString().split('T')[0];
+
+    loadDefectStats();
+  });
+
+  // 조회 버튼
+  document.getElementById('btnSearch').addEventListener('click', loadDefectStats);
+
+  // 불량 유형별 통계 조회
+  async function loadDefectStats() {
+    const params = new URLSearchParams({
+      search_type: document.getElementById('searchType').value,
+      search_text: document.getElementById('searchText').value,
+      start_date: document.getElementById('startDate').value,
+      end_date: document.getElementById('endDate').value
+    });
+
+    try {
+      const res = await fetch(`/assm-defect/stats?${params}`);
+      const data = await res.json();
+
+      if (data.success) {
+        renderDefectStatsTable(data.data);
+        renderDefectChart(data.data);
+      } else {
+        alert(data.message || '조회 실패');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('조회 중 오류가 발생했습니다.');
+    }
+  }
+
+  // 테이블 렌더링
+  function renderDefectStatsTable(rows) {
+    const tbody = document.getElementById('defectStatsBody');
+    document.getElementById('totalCount').textContent = `총 ${rows.length}건`;
+
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">조회된 데이터가 없습니다.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map((row, idx) => `
+      <tr>
+        <td class="text-center">${idx + 1}</td>
+        <td>${row.defect_type_code || '-'}</td>
+        <td>${row.defect_type_name || '미지정'}</td>
+        <td class="text-end">${Number(row.defect_count || 0).toLocaleString()}</td>
+        <td class="text-end fw-bold text-danger">${Number(row.total_defect_qty || 0).toLocaleString()}</td>
+        <td class="text-end">${row.ratio}%</td>
+      </tr>
+    `).join('');
+  }
+
+  // 차트 렌더링
+  function renderDefectChart(rows) {
+    const ctx = document.getElementById('defectTypeChart');
+
+    // 기존 차트 제거
+    if (defectChart) {
+      defectChart.destroy();
+    }
+
+    if (rows.length === 0) {
+      return;
+    }
+
+    const labels = rows.map(r => r.defect_type_name || '미지정');
+    const data = rows.map(r => Number(r.defect_count || 0));
+
+    defectChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: '불량 발생 건수',
+          data: data,
+          backgroundColor: '#198754'
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {
+            display: false
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true
+          }
+        }
+      }
+    });
+  }
+</script>

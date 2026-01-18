@@ -635,11 +635,64 @@ router.get("/test_4", (req, res) => {
   res.render("pages/가공생산관리/생산일시정지현황");
 });
 
-router.get("/불량관리", (req, res) => {
-  res.render("pages/품질관리/불량관리");
-});
-router.get("/불량현황", (req, res) => {
-  res.render("pages/품질관리/불량현황");
-});
+// ==================== 품질관리 - 생산 불량관리 ====================
+import {
+  renderDefectManagePage,
+  getProductDefectList,
+  getProductDefectHistory,
+  updateDefectHistory,
+  renderDefectStatusPage,
+  getDefectTypeStats,
+  getDefectTypes,
+  insertDefectType,
+  toggleDefectTypeActive,
+  deleteDefectType,
+} from "./controllers/quality/defectController.js";
+
+// 생산 불량관리
+router.get("/defect", renderDefectManagePage);
+router.get("/defect/product-list", getProductDefectList);
+router.get("/defect/history/:product_code", getProductDefectHistory);
+router.post("/defect/update", updateDefectHistory);
+
+// 생산 불량현황
+router.get("/defect-status", renderDefectStatusPage);
+router.get("/defect/stats", getDefectTypeStats);
+
+// 생산 불량유형 관리
+router.get("/defect/types", getDefectTypes);
+router.post("/defect/types/insert", insertDefectType);
+router.post("/defect/types/toggle", toggleDefectTypeActive);
+router.post("/defect/types/delete", deleteDefectType);
+
+// ==================== 품질관리 - 조립 불량관리 ====================
+import {
+  renderAssmDefectManagePage,
+  getAssmProductDefectList,
+  getAssmProductDefectHistory,
+  updateAssmDefectHistory,
+  renderAssmDefectStatusPage,
+  getAssmDefectTypeStats,
+  getAssmDefectTypes,
+  insertAssmDefectType,
+  toggleAssmDefectTypeActive,
+  deleteAssmDefectType,
+} from "./controllers/quality/assmDefectController.js";
+
+// 조립 불량관리
+router.get("/assm-defect", renderAssmDefectManagePage);
+router.get("/assm-defect/product-list", getAssmProductDefectList);
+router.get("/assm-defect/history/:product_code", getAssmProductDefectHistory);
+router.post("/assm-defect/update", updateAssmDefectHistory);
+
+// 조립 불량현황
+router.get("/assm-defect-status", renderAssmDefectStatusPage);
+router.get("/assm-defect/stats", getAssmDefectTypeStats);
+
+// 조립 불량유형 관리
+router.get("/assm-defect/types", getAssmDefectTypes);
+router.post("/assm-defect/types/insert", insertAssmDefectType);
+router.post("/assm-defect/types/toggle", toggleAssmDefectTypeActive);
+router.post("/assm-defect/types/delete", deleteAssmDefectType);
 
 export default router;

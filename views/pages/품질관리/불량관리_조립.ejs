@@ -1,0 +1,587 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+<div class="main-content p-4">
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-success-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle fs-4 text-success"></i>
+      <h2 class="fw-bold mb-0 text-dark"><span class="label-assembly">[조립]</span> 불량관리</h2>
+    </div>
+    <small class="text-secondary fw-semibold">품질관리 ＞ 불량관리</small>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form id="searchForm">
+
+      <!-- 🔹 1번째 줄 : 조건 선택 -->
+      <div class="row g-2 align-items-end mb-2">
+
+        <!-- 검색유형 -->
+        <div class="col-md-2">
+          <label class="form-label fw-semibold mb-1">검색유형</label>
+          <select class="form-select form-select-sm" id="searchType">
+            <option value="product_code">Part No</option>
+            <option value="product_name">Part Name</option>
+          </select>
+        </div>
+
+        <!-- 불량유형 버튼 -->
+        <div class="col-md-6">
+          <label class="form-label fw-semibold mb-1">불량유형</label>
+          <div class="d-flex flex-wrap gap-1" id="defectTypeButtons">
+            <button type="button" class="btn btn-outline-success btn-sm defect-type-btn active" data-code="">전체</button>
+            <% defectTypes.forEach(dt => { %>
+            <button type="button" class="btn btn-outline-success btn-sm defect-type-btn" data-code="<%= dt.defect_type_code %>"><%= dt.defect_type_name %></button>
+            <% }); %>
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnDefectTypeManage">
+              <i class="bi bi-gear-fill"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 🔹 2번째 줄 : 검색 실행 -->
+      <div class="row g-2 align-items-end">
+
+        <!-- 검색어 -->
+        <div class="col-md-3">
+          <label class="form-label fw-semibold mb-1">검색어</label>
+          <input type="text" class="form-control form-control-sm" id="searchText" placeholder="검색어 입력">
+        </div>
+
+        <!-- 발생기간 -->
+        <div class="col-md-4">
+          <label class="form-label fw-semibold mb-1">발생기간</label>
+          <div class="d-flex align-items-center">
+            <input type="date" class="form-control form-control-sm me-1" id="startDate">
+            <span class="mx-1">~</span>
+            <input type="date" class="form-control form-control-sm" id="endDate">
+          </div>
+        </div>
+
+        <!-- 조회 버튼 -->
+        <div class="col-md-5 text-end">
+          <button type="button" class="btn btn-success btn-sm px-4" id="btnSearch">
+            <i class="bi bi-search me-1"></i> 조회
+          </button>
+        </div>
+
+      </div>
+
+    </form>
+  </div>
+
+
+
+
+  <!-- 📋 상단: 제품별 불량 현황 -->
+  <div class="card p-3 shadow-sm mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="fw-bold mb-0">
+        <i class="bi bi-bug-fill me-1 text-success"></i> 제품별 불량 현황
+      </h6>
+      <span class="badge bg-secondary" id="productDefectCount">총 0건</span>
+    </div>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap" id="productDefectTable" style="width:100%;">
+      <thead class="table-light text-center">
+        <tr>
+          <th>No</th>
+          <th>Part No</th>
+          <th>Part Name</th>
+          <th>총 생산수량</th>
+          <th>불량수량</th>
+          <th>불량률(%)</th>
+          <th>최근 발생일</th>
+        </tr>
+      </thead>
+      <tbody id="productDefectBody">
+        <!-- 동적 로드 -->
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 📋 하단: 불량 이력 -->
+  <div class="card p-3 shadow-sm history-section" id="historySection" style="display:none;">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="fw-bold mb-0">
+        <i class="bi bi-clock-history me-1"></i> 불량 발생 이력
+      </h6>
+      <span class="badge bg-success" id="selectedProductCode">-</span>
+    </div>
+
+    <ul class="nav nav-tabs">
+      <li class="nav-item">
+        <button class="nav-link active">불량 이력</button>
+      </li>
+    </ul>
+
+    <div class="tab-content mt-2">
+      <table class="table table-bordered table-hover align-middle datatable nowrap" id="defectHistoryTable" style="width:100%;">
+        <thead class="table-light text-center">
+          <tr>
+            <th>No</th>
+            <th>Order No</th>
+            <th>불량유형</th>
+            <th>불량수량</th>
+            <th>발생공정</th>
+            <th>발생일시</th>
+            <th>조치내용</th>
+            <th>등록자</th>
+            <th>관리</th>
+          </tr>
+        </thead>
+        <tbody id="defectHistoryBody">
+          <!-- 동적 로드 -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- 🔧 불량 처리 모달 -->
+<div class="modal fade" id="defectEditModal" tabindex="-1">
+  <div class="modal-dialog modal-md modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-tools me-1"></i> 불량 처리
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <form id="defectEditForm">
+          <input type="hidden" id="modalDefectId">
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Order No</label>
+            <input type="text" id="modalOrderId" class="form-control form-control-sm" readonly>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">불량 유형</label>
+            <input type="text" id="modalDefectType" class="form-control form-control-sm" readonly>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">불량 수량</label>
+            <input type="number" id="modalDefectQty" class="form-control form-control-sm" min="0" step="0.01">
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">조치 내용</label>
+            <textarea class="form-control form-control-sm" id="modalActionContent" rows="3" placeholder="조치 내용을 입력하세요"></textarea>
+          </div>
+
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">닫기</button>
+        <button type="button" class="btn btn-success btn-sm" id="btnSaveDefect">
+          <i class="bi bi-check-circle me-1"></i> 저장
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- 🔧 불량유형 기준정보 관리 모달 -->
+<div class="modal fade" id="defectTypeManageModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="bi bi-gear-fill me-1"></i> 불량유형 기준정보 관리 <span class="label-assembly">[조립]</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- 신규 등록 -->
+        <div class="card p-3 mb-3">
+          <h6 class="fw-bold mb-2">불량유형 등록</h6>
+          <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold mb-1">불량유형 코드</label>
+              <input type="text" class="form-control form-control-sm" id="newDefectTypeCode">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold mb-1">불량유형 명</label>
+              <input type="text" class="form-control form-control-sm" id="newDefectTypeName">
+            </div>
+            <div class="col-md-4 text-end">
+              <button type="button" class="btn btn-success btn-sm px-3" id="btnAddDefectType">
+                <i class="bi bi-plus-circle me-1"></i> 추가
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 불량유형 목록 -->
+        <table class="table table-bordered table-hover align-middle" id="defectTypeTable">
+          <thead class="table-light text-center">
+            <tr>
+              <th>No</th>
+              <th>불량유형 코드</th>
+              <th>불량유형 명</th>
+              <th>사용여부</th>
+              <th>관리</th>
+            </tr>
+          </thead>
+          <tbody id="defectTypeBody">
+            <!-- 동적 로드 -->
+          </tbody>
+        </table>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">닫기</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+
+<script>
+  let selectedProductCode = null;
+  let selectedDefectTypeCode = '';
+
+  // 페이지 로드 시 기본 데이터 조회
+  document.addEventListener('DOMContentLoaded', () => {
+    // 기본 날짜 설정 (최근 6개월)
+    const today = new Date();
+    const lastMonth = new Date();
+    lastMonth.setMonth(lastMonth.getMonth() - 6);
+
+    document.getElementById('endDate').value = today.toISOString().split('T')[0];
+    document.getElementById('startDate').value = lastMonth.toISOString().split('T')[0];
+
+    loadProductDefectList();
+  });
+
+  // 불량유형 버튼 클릭
+  document.getElementById('defectTypeButtons').addEventListener('click', (e) => {
+    if (e.target.classList.contains('defect-type-btn')) {
+      document.querySelectorAll('.defect-type-btn').forEach(btn => btn.classList.remove('active'));
+      e.target.classList.add('active');
+      selectedDefectTypeCode = e.target.dataset.code;
+    }
+  });
+
+  // 조회 버튼
+  document.getElementById('btnSearch').addEventListener('click', loadProductDefectList);
+
+  // 제품별 불량 현황 조회
+  async function loadProductDefectList() {
+    const params = new URLSearchParams({
+      search_type: document.getElementById('searchType').value,
+      search_text: document.getElementById('searchText').value,
+      defect_type_code: selectedDefectTypeCode,
+      start_date: document.getElementById('startDate').value,
+      end_date: document.getElementById('endDate').value
+    });
+
+    try {
+      const res = await fetch(`/assm-defect/product-list?${params}`);
+      const data = await res.json();
+
+      if (data.success) {
+        renderProductDefectTable(data.data);
+      } else {
+        alert(data.message || '조회 실패');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('조회 중 오류가 발생했습니다.');
+    }
+  }
+
+  // 제품별 불량 테이블 렌더링
+  function renderProductDefectTable(rows) {
+    const tbody = document.getElementById('productDefectBody');
+    document.getElementById('productDefectCount').textContent = `총 ${rows.length}건`;
+
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">조회된 데이터가 없습니다.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map((row, idx) => `
+      <tr class="defect-row" style="cursor:pointer;" data-product-code="${row.product_code}">
+        <td class="text-center">${idx + 1}</td>
+        <td>${row.product_code}</td>
+        <td>${row.product_name || ''}</td>
+        <td class="text-end">${Number(row.total_qty || 0).toLocaleString()}</td>
+        <td class="text-end fw-bold text-danger">${Number(row.defect_qty || 0).toLocaleString()}</td>
+        <td class="text-end">${row.defect_rate || 0}%</td>
+        <td class="text-center">${row.last_defect_date ? new Date(row.last_defect_date).toLocaleDateString('ko-KR') : '-'}</td>
+      </tr>
+    `).join('');
+
+    // 행 클릭 이벤트
+    document.querySelectorAll('.defect-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const productCode = row.dataset.productCode;
+        selectedProductCode = productCode;
+        document.getElementById('selectedProductCode').textContent = productCode;
+        document.getElementById('historySection').style.display = 'block';
+        loadDefectHistory(productCode);
+      });
+    });
+  }
+
+  // 불량 이력 조회
+  async function loadDefectHistory(productCode) {
+    try {
+      const res = await fetch(`/assm-defect/history/${productCode}`);
+      const data = await res.json();
+
+      if (data.success) {
+        renderDefectHistoryTable(data.data);
+      } else {
+        alert(data.message || '이력 조회 실패');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('이력 조회 중 오류가 발생했습니다.');
+    }
+  }
+
+  // 불량 이력 테이블 렌더링
+  function renderDefectHistoryTable(rows) {
+    const tbody = document.getElementById('defectHistoryBody');
+
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">조회된 이력이 없습니다.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map((row, idx) => `
+      <tr>
+        <td class="text-center">${idx + 1}</td>
+        <td>${row.order_id}</td>
+        <td>${row.defect_type_name || '-'}</td>
+        <td class="text-end fw-bold text-danger">${Number(row.defect_qty || 0).toLocaleString()}</td>
+        <td>${row.process_name || row.process_code || '-'}</td>
+        <td class="text-center">${row.created_at ? new Date(row.created_at).toLocaleString('ko-KR') : '-'}</td>
+        <td>${row.action_content || '-'}</td>
+        <td>${row.created_user_id}</td>
+        <td class="text-center">
+          <button type="button" class="btn btn-outline-success btn-sm btn-edit-defect" 
+            data-id="${row.id}"
+            data-order-id="${row.order_id}"
+            data-defect-type="${row.defect_type_name || '-'}"
+            data-defect-qty="${row.defect_qty}"
+            data-action-content="${row.action_content || ''}">
+            수정
+          </button>
+        </td>
+      </tr>
+    `).join('');
+
+    // 수정 버튼 이벤트
+    document.querySelectorAll('.btn-edit-defect').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('modalDefectId').value = btn.dataset.id;
+        document.getElementById('modalOrderId').value = btn.dataset.orderId;
+        document.getElementById('modalDefectType').value = btn.dataset.defectType;
+        document.getElementById('modalDefectQty').value = btn.dataset.defectQty;
+        document.getElementById('modalActionContent').value = btn.dataset.actionContent;
+
+        const modal = new bootstrap.Modal(document.getElementById('defectEditModal'));
+        modal.show();
+      });
+    });
+  }
+
+  // 불량 이력 저장
+  document.getElementById('btnSaveDefect').addEventListener('click', async () => {
+    const id = document.getElementById('modalDefectId').value;
+    const defect_qty = parseFloat(document.getElementById('modalDefectQty').value) || 0;
+    const action_content = document.getElementById('modalActionContent').value;
+
+    try {
+      const res = await fetch('/assm-defect/update', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          id,
+          defect_qty,
+          action_content
+        })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        alert(data.message);
+        bootstrap.Modal.getInstance(document.getElementById('defectEditModal')).hide();
+        if (selectedProductCode) {
+          loadDefectHistory(selectedProductCode);
+        }
+        loadProductDefectList();
+      } else {
+        alert(data.message || '저장 실패');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('저장 중 오류가 발생했습니다.');
+    }
+  });
+
+  // ==================== 불량유형 관리 ====================
+
+  // 불량유형 관리 모달 열기
+  document.getElementById('btnDefectTypeManage').addEventListener('click', () => {
+    loadDefectTypeList();
+    const modal = new bootstrap.Modal(document.getElementById('defectTypeManageModal'));
+    modal.show();
+  });
+
+  // 불량유형 목록 조회
+  async function loadDefectTypeList() {
+    try {
+      const res = await fetch('/assm-defect/types');
+      const data = await res.json();
+
+      if (data.success) {
+        renderDefectTypeTable(data.data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  // 불량유형 테이블 렌더링
+  function renderDefectTypeTable(rows) {
+    const tbody = document.getElementById('defectTypeBody');
+
+    tbody.innerHTML = rows.map((row, idx) => `
+      <tr>
+        <td class="text-center">${idx + 1}</td>
+        <td>${row.defect_type_code}</td>
+        <td>${row.defect_type_name}</td>
+        <td class="text-center">
+          <button type="button" class="btn btn-sm btn-toggle-use ${row.is_active ? 'btn-success' : 'btn-secondary'}" 
+            data-id="${row.id}" data-active="${row.is_active}">
+            ${row.is_active ? '사용' : '미사용'}
+          </button>
+        </td>
+        <td class="text-center">
+          <button class="btn btn-outline-danger btn-sm btn-delete-type" data-id="${row.id}">삭제</button>
+        </td>
+      </tr>
+    `).join('');
+
+    // 사용여부 토글
+    document.querySelectorAll('.btn-toggle-use').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        const newActive = btn.dataset.active === '1' ? 0 : 1;
+
+        try {
+          const res = await fetch('/assm-defect/types/toggle', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              id,
+              is_active: newActive
+            })
+          });
+          const data = await res.json();
+
+          if (data.success) {
+            loadDefectTypeList();
+          } else {
+            alert(data.message);
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      });
+    });
+
+    // 삭제
+    document.querySelectorAll('.btn-delete-type').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('정말 삭제하시겠습니까?')) return;
+
+        try {
+          const res = await fetch('/assm-defect/types/delete', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              id: btn.dataset.id
+            })
+          });
+          const data = await res.json();
+
+          if (data.success) {
+            loadDefectTypeList();
+          } else {
+            alert(data.message);
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      });
+    });
+  }
+
+  // 불량유형 추가
+  document.getElementById('btnAddDefectType').addEventListener('click', async () => {
+    const defect_type_code = document.getElementById('newDefectTypeCode').value.trim();
+    const defect_type_name = document.getElementById('newDefectTypeName').value.trim();
+
+    if (!defect_type_code || !defect_type_name) {
+      alert('불량유형 코드와 명을 입력해주세요.');
+      return;
+    }
+
+    try {
+      const res = await fetch('/assm-defect/types/insert', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          defect_type_code,
+          defect_type_name
+        })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        alert(data.message);
+        document.getElementById('newDefectTypeCode').value = '';
+        document.getElementById('newDefectTypeName').value = '';
+        loadDefectTypeList();
+      } else {
+        alert(data.message);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('등록 중 오류가 발생했습니다.');
+    }
+  });
+</script>
