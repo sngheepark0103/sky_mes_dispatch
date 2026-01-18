@@ -177,6 +177,38 @@ export const registerShip = async (req, res) => {
       ];
       await conn.query(insertHistoryQuery, insertHistoryParams);
 
+      /* ------------------------------------------------------
+         📌 재고 차감 처리: tb_product_stock에서 order_id로 조회하여 차감
+        ------------------------------------------------------ */
+      const [stocks] = await conn.query(
+        `SELECT id, current_qty
+         FROM ${TABLE.TB_PRODUCT_STOCK}
+         WHERE order_id = ? AND current_qty > 0`,
+        [order_id_str]
+      );
+
+      for (const stock of stocks) {
+        const outQty = stock.current_qty;
+
+        // 재고 차감 (현재 수량을 0으로)
+        await conn.query(
+          `UPDATE ${TABLE.TB_PRODUCT_STOCK}
+           SET current_qty = 0,
+               updated_at = NOW(),
+               updated_user_id = ?
+           WHERE id = ?`,
+          [req.user?.id ?? "system", stock.id]
+        );
+
+        // 출고 이력 기록
+        await conn.query(
+          `INSERT INTO ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY}
+           (stock_id, assm_order_id, out_qty, out_dt, remark, created_user_id)
+           VALUES (?, NULL, ?, ?, ?, ?)`,
+          [stock.id, outQty, shipment_date, `출하 등록 시 자동 출고 (Order: ${order_id_str})`, req.user?.id ?? "system"]
+        );
+      }
+
       await conn.commit();
       successes_cnt++;
     } catch (err) {
