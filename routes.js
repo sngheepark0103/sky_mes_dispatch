@@ -341,6 +341,17 @@ router.get("/product-stock", renderProductStockPage);
 router.get("/product-stock/in-history", getProductStockInHistory);
 router.get("/product-stock/out-history", getProductStockOutHistory);
 
+/* 📦 자재관리 - [조립] 제품 재고현황 */
+import {
+  renderAssmProductStockPage,
+  getAssmProductStockInHistory,
+  getAssmProductStockOutHistory,
+} from "./controllers/material/assmProductStockController.js";
+
+router.get("/assm-product-stock", renderAssmProductStockPage);
+router.get("/assm-product-stock/in-history", getAssmProductStockInHistory);
+router.get("/assm-product-stock/out-history", getAssmProductStockOutHistory);
+
 /* ────────────────────────────────
    📊 영업관리 - 일반수주
 ──────────────────────────────── */
