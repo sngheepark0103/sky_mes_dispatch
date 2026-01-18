@@ -617,11 +617,7 @@ export const renderFacilityLoadRatePage = async (req, res) => {
       FROM ${TABLE.TB_PRODUCT_ROUTING} AS ptr
       INNER JOIN ${TABLE.TB_ORDER} AS o
         ON ptr.product_code = o.product_code
-      INNER JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
-        ON o.id = pp.order_id
-        AND ptr.routing_seq = pp.routing_seq
-        AND ptr.process_code = pp.process_code
-      WHERE pp.state_code < ${PERFORMANCE_STATE.작업_완료}
+      WHERE o.order_state_code >= ${STATE.일반수주_등록} AND o.order_state_code < ${STATE.생산_공정완료}
       GROUP BY ptr.facility_code
     ) AS labor ON f.facility_code = labor.facility_code
     
