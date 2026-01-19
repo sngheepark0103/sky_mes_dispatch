@@ -73,26 +73,27 @@ export const authLogout = async (req, res) => {
 
 export const renderPermissionPage = async (req, res) => {
   const { search_field, keyword } = req.query;
-  const fieldMap = {
-    user_id: "user_id",
-    user_name: "user_name",
-    department: "department",
-  };
 
-  let query = `SELECT user_id, user_name, department, position, email, menu_permissions FROM ${TABLE.TB_USER_INFO} WHERE 1=1`;
+  let query = `
+    SELECT user_id, user_name, department, position, email, menu_permissions
+    FROM ${TABLE.TB_USER_INFO}
+    WHERE 1=1
+  `;
   const params = [];
 
-  const trimmedKeyword = keyword?.trim();
-  if (search_field && trimmedKeyword && fieldMap[search_field]) {
-    query += ` AND ${fieldMap[search_field]} LIKE ?`;
-    params.push(`%${trimmedKeyword}%`);
+  if (search_field && keyword?.trim()) {
+    query += ` AND ${search_field} LIKE ?`;
+    params.push(`%${keyword.trim()}%`);
   }
 
   query += " ORDER BY created_at DESC";
   const [rows] = await db_query(query, params);
 
-  const normalizeMenuValue = (label) => label.replace(/[\[\]\s]/g, "");
+  /** 사이드바와 동일한 normalize */
+  const normalizeMenuValue = (text) =>
+    (text || "").replace(/[\[\]\s]/g, "").replace(/\s+/g, "").trim();
 
+  /** 🔥 사이드바 기준 메뉴 정의 (최종) */
   const menuGroups = [
     {
       title: "기준정보",
@@ -109,118 +110,132 @@ export const renderPermissionPage = async (req, res) => {
         "설비정보",
         "사용자정보",
         "거래처정보",
+        "외주업체정보",
         "치공구정보",
         "권한관리",
         "표준공수관리",
-      ].map((label) => ({ label, value: normalizeMenuValue(label) })),
+      ].map(label => ({
+        label,
+        value: normalizeMenuValue(label),
+      })),
     },
+
     {
       title: "자재관리",
-      items: ["원자재관리", "부자재관리", "하드웨어관리"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+      items: [
+        "원자재관리",
+        "부자재관리",
+        "하드웨어관리",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
       title: "영업관리",
-      items: ["예상수주", "[생산] 일반수주", "[조립] 일반수주"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+      items: [
+        "예상수주",
+        "[생산] 일반수주",
+        "[조립] 일반수주",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
       title: "기술관리",
-      items: ["도면관리대장"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
-    },
-    {
-      title: "가공생산관리",
       items: [
-        "생산지시",
-        "생산실적등록",
-        "가공생산지시현황",
-        "품목별공정진행현황",
-        "공정별진행현황",
-        "공정별생산매출통계",
-        "설비 부하율",
-        "예상 설비 부하율",
-        "생산 일시정지 현황",
-      ].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+        "도면관리대장",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
-      title: "조립생산관리",
+      title: "생산관리",
       items: [
-        "생산지시",
-        "생산실적등록",
-        "생산지시현황",
-        "품목별공정진행현황",
-        "공정별진행현황",
-        "조립 일시정지 현황",
-      ].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+        "[생산] 생산지시",
+        "[생산] 실적등록",
+        "[생산] 가공지시현황",
+        "[생산] 품목별 공정진행현황",
+        "[생산] 공정별 진행현황",
+        "[생산] 공정별 생산매출통계",
+        "[생산] 설비 부하율",
+        "[생산] 예상 설비 부하율",
+        "[생산] 일시정지 현황",
+
+        "[조립] 조립지시",
+        "[조립] 조립실적등록",
+        "[조립] 조립지시현황",
+        "[조립] 품목별 공정진행현황",
+        "[조립] 공정별 진행현황",
+        "[조립] 조립 일시정지 현황",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
       title: "출하관리",
-      items: ["출하등록", "출하현황", "마감현황"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+      items: [
+        "[생산] 출하등록",
+        "[생산] 출하현황",
+        "[생산] 마감현황",
+        "[조립] 출하등록",
+        "[조립] 출하현황",
+        "[조립] 마감현황",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
       title: "재고관리",
-      items: ["제품 재고현황"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+      items: [
+        "[생산] 제품 재고현황",
+        "[조립] 제품 재고현황",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
       title: "설비관리",
-      items: ["설비수리점검이력"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+      items: [
+        "설비수리점검이력",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
       title: "현장단말기",
-      items: ["[생산] 실적등록", "[조립] 실적등록"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+      items: [
+        "[생산] 실적등록",
+        "[조립] 실적등록",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
       title: "품질관리",
-      items: ["불량관리", "불량현황"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+      items: [
+        "[생산] 불량관리",
+        "[생산] 불량현황",
+        "[조립] 불량관리",
+        "[조립] 불량현황",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
       title: "시스템관리",
-      items: ["로그인로그", "에러코드관리"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+      items: [
+        "로그인로그",
+        "에러코드관리",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
       title: "SCM관리",
-      items: ["외주실적등록", "외주실적현황"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+      items: [
+        "[생산] 외주실적등록",
+        "[생산] 외주실적현황",
+        "[조립] 외주실적등록",
+        "[조립] 외주실적현황",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
+
     {
       title: "KPI",
-      items: ["설비가동률", "제조리드타임"].map((label) => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
+      items: [
+        "설비가동률",
+        "제조리드타임",
+      ].map(label => ({ label, value: normalizeMenuValue(label) })),
     },
   ];
 
@@ -231,6 +246,8 @@ export const renderPermissionPage = async (req, res) => {
     filters: { search_field, keyword },
   });
 };
+
+
 
 export const updateUserMenuPermissions = async (req, res) => {
   const { user_id, menu_permissions } = req.body;
