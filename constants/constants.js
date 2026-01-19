@@ -9,7 +9,6 @@ export const TABLE = {
   TB_MATERIAL: "tb_material", // 자재 정보
   TB_PROCESS: "tb_process", // 공정 정보
   TB_CUSTOMER_INFO: "tb_customer_info", // 거래처 정보
-  TB_VENDOR: "tb_vendor", // 외주업체 정보
   TB_FACILITY: "tb_facility", // 설비 정보
   TB_FACILITY_DAILY_CAPACITY: "tb_facility_daily_capacity", // 설비 일자별 가동시간
   TB_WORK_CENTER: "tb_work_center", // 작업장 정보

@@ -24,8 +24,14 @@
       </div>
       <div class="col-md-4">
         <label class="form-label fw-semibold">거래유형</label>
-        <input type="text" name="customer_type" value="<%= customer.customer_type || '' %>" class="form-control form-control-sm" />
+        <select name="customer_type" class="form-select form-select-sm" required>
+          <option value="">선택</option>
+          <option value="매입" <%= customer.customer_type === '매입' ? 'selected' : '' %>>매입</option>
+          <option value="매출" <%= customer.customer_type === '매출' ? 'selected' : '' %>>매출</option>
+          <option value="외주" <%= customer.customer_type === '외주' ? 'selected' : '' %>>외주</option>
+        </select>
       </div>
+
       <div class="col-md-4">
         <label class="form-label fw-semibold">대표자명</label>
         <input type="text" name="ceo_name" value="<%= customer.ceo_name || '' %>" class="form-control form-control-sm" />
