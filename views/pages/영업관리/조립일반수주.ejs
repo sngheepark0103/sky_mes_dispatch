@@ -21,7 +21,17 @@
           <div class="col-md-8">
             <label class="form-label fw-semibold mb-1">
               Order No 다중 입력
-              <small class="text-secondary ms-1">9자리 기준 자동 분할</small>
+              <small
+                class="text-secondary ms-1"
+                data-bs-toggle="tooltip"
+                data-bs-placement="top"
+                title="• 숫자 9자리 오더번호 지원
+              • 숫자 9자리 + A~D Suffix 지원
+              • E로 시작하는 오더번호는 9자리 고정
+              • E는 새로운 오더번호 시작으로 인식됩니다"
+              >
+                분할 기준(커서)
+              </small>
             </label>
             <input type="text" id="multiOrderInput" class="form-control form-control-sm" placeholder="예: 202600007 202600006">
           </div>

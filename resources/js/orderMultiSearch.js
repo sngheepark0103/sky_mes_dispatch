@@ -35,10 +35,9 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
   addBtn.addEventListener("click", () => {
     const raw = input.value || "";
 
-    // 1️⃣ Order No 패턴 추출
-    const matches = raw.match(/E\d{8}|\d{9}[A-Z]?/g) || [];
+    // 🔒 최종 규칙 적용
+    const matches = raw.match(/E\d{8}|\d{9}[A-D]?/g) || [];
 
-    // 2️⃣ 중복 제거
     const uniqueList = [...new Set(matches)];
 
     if (uniqueList.length === 0) {
@@ -48,10 +47,8 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
       return;
     }
 
-    // 3️⃣ 서버 전달
     hidden.value = uniqueList.join(" ");
 
-    // 4️⃣ 결과 표시
     msg.style.display = "block";
     msg.className = "small fw-semibold text-success";
     msg.innerHTML = `다중검색 적용중 (${uniqueList.length}건)<br>
@@ -59,6 +56,7 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
 
     input.value = "";
   });
+
 
 };
 
@@ -71,7 +69,17 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
           <div class="col-md-8">
             <label class="form-label fw-semibold mb-1">
               Order No 다중 입력
-              <small class="text-secondary ms-1">9자리 기준 자동 분할</small>
+              <small
+                class="text-secondary ms-1"
+                data-bs-toggle="tooltip"
+                data-bs-placement="top"
+                title="• 숫자 9자리 오더번호 지원
+              • 숫자 9자리 + A~D Suffix 지원
+              • E로 시작하는 오더번호는 9자리 고정
+              • E는 새로운 오더번호 시작으로 인식됩니다"
+              >
+                분할 기준(커서)
+              </small>
             </label>
             <input
               type="text"
