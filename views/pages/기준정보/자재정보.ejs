@@ -3,13 +3,21 @@
 
 <div class="main-content p-4">
   <!-- 페이지 헤더 -->
-  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-    <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-box-seam fs-4 text-primary"></i>
-      <h2 class="fw-bold mb-0 text-dark">자재정보</h2>
-    </div>
-    <small class="text-secondary fw-semibold">기준정보 ＞ 자재정보</small>
+<!-- 페이지 헤더 -->
+<div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+  <div class="d-flex align-items-center gap-2">
+    <i class="bi bi-box-seam fs-4 text-primary"></i>
+    <h2 class="fw-bold mb-0 text-dark">자재정보</h2>
   </div>
+
+<!-- ✅ 자재 구분 버튼 (정적) -->
+<div class="d-flex gap-2">
+  <a href="" class="btn btn-sm btn-primary">원자재</a>
+  <a href="" class="btn btn-sm btn-outline-primary">부자재</a>
+  <a href="" class="btn btn-sm btn-outline-primary">하드웨어</a>
+</div>
+</div>
+
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
@@ -26,9 +34,9 @@
         <label class="form-label fw-semibold mb-1">자재구분</label>
         <select name="material_type" class="form-select form-select-sm">
           <option value="">전체</option>
-          <option value="원자재" <%= filters?.material_type === '원자재' ? 'selected' : '' %>>원자재</option>
-          <option value="부자재" <%= filters?.material_type === '부자재' ? 'selected' : '' %>>부자재</option>
-          <option value="하드웨어" <%= filters?.material_type === '하드웨어' ? 'selected' : '' %>>하드웨어</option>
+          <option value="원자재">원자재</option>
+          <option value="부자재">부자재</option>
+          <option value="하드웨어">하드웨어</option>
         </select>
       </div>
       <div class="col-md-3 text-end">
