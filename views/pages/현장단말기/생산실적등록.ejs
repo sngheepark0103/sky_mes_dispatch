@@ -1,11 +1,5 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
-
-<div class="main-content p-4">
-
-  <!-- ───────────────────────────────────────
-      페이지 전용 스타일
-──────────────────────────────────────── -->
   <style>
     .status-badge {
       padding: 3px 8px;
@@ -75,6 +69,12 @@
       white-space: nowrap;
     }
   </style>
+
+<div class="main-content p-4">
+
+  <!-- ───────────────────────────────────────
+      페이지 전용 스타일
+──────────────────────────────────────── -->
 
 
   <!-- 📘 페이지 헤더 -->
@@ -249,9 +249,6 @@
         </thead>
 
         <tbody id="planTableBody">
-          <tr>
-            <td colspan="13" class="text-center text-muted">조회 버튼을 클릭하여 데이터를 불러오세요.</td>
-          </tr>
         </tbody>
       </table>
     </div>
@@ -814,7 +811,7 @@
       const facilityCode = document.getElementById('planFacilityCode').value;
 
       const tbody = document.getElementById('planTableBody');
-      tbody.innerHTML = '<tr><td colspan="12" class="text-center"><span class="spinner-border spinner-border-sm me-2"></span>조회 중...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="13" class="text-center"><span class="spinner-border spinner-border-sm me-2"></span>조회 중...</td></tr>';
 
       try {
         // 쿼리 파라미터 구성
@@ -829,13 +826,13 @@
         const json = await res.json();
 
         if (!json.success) {
-          tbody.innerHTML = '<tr><td colspan="12" class="text-center text-danger">⚠ ' + json.message + '</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="13" class="text-center text-danger">⚠ ' + json.message + '</td></tr>';
           return;
         }
 
         const data = json.data || [];
         if (data.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="12" class="text-center text-muted">조회된 데이터가 없습니다.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="13" class="text-center text-muted">조회된 데이터가 없습니다.</td></tr>';
           return;
         }
 
@@ -862,7 +859,7 @@
 
       } catch (err) {
         console.error('작업 예상 현황 조회 오류:', err);
-        tbody.innerHTML = '<tr><td colspan="12" class="text-center text-danger">⚠ 조회 중 오류가 발생했습니다.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="13" class="text-center text-danger">⚠ 조회 중 오류가 발생했습니다.</td></tr>';
       }
     }
 
@@ -871,7 +868,7 @@
 
     // 필터 초기화 및 초기 조회 실행
     initPlanFilters();
-    loadWorkPlanStatus();
+    // loadWorkPlanStatus();
   </script>
 
 </div>
