@@ -35,22 +35,11 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
   addBtn.addEventListener("click", () => {
     const raw = input.value || "";
 
-    const onlyNums = raw.replace(/[^0-9L]/g, "");
-    const chunks = [];
+    // 1️⃣ Order No 패턴 추출
+    const matches = raw.match(/E\d{8}|\d{9}[A-Z]?/g) || [];
 
-    for (let i = 0; i < onlyNums.length; i += 9) {
-      chunks.push(onlyNums.substring(i, i + 9));
-    }
-
-    /* ❌ 형식 오류 */
-    if (chunks.some((v) => v.length !== 9)) {
-      msg.style.display = "block";
-      msg.className = "small fw-semibold text-danger";
-      msg.textContent = "형식이 올바르지 않습니다. (9자리 오더번호만 가능)";
-      return;
-    }
-
-    const uniqueList = [...new Set(chunks)];
+    // 2️⃣ 중복 제거
+    const uniqueList = [...new Set(matches)];
 
     if (uniqueList.length === 0) {
       msg.style.display = "block";
@@ -59,16 +48,18 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
       return;
     }
 
+    // 3️⃣ 서버 전달
     hidden.value = uniqueList.join(" ");
 
+    // 4️⃣ 결과 표시
     msg.style.display = "block";
     msg.className = "small fw-semibold text-success";
-    msg.innerHTML = `다중검색 적용중 (${uniqueList.length}건)<br><span class="text-muted">${uniqueList.join(
-      ", "
-    )}</span>`;
+    msg.innerHTML = `다중검색 적용중 (${uniqueList.length}건)<br>
+      <span class="text-muted">${uniqueList.join(", ")}</span>`;
 
     input.value = "";
   });
+
 };
 
 /* 적용 html
