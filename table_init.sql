@@ -99,7 +99,7 @@ CREATE TABLE
         customer_id bigint (20) NOT NULL AUTO_INCREMENT COMMENT '고유ID',
         customer_code varchar(50) NOT NULL COMMENT '거래처코드',
         customer_name varchar(255) NOT NULL COMMENT '거래처명',
-        customer_type varchar(50) DEFAULT NULL COMMENT '거래유형 (매출/매입 등)',
+        customer_type varchar(50) NOT NULL COMMENT '거래유형 (매출/매입/외주 등)',
         ceo_name varchar(100) DEFAULT NULL COMMENT '대표자명',
         biz_reg_no varchar(50) DEFAULT NULL COMMENT '사업자등록번호',
         address varchar(255) DEFAULT NULL COMMENT '주소',
@@ -725,19 +725,3 @@ CREATE TABLE
         KEY `idx_tag` (`material_tag`),
         KEY `idx_lot_no` (`lot_no`)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '하드웨어 입출고 이력 및 재고 관리';
-
--- 외주업체 정보
-CREATE TABLE
-    tb_vendor (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '외주업체 ID',
-        vendor_name VARCHAR(255) NOT NULL COMMENT '업체명',
-        manager_name VARCHAR(100) DEFAULT NULL COMMENT '담당자명',
-        phone VARCHAR(50) DEFAULT NULL COMMENT '연락처',
-        address VARCHAR(255) DEFAULT NULL COMMENT '주소',
-        remark VARCHAR(510) DEFAULT '' COMMENT '비고',
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
-        created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
-        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
-        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
-        PRIMARY KEY (id)
-    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '외주업체 정보';

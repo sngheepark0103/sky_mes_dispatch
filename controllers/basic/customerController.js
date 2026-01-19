@@ -1,4 +1,4 @@
-import { TABLE } from "../../constants/constants.js";
+import { TABLE, CUSTOMER_TYPE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 
@@ -33,6 +33,7 @@ export const getAllCustomers = async (req, res) => {
     title: "기준정보 - 거래처정보",
     customers: rows,
     filters: { customer_code, customer_name, customer_type, manager_name },
+    CUSTOMER_TYPE,
   });
 };
 
@@ -40,6 +41,7 @@ export const getAllCustomers = async (req, res) => {
 export const renderCustomerInsert = (req, res) => {
   res.render("pages/기준정보/거래처정보_INS", {
     title: "기준정보 - 거래처등록",
+    CUSTOMER_TYPE,
   });
 };
 
@@ -83,6 +85,7 @@ export const renderCustomerUpdate = async (req, res) => {
   res.render("pages/기준정보/거래처정보_UPD", {
     title: "기준정보 - 거래처수정",
     customer: rows[0],
+    CUSTOMER_TYPE,
   });
 };
 

@@ -84,6 +84,12 @@ export const ASSEMBLY_BOM_MATERIAL_TYPE = {
   자재: "material", // 자재
 };
 
+export const CUSTOMER_TYPE = {
+  매출: "매출",
+  매입: "매입",
+  외주: "외주",
+};
+
 export const ACTION = {
   로그인: "login",
   로그인_비밀번호_오류: "login_error-password",
