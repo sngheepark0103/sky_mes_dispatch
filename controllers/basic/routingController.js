@@ -27,7 +27,7 @@ export const getAllRoutings = async (req, res) => {
       // 공정 목록 조회 (외주업체 정보 포함)
       process_list = (
         await db_query(
-          `SELECT p.*, v.vendor_name FROM ${TABLE.TB_PROCESS} p LEFT JOIN ${TABLE.TB_VENDOR} v ON p.vendor_id = v.id ORDER BY p.process_code`
+          `SELECT p.*, c.customer_name AS vendor_name FROM ${TABLE.TB_PROCESS} p LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code ORDER BY p.process_code`
         )
       )[0];
       for (const p of process_list) {

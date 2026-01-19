@@ -161,7 +161,7 @@
 
           <!-- 구분 -->
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <% const hasVendor = process_list.find(p => p.process_code === r.process_code)?.vendor_id; %>
+            <% const hasVendor = process_list.find(p => p.process_code === r.process_code)?.customer_code; %>
             <select class="form-select form-select-sm work-type" <%= !hasVendor ? 'disabled' : '' %>>
               <option value="사내" <%= r.work_type === '사내' ? 'selected' : '' %>>사내</option>
               <% if (hasVendor) { %>
@@ -244,15 +244,15 @@
         // 구분(work_type) select 업데이트
         const workTypeSelect = row.querySelector(".work-type");
         if (workTypeSelect) {
-          if (selected && selected.vendor_id) {
-            // vendor_id가 있으면 선택 가능
+          if (selected && selected.customer_code) {
+            // customer_code가 있으면 선택 가능
             workTypeSelect.disabled = false;
             workTypeSelect.innerHTML = `
               <option value="사내">사내</option>
               <option value="외주">외주(${selected.vendor_name || '외주'})</option>
             `;
           } else {
-            // vendor_id가 없으면 사내 고정, 선택 불가
+            // customer_code가 없으면 사내 고정, 선택 불가
             workTypeSelect.disabled = true;
             workTypeSelect.innerHTML = `<option value="사내" selected>사내</option>`;
           }

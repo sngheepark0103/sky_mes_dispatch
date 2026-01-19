@@ -1,11 +1,11 @@
-import { TABLE } from "../../constants/constants.js";
+import { CUSTOMER_TYPE, TABLE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
 
 /** 📋 조립 공정 목록 조회 + 검색 */
 export const getAllAssmProcesses = async (req, res) => {
   const { process_code, process_name } = req.query;
 
-  let query = `SELECT p.*, v.vendor_name FROM ${TABLE.TB_ASSM_PROCESS} p LEFT JOIN ${TABLE.TB_VENDOR} v ON p.vendor_id = v.id WHERE 1=1`;
+  let query = `SELECT p.*, c.customer_name AS vendor_name FROM ${TABLE.TB_ASSM_PROCESS} p LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code WHERE 1=1`;
   const params = [];
 
   if (process_code?.trim()) {
@@ -30,8 +30,10 @@ export const getAllAssmProcesses = async (req, res) => {
 export const renderAssmProcessInsert = async (req, res) => {
   // 전체 문서 목록 (연결용)
   const [allDocs] = await db_query(`SELECT * FROM ${TABLE.TB_DOCUMENT} ORDER BY document_code`);
-  // 외주업체 목록
-  const [vendors] = await db_query(`SELECT id, vendor_name FROM ${TABLE.TB_VENDOR} ORDER BY vendor_name`);
+  // 외주업체 목록 (거래처 유형이 '외주'인 것만)
+  const [vendors] = await db_query(
+    `SELECT customer_code, customer_name AS vendor_name FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_type = '${CUSTOMER_TYPE.외주}' ORDER BY customer_name`
+  );
 
   res.render("pages/기준정보/조립공정정보_INS", {
     title: "기준정보 - 조립 공정등록",
@@ -42,7 +44,7 @@ export const renderAssmProcessInsert = async (req, res) => {
 
 /** 🆕 조립 공정 등록 처리 */
 export const insertAssmProcess = async (req, res) => {
-  const { process_code, process_name, description, daily_capacity, vendor_id, outsource_price } = req.body;
+  const { process_code, process_name, description, daily_capacity, customer_code, outsource_price } = req.body;
   let { document_ids, document_remarks } = req.body;
 
   if (!process_code || !process_name) {
@@ -67,7 +69,7 @@ export const insertAssmProcess = async (req, res) => {
   await db_query(
     `
       INSERT INTO ${TABLE.TB_ASSM_PROCESS}
-        (process_code, process_name, description, daily_capacity, vendor_id, outsource_price, created_user_id)
+        (process_code, process_name, description, daily_capacity, customer_code, outsource_price, created_user_id)
       VALUES (?, ?, ?, ?, ?, ?, ?)
       `,
     [
@@ -75,7 +77,7 @@ export const insertAssmProcess = async (req, res) => {
       process_name,
       description,
       daily_capacity || 0,
-      vendor_id || null,
+      customer_code || null,
       outsource_price || null,
       req?.user?.id ?? "system",
     ]
@@ -126,8 +128,10 @@ export const renderAssmProcessUpdate = async (req, res) => {
   // 전체 문서 목록 (연결용)
   const [allDocs] = await db_query(`SELECT * FROM ${TABLE.TB_DOCUMENT} ORDER BY document_code`);
 
-  // 외주업체 목록
-  const [vendors] = await db_query(`SELECT id, vendor_name FROM ${TABLE.TB_VENDOR} ORDER BY vendor_name`);
+  // 외주업체 목록 (거래처 유형이 '외주'인 것만)
+  const [vendors] = await db_query(
+    `SELECT customer_code, customer_name AS vendor_name FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_type = '${CUSTOMER_TYPE.외주}' ORDER BY customer_name`
+  );
 
   return res.render("pages/기준정보/조립공정정보_UPD", {
     title: "기준정보 - 조립 공정수정",
@@ -141,19 +145,19 @@ export const renderAssmProcessUpdate = async (req, res) => {
 /** ✏️ 조립 공정 수정 처리 */
 export const updateAssmProcess = async (req, res) => {
   const { id } = req.params;
-  const { process_name, description, daily_capacity, vendor_id, outsource_price } = req.body;
+  const { process_name, description, daily_capacity, customer_code, outsource_price } = req.body;
 
   await db_query(
     `
       UPDATE ${TABLE.TB_ASSM_PROCESS}
-      SET process_name=?, description=?, daily_capacity=?, vendor_id=?, outsource_price=?, updated_user_id=?
+      SET process_name=?, description=?, daily_capacity=?, customer_code=?, outsource_price=?, updated_user_id=?
       WHERE id=?
       `,
     [
       process_name,
       description,
       daily_capacity || 0,
-      vendor_id || null,
+      customer_code || null,
       outsource_price || null,
       req?.user?.id ?? "system",
       id,

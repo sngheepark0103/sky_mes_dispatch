@@ -43,10 +43,10 @@
           </div>
           <div class="col-md-4">
             <label class="form-label fw-semibold">외주업체</label>
-            <select name="vendor_id" class="form-select form-select-sm">
+            <select name="customer_code" class="form-select form-select-sm">
               <option value="">-- 선택 --</option>
               <% vendors.forEach(v => { %>
-              <option value="<%= v.id %>"><%= v.vendor_name %></option>
+              <option value="<%= v.customer_code %>"><%= v.vendor_name %></option>
               <% }) %>
             </select>
           </div>

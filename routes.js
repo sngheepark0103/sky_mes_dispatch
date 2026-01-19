@@ -214,25 +214,6 @@ router.get("/customers/upd/:customer_id", renderCustomerUpdate);
 router.post("/customers/upd/:customer_id", updateCustomer);
 router.post("/customers/delete", batchDeleteCustomers);
 
-// 기준정보 - 외주업체정보
-import {
-  getAllVendors,
-  renderVendorInsert,
-  insertVendor,
-  renderVendorUpdate,
-  updateVendor,
-  batchDeleteVendors,
-  getVendorList,
-} from "./controllers/basic/vendorController.js";
-
-router.get("/vendors", getAllVendors);
-router.get("/vendors/ins", renderVendorInsert);
-router.post("/vendors/ins", insertVendor);
-router.get("/vendors/upd/:id", renderVendorUpdate);
-router.post("/vendors/upd/:id", updateVendor);
-router.post("/vendors/delete", batchDeleteVendors);
-router.get("/api/vendors", getVendorList);
-
 // 기준정보 - 치공구정보
 import {
   getAllTools,

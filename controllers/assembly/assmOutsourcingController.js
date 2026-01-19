@@ -55,15 +55,15 @@ export const fetchAssmOutsourcingStatusList = async (req, res) => {
         o.qty AS order_qty,
         p.product_name,
         pr.process_name,
-        v.vendor_name,
-        v.id AS vendor_id,
+        c.customer_name AS vendor_name,
+        pr.customer_code,
         pr.outsource_price
       FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
       INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
       INNER JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
       INNER JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq
       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
-      LEFT JOIN ${TABLE.TB_VENDOR} v ON pr.vendor_id = v.id
+      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON pr.customer_code = c.customer_code
       WHERE r.work_type = 'out'
     `;
 
@@ -88,7 +88,7 @@ export const fetchAssmOutsourcingStatusList = async (req, res) => {
         query += ` AND p.product_name LIKE ?`;
         params.push(keyword);
       } else if (filterType === "vendor_name") {
-        query += ` AND v.vendor_name LIKE ?`;
+        query += ` AND c.customer_name LIKE ?`;
         params.push(keyword);
       }
     }
@@ -132,7 +132,7 @@ export const fetchAssmOutsourcingStatusList = async (req, res) => {
       product_name: row.product_name || "",
       process_code: row.process_code,
       process_name: row.process_name || "",
-      vendor_id: row.vendor_id || null,
+      customer_code: row.customer_code || null,
       vendor_name: row.vendor_name || "-",
       outsource_price: row.outsource_price || 0,
       order_qty: row.order_qty || 0,
@@ -173,14 +173,14 @@ export const fetchAssmOutsourcingList = async (req, res) => {
         o.qty AS order_qty,
         p.product_name,
         pr.process_name,
-        v.vendor_name,
+        c.customer_name AS vendor_name,
         pr.outsource_price
       FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
       INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
       INNER JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
       INNER JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq
       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
-      LEFT JOIN ${TABLE.TB_VENDOR} v ON pr.vendor_id = v.id
+      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON pr.customer_code = c.customer_code
       WHERE r.work_type = 'out'
         AND pp.state_code >= ${PERFORMANCE_STATE.작업_대기}
         AND pp.state_code < ${PERFORMANCE_STATE.작업_완료}
@@ -207,7 +207,7 @@ export const fetchAssmOutsourcingList = async (req, res) => {
         query += ` AND p.product_name LIKE ?`;
         params.push(keyword);
       } else if (filterType === "vendor_name") {
-        query += ` AND v.vendor_name LIKE ?`;
+        query += ` AND c.customer_name LIKE ?`;
         params.push(keyword);
       }
     }
