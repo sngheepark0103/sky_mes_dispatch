@@ -118,6 +118,7 @@
           <th>Order no</th>
           <th>Part no</th>
           <th>Part name</th>
+          <th>공정순서</th>
           <th>공정명</th>
           <th>외주업체</th>
           <th>외주비용</th>
@@ -273,7 +274,7 @@
       const tbody = document.getElementById("outsourcingTableBody");
 
       if (!data || data.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="12" class="text-center text-muted">외주 실적 데이터가 없습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" class="text-center text-muted">외주 실적 데이터가 없습니다.</td></tr>`;
         return;
       }
 
@@ -311,6 +312,7 @@
           <td>${row.order_id || ''}</td>
           <td>${row.product_code || ''}</td>
           <td>${row.product_name || ''}</td>
+          <td class="text-center">${row.routing_seq || ''}</td>
           <td>${row.process_name || ''}</td>
           <td>${row.vendor_name || '-'}</td>
           <td class="text-end">${row.outsource_price ? row.outsource_price.toLocaleString() : 0}</td>
