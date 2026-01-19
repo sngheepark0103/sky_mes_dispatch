@@ -183,55 +183,56 @@
     /* ---------------------------------------------------------
        📌 Order no 중복 확인
     --------------------------------------------------------- */
-    checkOrderIdBtn.addEventListener('click', async function() {
-      const orderId = customOrderId.value.trim();
+  checkOrderIdBtn.addEventListener('click', async function () {
+    const orderId = customOrderId.value.trim();
 
-      if (!orderId) {
-        orderIdFeedback.textContent = '⚠ Order no를 입력해주세요.';
-        orderIdFeedback.className = 'form-text text-warning';
-        isOrderIdValid = false;
-        return;
-      }
+    if (!orderId) {
+      orderIdFeedback.textContent = '⚠ Order no를 입력해주세요.';
+      orderIdFeedback.className = 'form-text text-warning';
+      isOrderIdValid = false;
+      return;
+    }
 
-      // 포맷 검사: 연도(4자리) + 숫자(5자리) = 총 9자리 숫자
-      const formatRegex = /^\d{9}$/;
-      if (!formatRegex.test(orderId)) {
-        orderIdFeedback.textContent = '⚠ Order no는 9자리 숫자여야 합니다. (예: 202500004)';
-        orderIdFeedback.className = 'form-text text-warning';
-        isOrderIdValid = false;
-        return;
-      }
+    // 숫자 9자리 + (선택) A~D
+    const formatRegex = /^\d{9}([A-D])?$/;
+    if (!formatRegex.test(orderId)) {
+      orderIdFeedback.textContent =
+        '⚠ Order no는 숫자 9자리 또는 숫자 9자리 + A~D 형식이어야 합니다. (예: 202600001, 202600001A)';
+      orderIdFeedback.className = 'form-text text-warning';
+      isOrderIdValid = false;
+      return;
+    }
 
-      // 연도 유효성 검사 (앞 4자리가 합리적인 연도인지)
-      const yearPart = parseInt(orderId.substring(0, 4), 10);
-      const currentYear = new Date().getFullYear();
-      if (yearPart < 2020 || yearPart > currentYear + 1) {
-        orderIdFeedback.textContent = `⚠ Order no의 연도 부분이 올바르지 않습니다. (${yearPart})`;
-        orderIdFeedback.className = 'form-text text-warning';
-        isOrderIdValid = false;
-        return;
-      }
+    // 연도 검사
+    const yearPart = parseInt(orderId.substring(0, 4), 10);
+    const currentYear = new Date().getFullYear();
+    if (yearPart < 2020 || yearPart > currentYear + 1) {
+      orderIdFeedback.textContent = `⚠ Order no의 연도 부분이 올바르지 않습니다. (${yearPart})`;
+      orderIdFeedback.className = 'form-text text-warning';
+      isOrderIdValid = false;
+      return;
+    }
 
-      try {
-        const res = await fetch(`/orders/api/check-id?id=${encodeURIComponent(orderId)}`);
-        const json = await res.json();
+    try {
+      const res = await fetch(`/assm-orders/api/check-id?id=${encodeURIComponent(orderId)}`);
+      const json = await res.json();
 
-        if (json.exists) {
-          orderIdFeedback.textContent = '❌ 이미 사용중인 Order no입니다. 다른 값을 입력해주세요.';
-          orderIdFeedback.className = 'form-text text-danger';
-          isOrderIdValid = false;
-        } else {
-          orderIdFeedback.textContent = '✅ 사용 가능한 Order no입니다.';
-          orderIdFeedback.className = 'form-text text-success';
-          isOrderIdValid = true;
-        }
-      } catch (err) {
-        console.error('Order no 중복확인 오류:', err);
-        orderIdFeedback.textContent = '❌ 중복확인 중 오류가 발생했습니다.';
+      if (json.exists) {
+        orderIdFeedback.textContent = '❌ 이미 사용중인 Order no입니다. 다른 값을 입력해주세요.';
         orderIdFeedback.className = 'form-text text-danger';
         isOrderIdValid = false;
+      } else {
+        orderIdFeedback.textContent = '✅ 사용 가능한 Order no입니다.';
+        orderIdFeedback.className = 'form-text text-success';
+        isOrderIdValid = true;
       }
-    });
+    } catch (err) {
+      console.error('Order no 중복확인 오류:', err);
+      orderIdFeedback.textContent = '❌ 중복확인 중 오류가 발생했습니다.';
+      orderIdFeedback.className = 'form-text text-danger';
+      isOrderIdValid = false;
+    }
+  });
 
     /* ---------------------------------------------------------
        📌 Order no 입력 변경 시 유효성 초기화
