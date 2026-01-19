@@ -62,17 +62,35 @@ CREATE TABLE
 CREATE TABLE
     tb_material (
         id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-        material_code varchar(100) NOT NULL COMMENT '자재 코드',
-        material_name varchar(255) DEFAULT '' COMMENT '자재명',
+        material_code VARCHAR(100) NOT NULL COMMENT '자재 코드',
+        material_name VARCHAR(255) DEFAULT '' COMMENT '자재명',
+        material_type VARCHAR(50) NOT NULL COMMENT '자재구분 (원자재/부자재/하드웨어 등)',
+        qty FLOAT DEFAULT 0.0 COMMENT '수량',
+        unit VARCHAR(50) DEFAULT 'EA' COMMENT '단위',
+        material_en_name VARCHAR(255) DEFAULT NULL COMMENT 'MATERIAL (영문명)',
+        m_type VARCHAR(50) DEFAULT NULL COMMENT 'M TYPE (재질 분류)',
+        alloy VARCHAR(50) DEFAULT NULL COMMENT '합금정보',
+        shape VARCHAR(50) DEFAULT NULL COMMENT 'SHAPE (PLATE, BAR 등)',
+        ui VARCHAR(20) DEFAULT NULL COMMENT '단위(UI)',
+        od VARCHAR(50) DEFAULT NULL COMMENT '외경(OD)',
+        wt VARCHAR(50) DEFAULT NULL COMMENT '중량(WT)',
+        t VARCHAR(50) DEFAULT NULL COMMENT '두께(T)',
+        w VARCHAR(50) DEFAULT NULL COMMENT '폭(W)',
+        l VARCHAR(50) DEFAULT NULL COMMENT '길이(L)',
+        hazardous_yn CHAR(1) DEFAULT 'N' COMMENT '유해 여부(Y/N)',
+        remark VARCHAR(255) DEFAULT NULL COMMENT '비고',
         spec VARCHAR(512) DEFAULT NULL COMMENT '사양',
-        temper VARCHAR(512) DEFAULT NULL COMMENT '열처리 조건',
-        material_type varchar(50) DEFAULT NULL COMMENT '자재구분 (원자재/부자재/포장재 등)',
+        spec2 VARCHAR(512) DEFAULT NULL COMMENT '사양2',
+        temper VARCHAR(512) DEFAULT NULL COMMENT '열처리조건',
+        temper_s VARCHAR(512) DEFAULT NULL COMMENT '열처리 시작조건',
+        temper_e VARCHAR(512) DEFAULT NULL COMMENT '열처리 종료조건',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
-        updated_user_id VARCHAR(50) COMMENT '수정 유저 ID',
+        updated_user_id VARCHAR(50) DEFAULT NULL COMMENT '수정 유저 ID',
         PRIMARY KEY (id),
-        UNIQUE KEY uk_material_code (material_code)
+        UNIQUE KEY uk_material_code (material_code),
+        INDEX idx_material_type (material_type)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '자재 정보';
 
 -- 공정

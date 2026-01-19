@@ -90,6 +90,12 @@ export const CUSTOMER_TYPE = {
   외주: "외주",
 };
 
+export const MATERIAL_TYPE = {
+  원자재: "원자재",
+  부자재: "부자재",
+  하드웨어: "하드웨어",
+};
+
 export const ACTION = {
   로그인: "login",
   로그인_비밀번호_오류: "login_error-password",

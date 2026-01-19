@@ -1,13 +1,35 @@
-import { TABLE } from "../../constants/constants.js";
+import { TABLE, MATERIAL_TYPE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
 
+// 자재구분별 뷰 파일 매핑
+const VIEW_MAP = {
+  [MATERIAL_TYPE.원자재]: {
+    list: "pages/기준정보/자재정보_원자재",
+    ins: "pages/기준정보/자재정보_원자재_INS",
+    upd: "pages/기준정보/자재정보_원자재_UPD",
+  },
+  [MATERIAL_TYPE.부자재]: {
+    list: "pages/기준정보/자재정보_부자재",
+    ins: "pages/기준정보/자재정보_부자재_INS",
+    upd: "pages/기준정보/자재정보_부자재_UPD",
+  },
+  [MATERIAL_TYPE.하드웨어]: {
+    list: "pages/기준정보/자재정보_하드웨어",
+    ins: "pages/기준정보/자재정보_하드웨어_INS",
+    upd: "pages/기준정보/자재정보_하드웨어_UPD",
+  },
+};
+
 /** 📋 목록 조회 + 검색 */
 export const getAllMaterials = async (req, res) => {
-  const { material_code, material_name, material_type } = req.query;
+  const { material_code, material_name, m_type, hazardous_yn, type } = req.query;
 
-  let query = `SELECT * FROM ${TABLE.TB_MATERIAL} WHERE 1=1`;
-  const params = [];
+  // 기본값: 원자재
+  const currentType = type && Object.values(MATERIAL_TYPE).includes(type) ? type : MATERIAL_TYPE.원자재;
+
+  let query = `SELECT * FROM ${TABLE.TB_MATERIAL} WHERE material_type = ?`;
+  const params = [currentType];
 
   if (material_code?.trim()) {
     query += " AND material_code LIKE ?";
@@ -17,34 +39,49 @@ export const getAllMaterials = async (req, res) => {
     query += " AND material_name LIKE ?";
     params.push(`%${material_name.trim()}%`);
   }
-  if (material_type?.trim()) {
-    query += " AND material_type = ?";
-    params.push(material_type.trim());
+  if (m_type?.trim()) {
+    query += " AND m_type LIKE ?";
+    params.push(`%${m_type.trim()}%`);
   }
+  if (hazardous_yn?.trim()) {
+    query += " AND hazardous_yn = ?";
+    params.push(hazardous_yn.trim());
+  }
+
+  query += " ORDER BY created_at DESC";
 
   const [rows] = await db_query(query, params);
 
-  return res.render("pages/기준정보/자재정보", {
-    title: "기준정보 - 자재정보",
+  return res.render(VIEW_MAP[currentType].list, {
+    title: `기준정보 - 자재정보 (${currentType})`,
     materials: rows,
-    filters: { material_code, material_name, material_type },
+    filters: { material_code, material_name, m_type, hazardous_yn },
+    currentType,
+    MATERIAL_TYPE,
   });
 };
 
 /** 🆕 등록 페이지 */
 export const renderMaterialInsert = (req, res) => {
-  res.render("pages/기준정보/자재정보_INS", {
-    title: "기준정보 - 자재등록",
+  const { type } = req.query;
+  const currentType = type && Object.values(MATERIAL_TYPE).includes(type) ? type : MATERIAL_TYPE.원자재;
+
+  res.render(VIEW_MAP[currentType].ins, {
+    title: `기준정보 - ${currentType} 등록`,
+    currentType,
+    MATERIAL_TYPE,
   });
 };
 
 /** 🆕 등록 처리 */
 export const insertMaterial = async (req, res) => {
+  const { type } = req.query;
+  const currentType = type && Object.values(MATERIAL_TYPE).includes(type) ? type : MATERIAL_TYPE.원자재;
+
   const {
     material_code,
     material_name,
     material_en_name,
-    material_type,
     m_type,
     alloy,
     shape,
@@ -59,6 +96,9 @@ export const insertMaterial = async (req, res) => {
     temper,
     temper_s,
     temper_e,
+    qty,
+    unit,
+    hazardous_yn,
     remark,
   } = req.body;
 
@@ -75,42 +115,46 @@ export const insertMaterial = async (req, res) => {
     await db_query(
       `
       INSERT INTO ${TABLE.TB_MATERIAL} (
-        material_code, material_name, material_en_name, material_type,
+        material_code, material_name, material_type, material_en_name,
         m_type, alloy, shape, ui,
         od, wt, t, w, l,
         spec, spec2,
         temper, temper_s, temper_e,
+        qty, unit, hazardous_yn,
         remark, created_user_id
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
       `,
       [
         material_code,
         material_name,
-        material_en_name,
-        material_type,
-        m_type,
-        alloy,
-        shape,
-        ui,
-        od,
-        wt,
-        t,
-        w,
-        l,
-        spec,
-        spec2,
-        temper,
-        temper_s,
-        temper_e,
-        remark,
+        currentType,
+        material_en_name || null,
+        m_type || null,
+        alloy || null,
+        shape || null,
+        ui || null,
+        od || null,
+        wt || null,
+        t || null,
+        w || null,
+        l || null,
+        spec || null,
+        spec2 || null,
+        temper || null,
+        temper_s || null,
+        temper_e || null,
+        qty || 0,
+        unit || "EA",
+        hazardous_yn || "N",
+        remark || null,
         req?.user?.id ?? "system",
       ]
     );
 
     return res.send(`
       <script>
-        alert('✅ 자재가 등록되었습니다.');
-        window.location.href='/materials';
+        alert('✅ ${currentType}가 등록되었습니다.');
+        window.location.href='/materials?type=${encodeURIComponent(currentType)}';
       </script>
     `);
   } catch (err) {
@@ -124,28 +168,36 @@ export const insertMaterial = async (req, res) => {
   }
 };
 
-
 /** ✏️ 수정 페이지 */
 export const renderMaterialUpdate = async (req, res) => {
   const { id } = req.params;
+  const { type } = req.query;
+
   const [rows] = await db_query(`SELECT * FROM ${TABLE.TB_MATERIAL} WHERE id = ?`, [id]);
   if (rows.length === 0)
     return res.status(404).send(`<script>alert('해당 자재 정보를 찾을 수 없습니다.'); history.back();</script>`);
 
-  return res.render("pages/기준정보/자재정보_UPD", {
-    title: "기준정보 - 자재수정",
-    material: rows[0],
+  const material = rows[0];
+  const currentType =
+    type && Object.values(MATERIAL_TYPE).includes(type) ? type : material.material_type || MATERIAL_TYPE.원자재;
+
+  return res.render(VIEW_MAP[currentType].upd, {
+    title: `기준정보 - ${currentType} 수정`,
+    material,
+    currentType,
+    MATERIAL_TYPE,
   });
 };
 
 /** ✏️ 수정 처리 */
 export const updateMaterial = async (req, res) => {
   const { id } = req.params;
+  const { type } = req.query;
+  const currentType = type && Object.values(MATERIAL_TYPE).includes(type) ? type : MATERIAL_TYPE.원자재;
 
   const {
     material_name,
     material_en_name,
-    material_type,
     m_type,
     alloy,
     shape,
@@ -160,6 +212,9 @@ export const updateMaterial = async (req, res) => {
     temper,
     temper_s,
     temper_e,
+    qty,
+    unit,
+    hazardous_yn,
     remark,
   } = req.body;
 
@@ -179,7 +234,6 @@ export const updateMaterial = async (req, res) => {
       SET
         material_name = ?,
         material_en_name = ?,
-        material_type = ?,
         m_type = ?,
         alloy = ?,
         shape = ?,
@@ -194,29 +248,34 @@ export const updateMaterial = async (req, res) => {
         temper = ?,
         temper_s = ?,
         temper_e = ?,
+        qty = ?,
+        unit = ?,
+        hazardous_yn = ?,
         remark = ?,
         updated_user_id = ?
       WHERE id = ?
       `,
       [
         material_name,
-        material_en_name,
-        material_type,
-        m_type,
-        alloy,
-        shape,
-        ui,
-        od,
-        wt,
-        t,
-        w,
-        l,
-        spec,
-        spec2,
-        temper,
-        temper_s,
-        temper_e,
-        remark,
+        material_en_name || null,
+        m_type || null,
+        alloy || null,
+        shape || null,
+        ui || null,
+        od || null,
+        wt || null,
+        t || null,
+        w || null,
+        l || null,
+        spec || null,
+        spec2 || null,
+        temper || null,
+        temper_s || null,
+        temper_e || null,
+        qty || 0,
+        unit || "EA",
+        hazardous_yn || "N",
+        remark || null,
         req?.user?.id ?? "system",
         id,
       ]
@@ -224,8 +283,8 @@ export const updateMaterial = async (req, res) => {
 
     return res.send(`
       <script>
-        alert('✅ 자재 정보가 수정되었습니다.');
-        window.location.href='/materials';
+        alert('✅ ${currentType} 정보가 수정되었습니다.');
+        window.location.href='/materials?type=${encodeURIComponent(currentType)}';
       </script>
     `);
   } catch (err) {
@@ -234,14 +293,16 @@ export const updateMaterial = async (req, res) => {
       <script>
         alert('❌ 수정 중 오류가 발생했습니다.');
         history.back();
-      </cript>
+      </script>
     `);
   }
 };
 
-
 /** 🗑 삭제 */
 export const batchDeleteMaterials = async (req, res) => {
+  const { type } = req.query;
+  const currentType = type && Object.values(MATERIAL_TYPE).includes(type) ? type : MATERIAL_TYPE.원자재;
+
   const ids = req.body.delete_ids || [];
   const idArray = Array.isArray(ids) ? ids : [ids];
 
@@ -249,5 +310,9 @@ export const batchDeleteMaterials = async (req, res) => {
     await db_query(`DELETE FROM ${TABLE.TB_MATERIAL} WHERE id IN (?)`, [idArray]);
   }
 
-  return res.send(`<script>alert('🗑️ 선택된 자재가 삭제되었습니다.'); window.location.href='/materials';</script>`);
+  return res.send(
+    `<script>alert('🗑️ 선택된 자재가 삭제되었습니다.'); window.location.href='/materials?type=${encodeURIComponent(
+      currentType
+    )}';</script>`
+  );
 };
