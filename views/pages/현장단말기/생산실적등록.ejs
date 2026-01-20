@@ -1,74 +1,74 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
-  <style>
-    .status-badge {
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 0.76rem;
-      color: #fff;
-      font-weight: 600;
-    }
+<style>
+  .status-badge {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    color: #fff;
+    font-weight: 600;
+  }
 
-    .status-wait {
-      background-color: #6c757d;
-    }
+  .status-wait {
+    background-color: #6c757d;
+  }
 
-    /* 대기 */
-    .status-run {
-      background-color: #0d6efd;
-    }
+  /* 대기 */
+  .status-run {
+    background-color: #0d6efd;
+  }
 
-    /* 작업중 */
-    .status-end {
-      background-color: #198754;
-    }
+  /* 작업중 */
+  .status-end {
+    background-color: #198754;
+  }
 
-    /* 완료 */
-    .status-hold {
-      background-color: #ff9800;
-    }
+  /* 완료 */
+  .status-hold {
+    background-color: #ff9800;
+  }
 
-    /* 일시중지 */
-    .status-ng {
-      background-color: #dc3545;
-    }
+  /* 일시중지 */
+  .status-ng {
+    background-color: #dc3545;
+  }
 
-    /* 불량 */
+  /* 불량 */
 
-    .highlight-row {
-      background-color: #eaecef !important;
-      font-weight: 600;
-    }
+  .highlight-row {
+    background-color: #eaecef !important;
+    font-weight: 600;
+  }
 
-    /* 페이지 제목 스타일 */
-    .page-title {
-      font-size: 1.3rem;
-      font-weight: 700;
-    }
+  /* 페이지 제목 스타일 */
+  .page-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
 
-    .main-content {
-      width: calc(100% - 250px);
-      max-width: 1800px;
-      margin-left: 250px;
-    }
+  .main-content {
+    width: calc(100% - 250px);
+    max-width: 1800px;
+    margin-left: 250px;
+  }
 
-    /* 테이블 가로 스크롤 */
-    .table-responsive-wrapper {
-      overflow-x: auto;
-      width: 100%;
-    }
+  /* 테이블 가로 스크롤 */
+  .table-responsive-wrapper {
+    overflow-x: auto;
+    width: 100%;
+  }
 
-    .table-responsive-wrapper table {
-      min-width: 1600px;
-    }
+  .table-responsive-wrapper table {
+    min-width: 1600px;
+  }
 
-    /* Order no 컬럼 너비 고정 */
-    .table-responsive-wrapper table th:first-child,
-    .table-responsive-wrapper table td:first-child {
-      min-width: 150px;
-      white-space: nowrap;
-    }
-  </style>
+  /* Order no 컬럼 너비 고정 */
+  .table-responsive-wrapper table th:first-child,
+  .table-responsive-wrapper table td:first-child {
+    min-width: 150px;
+    white-space: nowrap;
+  }
+</style>
 
 <div class="main-content p-4">
 
@@ -229,7 +229,7 @@
 
 
     <div class="table-responsive-wrapper">
-      <table class="table table-bordered table-hover align-middle text-center datatable nowrap">
+      <table id="planStatusTable" class="table table-bordered table-hover align-middle text-center datatable nowrap">
         <thead class="table-light">
           <tr>
             <th></th>
@@ -810,8 +810,11 @@
       const processCode = document.getElementById('planProcessCode').value;
       const facilityCode = document.getElementById('planFacilityCode').value;
 
-      const tbody = document.getElementById('planTableBody');
-      tbody.innerHTML = '<tr><td colspan="13" class="text-center"><span class="spinner-border spinner-border-sm me-2"></span>조회 중...</td></tr>';
+      // datatables.js에서 이미 초기화된 DataTable 인스턴스 가져오기
+      const table = $('#planStatusTable').DataTable();
+
+      // 로딩 표시
+      table.clear().draw();
 
       try {
         // 쿼리 파라미터 구성
@@ -826,40 +829,41 @@
         const json = await res.json();
 
         if (!json.success) {
-          tbody.innerHTML = '<tr><td colspan="13" class="text-center text-danger">⚠ ' + json.message + '</td></tr>';
+          table.clear().draw();
+          alert('⚠ ' + json.message);
           return;
         }
 
         const data = json.data || [];
-        if (data.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="13" class="text-center text-muted">조회된 데이터가 없습니다.</td></tr>';
-          return;
-        }
 
-        // 테이블 렌더링
-        let html = '';
-        data.forEach(row => {
-          html += `<tr>
-            <td></td>
-            <td>${row.order_id || '-'}</td>
-            <td>${row.product_code || '-'}</td>
-            <td>${row.product_name || '-'}</td>
-            <td>${row.routing_seq || '-'}</td>
-            <td>${row.process_name || '-'}</td>
-            <td>${row.facility_name || '-'}</td>
-            <td>${row.lead_time_days != null ? row.lead_time_days : '-'}</td>
-            <td>${getPlanStatusBadge(row.state_code)}</td>
-            <td>${row.qty || '-'}</td>
-            <td>${formatDate(row.instruction_dt)}</td>
-            <td>${formatDate(row.target_dt)}</td>
-            <td>${formatDate(row.end_dt)}</td>
-          </tr>`;
-        });
-        tbody.innerHTML = html;
+        // 데이터를 배열 형태로 변환하여 DataTable에 추가
+        // (datatables.js에서 columns 없이 초기화되므로 배열 형태 사용)
+        const rows = data.map(row => [
+          '', // 체크박스 컨텐
+          row.order_id || '-',
+          row.product_code || '-',
+          row.product_name || '-',
+          row.routing_seq || '-',
+          row.process_name || '-',
+          row.facility_name || '-',
+          row.lead_time_days != null ? row.lead_time_days : '-',
+          getPlanStatusBadge(row.state_code),
+          row.qty || '-',
+          formatDate(row.instruction_dt),
+          formatDate(row.target_dt),
+          formatDate(row.end_dt)
+        ]);
+
+        table.clear();
+        if (rows.length > 0) {
+          table.rows.add(rows);
+        }
+        table.draw();
 
       } catch (err) {
         console.error('작업 예상 현황 조회 오류:', err);
-        tbody.innerHTML = '<tr><td colspan="13" class="text-center text-danger">⚠ 조회 중 오류가 발생했습니다.</td></tr>';
+        table.clear().draw();
+        alert('⚠ 조회 중 오류가 발생했습니다.');
       }
     }
 
@@ -867,8 +871,12 @@
     document.getElementById('btnSearchPlan').addEventListener('click', loadWorkPlanStatus);
 
     // 필터 초기화 및 초기 조회 실행
+    // datatables.js가 $(document).ready()에서 초기화하므로, 그 후에 실행되도록 함
     initPlanFilters();
-    // loadWorkPlanStatus();
+    $(document).ready(function() {
+      // DataTable이 초기화된 후 데이터 로드
+      loadWorkPlanStatus();
+    });
   </script>
 
 </div>

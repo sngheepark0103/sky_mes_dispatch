@@ -20,18 +20,18 @@ export const getAllAssmRoutings = async (req, res) => {
   user_list = (await db_query(`SELECT user_id, user_name FROM ${TABLE.TB_USER_INFO}`))[0];
 
   if (product_code && product_code.trim() !== "") {
-    const productResult = await db_query(`SELECT * FROM ${TABLE.TB_ASSM_PRODUCT} WHERE product_code = ?`, [
-      product_code,
-    ]);
+    const productResult = await db_query(
+      `SELECT p.*, c.customer_name AS vendor_name 
+       FROM ${TABLE.TB_ASSM_PRODUCT} p 
+       LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code 
+       WHERE p.product_code = ?`,
+      [product_code]
+    );
     product = productResult[0].length > 0 ? productResult[0][0] : null;
 
     if (product) {
-      // 조립 공정 목록 조회 (외주업체 정보 포함)
-      process_list = (
-        await db_query(
-          `SELECT p.*, c.customer_name AS vendor_name FROM ${TABLE.TB_ASSM_PROCESS} p LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code ORDER BY p.process_code`
-        )
-      )[0];
+      // 조립 공정 목록 조회
+      process_list = (await db_query(`SELECT * FROM ${TABLE.TB_ASSM_PROCESS} ORDER BY process_code`))[0];
       for (const p of process_list) {
         process_obj[p.process_code] = p;
       }

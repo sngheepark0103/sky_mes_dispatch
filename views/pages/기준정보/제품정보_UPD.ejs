@@ -24,8 +24,21 @@
           <input type="text" name="project_name" value="<%= product.project_name || '' %>" class="form-control form-control-sm" />
         </div>
         <div class="col-md-4">
-          <label class="form-label fw-semibold">단가  <span class="text-danger">*</span></label>
+          <label class="form-label fw-semibold">단가 <span class="text-danger">*</span></label>
           <input type="text" name="cost" value="<%= product.cost || '' %>" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">외주업체</label>
+          <select name="customer_code" class="form-select form-select-sm">
+            <option value="">-- 선택 --</option>
+            <% vendors.forEach(v => { %>
+            <option value="<%= v.customer_code %>" <%= product.customer_code == v.customer_code ? 'selected' : '' %>><%= v.vendor_name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">외주단가</label>
+          <input type="number" name="outsource_price" value="<%= product.outsource_price || '' %>" class="form-control form-control-sm" min="0" placeholder="예: 10000" />
         </div>
         <div class="col-md-12">
           <label class="form-label fw-semibold">비고</label>

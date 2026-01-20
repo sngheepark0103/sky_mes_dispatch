@@ -23,15 +23,10 @@
           <div class="col-md-8">
             <label class="form-label fw-semibold mb-1">
               Order No 다중 입력
-              <small
-                class="text-secondary ms-1"
-                data-bs-toggle="tooltip"
-                data-bs-placement="top"
-                title="• 숫자 9자리 오더번호 지원
+              <small class="text-secondary ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="• 숫자 9자리 오더번호 지원
               • 숫자 9자리 + A~D Suffix 지원
               • E로 시작하는 오더번호는 9자리 고정
-              • E는 새로운 오더번호 시작으로 인식됩니다"
-              >
+              • E는 새로운 오더번호 시작으로 인식됩니다">
                 분할 기준(커서)
               </small>
             </label>
@@ -126,7 +121,8 @@
           <th>상태</th>
         </tr>
       </thead>
-      <tbody id="statusTbody"></tbody>
+      <tbody id="statusTbody">
+      </tbody>
     </table>
   </div>
 </div>
@@ -135,7 +131,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-  document.addEventListener("DOMContentLoaded", () => {
+  $(document).ready(function() {
 
     /* ===============================
        🔹 초기 설정 - 최근 6개월 기본값
@@ -143,14 +139,22 @@
     const dateStartInput = document.getElementById("dateStart");
     const dateEndInput = document.getElementById("dateEnd");
 
-    // 오늘 날짜
-    const today = new Date();
-    const endDate = today.toISOString().split("T")[0];
+    // 로컬 시간 기준 YYYY-MM-DD 포맷 함수
+    function formatLocalDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
 
-    // 6개월 전
+    // 오늘 날짜 (로컬 시간 기준)
+    const today = new Date();
+    const endDate = formatLocalDate(today);
+
+    // 6개월 전 (로컬 시간 기준)
     const sixMonthsAgo = new Date(today);
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-    const startDate = sixMonthsAgo.toISOString().split("T")[0];
+    const startDate = formatLocalDate(sixMonthsAgo);
 
     dateStartInput.value = startDate;
     dateEndInput.value = endDate;
@@ -238,18 +242,20 @@
     }
 
     /* ===============================
-       📋 테이블 렌더링
+       📋 테이블 렌더링 (DataTable API 사용)
     =============================== */
     function renderTable() {
-      tbody.innerHTML = "";
+      // DataTable 인스턴스 가져오기
+      const table = $('.datatable').DataTable();
+      table.clear();
 
       if (outsourcingData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="12" class="text-center text-secondary py-4">조회된 데이터가 없습니다.</td></tr>`;
+        table.draw();
         return;
       }
 
-      outsourcingData.forEach((d, idx) => {
-        const cost = d.qty_in * (d.outsource_price || 0);
+      const rows = outsourcingData.map((d, idx) => {
+        const cost = d.qty_out * (d.outsource_price || 0);
         const status = d.state_code >= 90 ? "반입완료" : (d.state_code >= 21 ? "반출완료" : "대기");
 
         let statusClass = "";
@@ -261,23 +267,23 @@
         const outDate = d.start_dt ? new Date(d.start_dt).toLocaleDateString("ko-KR") : "-";
         const inDate = d.end_dt ? new Date(d.end_dt).toLocaleDateString("ko-KR") : "-";
 
-        tbody.insertAdjacentHTML("beforeend", `
-        <tr>
-          <td class="text-center">${idx + 1}</td>
-          <td>${d.order_id}</td>
-          <td>${d.product_code}</td>
-          <td>${d.product_name}</td>
-          <td>${d.vendor_name}</td>
-          <td class="text-center">${outDate}</td>
-          <td class="text-center">${inDate}</td>
-          <td class="text-end">${d.qty_out.toLocaleString()}</td>
-          <td class="text-end">${d.qty_in.toLocaleString()}</td>
-          <td class="text-end">${(d.outsource_price || 0).toLocaleString()}</td>
-          <td class="text-end">${cost.toLocaleString()}</td>
-          <td class="text-center fw-bold ${statusClass}">${status}</td>
-        </tr>
-      `);
+        return [
+          idx + 1,
+          d.order_id,
+          d.product_code,
+          d.product_name,
+          d.vendor_name,
+          outDate,
+          inDate,
+          d.qty_out.toLocaleString(),
+          d.qty_in.toLocaleString(),
+          (d.outsource_price || 0).toLocaleString(),
+          cost.toLocaleString(),
+          `<span class="fw-bold ${statusClass}">${status}</span>`
+        ];
       });
+
+      table.rows.add(rows).draw();
     }
 
     /* ===============================
@@ -429,8 +435,10 @@
       }
     });
 
-    // 초기 데이터 로드
-    fetchOutsourcingStatus();
+    // 초기 데이터 로드 (DataTable 초기화 후 실행)
+    setTimeout(function() {
+      fetchOutsourcingStatus();
+    }, 0);
 
   });
 </script>

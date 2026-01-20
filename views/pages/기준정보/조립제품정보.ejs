@@ -54,6 +54,8 @@
             <th>Part name</th>
             <th>사업명</th>
             <th>단가</th>
+            <th>외주업체</th>
+            <th>외주단가</th>
             <th>적용 BOM Rev</th>
             <th>Routing 등록 여부 (Y/N)</th>
             <th>등록일</th>
@@ -70,6 +72,8 @@
             <td><%= p.product_name %></td>
             <td><%= p.project_name || '' %></td>
             <td><%= Number(p.cost || 0).toLocaleString() %></td>
+            <td><%= p.vendor_name || '' %></td>
+            <td><%= p.outsource_price ? Number(p.outsource_price).toLocaleString() : 0 %></td>
             <td><%= p.bom_rev || '-' %></td>
             <td><%= p.routing_seq ? 'Y' : 'N' %></td>
             <td><%= p.created_at || '' %></td>
@@ -77,7 +81,7 @@
           <% }) %>
           <% } else { %>
           <tr>
-            <td colspan="9" class="text-center text-muted">등록된 조립 제품이 없습니다.</td>
+            <td colspan="11" class="text-center text-muted">등록된 조립 제품이 없습니다.</td>
           </tr>
           <% } %>
         </tbody>

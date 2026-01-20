@@ -55,6 +55,14 @@
         <label class="form-label fw-semibold mb-1">Part name</label>
         <input type="text" class="form-control form-control-sm" value="<%= product.product_name %>" disabled />
       </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">외주업체</label>
+        <input type="text" class="form-control form-control-sm" value="<%= product.vendor_name || '미등록' %>" disabled />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">외주단가</label>
+        <input type="text" class="form-control form-control-sm" value="<%= product.outsource_price ? Number(product.outsource_price).toLocaleString() : '0' %>" disabled />
+      </div>
     </div>
   </div>
 
@@ -161,8 +169,12 @@
 
           <!-- 구분 -->
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <select class="form-select form-select-sm work-type" disabled>
-              <option value="사내" selected>사내</option>
+            <% const hasVendor = product && product.customer_code; %>
+            <select class="form-select form-select-sm work-type" <%= !hasVendor ? 'disabled' : '' %>>
+              <option value="사내" <%= r.work_type === '사내' ? 'selected' : '' %>>사내</option>
+              <% if (hasVendor) { %>
+              <option value="외주" <%= r.work_type === '외주' ? 'selected' : '' %>>외주</option>
+              <% } %>
               <% if (isPageBreak) { %>
               <option value="페이지전환" selected>페이지전환</option>
               <% } %>
@@ -196,6 +208,8 @@
 <script>
   document.addEventListener("DOMContentLoaded", () => {
     const productCode = "<%= product ? product.product_code : '' %>";
+    const productCustomerCode = "<%= product ? (product.customer_code || '') : '' %>";
+    const hasVendor = productCustomerCode !== '';
 
     // 서버에서 전달받은 공정/치공구 리스트
     const processList = <%- JSON.stringify(process_list || []) %>;
@@ -217,6 +231,82 @@
     if (!productCode) return;
 
     const routingTable = document.getElementById("routingTable");
+
+    // ✅ 외주 선택 가능 여부 업데이트 함수
+    function updateWorkTypeSelectability() {
+      if (!hasVendor) return; // 외주업체가 없으면 처리 안함
+
+      const allRows = [...routingTable.querySelectorAll("tr.routing-row")];
+      // page break가 아닌 일반 행만 필터링
+      const normalRows = allRows.filter(row => !row.classList.contains("page-break-row"));
+
+      // 외주로 선택된 행의 인덱스 찾기 (normalRows 기준)
+      const outsourceIndices = [];
+      normalRows.forEach((row, idx) => {
+        const workType = row.querySelector(".work-type")?.value;
+        if (workType === '외주') {
+          outsourceIndices.push(idx);
+        }
+      });
+
+      // 각 일반 행에 대해 외주 선택 가능 여부 결정
+      normalRows.forEach((row, idx) => {
+        const workTypeSelect = row.querySelector(".work-type");
+        if (!workTypeSelect) return;
+
+        const currentValue = workTypeSelect.value;
+        let canSelectOutsource = false;
+
+        if (outsourceIndices.length === 0) {
+          // 외주가 하나도 없으면 모든 행에서 외주 선택 가능
+          canSelectOutsource = true;
+        } else {
+          // 외주가 있으면 외주 행 자신 또는 인접한 행만 선택 가능
+          // 현재 행이 이미 외주인 경우
+          if (outsourceIndices.includes(idx)) {
+            canSelectOutsource = true;
+          } else {
+            // 외주 행의 바로 위 또는 아래인지 확인
+            for (const oIdx of outsourceIndices) {
+              if (idx === oIdx - 1 || idx === oIdx + 1) {
+                canSelectOutsource = true;
+                break;
+              }
+            }
+          }
+        }
+
+        // 외주 옵션이 없으면 추가
+        const hasOutsourceOption = [...workTypeSelect.options].some(opt => opt.value === '외주');
+        if (!hasOutsourceOption) {
+          const option = document.createElement('option');
+          option.value = '외주';
+          option.textContent = '외주';
+          workTypeSelect.appendChild(option);
+        }
+
+        if (canSelectOutsource) {
+          // 외주 선택 가능 - disabled 해제
+          workTypeSelect.disabled = false;
+        } else {
+          // 외주 선택 불가 - 현재 외주면 사내로 변경하고 disabled 처리
+          if (currentValue === '외주') {
+            workTypeSelect.value = '사내';
+          }
+          workTypeSelect.disabled = true;
+        }
+      });
+    }
+
+    // work-type 변경 이벤트 리스너
+    routingTable.addEventListener("change", (e) => {
+      if (e.target.classList.contains("work-type")) {
+        updateWorkTypeSelectability();
+      }
+    });
+
+    // 초기 로드 시 외주 선택 가능 여부 업데이트
+    updateWorkTypeSelectability();
 
     // 전체 선택
     const checkAll = document.getElementById("checkAll");
@@ -391,8 +481,9 @@
               <input type="number" class="form-control form-control-sm std-time" value="0" />
             </td>
             <td>
-              <select class="form-select form-select-sm work-type" disabled>
+              <select class="form-select form-select-sm work-type" ${!hasVendor ? 'disabled' : ''}>
                 <option value="사내" selected>사내</option>
+                ${hasVendor ? '<option value="외주">외주</option>' : ''}
               </select>
             </td>
           </tr>
@@ -403,6 +494,9 @@
         } else {
           routingTable.insertAdjacentHTML("beforeend", newRowHtml);
         }
+
+        // 새 행 추가 후 외주 선택 가능 여부 업데이트
+        updateWorkTypeSelectability();
       });
     }
 
@@ -432,6 +526,9 @@
           </tr>
         `;
         }
+
+        // 삭제 후 외주 선택 가능 여부 업데이트
+        updateWorkTypeSelectability();
       });
     }
 

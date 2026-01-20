@@ -43,27 +43,20 @@ export const fetchAssmOutsourcingStatusList = async (req, res) => {
 
     let query = `
       SELECT 
-        pp.id,
         pp.order_id,
-        pp.routing_seq,
-        pp.process_code,
-        pp.state_code,
-        pp.start_dt,
-        pp.end_dt,
-        pp.qty,
+        MIN(pp.state_code) AS state_code,
+        MIN(pp.start_dt) AS start_dt,
+        MAX(pp.end_dt) AS end_dt,
         o.product_code,
         o.qty AS order_qty,
         p.product_name,
-        pr.process_name,
         c.customer_name AS vendor_name,
-        pr.customer_code,
-        pr.outsource_price
+        p.outsource_price
       FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
       INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
       INNER JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
       INNER JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq
-      LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
-      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON pr.customer_code = c.customer_code
+      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code
       WHERE r.work_type = 'out'
     `;
 
@@ -107,39 +100,22 @@ export const fetchAssmOutsourcingStatusList = async (req, res) => {
       query += ` AND pp.start_dt >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`;
     }
 
-    query += ` ORDER BY pp.start_dt DESC, pp.order_id DESC, pp.routing_seq ASC`;
+    query += ` GROUP BY pp.order_id, o.product_code, o.qty, p.product_name, c.customer_name, p.outsource_price`;
+    query += ` ORDER BY MIN(pp.start_dt) DESC, pp.order_id DESC`;
 
     const [rows] = await db_query(query, params);
 
-    // 상태명 매핑
-    const stateMap = {
-      [PERFORMANCE_STATE.작업_대기]: "대기",
-      [PERFORMANCE_STATE.작업_대기_외주]: "대기(외주)",
-      [PERFORMANCE_STATE.작업_시작]: "작업중",
-      [PERFORMANCE_STATE.작업_시작_외주반출]: "반출완료",
-      [PERFORMANCE_STATE.작업_일시정지]: "일시정지",
-      [PERFORMANCE_STATE.작업_완료]: "완료",
-      [PERFORMANCE_STATE.작업_완료_외주반입]: "반입완료",
-      [PERFORMANCE_STATE.작업_강제완료]: "강제완료",
-    };
-
     const result = rows.map((row, idx) => ({
       no: idx + 1,
-      id: row.id,
       order_id: row.order_id,
-      routing_seq: row.routing_seq,
       product_code: row.product_code,
       product_name: row.product_name || "",
-      process_code: row.process_code,
-      process_name: row.process_name || "",
-      customer_code: row.customer_code || null,
       vendor_name: row.vendor_name || "-",
       outsource_price: row.outsource_price || 0,
       order_qty: row.order_qty || 0,
       qty_out: row.start_dt ? row.order_qty : 0,
       qty_in: row.state_code >= PERFORMANCE_STATE.작업_완료 ? row.order_qty : 0,
       state_code: row.state_code,
-      state_name: stateMap[row.state_code] || "알수없음",
       start_dt: row.start_dt,
       end_dt: row.end_dt,
     }));
@@ -152,8 +128,9 @@ export const fetchAssmOutsourcingStatusList = async (req, res) => {
 };
 
 /**
- * �📋 조립 외주실적 목록 조회 API
+ * 📋 조립 외주실적 목록 조회 API
  * - assm_product_routing의 work_type이 'out'인 항목만 조회
+ * - order_id 기준으로 그룹화하여 같은 주문의 외주 공정들을 한 행으로 표시
  */
 export const fetchAssmOutsourcingList = async (req, res) => {
   try {
@@ -161,26 +138,25 @@ export const fetchAssmOutsourcingList = async (req, res) => {
 
     let query = `
       SELECT 
-        pp.id,
+        GROUP_CONCAT(pp.id ORDER BY pp.routing_seq ASC) AS performance_ids,
         pp.order_id,
-        pp.routing_seq,
-        pp.process_code,
-        pp.state_code,
-        pp.start_dt,
-        pp.end_dt,
-        pp.qty,
+        GROUP_CONCAT(pp.routing_seq ORDER BY pp.routing_seq ASC) AS routing_seqs,
+        GROUP_CONCAT(pr.process_name ORDER BY pp.routing_seq ASC SEPARATOR ', ') AS process_names,
+        MIN(pp.state_code) AS state_code,
+        MIN(pp.start_dt) AS start_dt,
+        MAX(pp.end_dt) AS end_dt,
+        MIN(pp.routing_seq) AS min_routing_seq,
         o.product_code,
         o.qty AS order_qty,
         p.product_name,
-        pr.process_name,
         c.customer_name AS vendor_name,
-        pr.outsource_price
+        p.outsource_price
       FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
       INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
       INNER JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
       INNER JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq
       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
-      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON pr.customer_code = c.customer_code
+      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code
       WHERE r.work_type = 'out'
         AND pp.state_code >= ${PERFORMANCE_STATE.작업_대기}
         AND pp.state_code < ${PERFORMANCE_STATE.작업_완료}
@@ -223,7 +199,8 @@ export const fetchAssmOutsourcingList = async (req, res) => {
       }
     }
 
-    query += ` ORDER BY pp.order_id DESC, pp.routing_seq ASC`;
+    query += ` GROUP BY pp.order_id, o.product_code, o.qty, p.product_name, c.customer_name, p.outsource_price`;
+    query += ` ORDER BY pp.order_id DESC`;
 
     const [rows] = await db_query(query, params);
 
@@ -232,26 +209,25 @@ export const fetchAssmOutsourcingList = async (req, res) => {
       [PERFORMANCE_STATE.작업_대기]: "대기",
       [PERFORMANCE_STATE.작업_대기_외주]: "대기(외주)",
       [PERFORMANCE_STATE.작업_시작]: "작업중",
-      [PERFORMANCE_STATE.작업_시작_외주반출]: "작업중(외주_반출완료)",
+      [PERFORMANCE_STATE.작업_시작_외주반출]: "반출완료",
       [PERFORMANCE_STATE.작업_일시정지]: "일시정지",
       [PERFORMANCE_STATE.작업_완료]: "완료",
-      [PERFORMANCE_STATE.작업_완료_외주반입]: "완료(외주_반입완료)",
+      [PERFORMANCE_STATE.작업_완료_외주반입]: "반입완료",
       [PERFORMANCE_STATE.작업_강제완료]: "강제완료",
     };
 
     const result = rows.map((row, idx) => ({
       no: idx + 1,
-      id: row.id,
+      performance_ids: row.performance_ids,
       order_id: row.order_id,
-      routing_seq: row.routing_seq,
+      routing_seqs: row.routing_seqs,
+      min_routing_seq: row.min_routing_seq,
       product_code: row.product_code,
       product_name: row.product_name || "",
-      process_code: row.process_code,
-      process_name: row.process_name || "",
+      process_names: row.process_names || "",
       vendor_name: row.vendor_name || "-",
       outsource_price: row.outsource_price || 0,
       order_qty: row.order_qty || 0,
-      qty: row.qty || 0,
       state_code: row.state_code,
       state_name: stateMap[row.state_code] || "알수없음",
       start_dt: row.start_dt,
@@ -269,14 +245,15 @@ export const fetchAssmOutsourcingList = async (req, res) => {
  * 📤 조립 반출등록 API
  * - 상태를 "작업_시작_외주반출"(23)로 변경
  * - start_dt 설정
+ * - 그룹화된 외주 공정들 모두 한번에 처리
  */
 export const registerAssmOutsourceSend = async (req, res) => {
   const conn = await pool.getConnection();
 
   try {
-    const { performance_id, send_date } = req.body;
+    const { performance_ids, send_date } = req.body;
 
-    if (!performance_id) {
+    if (!performance_ids || performance_ids.length === 0) {
       conn.release();
       return res.json({ success: false, message: "실적 ID가 누락되었습니다." });
     }
@@ -286,34 +263,42 @@ export const registerAssmOutsourceSend = async (req, res) => {
       return res.json({ success: false, message: "반출일시를 선택해주세요." });
     }
 
-    // 현재 실적 정보 조회
-    const [[performance]] = await conn.query(
+    // performance_ids를 배열로 변환
+    const idList = Array.isArray(performance_ids) ? performance_ids : performance_ids.split(",").map((id) => id.trim());
+
+    // 첫 번째 실적 정보 조회 (그룹 중 가장 낮은 seq)
+    const [performances] = await conn.query(
       `SELECT pp.*, o.order_state_code 
        FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
        INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
-       WHERE pp.id = ?`,
-      [performance_id]
+       WHERE pp.id IN (?)
+       ORDER BY pp.routing_seq ASC`,
+      [idList]
     );
 
-    if (!performance) {
+    if (!performances || performances.length === 0) {
       conn.release();
       return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
     }
 
-    // 상태 체크: 작업_대기 또는 작업_대기_외주 상태만 반출 가능
-    if (
-      performance.state_code !== PERFORMANCE_STATE.작업_대기 &&
-      performance.state_code !== PERFORMANCE_STATE.작업_대기_외주
-    ) {
+    const firstPerformance = performances[0];
+    const orderId = firstPerformance.order_id;
+    const minRoutingSeq = firstPerformance.routing_seq;
+
+    // 상태 체크: 모든 실적이 작업_대기 또는 작업_대기_외주 상태인지 확인
+    const invalidState = performances.find(
+      (p) => p.state_code !== PERFORMANCE_STATE.작업_대기 && p.state_code !== PERFORMANCE_STATE.작업_대기_외주
+    );
+    if (invalidState) {
       conn.release();
       return res.json({ success: false, message: "작업 대기 상태에서만 반출등록이 가능합니다." });
     }
 
-    // 이전 공정 완료 여부 체크
+    // 이전 공정 완료 여부 체크 (그룹 중 가장 낮은 seq의 이전 공정)
     const [prevPerformances] = await conn.query(
       `SELECT routing_seq, state_code FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} 
        WHERE order_id = ? AND routing_seq < ?`,
-      [performance.order_id, performance.routing_seq]
+      [orderId, minRoutingSeq]
     );
     const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
     if (hasIncompletePrev) {
@@ -324,39 +309,35 @@ export const registerAssmOutsourceSend = async (req, res) => {
     // 트랜잭션 시작
     await conn.beginTransaction();
 
-    // 실적 상태 업데이트: 작업_시작_외주반출
+    // 모든 실적 상태 업데이트: 작업_시작_외주반출
     await conn.query(
       `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?,
            start_dt = ?,
            updated_at = NOW(),
            updated_user_id = ?
-       WHERE id = ?`,
-      [PERFORMANCE_STATE.작업_시작_외주반출, send_date, req?.user?.id ?? "system", performance_id]
+       WHERE id IN (?)`,
+      [PERFORMANCE_STATE.작업_시작_외주반출, send_date, req?.user?.id ?? "system", idList]
     );
 
     // 수주 상태가 생산_지시등록이면 생산_공정시작으로 변경
-    if (performance.order_state_code === STATE.생산_지시등록) {
+    if (firstPerformance.order_state_code === STATE.생산_지시등록) {
       await conn.query(
         `UPDATE ${TABLE.TB_ASSM_ORDER}
          SET order_state_code = ?,
              updated_at = NOW(),
              updated_user_id = ?
          WHERE id = ?`,
-        [STATE.생산_공정시작, req?.user?.id ?? "system", performance.order_id]
+        [STATE.생산_공정시작, req?.user?.id ?? "system", orderId]
       );
 
       // 상태 이력 추가
+      const routingSeqs = performances.map((p) => p.routing_seq).join(", ");
       await conn.query(
         `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
           (order_id, order_state_code, remark, created_user_id)
          VALUES (?, ?, ?, ?)`,
-        [
-          performance.order_id,
-          STATE.생산_공정시작,
-          `공정 ${performance.routing_seq} 외주 반출`,
-          req?.user?.id ?? "system",
-        ]
+        [orderId, STATE.생산_공정시작, `공정 ${routingSeqs} 외주 반출`, req?.user?.id ?? "system"]
       );
     }
 
@@ -376,14 +357,15 @@ export const registerAssmOutsourceSend = async (req, res) => {
  * 📥 조립 반입등록 API
  * - 상태를 "작업_완료"(90)로 변경
  * - end_dt 설정
+ * - 그룹화된 외주 공정들 모두 한번에 처리
  */
 export const registerAssmOutsourceReceive = async (req, res) => {
   const conn = await pool.getConnection();
 
   try {
-    const { performance_id, receive_date } = req.body;
+    const { performance_ids, receive_date } = req.body;
 
-    if (!performance_id) {
+    if (!performance_ids || performance_ids.length === 0) {
       conn.release();
       return res.json({ success: false, message: "실적 ID가 누락되었습니다." });
     }
@@ -393,22 +375,30 @@ export const registerAssmOutsourceReceive = async (req, res) => {
       return res.json({ success: false, message: "반입일시를 선택해주세요." });
     }
 
-    // 현재 실적 정보 조회
-    const [[performance]] = await conn.query(
+    // performance_ids를 배열로 변환
+    const idList = Array.isArray(performance_ids) ? performance_ids : performance_ids.split(",").map((id) => id.trim());
+
+    // 실적 정보 조회
+    const [performances] = await conn.query(
       `SELECT pp.*, o.order_state_code, o.product_code, o.qty AS order_qty, o.customer_code
        FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
        INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
-       WHERE pp.id = ?`,
-      [performance_id]
+       WHERE pp.id IN (?)
+       ORDER BY pp.routing_seq ASC`,
+      [idList]
     );
 
-    if (!performance) {
+    if (!performances || performances.length === 0) {
       conn.release();
       return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
     }
 
-    // 상태 체크: 작업_시작_외주반출 상태만 반입 가능
-    if (performance.state_code !== PERFORMANCE_STATE.작업_시작_외주반출) {
+    const firstPerformance = performances[0];
+    const orderId = firstPerformance.order_id;
+
+    // 상태 체크: 모든 실적이 작업_시작_외주반출 상태인지 확인
+    const invalidState = performances.find((p) => p.state_code !== PERFORMANCE_STATE.작업_시작_외주반출);
+    if (invalidState) {
       conn.release();
       return res.json({ success: false, message: "반출완료 상태에서만 반입등록이 가능합니다." });
     }
@@ -416,21 +406,21 @@ export const registerAssmOutsourceReceive = async (req, res) => {
     // 트랜잭션 시작
     await conn.beginTransaction();
 
-    // 실적 상태 업데이트: 작업_완료_외주반입
+    // 모든 실적 상태 업데이트: 작업_완료_외주반입
     await conn.query(
       `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?,
            end_dt = ?,
            updated_at = NOW(),
            updated_user_id = ?
-       WHERE id = ?`,
-      [PERFORMANCE_STATE.작업_완료_외주반입, receive_date, req?.user?.id ?? "system", performance_id]
+       WHERE id IN (?)`,
+      [PERFORMANCE_STATE.작업_완료_외주반입, receive_date, req?.user?.id ?? "system", idList]
     );
 
     // 해당 order_id의 모든 실적이 완료되었는지 체크
     const [rows] = await conn.query(
       `SELECT state_code FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} WHERE order_id = ?`,
-      [performance.order_id]
+      [orderId]
     );
     const allDone = rows.length > 0 && rows.every((r) => r.state_code >= PERFORMANCE_STATE.작업_완료);
 
@@ -440,27 +430,27 @@ export const registerAssmOutsourceReceive = async (req, res) => {
         `UPDATE ${TABLE.TB_ASSM_ORDER}
          SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
          WHERE id = ?`,
-        [STATE.생산_공정완료, req?.user?.id ?? "system", performance.order_id]
+        [STATE.생산_공정완료, req?.user?.id ?? "system", orderId]
       );
 
       await conn.query(
         `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
            (order_id, order_state_code, created_at, created_user_id)
          VALUES (?, ?, NOW(), ?)`,
-        [performance.order_id, STATE.생산_공정완료, req?.user?.id ?? "system"]
+        [orderId, STATE.생산_공정완료, req?.user?.id ?? "system"]
       );
 
       // customer_code가 KAI가 아니면 제품 재고 등록
-      if (performance.customer_code && performance.customer_code.toUpperCase() !== "KAI") {
+      if (firstPerformance.customer_code && firstPerformance.customer_code.toUpperCase() !== "KAI") {
         await conn.query(
           `INSERT INTO ${TABLE.TB_ASSM_PRODUCT_STOCK}
             (order_id, product_code, in_qty, current_qty, in_dt, created_user_id)
            VALUES (?, ?, ?, ?, NOW(), ?)`,
           [
-            performance.order_id,
-            performance.product_code,
-            performance.order_qty,
-            performance.order_qty,
+            orderId,
+            firstPerformance.product_code,
+            firstPerformance.order_qty,
+            firstPerformance.order_qty,
             req?.user?.id ?? "system",
           ]
         );
