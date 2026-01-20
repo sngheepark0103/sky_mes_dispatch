@@ -48,7 +48,9 @@ export const MENU_GROUPS = [
 
   {
     title: "기술관리",
-    items: [{ label: "도면관리대장", role: "도면관리대장", href: "/documents" }],
+    items: [
+      { label: "도면관리대장", role: "도면관리대장", href: "/documents" },
+    ],
   },
 
   {
@@ -57,64 +59,18 @@ export const MENU_GROUPS = [
       { label: "[생산] 생산지시", role: "생산생산지시", href: "/machining-plans", labelType: "machining" },
       { label: "[생산] 실적등록", role: "생산실적등록", href: "/multiple-performance", labelType: "machining" },
       { label: "[생산] 가공지시현황", role: "생산가공지시현황", href: "/machining-plans-list", labelType: "machining" },
-      {
-        label: "[생산] 품목별 공정진행현황",
-        role: "생산품목별공정진행현황",
-        href: "/product-process-status",
-        labelType: "machining",
-      },
+      { label: "[생산] 품목별 공정진행현황", role: "생산품목별공정진행현황", href: "/product-process-status", labelType: "machining" },
       { label: "[생산] 공정별 진행현황", role: "생산공정별진행현황", href: "/process-status", labelType: "machining" },
-      {
-        label: "[생산] 공정별 생산매출통계",
-        role: "생산공정별생산매출통계",
-        href: "/process-load-rate",
-        labelType: "machining",
-      },
+      { label: "[생산] 공정별 생산매출통계", role: "생산공정별생산매출통계", href: "/process-load-rate", labelType: "machining" },
       { label: "[생산] 설비 부하율", role: "생산설비부하율", href: "/facility-load-rate", labelType: "machining" },
-      {
-        label: "[생산] 예상 설비 부하율",
-        role: "생산예상설비부하율",
-        href: "/pages/가공생산관리/예상설비부하율",
-        labelType: "machining",
-        icon: "todo",
-      },
-      {
-        label: "[생산] 일시정지 현황",
-        role: "생산일시정지현황",
-        href: "/production-pause-history",
-        labelType: "machining",
-      },
+      { label: "[생산] 예상 설비 부하율", role: "생산예상설비부하율", href: "/pages/가공생산관리/예상설비부하율", labelType: "machining", icon: "todo" },
+      { label: "[생산] 일시정지 현황", role: "생산일시정지현황", href: "/production-pause-history", labelType: "machining" },
       { label: "[조립] 조립지시", role: "조립조립지시", href: "/assm-machining-plans", labelType: "assembly" },
-      {
-        label: "[조립] 조립실적등록",
-        role: "조립조립실적등록",
-        href: "/assm-multiple-performance",
-        labelType: "assembly",
-      },
-      {
-        label: "[조립] 조립지시현황",
-        role: "조립조립지시현황",
-        href: "/assm-machining-plans-list",
-        labelType: "assembly",
-      },
-      {
-        label: "[조립] 품목별 공정진행현황",
-        role: "조립품목별공정진행현황",
-        href: "/assm-product-process-status",
-        labelType: "assembly",
-      },
-      {
-        label: "[조립] 공정별 진행현황",
-        role: "조립공정별진행현황",
-        href: "/assm-process-status",
-        labelType: "assembly",
-      },
-      {
-        label: "[조립] 조립 일시정지 현황",
-        role: "조립조립일시정지현황",
-        href: "/assembly-pause-history",
-        labelType: "assembly",
-      },
+      { label: "[조립] 조립실적등록", role: "조립조립실적등록", href: "/assm-multiple-performance", labelType: "assembly" },
+      { label: "[조립] 조립지시현황", role: "조립조립지시현황", href: "/assm-machining-plans-list", labelType: "assembly" },
+      { label: "[조립] 품목별 공정진행현황", role: "조립품목별공정진행현황", href: "/assm-product-process-status", labelType: "assembly" },
+      { label: "[조립] 공정별 진행현황", role: "조립공정별진행현황", href: "/assm-process-status", labelType: "assembly" },
+      { label: "[조립] 조립 일시정지 현황", role: "조립조립일시정지현황", href: "/assembly-pause-history", labelType: "assembly" },
     ],
   },
 
@@ -140,7 +96,9 @@ export const MENU_GROUPS = [
 
   {
     title: "설비관리",
-    items: [{ label: "설비수리점검이력", role: "설비수리점검이력", href: "/facility-repair" }],
+    items: [
+      { label: "설비수리점검이력", role: "설비수리점검이력", href: "/facility-repair" },
+    ],
   },
 
   {
@@ -175,12 +133,7 @@ export const MENU_GROUPS = [
       { label: "[생산] 외주실적등록", role: "생산외주실적등록", href: "/outsourcing", labelType: "machining" },
       { label: "[생산] 외주실적현황", role: "생산외주실적현황", href: "/outsourcing-status", labelType: "machining" },
       { label: "[조립] 외주실적등록", role: "조립외주실적등록", href: "/assm-outsourcing", labelType: "assembly" },
-      {
-        label: "[조립] 외주실적현황",
-        role: "조립외주실적현황",
-        href: "/assm-outsourcing-status",
-        labelType: "assembly",
-      },
+      { label: "[조립] 외주실적현황", role: "조립외주실적현황", href: "/assm-outsourcing-status", labelType: "assembly" },
     ],
   },
 
