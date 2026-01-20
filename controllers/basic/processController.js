@@ -1,11 +1,11 @@
-import { CUSTOMER_TYPE, TABLE } from "../../constants/constants.js";
+import { TABLE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
 
 /** 📋 목록 조회 + 검색 */
 export const getAllProcesses = async (req, res) => {
   const { process_code, process_name, work_center } = req.query;
 
-  let query = `SELECT p.*, c.customer_name AS vendor_name FROM ${TABLE.TB_PROCESS} p LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code WHERE 1=1`;
+  let query = `SELECT * FROM ${TABLE.TB_PROCESS} WHERE 1=1`;
   const params = [];
 
   if (process_code?.trim()) {
@@ -34,21 +34,16 @@ export const getAllProcesses = async (req, res) => {
 export const renderProcessInsert = async (req, res) => {
   // 전체 문서 목록 (연결용)
   const [allDocs] = await db_query(`SELECT * FROM ${TABLE.TB_DOCUMENT} ORDER BY document_code`);
-  // 외주업체 목록 (거래처 유형이 '외주'인 것만)
-  const [vendors] = await db_query(
-    `SELECT customer_code, customer_name AS vendor_name FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_type = '${CUSTOMER_TYPE.외주}' ORDER BY customer_name`
-  );
 
   res.render("pages/기준정보/공정정보_INS", {
     title: "기준정보 - 공정등록",
     allDocs,
-    vendors,
   });
 };
 
 /** 🆕 등록 처리 */
 export const insertProcess = async (req, res) => {
-  const { process_code, process_name, description, daily_capacity, customer_code, outsource_price } = req.body;
+  const { process_code, process_name, description, daily_capacity } = req.body;
   let { document_ids, document_remarks } = req.body;
 
   if (!process_code || !process_name) {
@@ -73,18 +68,10 @@ export const insertProcess = async (req, res) => {
   await db_query(
     `
       INSERT INTO ${TABLE.TB_PROCESS}
-        (process_code, process_name, description, daily_capacity, customer_code, outsource_price, created_user_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+        (process_code, process_name, description, daily_capacity, created_user_id)
+      VALUES (?, ?, ?, ?, ?)
       `,
-    [
-      process_code,
-      process_name,
-      description,
-      daily_capacity || 0,
-      customer_code || null,
-      outsource_price || null,
-      req?.user?.id ?? "system",
-    ]
+    [process_code, process_name, description, daily_capacity || 0, req?.user?.id ?? "system"]
   );
 
   // 문서 연결 처리
@@ -132,40 +119,26 @@ export const renderProcessUpdate = async (req, res) => {
   // 전체 문서 목록 (연결용)
   const [allDocs] = await db_query(`SELECT * FROM ${TABLE.TB_DOCUMENT} ORDER BY document_code`);
 
-  // 외주업체 목록 (거래처 유형이 '외주'인 것만)
-  const [vendors] = await db_query(
-    `SELECT customer_code, customer_name AS vendor_name FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_type = '${CUSTOMER_TYPE.외주}' ORDER BY customer_name`
-  );
-
   return res.render("pages/기준정보/공정정보_UPD", {
     title: "기준정보 - 공정수정",
     process,
     linkedDocs,
     allDocs,
-    vendors,
   });
 };
 
 /** ✏️ 수정 처리 */
 export const updateProcess = async (req, res) => {
   const { id } = req.params;
-  const { process_name, description, daily_capacity, customer_code, outsource_price } = req.body;
+  const { process_name, description, daily_capacity } = req.body;
 
   await db_query(
     `
       UPDATE ${TABLE.TB_PROCESS}
-      SET process_name=?, description=?, daily_capacity=?, customer_code=?, outsource_price=?, updated_user_id=?
+      SET process_name=?, description=?, daily_capacity=?, updated_user_id=?
       WHERE id=?
       `,
-    [
-      process_name,
-      description,
-      daily_capacity || 0,
-      customer_code || null,
-      outsource_price || null,
-      req?.user?.id ?? "system",
-      id,
-    ]
+    [process_name, description, daily_capacity || 0, req?.user?.id ?? "system", id]
   );
 
   return res.send(`

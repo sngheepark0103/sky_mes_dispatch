@@ -45,8 +45,6 @@
             <th>공정코드</th>
             <th>공정명</th>
             <th>리드타임</th>
-            <th>외주업체</th>
-            <th>외주단가</th>
             <th>세부내용</th>
             <th>등록일</th>
           </tr>
@@ -60,15 +58,13 @@
             <td><%= p.process_code %></td>
             <td><%= p.process_name %></td>
             <td><%= p.daily_capacity || 0 %></td>
-            <td><%= p.vendor_name || '' %></td>
-            <td><%= p.outsource_price ? p.outsource_price.toLocaleString() : 0 %></td>
             <td><%= p.description || '' %></td>
             <td><%= p.created_at ||'' %></td>
           </tr>
           <% }) %>
           <% } else { %>
           <tr>
-            <td colspan="9" class="text-center text-muted">등록된 조립 공정이 없습니다.</td>
+            <td colspan="7" class="text-center text-muted">등록된 조립 공정이 없습니다.</td>
           </tr>
           <% } %>
         </tbody>

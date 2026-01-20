@@ -161,13 +161,8 @@
 
           <!-- 구분 -->
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <% const hasVendor = process_list.find(p => p.process_code === r.process_code)?.customer_code; %>
-            <select class="form-select form-select-sm work-type" <%= !hasVendor ? 'disabled' : '' %>>
-              <option value="사내" <%= r.work_type === '사내' ? 'selected' : '' %>>사내</option>
-              <% if (hasVendor) { %>
-              <% const vendorName = process_list.find(p => p.process_code === r.process_code)?.vendor_name || '외주'; %>
-              <option value="외주" <%= r.work_type === '외주' ? 'selected' : '' %>>외주(<%= vendorName %>)</option>
-              <% } %>
+            <select class="form-select form-select-sm work-type" disabled>
+              <option value="사내" selected>사내</option>
               <% if (isPageBreak) { %>
               <option value="페이지전환" selected>페이지전환</option>
               <% } %>
@@ -231,7 +226,7 @@
       });
     }
 
-    // 공정코드 변경 시 공정명 자동 입력 + 구분(work_type) 처리
+    // 공정코드 변경 시 공정명 자동 입력
     document.addEventListener("change", (e) => {
       if (e.target.classList.contains("process-code")) {
         const row = e.target.closest("tr");
@@ -239,23 +234,6 @@
         const processNameInput = row.querySelector(".process-name");
         if (processNameInput) {
           processNameInput.value = selected ? selected.process_name : "";
-        }
-
-        // 구분(work_type) select 업데이트
-        const workTypeSelect = row.querySelector(".work-type");
-        if (workTypeSelect) {
-          if (selected && selected.customer_code) {
-            // customer_code가 있으면 선택 가능
-            workTypeSelect.disabled = false;
-            workTypeSelect.innerHTML = `
-              <option value="사내">사내</option>
-              <option value="외주">외주(${selected.vendor_name || '외주'})</option>
-            `;
-          } else {
-            // customer_code가 없으면 사내 고정, 선택 불가
-            workTypeSelect.disabled = true;
-            workTypeSelect.innerHTML = `<option value="사내" selected>사내</option>`;
-          }
         }
       }
       if (e.target.classList.contains("tool-code")) {
