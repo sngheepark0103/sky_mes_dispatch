@@ -1,0 +1,226 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<style>
+  /* 기준 불가 컬럼 헤더 */
+  th.not-base {
+    background-color: #fff3cd !important;
+    color: #856404;
+  }
+</style>
+
+<div class="main-content p-4">
+
+  <!-- 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-box-seam fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">원자재</h2>
+    </div>
+    <small class="text-secondary fw-semibold">자재관리 ＞ 원자재</small>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 mb-3 shadow-sm">
+    <form class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">자재코드</label>
+        <input type="text" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">자재명</label>
+        <input type="text" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-6 text-end">
+        <button class="btn btn-primary btn-sm px-4">조회</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ========================= -->
+  <!-- 📋 원자재 현황 (입/출고 기준) -->
+  <!-- ========================= -->
+  <div class="card p-3 shadow-sm mb-5">
+    <h6 class="fw-bold mb-2">원자재 현황</h6>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+      <thead class="table-light">
+        <tr>
+          <th><input type="checkbox"></th>
+          <th>NO</th>
+
+          <th class="not-base">사업</th>
+          <th class="not-base">PO</th>
+
+          <th>자재코드</th>
+          <th>MATERIAL</th>
+
+          <th class="not-base">입/출고 수량</th>
+
+          <th>M TYPE</th>
+          <th>ALLOY</th>
+          <th>TEMPER</th>
+          <th>SPEC(1)</th>
+          <th>SPEC(2)</th>
+          <th>SHAPE</th>
+          <th>UI</th>
+          <th>REMARK</th>
+
+          <th>OD</th>
+          <th>WT</th>
+          <th>T</th>
+          <th>W</th>
+          <th>L</th>
+
+          <th>단위</th>
+          <th class="not-base">실자재 입고일</th>
+          <th class="not-base">자재 TAG</th>
+          <th class="not-base">자재 Lot No</th>
+          <th class="not-base">자재 Location</th>
+          <th class="not-base">비고</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>1</td>
+
+          <td>A사업</td>
+          <td>PO-2024-001</td>
+
+          <td>MAT-AL-001</td>
+          <td>ALUMINUM BAR</td>
+
+          <td class="text-primary fw-semibold">100</td>
+
+          <td>RAW</td>
+          <td>6061</td>
+          <td>T6</td>
+          <td>Ø50</td>
+          <td>-</td>
+          <td>ROUND</td>
+          <td>EA</td>
+          <td>1차 입고</td>
+
+          <td>50</td>
+          <td>12.5</td>
+          <td>-</td>
+          <td>-</td>
+          <td>6000</td>
+
+          <td>EA</td>
+          <td>2024-03-01</td>
+          <td>TAG-001</td>
+          <td>LOT-001</td>
+          <td>WH-A01</td>
+          <td>-</td>
+        </tr>
+
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>2</td>
+
+          <td>A사업</td>
+          <td>PO-2024-002</td>
+
+          <td>MAT-AL-001</td>
+          <td>ALUMINUM BAR</td>
+
+          <td class="text-primary fw-semibold">150</td>
+
+          <td>RAW</td>
+          <td>6061</td>
+          <td>T6</td>
+          <td>Ø50</td>
+          <td>-</td>
+          <td>ROUND</td>
+          <td>EA</td>
+          <td>2차 입고</td>
+
+          <td>50</td>
+          <td>12.5</td>
+          <td>-</td>
+          <td>-</td>
+          <td>6000</td>
+
+          <td>EA</td>
+          <td>2024-03-05</td>
+          <td>TAG-002</td>
+          <td>LOT-002</td>
+          <td>WH-A01</td>
+          <td>-</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+<!-- ========================= -->
+<!-- 📊 원자재 재고현황 (집계 전용) -->
+<!-- ========================= -->
+<div class="card p-3 shadow-sm mt-5">
+  <h6 class="fw-bold mb-2">원자재 재고현황</h6>
+
+  <table class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+    <thead class="table-light">
+      <tr>
+        <th>NO</th>
+
+        <!-- 자재 고유 -->
+        <th>자재코드</th>
+        <th>MATERIAL</th>
+
+        <!-- 집계 -->
+        <th>총 재고</th>
+
+        <!-- 자재 마스터 -->
+        <th>M TYPE</th>
+        <th>ALLOY</th>
+        <th>TEMPER</th>
+        <th>SPEC(1)</th>
+        <th>SPEC(2)</th>
+        <th>SHAPE</th>
+        <th>UI</th>
+
+        <!-- 치수 -->
+        <th>OD</th>
+        <th>WT</th>
+        <th>T</th>
+        <th>W</th>
+        <th>L</th>
+
+        <th>단위</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr>
+        <td>1</td>
+
+        <td>MAT-AL-001</td>
+        <td>ALUMINUM BAR</td>
+
+        <td class="fw-bold text-primary">500</td>
+
+        <td>RAW</td>
+        <td>6061</td>
+        <td>T6</td>
+        <td>Ø50</td>
+        <td>-</td>
+        <td>ROUND</td>
+        <td>EA</td>
+
+        <td>50</td>
+        <td>12.5</td>
+        <td>-</td>
+        <td>-</td>
+        <td>6000</td>
+
+        <td>EA</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+
+</div>

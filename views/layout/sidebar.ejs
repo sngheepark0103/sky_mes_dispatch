@@ -81,7 +81,7 @@
   <div class="menu-item">
     <div class="menu-link">자재관리 <span class="arrow">▸</span></div>
     <div class="submenu">
-      <a href="/materials/raw-stock">원자재관리
+      <a href="/pages/자재관리/원자재관리new">원자재관리
       </a>
       <a href="/materials/sub-stock">부자재관리
       </a>
@@ -226,6 +226,11 @@
   <div class="d-flex align-items-center gap-3">
     <% if (user) { %>
     <span class="fw-semibold text-dark">👋 <%= user.name %> 님, 환영합니다!</span>
+    <!-- 마이페이지 버튼 -->
+    <a href="/users/upd/<%= user.id %>"
+      class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-person-circle"></i> 마이페이지
+    </a>
     <a href="/auth/logout" class="btn btn-outline-danger btn-sm">
       <i class="bi bi-box-arrow-right"></i> 로그아웃
     </a>

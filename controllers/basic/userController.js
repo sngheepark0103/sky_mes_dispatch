@@ -353,24 +353,58 @@ export const updateUser = async (req, res) => {
   const { user_id } = req.params;
   const { user_name, department, position, phone, email, password } = req.body;
 
-  const hashedPassword = await hashPassword(password);
+  // 🔐 보안: 로그인 체크
+  if (!req.session.user) {
+    return res.status(401).send(`
+      <script>
+        alert('로그인이 필요합니다.');
+        location.href='/auth/login';
+      </script>
+    `);
+  }
 
+  // 비밀번호 입력된 경우만 해시
+  let hashedPassword = null;
+  if (password && password.trim() !== "") {
+    hashedPassword = await hashPassword(password);
+  }
+
+  // UPDATE 쿼리 동적 구성 (비밀번호 선택 수정)
   let query = `
-      UPDATE ${TABLE.TB_USER_INFO}
-      SET user_name=?, department=?, position=?, phone=?, email=?, password=?
-      WHERE user_id=?
-      `;
-  const params = [user_name, department, position, phone, email, hashedPassword, user_id];
+    UPDATE ${TABLE.TB_USER_INFO}
+    SET user_name=?,
+        department=?,
+        position=?,
+        phone=?,
+        email=?
+        ${hashedPassword ? ", password=?" : ""}
+    WHERE user_id=?
+  `;
+
+  const params = [
+    user_name,
+    department,
+    position,
+    phone,
+    email,
+    ...(hashedPassword ? [hashedPassword] : []),
+    user_id
+  ];
 
   await db_query(query, params);
 
+  // ✅ 분기 로직
+  const isMyPage = req.session.user.id === user_id;
+  const redirectUrl = isMyPage ? "/" : "/users";
+
   return res.send(`
-      <script>
-        alert('사용자 수정 완료');
-        window.location.href='/users';
-      </script>
-    `);
+    <script>
+      alert('사용자 수정 완료');
+      window.location.href='${redirectUrl}';
+    </script>
+  `);
 };
+
 
 /** 사용자 삭제 */
 export const batchDeleteUsers = async (req, res) => {
