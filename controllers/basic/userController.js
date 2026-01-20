@@ -1,5 +1,6 @@
 ﻿// controllers/basic/userController.js
 import { ACTION, TABLE } from "../../constants/constants.js";
+import { MENU_GROUPS } from "../../constants/menuGroups.js";
 import { db_query } from "../../database/connection.js";
 import { resolveIp } from "../../utils/errorLogger.js";
 import bcrypt from "bcrypt";
@@ -89,165 +90,13 @@ export const renderPermissionPage = async (req, res) => {
   query += " ORDER BY created_at DESC";
   const [rows] = await db_query(query, params);
 
-  /** 사이드바와 동일한 normalize */
-  const normalizeMenuValue = (text) =>
-    (text || "").replace(/[\[\]\s]/g, "").replace(/\s+/g, "").trim();
-
-  /** 🔥 사이드바 기준 메뉴 정의 (최종) */
-  const menuGroups = [
-    {
-      title: "기준정보",
-      items: [
-        "[생산] 제품정보",
-        "[생산] 공정정보",
-        "[생산] BOM정보",
-        "[생산] 라우팅정보",
-        "[조립] 제품정보",
-        "[조립] 공정정보",
-        "[조립] BOM정보",
-        "[조립] 라우팅정보",
-        "자재정보",
-        "설비정보",
-        "사용자정보",
-        "거래처정보",
-        "외주업체정보",
-        "치공구정보",
-        "권한관리",
-        "표준공수관리",
-      ].map(label => ({
-        label,
-        value: normalizeMenuValue(label),
-      })),
-    },
-
-    {
-      title: "자재관리",
-      items: [
-        "원자재관리",
-        "부자재관리",
-        "하드웨어관리",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "영업관리",
-      items: [
-        "예상수주",
-        "[생산] 일반수주",
-        "[조립] 일반수주",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "기술관리",
-      items: [
-        "도면관리대장",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "생산관리",
-      items: [
-        "[생산] 생산지시",
-        "[생산] 실적등록",
-        "[생산] 가공지시현황",
-        "[생산] 품목별 공정진행현황",
-        "[생산] 공정별 진행현황",
-        "[생산] 공정별 생산매출통계",
-        "[생산] 설비 부하율",
-        "[생산] 예상 설비 부하율",
-        "[생산] 일시정지 현황",
-
-        "[조립] 조립지시",
-        "[조립] 조립실적등록",
-        "[조립] 조립지시현황",
-        "[조립] 품목별 공정진행현황",
-        "[조립] 공정별 진행현황",
-        "[조립] 조립 일시정지 현황",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "출하관리",
-      items: [
-        "[생산] 출하등록",
-        "[생산] 출하현황",
-        "[생산] 마감현황",
-        "[조립] 출하등록",
-        "[조립] 출하현황",
-        "[조립] 마감현황",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "재고관리",
-      items: [
-        "[생산] 제품 재고현황",
-        "[조립] 제품 재고현황",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "설비관리",
-      items: [
-        "설비수리점검이력",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "현장단말기",
-      items: [
-        "[생산] 실적등록",
-        "[조립] 실적등록",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "품질관리",
-      items: [
-        "[생산] 불량관리",
-        "[생산] 불량현황",
-        "[조립] 불량관리",
-        "[조립] 불량현황",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "시스템관리",
-      items: [
-        "로그인로그",
-        "에러코드관리",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "SCM관리",
-      items: [
-        "[생산] 외주실적등록",
-        "[생산] 외주실적현황",
-        "[조립] 외주실적등록",
-        "[조립] 외주실적현황",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-
-    {
-      title: "KPI",
-      items: [
-        "설비가동률",
-        "제조리드타임",
-      ].map(label => ({ label, value: normalizeMenuValue(label) })),
-    },
-  ];
-
   return res.render("pages/기준정보/권한관리", {
     title: "기준정보 - 권한관리",
     users: rows,
-    menuGroups,
+    menuGroups: MENU_GROUPS,
     filters: { search_field, keyword },
   });
 };
-
-
 
 export const updateUserMenuPermissions = async (req, res) => {
   const { user_id, menu_permissions } = req.body;
@@ -381,15 +230,7 @@ export const updateUser = async (req, res) => {
     WHERE user_id=?
   `;
 
-  const params = [
-    user_name,
-    department,
-    position,
-    phone,
-    email,
-    ...(hashedPassword ? [hashedPassword] : []),
-    user_id
-  ];
+  const params = [user_name, department, position, phone, email, ...(hashedPassword ? [hashedPassword] : []), user_id];
 
   await db_query(query, params);
 
@@ -404,7 +245,6 @@ export const updateUser = async (req, res) => {
     </script>
   `);
 };
-
 
 /** 사용자 삭제 */
 export const batchDeleteUsers = async (req, res) => {

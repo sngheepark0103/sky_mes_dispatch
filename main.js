@@ -16,6 +16,7 @@ const __dirname = path.dirname(__filename);
 
 import router from "./routes.js";
 import { expressHandler } from "./utils/errorLogger.js";
+import { MENU_GROUPS } from "./constants/menuGroups.js";
 
 dotenv.config();
 const app = express();
@@ -34,6 +35,7 @@ app.use(
 app.use((req, res, next) => {
   res.locals.title = "MES 시스템";
   res.locals.user = req.session.user || null;
+  res.locals.MENU_GROUPS = MENU_GROUPS;
   next();
 });
 
