@@ -319,12 +319,13 @@
 
     <div class="page-top">
       <div class="header-title">Operation Sheet</div>
-      <div class="top-info">
-        <div>Print Date : <%= cur_date %> </div>
-        <div style="text-align:center;">
+              <div style="text-align:center;">
           <!-- 바코드 SVG -->
           <svg id="barcode"></svg>
         </div>
+      <div class="top-info">
+        <div>Print Date : <%= cur_date %> </div>
+
         <div>QTY : <%= item.order.qty %></div>
       </div>
     </div>

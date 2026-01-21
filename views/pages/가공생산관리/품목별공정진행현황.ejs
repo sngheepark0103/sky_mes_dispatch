@@ -294,7 +294,7 @@
           <th>완료공정</th>
           <th>진행률(%)</th>
 
-          <% for (let i = 1; i <= 10; i++) { %>
+          <% for (let i = 1; i <= 20; i++) { %>
           <th>공정 <%= i %></th>
           <% } %>
 
@@ -325,7 +325,7 @@
           <td><%= completedProcesses %></td>
           <td><%= progressRate %>%</td>
 
-          <% for (let i = 0; i < 10; i++) { 
+          <% for (let i = 0; i < 20; i++) { 
                 const proc = item.processes[i];
                 let procClass = 'proc-none';
                 let procName = '-';

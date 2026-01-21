@@ -171,6 +171,7 @@ export const renderProductProcessStatusPage = async (req, res) => {
       ON pp.worker_user_id = u.user_id
     WHERE o.order_state_code >= ${STATE.생산_지시등록}
       AND o.order_state_code < ${STATE.출하_등록}
+      AND pr.process_name != '페이지전환'
   `;
   const params = [];
 
