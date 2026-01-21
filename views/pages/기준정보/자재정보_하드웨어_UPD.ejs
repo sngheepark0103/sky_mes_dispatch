@@ -19,29 +19,18 @@
         <!-- 기본 정보 -->
         <div class="col-md-6">
           <label class="form-label fw-semibold">자재코드</label>
-          <input type="text" class="form-control form-control-sm" value="<%= material.material_code %>" readonly>
+          <input type="text" class="form-control form-control-sm bg-light" value="<%= material.material_code %>" readonly>
         </div>
 
         <div class="col-md-6">
-          <label class="form-label fw-semibold">자재명 *</label>
-          <input type="text" name="material_name" class="form-control form-control-sm" value="<%= material.material_name %>" required>
+          <label class="form-label fw-semibold">MATERIAL *</label>
+          <input type="text" name="material_name" class="form-control form-control-sm" value="<%= material.material_name || '' %>" required>
         </div>
 
-        <!-- 수량/단위 -->
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">수량</label>
-          <input type="number" class="form-control form-control-sm bg-light" value="<%= material.qty || 0 %>" readonly>
-        </div>
-
+        <!-- 단위 -->
         <div class="col-md-6">
           <label class="form-label fw-semibold">단위</label>
           <input type="text" name="unit" class="form-control form-control-sm" value="<%= material.unit || 'EA' %>">
-        </div>
-
-        <!-- 비고 -->
-        <div class="col-md-12">
-          <label class="form-label fw-semibold">비고</label>
-          <input type="text" name="remark" class="form-control form-control-sm" value="<%= material.remark || '' %>">
         </div>
 
         <div class="col-12 text-end mt-4">

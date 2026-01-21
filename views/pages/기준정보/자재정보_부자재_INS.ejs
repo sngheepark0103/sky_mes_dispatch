@@ -23,16 +23,21 @@
         </div>
 
         <div class="col-md-6">
-          <label class="form-label fw-semibold">자재명 *</label>
+          <label class="form-label fw-semibold">MATERIAL *</label>
           <input type="text" name="material_name" class="form-control form-control-sm" required>
         </div>
 
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">M TYPE</label>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">TYPE</label>
           <input type="text" name="m_type" class="form-control form-control-sm">
         </div>
 
-        <div class="col-md-6">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">단위</label>
+          <input type="text" name="unit" class="form-control form-control-sm" value="EA">
+        </div>
+
+        <div class="col-md-4">
           <label class="form-label fw-semibold">유해여부</label>
           <select name="hazardous_yn" class="form-select form-select-sm">
             <option value="N">N</option>
@@ -40,21 +45,14 @@
           </select>
         </div>
 
-        <!-- 수량/단위 -->
         <div class="col-md-6">
-          <label class="form-label fw-semibold">수량</label>
-          <input type="number" class="form-control form-control-sm bg-light" value="0" readonly>
+          <label class="form-label fw-semibold">각 제품의 명칭</label>
+          <input type="text" name="product_name_usage" class="form-control form-control-sm">
         </div>
 
         <div class="col-md-6">
-          <label class="form-label fw-semibold">단위</label>
-          <input type="text" name="unit" class="form-control form-control-sm" value="EA">
-        </div>
-
-        <!-- 기타 -->
-        <div class="col-md-12">
-          <label class="form-label fw-semibold">비고</label>
-          <input type="text" name="remark" class="form-control form-control-sm">
+          <label class="form-label fw-semibold">사용량(L/kg 환산)</label>
+          <input type="text" name="usage_amount" class="form-control form-control-sm">
         </div>
 
         <div class="col-12 text-end mt-4">

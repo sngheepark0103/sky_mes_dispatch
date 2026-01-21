@@ -49,7 +49,7 @@
       <div class="d-flex align-items-center gap-2">
 
         <!-- 📥 엑셀 양식 다운로드 -->
-        <button type="button" class="btn btn-outline-success btn-sm"id="getSampleExceldBtn">
+        <button type="button" class="btn btn-outline-success btn-sm" id="getSampleExceldBtn">
           <i class="bi bi-download me-1"></i>
           엑셀양식 다운로드
         </button>
@@ -125,34 +125,42 @@
   <div class="card p-3 shadow-sm mt-5">
     <h6 class="fw-bold mb-2">부자재 재고현황</h6>
 
-   <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
-    <thead class="table-light">
-      <tr>
-        <th>No</th>
-        <th>자재코드</th>
-        <th>MATERIAL</th>
-        <th>TYPE</th>
-        <th>총 재고</th>
-        <th>단위</th>
-        <th>유해여부</th>
-        <th>각 제품의 명칭</th>
-        <th>사용량 (L / kg 환산)</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>1</td>
-        <td>SUB-CLN-001</td>
-        <td>세척제</td>
-        <td>CHEMICAL</td>
-        <td class="fw-bold text-primary">500</td>
-        <td>L</td>
-        <td>Y</td>
-        <td>알카라인 세척제</td>
-        <td>0.5 L</td>
-      </tr>
-    </tbody>
-  </table>
+    <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
+      <thead class="table-light">
+        <tr>
+          <th>No</th>
+          <th>자재코드</th>
+          <th>MATERIAL</th>
+          <th>TYPE</th>
+          <th>총 재고</th>
+          <th>단위</th>
+          <th>유해여부</th>
+          <th>각 제품의 명칭</th>
+          <th>사용량 (L / kg 환산)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (stockItems && stockItems.length > 0) { %>
+        <% stockItems.forEach((item, index) => { %>
+        <tr>
+          <td><%= index + 1 %></td>
+          <td><%= item.material_code || '-' %></td>
+          <td><%= item.material_name || '-' %></td>
+          <td><%= item.m_type || '-' %></td>
+          <td class="fw-bold text-primary"><%= item.qty || 0 %></td>
+          <td><%= item.unit || '-' %></td>
+          <td><%= item.hazardous_yn || 'N' %></td>
+          <td><%= item.product_name_usage || '-' %></td>
+          <td><%= item.usage_amount || '-' %></td>
+        </tr>
+        <% }); %>
+        <% } else { %>
+        <tr>
+          <td colspan="9" class="text-center text-muted">데이터가 없습니다.</td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table>
 
   </div>
 

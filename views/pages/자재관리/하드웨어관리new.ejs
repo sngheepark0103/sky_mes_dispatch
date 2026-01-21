@@ -31,7 +31,7 @@
         <input type="text" name="material_name" value="" class="form-control form-control-sm" placeholder="예: 볼트">
       </div>
       <div class="col-md-3">
-       
+
       </div>
       <div class="col-md-3 text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
@@ -39,7 +39,7 @@
     </form>
   </div>
 
-    <div class="card p-3 shadow-sm">
+  <div class="card p-3 shadow-sm">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <h6 class="fw-bold mb-0">하드웨어 입/출고 이력</h6>
 
@@ -47,7 +47,7 @@
       <div class="d-flex align-items-center gap-2">
 
         <!-- 📥 엑셀 양식 다운로드 -->
-        <button type="button" class="btn btn-outline-success btn-sm"id="getSampleExceldBtn">
+        <button type="button" class="btn btn-outline-success btn-sm" id="getSampleExceldBtn">
           <i class="bi bi-download me-1"></i>
           엑셀양식 다운로드
         </button>
@@ -66,86 +66,81 @@
         </button>
       </div>
     </div>
-      <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
-        <thead class="table-light">
-         <tr>
-            <th><input type="checkbox" id="checkAll" /></th>
-            <th>No</th>
-            <th class="not-base">사업</th>
-            <th class="not-base">PO</th>
-            <th>MATERIAL</th>
-            <th class="not-base">Description</th>
-            <th class="not-base">자재 TAG</th>
-            <th class="not-base">Lot No</th>
-            <th class="not-base">입/출고 수량</th>
-            <th>단위</th>
-            <th class="not-base">입/출고일</th>
-            <th class="not-base">MFG 업체</th>
-            <th class="not-base">비고</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><input type="checkbox"></td>
-            <td>1</td>
-            <td>A사업</td>
-            <td>PO-2024-201</td>
-            <td>M8 볼트</td>
-            <td>설비 체결용 볼트</td>
-            <td>TAG-HW-001</td>
-            <td>LOT-HW-240301</td>
-            <td class="fw-semibold text-primary">100</td>
-            <td>EA</td>
-            <td>2024-03-01</td>
-            <td>한빛볼트</td>
-            <td>-</td>
-          </tr>
-
-          <tr>
-            <td><input type="checkbox"></td>
-            <td>2</td>
-            <td>A사업</td>
-            <td>PO-2024-202</td>
-            <td>M8 볼트</td>
-            <td>설비 체결용 볼트</td>
-            <td>TAG-HW-001</td>
-            <td>LOT-HW-240305</td>
-            <td class="fw-semibold text-primary">150</td>
-            <td>EA</td>
-            <td>2024-03-05</td>
-            <td>한빛볼트</td>
-            <td>-</td>
-          </tr>
-
-          <tr>
-            <td><input type="checkbox"></td>
-            <td>3</td>
-            <td>A사업</td>
-            <td>PO-2024-203</td>
-            <td>M8 볼트</td>
-            <td>설비 체결용 볼트</td>
-            <td>TAG-HW-001</td>
-            <td>LOT-HW-240310</td>
-            <td class="fw-semibold text-primary">250</td>
-            <td>EA</td>
-            <td>2024-03-10</td>
-            <td>한빛볼트</td>
-            <td>-</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="card p-3 shadow-sm  mt-5">
-    <h6 class="fw-bold mb-0">하드웨어 재고현황</h6>
-    <table id="datatable"
-          class="table table-bordered table-hover align-middle datatable nowrap"
-          style="width:100%;">
+    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
       <thead class="table-light">
         <tr>
-          <th>
-            <input type="checkbox" id="checkAll" />
-          </th>
+          <th><input type="checkbox" id="checkAll" /></th>
+          <th>No</th>
+          <th class="not-base">사업</th>
+          <th class="not-base">PO</th>
+          <th>MATERIAL</th>
+          <th class="not-base">Description</th>
+          <th class="not-base">자재 TAG</th>
+          <th class="not-base">Lot No</th>
+          <th class="not-base">입/출고 수량</th>
+          <th>단위</th>
+          <th class="not-base">입/출고일</th>
+          <th class="not-base">MFG 업체</th>
+          <th class="not-base">비고</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>1</td>
+          <td>A사업</td>
+          <td>PO-2024-201</td>
+          <td>M8 볼트</td>
+          <td>설비 체결용 볼트</td>
+          <td>TAG-HW-001</td>
+          <td>LOT-HW-240301</td>
+          <td class="fw-semibold text-primary">100</td>
+          <td>EA</td>
+          <td>2024-03-01</td>
+          <td>한빛볼트</td>
+          <td>-</td>
+        </tr>
+
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>2</td>
+          <td>A사업</td>
+          <td>PO-2024-202</td>
+          <td>M8 볼트</td>
+          <td>설비 체결용 볼트</td>
+          <td>TAG-HW-001</td>
+          <td>LOT-HW-240305</td>
+          <td class="fw-semibold text-primary">150</td>
+          <td>EA</td>
+          <td>2024-03-05</td>
+          <td>한빛볼트</td>
+          <td>-</td>
+        </tr>
+
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>3</td>
+          <td>A사업</td>
+          <td>PO-2024-203</td>
+          <td>M8 볼트</td>
+          <td>설비 체결용 볼트</td>
+          <td>TAG-HW-001</td>
+          <td>LOT-HW-240310</td>
+          <td class="fw-semibold text-primary">250</td>
+          <td>EA</td>
+          <td>2024-03-10</td>
+          <td>한빛볼트</td>
+          <td>-</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card p-3 shadow-sm  mt-5">
+    <h6 class="fw-bold mb-0">하드웨어 재고현황</h6>
+    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+      <thead class="table-light">
+        <tr>
           <th>No</th>
           <th>MATERIAL</th>
           <th>단위</th>
@@ -153,17 +148,22 @@
         </tr>
       </thead>
       <tbody>
+        <% if (stockItems && stockItems.length > 0) { %>
+        <% stockItems.forEach((item, index) => { %>
         <tr>
-          <td>
-            <input type="checkbox" class="row-check" />
-          </td>
-          <td>1</td>
-          <td>M8 볼트</td>
-          <td>EA</td>
-          <td class="fw-bold text-primary">500</td>
+          <td><%= index + 1 %></td>
+          <td><%= item.material_name || '-' %></td>
+          <td><%= item.unit || '-' %></td>
+          <td class="fw-bold text-primary"><%= item.qty || 0 %></td>
         </tr>
+        <% }); %>
+        <% } else { %>
+        <tr>
+          <td colspan="4" class="text-center text-muted">데이터가 없습니다.</td>
+        </tr>
+        <% } %>
       </tbody>
     </table>
 
-    </div>
+  </div>
 </div>

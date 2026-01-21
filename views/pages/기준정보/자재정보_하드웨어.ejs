@@ -26,8 +26,8 @@
         <input type="text" name="material_code" value="<%= filters?.material_code || '' %>" class="form-control form-control-sm" placeholder="예: HW001">
       </div>
       <div class="col-md-4">
-        <label class="form-label fw-semibold mb-1">자재명</label>
-        <input type="text" name="material_name" value="<%= filters?.material_name || '' %>" class="form-control form-control-sm" placeholder="예: 볼트">
+        <label class="form-label fw-semibold mb-1">MATERIAL</label>
+        <input type="text" name="material_name" value="<%= filters?.material_name || '' %>" class="form-control form-control-sm" placeholder="예: BOLT">
       </div>
       <div class="col-md-4 text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
@@ -48,10 +48,8 @@
             <th><input type="checkbox" id="checkAll" /></th>
             <th>No</th>
             <th>자재코드</th>
-            <th>자재명</th>
-            <th>수량</th>
+            <th>MATERIAL</th>
             <th>단위</th>
-            <th>비고</th>
             <th>등록일</th>
           </tr>
         </thead>
@@ -62,16 +60,14 @@
             <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= m.id %>" /></td>
             <td><%= idx+1 %></td>
             <td><%= m.material_code %></td>
-            <td><%= m.material_name %></td>
-            <td><%= m.qty || 0 %></td>
+            <td><%= m.material_name || '' %></td>
             <td><%= m.unit || '' %></td>
-            <td><%= m.remark || '' %></td>
             <td><%= m.created_at ? new Date(m.created_at).toLocaleDateString('ko-KR') : '' %></td>
           </tr>
           <% }) %>
           <% } else { %>
           <tr>
-            <td colspan="8" class="text-center text-muted">등록된 하드웨어가 없습니다.</td>
+            <td colspan="6" class="text-center text-muted">등록된 하드웨어가 없습니다.</td>
           </tr>
           <% } %>
         </tbody>

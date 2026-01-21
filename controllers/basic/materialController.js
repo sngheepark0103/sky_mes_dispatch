@@ -99,6 +99,8 @@ export const insertMaterial = async (req, res) => {
     qty,
     unit,
     hazardous_yn,
+    product_name_usage,
+    usage_amount,
     remark,
   } = req.body;
 
@@ -121,8 +123,9 @@ export const insertMaterial = async (req, res) => {
         spec, spec2,
         temper, temper_s, temper_e,
         qty, unit, hazardous_yn,
+        product_name_usage, usage_amount,
         remark, created_user_id
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
       `,
       [
         material_code,
@@ -146,6 +149,8 @@ export const insertMaterial = async (req, res) => {
         qty || 0,
         unit || "EA",
         hazardous_yn || "N",
+        product_name_usage || null,
+        usage_amount || null,
         remark || null,
         req?.user?.id ?? "system",
       ]
@@ -215,6 +220,8 @@ export const updateMaterial = async (req, res) => {
     qty,
     unit,
     hazardous_yn,
+    product_name_usage,
+    usage_amount,
     remark,
   } = req.body;
 
@@ -251,6 +258,8 @@ export const updateMaterial = async (req, res) => {
         qty = ?,
         unit = ?,
         hazardous_yn = ?,
+        product_name_usage = ?,
+        usage_amount = ?,
         remark = ?,
         updated_user_id = ?
       WHERE id = ?
@@ -275,6 +284,8 @@ export const updateMaterial = async (req, res) => {
         qty || 0,
         unit || "EA",
         hazardous_yn || "N",
+        product_name_usage || null,
+        usage_amount || null,
         remark || null,
         req?.user?.id ?? "system",
         id,

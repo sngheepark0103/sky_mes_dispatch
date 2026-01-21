@@ -297,40 +297,15 @@ router.get("/documents/download/:id", downloadDocument);
 router.get("/documents/view/:id", viewDocument);
 
 /* ────────────────────────────────
-   📦 자재관리 (신규 추가)
+   자재관리
 ──────────────────────────────── */
+import { renderMaterialStockNewPage } from "./controllers/material/materialStockNewController.js";
+router.get("/material-stock/:type", renderMaterialStockNewPage);
 
-/* 📦 자재관리 - 원자재 재고현황 */
-import {
-  renderRawMaterialPage,
-  deleteRawMaterialHistory,
-  rawstockdownloadSampleExcel,
-} from "./controllers/material/rawMaterialController.js";
-router.get("/materials/raw-stock", renderRawMaterialPage);
-router.post("/materials/raw-stock/delete", deleteRawMaterialHistory);
-router.get("/materials/raw-stock/sample-excel", rawstockdownloadSampleExcel);
-
-/* 📦 자재관리 - 부자재 재고현황 */
-import {
-  renderSubMaterialPage,
-  deleteSubMaterialHistory,
-  substockdownloadSampleExcel,
-} from "./controllers/material/subMaterialController.js";
-router.get("/materials/sub-stock", renderSubMaterialPage);
-router.post("/materials/sub-stock/delete", deleteSubMaterialHistory);
-router.get("/materials/sub-stock/sample-excel", substockdownloadSampleExcel);
-
-/* 📦 자재관리 - 하드웨어 재고현황 */
-import {
-  renderHardwareMaterialPage,
-  deleteHwMaterialHistory,
-  hwstockdownloadSampleExcel,
-} from "./controllers/material/hardwareMaterialController.js";
-router.get("/materials/hw-stock", renderHardwareMaterialPage);
-router.post("/materials/hw-stock/delete", deleteHwMaterialHistory);
-router.get("/materials/hw-stock/sample-excel", hwstockdownloadSampleExcel);
-
-/* 📦 자재관리 - 제품 재고현황 */
+/* ────────────────────────────────
+   재고관리
+──────────────────────────────── */
+/* 재고관리 - 제품 재고현황 */
 import {
   renderProductStockPage,
   getProductStockInHistory,
@@ -341,7 +316,7 @@ router.get("/product-stock", renderProductStockPage);
 router.get("/product-stock/in-history", getProductStockInHistory);
 router.get("/product-stock/out-history", getProductStockOutHistory);
 
-/* 📦 자재관리 - [조립] 제품 재고현황 */
+/* 재고관리 - [조립] 제품 재고현황 */
 import {
   renderAssmProductStockPage,
   getAssmProductStockInHistory,

@@ -48,7 +48,7 @@
       <div class="d-flex align-items-center gap-2">
 
         <!-- 📥 엑셀 양식 다운로드 -->
-        <button type="button" class="btn btn-outline-success btn-sm"id="getSampleExceldBtn">
+        <button type="button" class="btn btn-outline-success btn-sm" id="getSampleExceldBtn">
           <i class="bi bi-download me-1"></i>
           엑셀양식 다운로드
         </button>
@@ -180,72 +180,75 @@
     </table>
   </div>
 
-<!-- ========================= -->
-<!-- 📊 원자재 재고현황 (집계 전용) -->
-<!-- ========================= -->
-<div class="card p-3 shadow-sm mt-5">
-  <h6 class="fw-bold mb-2">원자재 재고현황</h6>
+  <!-- ========================= -->
+  <!-- 📊 원자재 재고현황 (집계 전용) -->
+  <!-- ========================= -->
+  <div class="card p-3 shadow-sm mt-5">
+    <h6 class="fw-bold mb-2">원자재 재고현황</h6>
 
-  <table class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
-    <thead class="table-light">
-      <tr>
-        <th>NO</th>
+    <table class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+      <thead class="table-light">
+        <tr>
+          <th>NO</th>
 
-        <!-- 자재 고유 -->
-        <th>자재코드</th>
-        <th>MATERIAL</th>
+          <!-- 자재 고유 -->
+          <th>자재코드</th>
+          <th>MATERIAL</th>
 
-        <!-- 집계 -->
-        <th>총 재고</th>
+          <!-- 집계 -->
+          <th>총 재고</th>
 
-        <!-- 자재 마스터 -->
-        <th>M TYPE</th>
-        <th>ALLOY</th>
-        <th>TEMPER</th>
-        <th>SPEC(1)</th>
-        <th>SPEC(2)</th>
-        <th>SHAPE</th>
-        <th>UI</th>
+          <!-- 자재 마스터 -->
+          <th>M TYPE</th>
+          <th>ALLOY</th>
+          <th>TEMPER</th>
+          <th>SPEC(1)</th>
+          <th>SPEC(2)</th>
+          <th>SHAPE</th>
+          <th>UI</th>
 
-        <!-- 치수 -->
-        <th>OD</th>
-        <th>WT</th>
-        <th>T</th>
-        <th>W</th>
-        <th>L</th>
+          <!-- 치수 -->
+          <th>OD</th>
+          <th>WT</th>
+          <th>T</th>
+          <th>W</th>
+          <th>L</th>
 
-        <th>단위</th>
-      </tr>
-    </thead>
+          <th>단위</th>
+        </tr>
+      </thead>
 
-    <tbody>
-      <tr>
-        <td>1</td>
-
-        <td>MAT-AL-001</td>
-        <td>ALUMINUM BAR</td>
-
-        <td class="fw-bold text-primary">500</td>
-
-        <td>RAW</td>
-        <td>6061</td>
-        <td>T6</td>
-        <td>Ø50</td>
-        <td>-</td>
-        <td>ROUND</td>
-        <td>EA</td>
-
-        <td>50</td>
-        <td>12.5</td>
-        <td>-</td>
-        <td>-</td>
-        <td>6000</td>
-
-        <td>EA</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
+      <tbody>
+        <% if (stockItems && stockItems.length > 0) { %>
+        <% stockItems.forEach((item, index) => { %>
+        <tr>
+          <td><%= index + 1 %></td>
+          <td><%= item.material_code || '-' %></td>
+          <td><%= item.material_name || '-' %></td>
+          <td class="fw-bold text-primary"><%= item.qty || 0 %></td>
+          <td><%= item.m_type || '-' %></td>
+          <td><%= item.alloy || '-' %></td>
+          <td><%= item.temper || '-' %></td>
+          <td><%= item.spec || '-' %></td>
+          <td><%= item.spec2 || '-' %></td>
+          <td><%= item.shape || '-' %></td>
+          <td><%= item.ui || '-' %></td>
+          <td><%= item.od || '-' %></td>
+          <td><%= item.wt || '-' %></td>
+          <td><%= item.t || '-' %></td>
+          <td><%= item.w || '-' %></td>
+          <td><%= item.l || '-' %></td>
+          <td><%= item.unit || '-' %></td>
+        </tr>
+        <% }); %>
+        <% } else { %>
+        <tr>
+          <td colspan="17" class="text-center text-muted">데이터가 없습니다.</td>
+        </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
 
 
 </div>

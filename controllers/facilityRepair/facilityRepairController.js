@@ -2,6 +2,7 @@ import { db_query } from "../../database/connection.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { TABLE } from "../../constants/constants.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,7 +20,7 @@ export const renderFacilityRepairPage = async (req, res) => {
 
   const [facilities] = await db_query(`
     SELECT id, facility_code, facility_name, facility_type
-    FROM tb_facility
+    FROM ${TABLE.TB_FACILITY}
     ORDER BY facility_code
   `);
 
@@ -28,7 +29,7 @@ export const renderFacilityRepairPage = async (req, res) => {
 
   if (facilityId) {
     const [facilityRows] = await db_query(
-      `SELECT * FROM tb_facility WHERE id = ?`,
+      `SELECT * FROM ${TABLE.TB_FACILITY} WHERE id = ?`,
       [facilityId]
     );
     selectedFacility = facilityRows[0] || null;
@@ -36,7 +37,7 @@ export const renderFacilityRepairPage = async (req, res) => {
     const [checkRows] = await db_query(
       `
       SELECT *
-      FROM tb_facility_repair_check
+      FROM ${TABLE.TB_FACILITY_REPAIR_CHECK}
       WHERE facility_id = ?
       ORDER BY check_datetime DESC
       `,
@@ -129,7 +130,7 @@ export const insertFacilityCheck = async (req, res) => {
     =========================== */
     await db_query(
       `
-      INSERT INTO tb_facility_repair_check
+      INSERT INTO ${TABLE.TB_FACILITY_REPAIR_CHECK}
         (facility_id,
          check_type,
          check_status,
