@@ -1,6 +1,7 @@
 import { TABLE, MATERIAL_TYPE } from "../../constants/constants.js";
 import pool, { db_query } from "../../database/connection.js";
 import { logError } from "../../utils/errorLogger.js";
+import * as XLSX from "xlsx";
 
 /**
  * 자재관리 > 원자재/부자재/하드웨어 관리 (new 버전)
@@ -495,5 +496,325 @@ export const getMaterialListByType = async (req, res) => {
   } catch (err) {
     console.error("❌ 자재 목록 조회 오류", err);
     return res.status(500).json({ success: false, message: "자재 목록 조회 중 오류가 발생했습니다." });
+  }
+};
+
+/**
+ * 엑셀 업로드 (다중 등록)
+ * - 원자재/부자재/하드웨어 각각 다른 헤더 구조
+ * - 모든 항목 유효성 검사 후 일괄 등록 (실패 시 전체 롤백)
+ */
+export const uploadMaterialExcel = async (req, res) => {
+  const { type } = req.params;
+
+  if (!MATERIAL_TYPE_MAP[type]) {
+    return res.status(400).json({ success: false, message: "잘못된 자재 유형입니다." });
+  }
+
+  if (!req.file) {
+    return res.status(400).json({ success: false, message: "엑셀 파일을 선택해주세요." });
+  }
+
+  const materialType = MATERIAL_TYPE_MAP[type];
+  const materialTypeName = type === "raw" ? "원자재" : type === "sub" ? "부자재" : "하드웨어";
+
+  const connection = await pool.getConnection();
+
+  try {
+    // 엑셀 파일 읽기
+    const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
+    const sheetName = workbook.SheetNames[0];
+    const worksheet = workbook.Sheets[sheetName];
+    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+    if (jsonData.length < 2) {
+      return res.status(400).json({ success: false, message: "데이터가 없습니다. (헤더만 있거나 빈 파일)" });
+    }
+
+    // 헤더 제외한 데이터 행
+    const dataRows = jsonData.slice(1).filter((row) => row.some((cell) => cell !== undefined && cell !== ""));
+
+    if (dataRows.length === 0) {
+      return res.status(400).json({ success: false, message: "등록할 데이터가 없습니다." });
+    }
+
+    const userId = req.session?.user?.user_id || "system";
+    const errors = [];
+    const validRows = [];
+
+    // 해당 타입의 자재 목록 조회 (유효성 검사용)
+    const [materialList] = await connection.query(
+      `SELECT material_code FROM ${TABLE.TB_MATERIAL} WHERE material_type = ?`,
+      [materialType]
+    );
+    const validMaterialCodes = new Set(materialList.map((m) => m.material_code));
+
+    // 엑셀 헤더 매핑 (타입별)
+    const headerMappings = {
+      raw: [
+        "material_code",
+        "io_qty",
+        "io_dt",
+        "biz_name",
+        "po_no",
+        "material_tag",
+        "lot_no",
+        "material_location",
+        "mfg_vendor",
+        "remark",
+      ],
+      sub: [
+        "material_code",
+        "io_qty",
+        "io_dt",
+        "biz_name",
+        "po_no",
+        "description",
+        "lot_no",
+        "mfg_vendor",
+        "mfg_date",
+        "shelf_life",
+        "expire_date",
+        "remark",
+      ],
+      hw: [
+        "material_code",
+        "io_qty",
+        "io_dt",
+        "biz_name",
+        "po_no",
+        "description",
+        "material_tag",
+        "lot_no",
+        "mfg_vendor",
+        "remark",
+      ],
+    };
+
+    const headerMap = headerMappings[type];
+
+    // 각 행 유효성 검사
+    for (let i = 0; i < dataRows.length; i++) {
+      const row = dataRows[i];
+      const rowNum = i + 2; // 엑셀에서 실제 행 번호 (헤더 = 1행)
+      const rowErrors = [];
+
+      // 행 데이터를 객체로 변환
+      const rowData = {};
+      headerMap.forEach((key, idx) => {
+        rowData[key] = row[idx] !== undefined ? String(row[idx]).trim() : null;
+      });
+
+      // 필수값 검사: 자재코드
+      if (!rowData.material_code) {
+        rowErrors.push("자재코드 누락");
+      } else if (!validMaterialCodes.has(rowData.material_code)) {
+        rowErrors.push(`자재코드(${rowData.material_code})가 ${materialTypeName}에 존재하지 않음`);
+      }
+
+      // 필수값 검사: 수량
+      if (!rowData.io_qty && rowData.io_qty !== 0) {
+        rowErrors.push("수량 누락");
+      } else {
+        const qty = parseInt(rowData.io_qty);
+        if (isNaN(qty)) {
+          rowErrors.push("수량이 숫자가 아님");
+        } else {
+          rowData.io_qty = qty;
+        }
+      }
+
+      // 필수값 검사: 일자
+      if (!rowData.io_dt) {
+        rowErrors.push("일자 누락");
+      } else {
+        // 날짜 파싱 (YYYY.MM.DD 또는 YYYY-MM-DD 또는 엑셀 숫자)
+        let parsedDate = null;
+        if (typeof row[2] === "number") {
+          // 엑셀 날짜 숫자
+          parsedDate = XLSX.SSF.parse_date_code(row[2]);
+          if (parsedDate) {
+            rowData.io_dt = `${parsedDate.y}-${String(parsedDate.m).padStart(2, "0")}-${String(parsedDate.d).padStart(
+              2,
+              "0"
+            )}`;
+          }
+        } else {
+          const dateStr = String(rowData.io_dt).replace(/\./g, "-");
+          const dateMatch = dateStr.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+          if (dateMatch) {
+            rowData.io_dt = `${dateMatch[1]}-${String(dateMatch[2]).padStart(2, "0")}-${String(dateMatch[3]).padStart(
+              2,
+              "0"
+            )}`;
+          } else {
+            rowErrors.push("일자 형식 오류 (YYYY.MM.DD 또는 YYYY-MM-DD)");
+          }
+        }
+      }
+
+      // 부자재: MFG DATE, EXPIRE DATE 파싱
+      if (type === "sub") {
+        if (rowData.mfg_date) {
+          const mfgIdx = headerMap.indexOf("mfg_date");
+          if (typeof row[mfgIdx] === "number") {
+            const parsed = XLSX.SSF.parse_date_code(row[mfgIdx]);
+            if (parsed) {
+              rowData.mfg_date = `${parsed.y}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(
+                2,
+                "0"
+              )}`;
+            }
+          } else {
+            const dateStr = String(rowData.mfg_date).replace(/\./g, "-");
+            const match = dateStr.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+            if (match) {
+              rowData.mfg_date = `${match[1]}-${String(match[2]).padStart(2, "0")}-${String(match[3]).padStart(
+                2,
+                "0"
+              )}`;
+            } else {
+              rowData.mfg_date = null;
+            }
+          }
+        }
+        if (rowData.expire_date) {
+          const expIdx = headerMap.indexOf("expire_date");
+          if (typeof row[expIdx] === "number") {
+            const parsed = XLSX.SSF.parse_date_code(row[expIdx]);
+            if (parsed) {
+              rowData.expire_date = `${parsed.y}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(
+                2,
+                "0"
+              )}`;
+            }
+          } else {
+            const dateStr = String(rowData.expire_date).replace(/\./g, "-");
+            const match = dateStr.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+            if (match) {
+              rowData.expire_date = `${match[1]}-${String(match[2]).padStart(2, "0")}-${String(match[3]).padStart(
+                2,
+                "0"
+              )}`;
+            } else {
+              rowData.expire_date = null;
+            }
+          }
+        }
+      }
+
+      if (rowErrors.length > 0) {
+        errors.push({ row: rowNum, errors: rowErrors });
+      } else {
+        validRows.push(rowData);
+      }
+    }
+
+    // 유효성 검사 실패 시 에러 반환
+    if (errors.length > 0) {
+      const errorMessages = errors.map((e) => `${e.row}행: ${e.errors.join(", ")}`).join("\n");
+      return res.status(400).json({
+        success: false,
+        message: `유효성 검사 실패:\n${errorMessages}`,
+        errors: errors,
+      });
+    }
+
+    // 트랜잭션 시작
+    await connection.beginTransaction();
+
+    // 출고(음수)인 경우 재고 유효성 검사
+    // 동일 자재코드의 모든 출고량 합계와 현재 재고를 비교
+    const stockChanges = {};
+    for (const rowData of validRows) {
+      if (!stockChanges[rowData.material_code]) {
+        stockChanges[rowData.material_code] = 0;
+      }
+      stockChanges[rowData.material_code] += rowData.io_qty;
+    }
+
+    for (const [materialCode, totalChange] of Object.entries(stockChanges)) {
+      const [currentStock] = await connection.query(`SELECT qty FROM ${TABLE.TB_MATERIAL} WHERE material_code = ?`, [
+        materialCode,
+      ]);
+
+      if (currentStock.length === 0) {
+        await connection.rollback();
+        return res.status(400).json({
+          success: false,
+          message: `자재코드(${materialCode})가 존재하지 않습니다.`,
+        });
+      }
+
+      const currentQty = currentStock[0].qty || 0;
+      const newQty = currentQty + totalChange;
+
+      if (newQty < 0) {
+        await connection.rollback();
+        return res.status(400).json({
+          success: false,
+          message: `자재(${materialCode}) 재고 부족. 현재 재고: ${currentQty}, 변경 후 예상 재고: ${newQty}`,
+        });
+      }
+    }
+
+    // 모든 행 INSERT
+    for (const rowData of validRows) {
+      // tb_material_in_out_history INSERT
+      const insertQuery = `
+        INSERT INTO ${TABLE.TB_MATERIAL_IN_OUT_HISTORY}
+        (material_code, io_qty, io_dt, biz_name, po_no, description, material_tag,
+         lot_no, material_location, mfg_date, shelf_life, expire_date, mfg_vendor, remark, created_user_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `;
+
+      await connection.query(insertQuery, [
+        rowData.material_code,
+        rowData.io_qty,
+        rowData.io_dt,
+        rowData.biz_name || null,
+        rowData.po_no || null,
+        rowData.description || null,
+        rowData.material_tag || null,
+        rowData.lot_no || null,
+        rowData.material_location || null,
+        rowData.mfg_date || null,
+        rowData.shelf_life || null,
+        rowData.expire_date || null,
+        rowData.mfg_vendor || null,
+        rowData.remark || null,
+        userId,
+      ]);
+
+      // tb_material qty 업데이트
+      await connection.query(
+        `UPDATE ${TABLE.TB_MATERIAL} SET qty = qty + ?, updated_at = NOW(), updated_user_id = ? WHERE material_code = ?`,
+        [rowData.io_qty, userId, rowData.material_code]
+      );
+    }
+
+    await connection.commit();
+
+    return res.json({
+      success: true,
+      message: `${validRows.length}건의 입/출고 등록이 완료되었습니다.`,
+    });
+  } catch (err) {
+    await connection.rollback();
+    console.error("❌ 엑셀 업로드 오류", err);
+
+    await logError({
+      error_code: "MATERIAL_EXCEL_UPLOAD_ERROR",
+      error_message: err.message,
+      user_id: req.session?.user?.user_id,
+      stack: err.stack,
+    });
+
+    return res.status(500).json({
+      success: false,
+      message: "엑셀 업로드 중 오류가 발생했습니다: " + err.message,
+    });
+  } finally {
+    connection.release();
   }
 };

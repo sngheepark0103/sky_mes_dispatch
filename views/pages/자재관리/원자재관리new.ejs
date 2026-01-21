@@ -55,6 +55,7 @@
         </button>
 
         <!-- 📤 엑셀 업로드 -->
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display: none;">
         <button type="button" class="btn btn-success btn-sm" id="excelUploadBtn">
           <i class="bi bi-upload me-1"></i>
           엑셀 업로드
@@ -140,7 +141,7 @@
           <td><%= item.material_tag || '-' %></td>
           <td><%= item.lot_no || '-' %></td>
           <td><%= item.material_location || '-' %></td>
-          <td><%= item.remark || '-' %></td>
+          <td class="text-start"><%= item.remark || '-' %></td>
         </tr>
         <% }); %>
         <% } else { %>
@@ -235,6 +236,67 @@
       checkAll.addEventListener('change', function() {
         const checkboxes = document.querySelectorAll('.row-checkbox');
         checkboxes.forEach(cb => cb.checked = this.checked);
+      });
+    }
+
+    // 엑셀 양식 다운로드 버튼
+    const sampleExcelBtn = document.getElementById('getSampleExceldBtn');
+    if (sampleExcelBtn) {
+      sampleExcelBtn.addEventListener('click', function() {
+        const link = document.createElement('a');
+        link.href = '/resources/xlsx/원자재_업로드_양식.xlsx';
+        link.download = '원자재_업로드_양식.xlsx';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      });
+    }
+
+    // 엑셀 업로드 버튼
+    const excelUploadBtn = document.getElementById('excelUploadBtn');
+    const excelFileInput = document.getElementById('excelFileInput');
+    if (excelUploadBtn && excelFileInput) {
+      excelUploadBtn.addEventListener('click', function() {
+        excelFileInput.click();
+      });
+
+      excelFileInput.addEventListener('change', async function() {
+        const file = this.files[0];
+        if (!file) return;
+
+        if (!confirm(`"${file.name}" 파일을 업로드하시겠습니까?`)) {
+          this.value = '';
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+          excelUploadBtn.disabled = true;
+          excelUploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>업로드 중...';
+
+          const response = await fetch(`/material-stock/${materialType}/upload-excel`, {
+            method: 'POST',
+            body: formData
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            alert(result.message);
+            window.location.reload();
+          } else {
+            alert(result.message || '업로드에 실패했습니다.');
+          }
+        } catch (err) {
+          console.error('엑셀 업로드 오류:', err);
+          alert('엑셀 업로드 중 오류가 발생했습니다.');
+        } finally {
+          excelUploadBtn.disabled = false;
+          excelUploadBtn.innerHTML = '<i class="bi bi-upload me-1"></i>엑셀 업로드';
+          excelFileInput.value = '';
+        }
       });
     }
 

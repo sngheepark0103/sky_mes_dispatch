@@ -305,6 +305,7 @@ import {
   insertMaterialInOut,
   deleteMaterialInOut,
   getMaterialListByType,
+  uploadMaterialExcel,
 } from "./controllers/material/materialStockNewController.js";
 
 router.get("/material-stock/:type", renderMaterialStockNewPage);
@@ -312,6 +313,7 @@ router.get("/material-stock/:type/insert", renderMaterialInOutInsertPage);
 router.post("/material-stock/:type/inout", insertMaterialInOut);
 router.post("/material-stock/:type/inout/delete", deleteMaterialInOut);
 router.get("/material-stock/:type/materials", getMaterialListByType);
+router.post("/material-stock/:type/upload-excel", upload.single("file"), uploadMaterialExcel);
 
 /* ────────────────────────────────
    재고관리
