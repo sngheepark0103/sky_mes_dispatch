@@ -6,7 +6,10 @@ export const TABLE = {
   TB_DEFECT_TYPE: "tb_defect_type", // 불량 유형 (가공/생산용)
 
   TB_PRODUCT: "tb_product", // 제품 정보
+
   TB_MATERIAL: "tb_material", // 자재 정보
+  TB_MATERIAL_IN_OUT_HISTORY: "tb_material_in_out_history", // 자재 입출고 이력
+
   TB_PROCESS: "tb_process", // 공정 정보
   TB_CUSTOMER_INFO: "tb_customer_info", // 거래처 정보
   TB_FACILITY: "tb_facility", // 설비 정보
@@ -48,10 +51,6 @@ export const TABLE = {
   TB_ASSM_PRODUCT_STOCK_OUT_HISTORY: "tb_assm_product_stock_out_history", // 조립 제품 재고 출고 이력
 
   TB_PAUSE_HISTORY: "tb_pause_history", // 일시정지 현황
-
-  TB_MATERIAL_RAW_STOCK: "tb_material_raw_stock", // 원자재관리
-  TB_MATERIAL_SUB_STOCK: "tb_material_sub_stock", // 부자재
-  TB_MATERIAL_HW_STOCK: "tb_material_hw_stock", // 하드웨어
 
   TB_TOOL: "tb_tool", // 치공구 정보
 };

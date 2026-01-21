@@ -1,0 +1,160 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<style>
+  /* readonly 필드 스타일 - 입력 불가 표시 */
+  .form-control[readonly] {
+    background-color: #e9ecef !important;
+    color: #6c757d;
+    cursor: not-allowed;
+  }
+</style>
+
+<div class="main-content p-4">
+
+  <!-- 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-plus-circle fs-4 text-primary"></i>
+      <h2 class="fw-bold mb-0 text-dark">하드웨어 입/출고 등록</h2>
+    </div>
+    <small class="text-secondary fw-semibold">자재관리 ＞ 하드웨어 ＞ 입/출고 등록</small>
+  </div>
+
+  <!-- 등록 폼 -->
+  <div class="card p-4 shadow-sm">
+    <form id="inOutForm">
+      <input type="hidden" name="materialType" value="<%= materialType %>">
+
+      <!-- 자재 선택 -->
+      <div class="row mb-3">
+        <div class="col-md-8">
+          <label class="form-label fw-semibold">자재 선택 <span class="text-danger">*</span></label>
+          <select name="material_code" id="materialSelect" class="form-select" required>
+            <option value="">-- 자재 선택 --</option>
+            <% materialList.forEach(mat => { %>
+            <option value="<%= mat.material_code %>" data-name="<%= mat.material_name %>" data-unit="<%= mat.unit %>">
+              <%= mat.material_code %> - <%= mat.material_name %>
+            </option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">단위</label>
+          <input type="text" id="unitDisplay" class="form-control" readonly>
+        </div>
+      </div>
+
+      <hr class="my-4">
+
+      <!-- 입/출고 정보 (not-base 항목) -->
+      <h6 class="fw-bold mb-3 text-primary">입/출고 정보</h6>
+
+      <div class="row mb-3">
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">입/출고 수량 <span class="text-danger">*</span></label>
+          <input type="number" name="io_qty" class="form-control" step="1" required placeholder="입고(+) / 출고(-)">
+          <small class="text-muted">입고는 양수, 출고는 음수로 입력 (정수)</small>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">입/출고일</label>
+          <input type="date" name="io_dt" class="form-control" value="<%= new Date().toISOString().split('T')[0] %>">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">사업</label>
+          <input type="text" name="biz_name" class="form-control" placeholder="예: A사업">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">PO 번호</label>
+          <input type="text" name="po_no" class="form-control" placeholder="예: PO-2024-201">
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Description</label>
+          <input type="text" name="description" class="form-control" placeholder="설명">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">자재 TAG</label>
+          <input type="text" name="material_tag" class="form-control" placeholder="예: TAG-HW-001">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Lot No</label>
+          <input type="text" name="lot_no" class="form-control" placeholder="예: LOT-HW-240301">
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">MFG 업체</label>
+          <input type="text" name="mfg_vendor" class="form-control" placeholder="제조 업체명">
+        </div>
+        <div class="col-md-8">
+          <label class="form-label fw-semibold">비고</label>
+          <input type="text" name="remark" class="form-control" placeholder="추가 메모">
+        </div>
+      </div>
+
+      <!-- 버튼 영역 -->
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <a href="/material-stock/<%= materialType %>" class="btn btn-secondary">취소</a>
+        <button type="submit" class="btn btn-primary">등록</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const materialSelect = document.getElementById('materialSelect');
+
+    // 자재 선택 시 상세정보 표시
+    materialSelect.addEventListener('change', function() {
+      const opt = this.options[this.selectedIndex];
+      document.getElementById('unitDisplay').value = opt.dataset.unit || '';
+    });
+
+    // 폼 제출
+    document.getElementById('inOutForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      const formData = new FormData(this);
+      const data = Object.fromEntries(formData.entries());
+      const materialType = data.materialType;
+      delete data.materialType;
+
+      if (!data.material_code) {
+        alert('자재를 선택해주세요.');
+        return;
+      }
+
+      if (!data.io_qty || parseFloat(data.io_qty) === 0) {
+        alert('입/출고 수량을 입력해주세요.');
+        return;
+      }
+
+      try {
+        const response = await fetch(`/material-stock/${materialType}/inout`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert(result.message);
+          window.location.href = `/material-stock/${materialType}`;
+        } else {
+          alert(result.message || '등록에 실패했습니다.');
+        }
+      } catch (err) {
+        console.error('등록 오류:', err);
+        alert('등록 중 오류가 발생했습니다.');
+      }
+    });
+  });
+</script>

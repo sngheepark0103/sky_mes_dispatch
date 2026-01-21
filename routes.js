@@ -299,8 +299,19 @@ router.get("/documents/view/:id", viewDocument);
 /* ────────────────────────────────
    자재관리
 ──────────────────────────────── */
-import { renderMaterialStockNewPage } from "./controllers/material/materialStockNewController.js";
+import {
+  renderMaterialStockNewPage,
+  renderMaterialInOutInsertPage,
+  insertMaterialInOut,
+  deleteMaterialInOut,
+  getMaterialListByType,
+} from "./controllers/material/materialStockNewController.js";
+
 router.get("/material-stock/:type", renderMaterialStockNewPage);
+router.get("/material-stock/:type/insert", renderMaterialInOutInsertPage);
+router.post("/material-stock/:type/inout", insertMaterialInOut);
+router.post("/material-stock/:type/inout/delete", deleteMaterialInOut);
+router.get("/material-stock/:type/materials", getMaterialListByType);
 
 /* ────────────────────────────────
    재고관리

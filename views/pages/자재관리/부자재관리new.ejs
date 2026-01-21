@@ -22,17 +22,18 @@
 
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/materials">
+    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/material-stock/<%= materialType %>">
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">자재코드</label>
-        <input type="text" name="material_code" class="form-control form-control-sm">
+        <input type="text" name="material_code" class="form-control form-control-sm" value="<%= searchParams?.material_code || '' %>" placeholder="예: SUB-001">
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">자재명</label>
-        <input type="text" name="material_name" class="form-control form-control-sm">
+        <input type="text" name="material_name" class="form-control form-control-sm" value="<%= searchParams?.material_name || '' %>" placeholder="예: 세척제">
       </div>
       <div class="col-md-3"></div>
       <div class="col-md-3 text-end">
+        <button type="button" class="btn btn-outline-secondary btn-sm px-3 me-2" onclick="location.href='/material-stock/<%= materialType %>'">초기화</button>
         <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
       </div>
     </form>
@@ -60,7 +61,7 @@
           엑셀 업로드
         </button>
 
-        <a href="" class="btn btn-success btn-sm px-3">등록</a>
+        <a href="/material-stock/<%= materialType %>/insert" class="btn btn-success btn-sm px-3">등록</a>
         <!-- 🗑 선택 삭제 -->
         <button type="button" class="btn btn-outline-danger btn-sm" id="deleteSelectedBtn">
           <i class="bi bi-trash me-1"></i>
@@ -72,6 +73,7 @@
     <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
       <thead class="table-light">
         <tr>
+          <th><input type="checkbox" id="checkAll"></th>
           <th>No</th>
           <th class="not-base">사업</th>
           <th class="not-base">PO</th>
@@ -94,27 +96,36 @@
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td>1</td>
-          <td>A사업</td>
-          <td>PO-2024-101</td>
-          <td>SUB-CLN-001</td>
-          <td>세척제</td>
-          <td>설비 세척용</td>
-          <td>CHEMICAL</td>
-          <td>LOT-240301</td>
-          <td class="fw-semibold text-primary">100</td>
-          <td>L</td>
-          <td>2024-03-01</td>
-          <td>2024-02-20</td>
-          <td>12개월</td>
-          <td>2025-02-20</td>
-          <td>ABC케미칼</td>
-          <td>Y</td>
-          <td>알카라인 세척제</td>
-          <td>0.5 L</td>
-          <td>-</td>
+        <% if (historyItems && historyItems.length > 0) { %>
+        <% historyItems.forEach((item, index) => { %>
+        <tr data-id="<%= item.id %>">
+          <td><input type="checkbox" class="row-checkbox" value="<%= item.id %>"></td>
+          <td><%= index + 1 %></td>
+          <td><%= item.biz_name || '-' %></td>
+          <td><%= item.po_no || '-' %></td>
+          <td><%= item.material_code || '-' %></td>
+          <td><%= item.material_name || '-' %></td>
+          <td><%= item.description || '-' %></td>
+          <td><%= item.m_type || '-' %></td>
+          <td><%= item.lot_no || '-' %></td>
+          <td class="<%= item.io_qty >= 0 ? 'text-primary' : 'text-danger' %> fw-semibold"><%= parseInt(item.io_qty) %></td>
+          <td><%= item.unit || '-' %></td>
+          <td><%= item.io_dt ? new Date(item.io_dt).toLocaleDateString('ko-KR') : '-' %></td>
+          <td><%= item.mfg_date ? new Date(item.mfg_date).toLocaleDateString('ko-KR') : '-' %></td>
+          <td><%= item.shelf_life || '-' %></td>
+          <td><%= item.expire_date ? new Date(item.expire_date).toLocaleDateString('ko-KR') : '-' %></td>
+          <td><%= item.mfg_vendor || '-' %></td>
+          <td><%= item.hazardous_yn || 'N' %></td>
+          <td><%= item.product_name_usage || '-' %></td>
+          <td><%= item.usage_amount || '-' %></td>
+          <td><%= item.remark || '-' %></td>
         </tr>
+        <% }); %>
+        <% } else { %>
+        <tr>
+          <td colspan="20" class="text-center text-muted">데이터가 없습니다.</td>
+        </tr>
+        <% } %>
       </tbody>
     </table>
   </div>
@@ -165,3 +176,61 @@
   </div>
 
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const materialType = '<%= materialType %>';
+
+    // 전체 선택 체크박스
+    const checkAll = document.getElementById('checkAll');
+    if (checkAll) {
+      checkAll.addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('.row-checkbox');
+        checkboxes.forEach(cb => cb.checked = this.checked);
+      });
+    }
+
+    // 선택 삭제 버튼
+    const deleteBtn = document.getElementById('deleteSelectedBtn');
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', async function() {
+        const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+
+        if (checkedBoxes.length === 0) {
+          alert('삭제할 항목을 선택해주세요.');
+          return;
+        }
+
+        if (!confirm(`선택한 ${checkedBoxes.length}건을 삭제하시겠습니까?\n(재고 수량도 함께 복원됩니다.)`)) {
+          return;
+        }
+
+        const ids = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+
+        try {
+          const response = await fetch(`/material-stock/${materialType}/inout/delete`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              ids
+            })
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            alert(result.message);
+            window.location.reload();
+          } else {
+            alert(result.message || '삭제에 실패했습니다.');
+          }
+        } catch (err) {
+          console.error('삭제 오류:', err);
+          alert('삭제 중 오류가 발생했습니다.');
+        }
+      });
+    }
+  });
+</script>
