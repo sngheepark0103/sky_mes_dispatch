@@ -608,20 +608,7 @@ router.get("/production-pause-history", renderproductionPauseHistoryPage);
 import { renderassemblyPauseHistoryPage } from "./controllers/assembly/assemblypauseHistoryController.js";
 router.get("/assembly-pause-history", renderassemblyPauseHistoryPage);
 
-router.get("/test_111", (req, res) => {
-  res.render("pages/현장단말기/생산실적등록_origin");
-});
-router.get("/test_222", (req, res) => {
-  res.render("pages/가공생산관리/생산실적등록(다중)_origin");
-});
 
-router.get("/test_333", (req, res) => {
-  res.render("pages/가공생산관리/설비부하율_origin");
-});
-
-router.get("/test_4", (req, res) => {
-  res.render("pages/가공생산관리/생산일시정지현황");
-});
 
 // ==================== 품질관리 - 생산 불량관리 ====================
 import {
@@ -720,5 +707,26 @@ router.post("/assm-outsourcing/receive", registerAssmOutsourceReceive);
 /* 조립 외주실적현황 */
 router.get("/assm-outsourcing-status", renderAssmOutsourcingStatusPage);
 router.get("/assm-outsourcing-status/list", fetchAssmOutsourcingStatusList);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+router.get("/customer-summary", (req, res) => {
+  res.render("pages/영업관리/고객별매출집계");
+});
+
+router.get("/outsource-summary", (req, res) => {
+  res.render("pages/영업관리/외주별매입집계");
+});
 
 export default router;

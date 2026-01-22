@@ -1,0 +1,231 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<%
+  const customerList = [
+    // 🔥 KAI – 전체 매출의 약 80%
+    { customer_code:'C001', customer_name:'KAI', order_count:120, qty_sum:42000, sales:8000000000, avg_price:190476, last_order_date:'2026-01-20', sales_manager:'김항공' },
+
+    // 나머지 20% – 항공/방산 업체 분산
+    { customer_code:'C002', customer_name:'한화에어로스페이스', order_count:22, qty_sum:6800, sales:420000000, avg_price:61764, last_order_date:'2026-01-18', sales_manager:'이방산' },
+    { customer_code:'C003', customer_name:'LIG넥스원', order_count:18, qty_sum:5400, sales:360000000, avg_price:66666, last_order_date:'2026-01-17', sales_manager:'박유도' },
+    { customer_code:'C004', customer_name:'현대로템(방산)', order_count:15, qty_sum:5100, sales:300000000, avg_price:58823, last_order_date:'2026-01-16', sales_manager:'정기동' },
+    { customer_code:'C005', customer_name:'대한항공 항공우주', order_count:14, qty_sum:4800, sales:280000000, avg_price:58333, last_order_date:'2026-01-15', sales_manager:'오항공' },
+    { customer_code:'C006', customer_name:'한국항공우주산업 협력사A', order_count:12, qty_sum:3600, sales:210000000, avg_price:58333, last_order_date:'2026-01-14', sales_manager:'윤협력' },
+    { customer_code:'C007', customer_name:'한국항공우주산업 협력사B', order_count:11, qty_sum:3300, sales:190000000, avg_price:57575, last_order_date:'2026-01-13', sales_manager:'윤협력' },
+    { customer_code:'C008', customer_name:'항공우주정밀', order_count:9, qty_sum:2800, sales:160000000, avg_price:57142, last_order_date:'2026-01-12', sales_manager:'신정밀' },
+    { customer_code:'C009', customer_name:'방산테크', order_count:8, qty_sum:2500, sales:140000000, avg_price:56000, last_order_date:'2026-01-11', sales_manager:'최방산' },
+    { customer_code:'C010', customer_name:'에어로시스템즈', order_count:7, qty_sum:2200, sales:120000000, avg_price:54545, last_order_date:'2026-01-10', sales_manager:'한시스템' },
+    { customer_code:'C011', customer_name:'항공소재연구소', order_count:6, qty_sum:1900, sales:100000000, avg_price:52631, last_order_date:'2026-01-09', sales_manager:'문소재' }
+  ];
+%>
+
+
+
+<style>
+  .chart-axis-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #6c757d;
+  }
+</style>
+
+<div class="main-content p-4">
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-success-subtle">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-people-fill fs-4 text-success"></i>
+      <h2 class="fw-bold mb-0 text-dark">고객별 매출 집계 레포트</h2>
+    </div>
+    <small class="text-secondary fw-semibold">영업관리 ＞ 고객별 매출 집계</small>
+  </div>
+
+  <!-- 🔍 검색 필터 (퍼블리싱용) -->
+  <div class="card p-3 shadow-sm mb-3">
+    <form class="row g-2 align-items-end">
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">고객사</label>
+<select id="customerFilter" class="form-select form-select-sm">
+  <option value="전체">전체</option>
+  <% customerList.forEach(c => { %>
+    <option value="<%= c.customer_name %>">
+      <%= c.customer_name %>
+    </option>
+  <% }) %>
+</select>
+
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">기간기준</label>
+        <select class="form-select form-select-sm">
+          <option>출하일</option>
+          <option>납기일</option>
+          <option>계산서 발행일</option>
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기간</label>
+        <div class="d-flex">
+          <input type="date" class="form-control form-control-sm me-2">
+          <span class="me-2">~</span>
+          <input type="date" class="form-control form-control-sm">
+        </div>
+      </div>
+
+      <div class="col-auto ms-auto">
+        <button type="button" id="resetChartBtn" class="btn btn-outline-secondary btn-sm me-2">
+          전체 고객 보기
+        </button>
+        <button type="button" class="btn btn-success btn-sm px-4">
+          <i class="bi bi-search me-1"></i> 조회
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- 📊 고객별 매출 그래프 -->
+  <div class="card p-3 shadow-sm mb-4">
+    <div class="d-flex justify-content-between mb-2 px-2">
+      <span class="chart-axis-label">오더 건수 / 출하 수량</span>
+      <span class="chart-axis-label">매출액 (원)</span>
+    </div>
+    <canvas id="customerSalesChart" height="300"></canvas>
+  </div>
+
+  <!-- 📋 고객별 매출 집계 테이블 -->
+  <div class="card p-3 shadow-sm">
+    <h6 class="fw-bold mb-3">고객별 매출 상세</h6>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
+      <thead class="table-light">
+        <tr>
+          <th></th>
+          <th>고객코드</th>
+          <th>고객명</th>
+          <th>오더 건수</th>
+          <th>출하 수량</th>
+          <th>매출액</th>
+          <th>평균 단가</th>
+          <th>최근 거래일</th>
+          <th>담당 영업</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% customerList.forEach(c => { %>
+        <tr>
+          <td></td>
+          <td><%= c.customer_code %></td>
+          <td class="fw-semibold"><%= c.customer_name %></td>
+          <td><%= c.order_count %></td>
+          <td><%= c.qty_sum %></td>
+          <td class="fw-bold text-success"><%= c.sales.toLocaleString() %></td>
+          <td><%= c.avg_price.toLocaleString() %></td>
+          <td><%= c.last_order_date %></td>
+          <td><%= c.sales_manager %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+  // 🔥 EJS → JS 데이터 전달
+  const allCustomers = <%- JSON.stringify(customerList) %>;
+  let filteredCustomers = [...allCustomers];
+
+  let hiddenSet = new Set();
+  let chart;
+
+function buildChartData() {
+  const filtered = filteredCustomers.filter(
+    v => !hiddenSet.has(v.customer_code)
+  );
+
+  return {
+    labels: filtered.map(v => v.customer_name),
+    orders: filtered.map(v => v.order_count),
+    qtys: filtered.map(v => v.qty_sum),
+    sales: filtered.map(v => v.sales)
+  };
+}
+
+
+  const ctx = document.getElementById('customerSalesChart');
+
+  const initData = buildChartData();
+
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: initData.labels,
+      datasets: [
+        { label:'오더 건수', data:initData.orders, yAxisID:'y' },
+        { label:'출하 수량', data:initData.qtys, yAxisID:'y' },
+        { label:'매출액', data:initData.sales, yAxisID:'y1' }
+      ]
+    },
+    options: {
+      onClick(e, elements) {
+        if (!elements.length) return;
+        const idx = elements[0].index;
+        const name = chart.data.labels[idx];
+        const target = customerList.find(v => v.customer_name === name);
+        hiddenSet.has(target.customer_code)
+          ? hiddenSet.delete(target.customer_code)
+          : hiddenSet.add(target.customer_code);
+        const d = buildChartData();
+        chart.data.labels = d.labels;
+        chart.data.datasets[0].data = d.orders;
+        chart.data.datasets[1].data = d.qtys;
+        chart.data.datasets[2].data = d.sales;
+        chart.update();
+      },
+      scales: {
+        y: { beginAtZero:true },
+        y1: { beginAtZero:true, position:'right', grid:{ drawOnChartArea:false } }
+      }
+    }
+  });
+
+  document.getElementById('resetChartBtn').addEventListener('click', () => {
+    hiddenSet.clear();
+    const d = buildChartData();
+    chart.data.labels = d.labels;
+    chart.data.datasets[0].data = d.orders;
+    chart.data.datasets[1].data = d.qtys;
+    chart.data.datasets[2].data = d.sales;
+    chart.update();
+  });
+
+  document.querySelector('.btn-success')?.addEventListener('click', () => {
+
+  const selectedCustomer =
+  document.getElementById('customerFilter')?.value || '전체';
+
+  hiddenSet.clear();
+
+  // 퍼블리싱용 필터
+  filteredCustomers =
+    selectedCustomer === '전체'
+      ? [...allCustomers]
+      : allCustomers.filter(v => v.customer_name === selectedCustomer);
+
+  // 차트 갱신
+  const d = buildChartData();
+  chart.data.labels = d.labels;
+  chart.data.datasets[0].data = d.orders;
+  chart.data.datasets[1].data = d.qtys;
+  chart.data.datasets[2].data = d.sales;
+  chart.update();
+});
+
+
+
+</script>

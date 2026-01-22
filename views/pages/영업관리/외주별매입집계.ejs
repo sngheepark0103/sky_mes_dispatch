@@ -1,0 +1,263 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<%
+  const outsourceList = [
+    {
+      vendor_code: 'O001',
+      vendor_name: 'KAI 협력사 A',
+      process_name: '항공기 프레임 가공',
+      product_name: 'FA-50 주익 프레임',
+      order_count: 48,
+      qty_sum: 9600,
+      unit_price: 185000,
+      total_cost: 1776000000,
+      last_work_date: '2026-01-18',
+      담당자: '김외주'
+    },
+    {
+      vendor_code: 'O002',
+      vendor_name: '한화에어로 협력사',
+      process_name: '엔진 브라켓 가공',
+      product_name: 'KF-21 엔진 브라켓',
+      order_count: 32,
+      qty_sum: 5400,
+      unit_price: 162000,
+      total_cost: 874800000,
+      last_work_date: '2026-01-17',
+      담당자: '이외주'
+    },
+    {
+      vendor_code: 'O003',
+      vendor_name: '항공우주정밀',
+      process_name: '정밀 밀링',
+      product_name: '항공기 체결부',
+      order_count: 28,
+      qty_sum: 4300,
+      unit_price: 98000,
+      total_cost: 421400000,
+      last_work_date: '2026-01-16',
+      담당자: '박정밀'
+    },
+    {
+      vendor_code: 'O004',
+      vendor_name: '방산테크',
+      process_name: '열처리',
+      product_name: '방산 구조물',
+      order_count: 21,
+      qty_sum: 3800,
+      unit_price: 76000,
+      total_cost: 288800000,
+      last_work_date: '2026-01-15',
+      담당자: '최열처'
+    },
+    {
+      vendor_code: 'O005',
+      vendor_name: '에어로시스템즈',
+      process_name: '표면처리',
+      product_name: '항공기 패널',
+      order_count: 18,
+      qty_sum: 3500,
+      unit_price: 69000,
+      total_cost: 241500000,
+      last_work_date: '2026-01-14',
+      담당자: '한외주'
+    }
+  ];
+%>
+
+<style>
+  .chart-axis-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #6c757d;
+  }
+</style>
+
+<div class="main-content p-4">
+
+  <!-- 📘 페이지 헤더 -->
+<div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-success-subtle">
+  <div class="d-flex align-items-center gap-2">
+    <i class="bi bi-truck fs-4 text-success"></i>
+
+      <h2 class="fw-bold mb-0 text-dark">외주별 매입 집계 레포트</h2>
+    </div>
+    <small class="text-secondary fw-semibold">생산관리 ＞ 외주별 매입 집계</small>
+  </div>
+
+  <!-- 🔍 검색 필터 -->
+  <div class="card p-3 shadow-sm mb-3">
+    <form class="row g-2 align-items-end">
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">외주업체</label>
+        <select id="vendorFilter" class="form-select form-select-sm">
+          <option value="전체">전체</option>
+          <% outsourceList.forEach(v => { %>
+            <option value="<%= v.vendor_name %>"><%= v.vendor_name %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">공정</label>
+        <select class="form-select form-select-sm">
+          <option>전체</option>
+          <option>가공</option>
+          <option>열처리</option>
+          <option>표면처리</option>
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">기간</label>
+        <div class="d-flex">
+          <input type="date" class="form-control form-control-sm me-2">
+          <span class="me-2">~</span>
+          <input type="date" class="form-control form-control-sm">
+        </div>
+      </div>
+
+      <div class="col-auto ms-auto">
+        <button id="resetChartBtn" type="button" class="btn btn-outline-secondary btn-sm me-2">
+          전체 외주 보기
+        </button>
+<button id="searchBtn" type="button" class="btn btn-success btn-sm px-4">
+  <i class="bi bi-search me-1"></i> 조회
+</button>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- 📊 외주별 매입 그래프 -->
+  <div class="card p-3 shadow-sm mb-4 border border-success-subtle" style="height:420px;">
+    <div class="d-flex justify-content-between mb-2 px-2">
+      <span class="chart-axis-label">작업 수량</span>
+      <span class="chart-axis-label">외주 매입 금액 (원)</span>
+    </div>
+    <canvas id="outsourceChart"></canvas>
+  </div>
+
+  <!-- 📋 외주별 매입 테이블 -->
+  <div class="card p-3 shadow-sm">
+    <h6 class="fw-bold mb-3">외주별 매입 상세</h6>
+
+    <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
+      <thead class="table-light">
+        <tr>
+          <th></th>
+          <th>외주코드</th>
+          <th>외주업체</th>
+          <th>공정</th>
+          <th>제품명</th>
+          <th>작업 수량</th>
+          <th>외주 단가</th>
+          <th>매입 금액</th>
+          <th>최근 작업일</th>
+          <th>담당자</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% outsourceList.forEach(o => { %>
+        <tr>
+          <td></td>
+          <td><%= o.vendor_code %></td>
+          <td class="fw-semibold"><%= o.vendor_name %></td>
+          <td><%= o.process_name %></td>
+          <td><%= o.product_name %></td>
+          <td><%= o.qty_sum %></td>
+          <td><%= o.unit_price.toLocaleString() %></td>
+          <td class="fw-bold text-success">
+  <%= o.total_cost.toLocaleString() %>
+</td>
+          <td><%= o.last_work_date %></td>
+          <td><%= o.담당자 %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+  const allOutsource = <%- JSON.stringify(outsourceList) %>;
+  let filteredOutsource = [...allOutsource];
+  let hiddenSet = new Set();
+  let chart;
+
+  function buildChartData() {
+    const data = filteredOutsource.filter(v => !hiddenSet.has(v.vendor_code));
+    return {
+      labels: data.map(v => v.vendor_name),
+      qtys: data.map(v => v.qty_sum),
+      costs: data.map(v => v.total_cost)
+    };
+  }
+
+  const ctx = document.getElementById('outsourceChart');
+  const init = buildChartData();
+
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: init.labels,
+      datasets: [
+        { label: '작업 수량', data: init.qtys, yAxisID: 'y' },
+        { label: '외주 매입 금액', data: init.costs, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      onClick(e, els) {
+        if (!els.length) return;
+        const idx = els[0].index;
+        const name = chart.data.labels[idx];
+        const target = allOutsource.find(v => v.vendor_name === name);
+        hiddenSet.has(target.vendor_code)
+          ? hiddenSet.delete(target.vendor_code)
+          : hiddenSet.add(target.vendor_code);
+        const d = buildChartData();
+        chart.data.labels = d.labels;
+        chart.data.datasets[0].data = d.qtys;
+        chart.data.datasets[1].data = d.costs;
+        chart.update();
+      },
+      scales: {
+        y: { beginAtZero: true },
+        y1: {
+          beginAtZero: true,
+          position: 'right',
+          grid: { drawOnChartArea: false }
+        }
+      }
+    }
+  });
+
+  document.getElementById('searchBtn').addEventListener('click', () => {
+    const vendor = document.getElementById('vendorFilter').value;
+    hiddenSet.clear();
+    filteredOutsource =
+      vendor === '전체'
+        ? [...allOutsource]
+        : allOutsource.filter(v => v.vendor_name === vendor);
+    const d = buildChartData();
+    chart.data.labels = d.labels;
+    chart.data.datasets[0].data = d.qtys;
+    chart.data.datasets[1].data = d.costs;
+    chart.update();
+  });
+
+  document.getElementById('resetChartBtn').addEventListener('click', () => {
+    hiddenSet.clear();
+    filteredOutsource = [...allOutsource];
+    const d = buildChartData();
+    chart.data.labels = d.labels;
+    chart.data.datasets[0].data = d.qtys;
+    chart.data.datasets[1].data = d.costs;
+    chart.update();
+  });
+</script>

@@ -43,6 +43,8 @@ export const MENU_GROUPS = [
       { label: "예상수주", role: "예상수주", href: "/pages/영업관리/예상수주", icon: "todo" },
       { label: "[생산] 일반수주", role: "생산일반수주", href: "/orders", labelType: "machining" },
       { label: "[조립] 일반수주", role: "조립일반수주", href: "/assm-orders", labelType: "assembly" },
+      { label: "고객별 매출 집계 레포트", role: "고객별매출집계레포트", href: "/customer-summary", labelType: "report" },
+      { label: "외주별 매입 집계 레포트", role: "외주별매입집계레포트", href: "/outsource-summary", labelType: "report" },
     ],
   },
 
