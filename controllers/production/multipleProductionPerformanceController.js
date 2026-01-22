@@ -460,11 +460,19 @@ export const endMultipleWork = async (req, res) => {
 
       // customer_code가 KAI가 아니면 제품 재고 등록
       if (order.customer_code && order.customer_code.toUpperCase() !== "KAI") {
+        // 마지막 공정(routing_seq가 가장 큰)의 qty - defect_qty 조회
+        const [[lastPerformance]] = await conn.query(
+          `SELECT qty, defect_qty FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+           WHERE order_id = ? ORDER BY routing_seq DESC LIMIT 1`,
+          [orderIdStr]
+        );
+        const finalQty = lastPerformance ? (lastPerformance.qty || 0) - (lastPerformance.defect_qty || 0) : order.qty;
+
         await conn.query(
           `INSERT INTO ${TABLE.TB_PRODUCT_STOCK}
             (order_id, product_code, in_qty, current_qty, in_dt, created_user_id)
            VALUES (?, ?, ?, ?, NOW(), ?)`,
-          [orderIdStr, order.product_code, order.qty, order.qty, req?.user?.id ?? "system"]
+          [orderIdStr, order.product_code, finalQty, finalQty, req?.user?.id ?? "system"]
         );
       }
     }
