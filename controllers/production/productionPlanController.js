@@ -119,69 +119,6 @@ export const registerMachiningPlans = async (req, res) => {
         continue;
       }
 
-      // 제품의 현재 bom_rev 조회
-      const [[productInfo]] = await connection.query(`SELECT bom_rev FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [
-        orderInfo.product_code,
-      ]);
-
-      if (!productInfo || !productInfo.bom_rev) {
-        await connection.rollback();
-        connection.release();
-        return res.status(400).json({
-          success: false,
-          message: `제품(${orderInfo.product_code})의 BOM Rev가 설정되어 있지 않습니다.`,
-        });
-      }
-
-      // BOM 자재 목록 조회
-      const [bomMaterials] = await connection.query(
-        `SELECT material_code, qty FROM ${TABLE.TB_BOM_MATERIAL} WHERE product_code = ? AND bom_rev = ?`,
-        [orderInfo.product_code, productInfo.bom_rev]
-      );
-
-      // 각 자재별 차감 처리
-      for (const bomMaterial of bomMaterials) {
-        const deductQty = orderInfo.qty * bomMaterial.qty; // 차감할 수량
-
-        // 현재 자재 재고 확인
-        const [[materialInfo]] = await connection.query(
-          `SELECT qty FROM ${TABLE.TB_MATERIAL} WHERE material_code = ?`,
-          [bomMaterial.material_code]
-        );
-
-        if (!materialInfo) {
-          await connection.rollback();
-          connection.release();
-          return res.status(400).json({
-            success: false,
-            message: `자재(${bomMaterial.material_code})가 존재하지 않습니다.`,
-          });
-        }
-
-        const newQty = materialInfo.qty - deductQty;
-        if (newQty < 0) {
-          await connection.rollback();
-          connection.release();
-          return res.status(400).json({
-            success: false,
-            message: `자재(${bomMaterial.material_code}) 재고가 부족합니다. 현재 재고: ${materialInfo.qty}, 필요 수량: ${deductQty}`,
-          });
-        }
-
-        // 자재 재고 차감
-        await connection.query(
-          `UPDATE ${TABLE.TB_MATERIAL} SET qty = qty - ?, updated_at = NOW(), updated_user_id = ? WHERE material_code = ?`,
-          [deductQty, userId, bomMaterial.material_code]
-        );
-
-        // 입출고 이력 기록
-        const remark = `[${orderInfo.product_code}] 생산지시로 인한 출고 / 오더ID: ${order_id} / 오더수량: ${orderInfo.qty} / 오더 1개당 필요 수량: ${bomMaterial.qty}`;
-        await connection.query(
-          `INSERT INTO ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} (material_code, io_qty, io_dt, remark, created_user_id) VALUES (?, ?, NOW(), ?, ?)`,
-          [bomMaterial.material_code, -deductQty, remark, userId]
-        );
-      }
-
       // 1) TB_ORDER 상태 변경 + 지시일/지시자 업데이트
       await connection.query(
         `UPDATE ${TABLE.TB_ORDER}

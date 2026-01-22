@@ -253,18 +253,80 @@ export const startMultipleWork = async (req, res) => {
 
     // 4. tb_order 상태 확인 및 업데이트 (첫 공정 작업 시작 시)
     if (order.order_state_code === STATE.생산_지시등록) {
+      // ========== 첫 공정 시작 시 자재 재고 차감 ==========
+      const userId = req?.user?.id ?? "system";
+
+      // 제품의 현재 bom_rev 조회
+      const [[productInfo]] = await conn.query(`SELECT bom_rev FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [
+        order.product_code,
+      ]);
+
+      // BOM Rev가 설정되어 있는 경우에만 자재 차감 수행
+      if (productInfo && productInfo.bom_rev) {
+        // BOM 자재 목록 조회
+        const [bomMaterials] = await conn.query(
+          `SELECT material_code, qty FROM ${TABLE.TB_BOM_MATERIAL} WHERE product_code = ? AND bom_rev = ?`,
+          [order.product_code, productInfo.bom_rev]
+        );
+
+        // 각 자재별 재고 확인 (먼저 전체 확인 후 차감)
+        for (const bomMaterial of bomMaterials) {
+          const deductQty = order.qty * bomMaterial.qty;
+
+          const [[materialInfo]] = await conn.query(`SELECT qty FROM ${TABLE.TB_MATERIAL} WHERE material_code = ?`, [
+            bomMaterial.material_code,
+          ]);
+
+          if (!materialInfo) {
+            await conn.rollback();
+            conn.release();
+            return res.json({
+              success: false,
+              message: `자재(${bomMaterial.material_code})가 존재하지 않습니다.`,
+            });
+          }
+
+          if (materialInfo.qty < deductQty) {
+            await conn.rollback();
+            conn.release();
+            return res.json({
+              success: false,
+              message: `자재(${bomMaterial.material_code}) 재고가 부족합니다. 현재 재고: ${materialInfo.qty}, 필요 수량: ${deductQty}`,
+            });
+          }
+        }
+
+        // 모든 재고 확인 후 차감 처리
+        for (const bomMaterial of bomMaterials) {
+          const deductQty = order.qty * bomMaterial.qty;
+
+          // 자재 재고 차감
+          await conn.query(
+            `UPDATE ${TABLE.TB_MATERIAL} SET qty = qty - ?, updated_at = NOW(), updated_user_id = ? WHERE material_code = ?`,
+            [deductQty, userId, bomMaterial.material_code]
+          );
+
+          // 입출고 이력 기록
+          const remark = `[${order.product_code}] 생산 공정시작으로 인한 출고 / 오더ID: ${orderIdStr} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bomMaterial.qty}`;
+          await conn.query(
+            `INSERT INTO ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} (material_code, io_qty, io_dt, order_id, remark, created_user_id) VALUES (?, ?, NOW(), ?, ?, ?)`,
+            [bomMaterial.material_code, -deductQty, orderIdStr, remark, userId]
+          );
+        }
+      } // BOM Rev 체크 블록 종료
+
       await conn.query(
         `UPDATE ${TABLE.TB_ORDER}
          SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
          WHERE id = ?`,
-        [STATE.생산_공정시작, req?.user?.id ?? "system", orderIdStr]
+        [STATE.생산_공정시작, userId, orderIdStr]
       );
 
       await conn.query(
         `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY}
           (order_id, order_state_code, remark, created_user_id)
          VALUES (?, ?, ?, ?)`,
-        [orderIdStr, STATE.생산_공정시작, `공정 ${routingSeqNum} 작업 시작 (다중)`, req?.user?.id ?? "system"]
+        [orderIdStr, STATE.생산_공정시작, `공정 ${routingSeqNum} 작업 시작 (다중)`, userId]
       );
     }
 
@@ -542,6 +604,56 @@ export const rollbackWork = async (req, res) => {
          WHERE order_id = ? AND routing_seq = ?`,
         [newState, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
       );
+
+      // ========== 생산_공정시작 → 생산_지시등록 롤백 시 재고 원복 ==========
+      // 모든 공정이 작업_대기 상태인지 확인
+      if (order.order_state_code === STATE.생산_공정시작) {
+        const [[activeCount]] = await conn.query(
+          `SELECT COUNT(*) as cnt
+           FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+           WHERE order_id = ?
+             AND state_code NOT IN (?, ?)`,
+          [orderIdStr, PERFORMANCE_STATE.작업_대기, PERFORMANCE_STATE.작업_대기_외주]
+        );
+
+        if (activeCount.cnt === 0) {
+          const userId = req?.user?.id ?? "system";
+
+          // tb_material_in_out_history에서 해당 order_id로 출고된 이력 조회
+          const [outHistories] = await conn.query(
+            `SELECT id, material_code, io_qty FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE order_id = ?`,
+            [orderIdStr]
+          );
+
+          // 재고 원복
+          for (const history of outHistories) {
+            await conn.query(
+              `UPDATE ${TABLE.TB_MATERIAL} SET qty = qty + ?, updated_at = NOW(), updated_user_id = ? WHERE material_code = ?`,
+              [-history.io_qty, userId, history.material_code] // io_qty는 음수이므로 빼면 더함
+            );
+          }
+
+          // 이력 삭제
+          await conn.query(`DELETE FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE order_id = ?`, [orderIdStr]);
+
+          // tb_order 상태를 생산_지시등록으로 변경
+          await conn.query(
+            `UPDATE ${TABLE.TB_ORDER}
+             SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
+             WHERE id = ?`,
+            [STATE.생산_지시등록, userId, orderIdStr]
+          );
+
+          await conn.query(
+            `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY}
+              (order_id, order_state_code, remark, created_user_id)
+             VALUES (?, ?, ?, ?)`,
+            [orderIdStr, STATE.생산_지시등록, `공정 ${routingSeqNum} 롤백으로 생산지시 상태로 복귀 (재고 원복)`, userId]
+          );
+
+          message = "모든 공정이 작업 대기 상태로 롤백되고, 재고가 원복되었습니다.";
+        }
+      }
     } else {
       // 작업_시작으로 롤백 시 end_dt만 초기화
       await conn.query(

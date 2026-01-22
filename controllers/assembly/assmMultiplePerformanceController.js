@@ -1,4 +1,4 @@
-import { STATE, TABLE, PERFORMANCE_STATE } from "../../constants/constants.js";
+import { STATE, TABLE, PERFORMANCE_STATE, ASSEMBLY_BOM_MATERIAL_TYPE } from "../../constants/constants.js";
 import pool, { db_query } from "../../database/connection.js";
 
 /* ==========================================================
@@ -140,42 +140,75 @@ export const startAssmMultipleWork = async (req, res) => {
       return res.json({ success: false, message: "수주 정보를 찾을 수 없습니다." });
     }
 
-    // ========== 첫 번째 공정 시작 시 (order_state_code가 생산_지시등록일 때) 제품 재고 차감 ==========
+    // ========== 첫 번째 공정 시작 시 (order_state_code가 생산_지시등록일 때) 재고 확인 ==========
+    const userId = req?.user?.id ?? "system";
+    let productInfo = null;
+    let bomMaterials = [];
+
     if (order.order_state_code === STATE.생산_지시등록) {
-      // BOM에서 bom_material_type이 'product'인 자재 목록 조회 (tb_assm_product의 적용된 bom_rev 사용)
-      const [bomMaterials] = await conn.query(
-        `SELECT bm.material_code, bm.qty AS bom_qty
-         FROM ${TABLE.TB_ASSM_BOM_MATERIAL} bm
-         INNER JOIN ${TABLE.TB_ASSM_PRODUCT} ap ON bm.product_code = ap.product_code AND bm.bom_rev = ap.bom_rev
-         WHERE bm.product_code = ? AND bm.bom_material_type = 'product'`,
-        [order.product_code]
-      );
+      // 제품의 현재 bom_rev 조회
+      [[productInfo]] = await conn.query(`SELECT bom_rev FROM ${TABLE.TB_ASSM_PRODUCT} WHERE product_code = ?`, [
+        order.product_code,
+      ]);
 
-      // 각 자재별로 재고 확인
-      for (const bom of bomMaterials) {
-        const requiredQty = bom.bom_qty * order.qty; // 필요 수량 = BOM 소요량 × 수주 수량
-
-        // 해당 material_code의 총 가용 재고 확인
-        const [[stockSum]] = await conn.query(
-          `SELECT COALESCE(SUM(current_qty), 0) AS total_qty
-           FROM ${TABLE.TB_PRODUCT_STOCK}
-           WHERE product_code = ? AND current_qty > 0`,
-          [bom.material_code]
+      // BOM Rev가 설정되어 있는 경우에만 재고 확인 (트랜잭션 전)
+      if (productInfo && productInfo.bom_rev) {
+        // BOM 전체 자재 목록 조회 (bom_material_type 포함)
+        [bomMaterials] = await conn.query(
+          `SELECT bom_material_type, material_code, qty AS bom_qty
+         FROM ${TABLE.TB_ASSM_BOM_MATERIAL}
+         WHERE product_code = ? AND bom_rev = ?`,
+          [order.product_code, productInfo.bom_rev]
         );
 
-        if (stockSum.total_qty < requiredQty) {
-          conn.release();
-          return res.json({
-            success: false,
-            message: `제품 재고 부족: ${bom.material_code} (필요: ${requiredQty}, 가용: ${stockSum.total_qty})`,
-          });
+        // 각 자재별로 재고 확인 (먼저 전체 확인)
+        for (const bom of bomMaterials) {
+          const requiredQty = bom.bom_qty * order.qty;
+
+          if (bom.bom_material_type === ASSEMBLY_BOM_MATERIAL_TYPE.제품재고) {
+            // 제품재고 확인
+            const [[stockSum]] = await conn.query(
+              `SELECT COALESCE(SUM(current_qty), 0) AS total_qty
+             FROM ${TABLE.TB_PRODUCT_STOCK}
+             WHERE product_code = ? AND current_qty > 0`,
+              [bom.material_code]
+            );
+
+            if (stockSum.total_qty < requiredQty) {
+              conn.release();
+              return res.json({
+                success: false,
+                message: `제품 재고 부족: ${bom.material_code} (필요: ${requiredQty}, 가용: ${stockSum.total_qty})`,
+              });
+            }
+          } else {
+            // 자재 재고 확인
+            const [[materialInfo]] = await conn.query(`SELECT qty FROM ${TABLE.TB_MATERIAL} WHERE material_code = ?`, [
+              bom.material_code,
+            ]);
+
+            if (!materialInfo) {
+              conn.release();
+              return res.json({
+                success: false,
+                message: `자재(${bom.material_code})가 존재하지 않습니다.`,
+              });
+            }
+
+            if (materialInfo.qty < requiredQty) {
+              conn.release();
+              return res.json({
+                success: false,
+                message: `자재(${bom.material_code}) 재고가 부족합니다. 현재 재고: ${materialInfo.qty}, 필요 수량: ${requiredQty}`,
+              });
+            }
+          }
         }
       }
-
-      await conn.beginTransaction();
-    } else {
-      await conn.beginTransaction();
     }
+
+    // 트랜잭션 시작 (항상)
+    await conn.beginTransaction();
 
     // 이전 공정들 강제완료 처리
     await conn.query(
@@ -209,15 +242,63 @@ export const startAssmMultipleWork = async (req, res) => {
       [startState, req?.user?.id ?? "system", order_id, routing_seq]
     );
 
-    // 수주 상태 업데이트
-    await conn.query(
-      `UPDATE ${TABLE.TB_ASSM_ORDER}
-       SET order_state_code = ${STATE.생산_공정시작},
-           updated_at = NOW()
-       WHERE id = ?
-         AND order_state_code < ${STATE.생산_공정시작}`,
-      [order_id]
-    );
+    // ========== 첫 번째 공정 시작 시 재고 차감 및 상태 변경 ==========
+    if (order.order_state_code === STATE.생산_지시등록) {
+      // BOM Rev가 설정되어 있는 경우에만 재고 차감
+      if (productInfo && productInfo.bom_rev) {
+        for (const bom of bomMaterials) {
+          const deductQty = bom.bom_qty * order.qty;
+
+          if (bom.bom_material_type === ASSEMBLY_BOM_MATERIAL_TYPE.제품재고) {
+            // 제품재고 FIFO 차감
+            const [stockList] = await conn.query(
+              `SELECT id, current_qty FROM ${TABLE.TB_PRODUCT_STOCK} WHERE product_code = ? AND current_qty > 0 ORDER BY in_dt ASC`,
+              [bom.material_code]
+            );
+
+            let remainingDeduct = deductQty;
+            for (const stock of stockList) {
+              if (remainingDeduct <= 0) break;
+
+              const deductFromStock = Math.min(stock.current_qty, remainingDeduct);
+              remainingDeduct -= deductFromStock;
+
+              await conn.query(
+                `UPDATE ${TABLE.TB_PRODUCT_STOCK} SET current_qty = current_qty - ?, updated_at = NOW(), updated_user_id = ? WHERE id = ?`,
+                [deductFromStock, userId, stock.id]
+              );
+
+              const remark = `[${order.product_code}] 조립 공정시작으로 인한 출고 / 조립오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bom.bom_qty}`;
+              await conn.query(
+                `INSERT INTO ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY} (stock_id, assm_order_id, out_qty, out_dt, remark, created_user_id) VALUES (?, ?, ?, NOW(), ?, ?)`,
+                [stock.id, order_id, deductFromStock, remark, userId]
+              );
+            }
+          } else {
+            // 자재 재고 차감
+            await conn.query(
+              `UPDATE ${TABLE.TB_MATERIAL} SET qty = qty - ?, updated_at = NOW(), updated_user_id = ? WHERE material_code = ?`,
+              [deductQty, userId, bom.material_code]
+            );
+
+            const remark = `[${order.product_code}] 조립 공정시작으로 인한 출고 / 조립오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bom.bom_qty}`;
+            await conn.query(
+              `INSERT INTO ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} (material_code, io_qty, io_dt, assm_order_id, remark, created_user_id) VALUES (?, ?, NOW(), ?, ?, ?)`,
+              [bom.material_code, -deductQty, order_id, remark, userId]
+            );
+          }
+        }
+      }
+
+      // 수주 상태 업데이트 (생산_지시등록 → 생산_공정시작)
+      await conn.query(
+        `UPDATE ${TABLE.TB_ASSM_ORDER}
+         SET order_state_code = ${STATE.생산_공정시작},
+             updated_at = NOW()
+         WHERE id = ?`,
+        [order_id]
+      );
+    }
 
     await conn.commit();
     conn.release();
@@ -454,14 +535,57 @@ export const rollbackAssmWork = async (req, res) => {
         [order_id]
       );
 
-      if (activeCount.cnt === 0 && completedCount.cnt === 0) {
+      if (activeCount.cnt === 0 && completedCount.cnt === 0 && order.order_state_code === STATE.생산_공정시작) {
+        const userId = req?.user?.id ?? "system";
+
+        // ========== 생산_공정시작 → 생산_지시등록 롤백 시 재고 원복 ==========
+        // 1. 제품재고 원복 (tb_product_stock_out_history에서 해당 assm_order_id로 출고된 이력 조회)
+        const [productOutHistories] = await conn.query(
+          `SELECT id, stock_id, out_qty FROM ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY} WHERE assm_order_id = ?`,
+          [order_id]
+        );
+
+        for (const history of productOutHistories) {
+          await conn.query(
+            `UPDATE ${TABLE.TB_PRODUCT_STOCK} SET current_qty = current_qty + ?, updated_at = NOW(), updated_user_id = ? WHERE id = ?`,
+            [history.out_qty, userId, history.stock_id]
+          );
+        }
+
+        // 제품재고 출고 이력 삭제
+        await conn.query(`DELETE FROM ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY} WHERE assm_order_id = ?`, [order_id]);
+
+        // 2. 자재 재고 원복 (tb_material_in_out_history에서 해당 assm_order_id로 출고된 이력 조회)
+        const [materialOutHistories] = await conn.query(
+          `SELECT id, material_code, io_qty FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE assm_order_id = ?`,
+          [order_id]
+        );
+
+        for (const history of materialOutHistories) {
+          await conn.query(
+            `UPDATE ${TABLE.TB_MATERIAL} SET qty = qty + ?, updated_at = NOW(), updated_user_id = ? WHERE material_code = ?`,
+            [-history.io_qty, userId, history.material_code] // io_qty는 음수이므로 빼면 더함
+          );
+        }
+
+        // 자재 출고 이력 삭제
+        await conn.query(`DELETE FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE assm_order_id = ?`, [order_id]);
+
         // 수주 상태를 지시등록으로 변경
         await conn.query(
           `UPDATE ${TABLE.TB_ASSM_ORDER}
            SET order_state_code = ${STATE.생산_지시등록},
-               updated_at = NOW()
+               updated_at = NOW(),
+               updated_user_id = ?
            WHERE id = ?`,
-          [order_id]
+          [userId, order_id]
+        );
+
+        await conn.query(
+          `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
+            (order_id, order_state_code, remark, created_user_id)
+           VALUES (?, ?, ?, ?)`,
+          [order_id, STATE.생산_지시등록, `공정 ${routing_seq} 롤백으로 생산지시 상태로 복귀 (재고 원복)`, userId]
         );
       }
     }
