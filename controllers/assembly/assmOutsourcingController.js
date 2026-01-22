@@ -3,6 +3,12 @@ import { TABLE, STATE, PERFORMANCE_STATE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
 import pool from "../../database/connection.js";
 
+const stateMap = {
+  [PERFORMANCE_STATE.작업_대기_외주]: "대기(외주)",
+  [PERFORMANCE_STATE.작업_시작_외주반출]: "작업중(반출완료)",
+  [PERFORMANCE_STATE.작업_완료_외주반입]: "작업완료(반입완료)",
+};
+
 /**
  * 📋 조립 외주실적등록 페이지 렌더링
  */
@@ -47,6 +53,7 @@ export const fetchAssmOutsourcingStatusList = async (req, res) => {
         MIN(pp.state_code) AS state_code,
         MIN(pp.start_dt) AS start_dt,
         MAX(pp.end_dt) AS end_dt,
+        MIN(pp.qty) AS work_qty,
         o.product_code,
         o.qty AS order_qty,
         p.product_name,
@@ -113,9 +120,15 @@ export const fetchAssmOutsourcingStatusList = async (req, res) => {
       vendor_name: row.vendor_name || "-",
       outsource_price: row.outsource_price || 0,
       order_qty: row.order_qty || 0,
-      qty_out: row.start_dt ? row.order_qty : 0,
-      qty_in: row.state_code >= PERFORMANCE_STATE.작업_완료 ? row.order_qty : 0,
+      work_qty: row.work_qty || 0,
       state_code: row.state_code,
+      state_name: stateMap[row.state_code] || row.state_code,
+      state_class:
+        row.state_code === PERFORMANCE_STATE.작업_완료_외주반입
+          ? "text-success"
+          : row.state_code === PERFORMANCE_STATE.작업_시작_외주반출
+          ? "text-primary"
+          : "text-secondary",
       start_dt: row.start_dt,
       end_dt: row.end_dt,
     }));
@@ -146,6 +159,7 @@ export const fetchAssmOutsourcingList = async (req, res) => {
         MIN(pp.start_dt) AS start_dt,
         MAX(pp.end_dt) AS end_dt,
         MIN(pp.routing_seq) AS min_routing_seq,
+        MIN(pp.qty) AS work_qty,
         o.product_code,
         o.qty AS order_qty,
         p.product_name,
@@ -204,18 +218,6 @@ export const fetchAssmOutsourcingList = async (req, res) => {
 
     const [rows] = await db_query(query, params);
 
-    // 상태명 매핑
-    const stateMap = {
-      [PERFORMANCE_STATE.작업_대기]: "대기",
-      [PERFORMANCE_STATE.작업_대기_외주]: "대기(외주)",
-      [PERFORMANCE_STATE.작업_시작]: "작업중",
-      [PERFORMANCE_STATE.작업_시작_외주반출]: "반출완료",
-      [PERFORMANCE_STATE.작업_일시정지]: "일시정지",
-      [PERFORMANCE_STATE.작업_완료]: "완료",
-      [PERFORMANCE_STATE.작업_완료_외주반입]: "반입완료",
-      [PERFORMANCE_STATE.작업_강제완료]: "강제완료",
-    };
-
     const result = rows.map((row, idx) => ({
       no: idx + 1,
       performance_ids: row.performance_ids,
@@ -228,8 +230,9 @@ export const fetchAssmOutsourcingList = async (req, res) => {
       vendor_name: row.vendor_name || "-",
       outsource_price: row.outsource_price || 0,
       order_qty: row.order_qty || 0,
+      work_qty: row.work_qty || 0,
       state_code: row.state_code,
-      state_name: stateMap[row.state_code] || "알수없음",
+      state_name: stateMap[row.state_code] || row.state_code,
       start_dt: row.start_dt,
       end_dt: row.end_dt,
     }));

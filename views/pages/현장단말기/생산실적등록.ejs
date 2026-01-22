@@ -178,7 +178,9 @@
             <th>보조작업자</th>
             <th>시작시간</th>
             <th>종료시간</th>
-            <th>요청수량</th>
+            <th>지시수량</th>
+            <th>작업수량</th>
+            <th>양품수량</th>
             <th>불량수량</th>
           </tr>
         </thead>
@@ -241,7 +243,7 @@
             <th>설비</th>
             <th>리드타임(일)</th>
             <th>상태</th>
-            <th>계획수량</th>
+            <th>작업수량</th>
             <th>지시일</th>
             <th>목표일</th>
             <th>공정완료일</th>
@@ -361,7 +363,7 @@
       const tbody = document.getElementById('performanceTableBody');
 
       if (!performances || performances.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="13" class="text-center text-muted">데이터가 없습니다.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="16" class="text-center text-muted">데이터가 없습니다.</td></tr>';
         currentPerformance = null;
         updateButtonState(null);
         return;
@@ -387,7 +389,9 @@
           <td>${p.sub_worker_user_name}</td>
           <td>${formatDateTime(p.start_dt)}</td>
           <td>${formatDateTime(p.end_dt)}</td>
+          <td>${p.order_qty}</td>
           <td>${p.qty}</td>
+          <td>${p.qty - p.defect_qty}</td>
           <td>${p.defect_qty}</td>
         </tr>
       `;
@@ -724,7 +728,7 @@
         return;
       }
       if (qty > remainQty) {
-        alert(`불량수량은 남은 요청수량(${remainQty}) 이하로 입력해주세요.`);
+        alert(`불량수량은 남은 작업수량(${remainQty}) 이하로 입력해주세요.`);
         return;
       }
       if (!defectTypeCode) {

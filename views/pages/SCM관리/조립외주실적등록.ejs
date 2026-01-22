@@ -117,7 +117,8 @@
           <th>공정명</th>
           <th>외주업체</th>
           <th>외주비용</th>
-          <th>수량</th>
+          <th>지시수량</th>
+          <th>반입/출 수량</th>
           <th>외주반출일</th>
           <th>외주반입일</th>
           <th>상태</th>
@@ -263,27 +264,22 @@
 
     // 🔸 상태 배지 생성 함수
     function getStateBadge(stateCode, stateName) {
-      // 상태에 따른 배지 색상 (PERFORMANCE_STATE 기준)
-      // 작업_대기: 10, 작업_대기_외주: 11
-      // 작업_시작: 20, 작업_시작_외주반출: 21
-      // 작업_일시정지: 50
-      // 작업_완료: 90, 작업_완료_외주반입: 91, 작업_강제완료: 92
       if (stateCode === 10 || stateCode === 11) { // 대기 / 대기(외주)
-        return '<span class="badge bg-secondary">' + (stateCode === 11 ? '대기(외주)' : '대기') + '</span>';
+        return '<span class="badge bg-secondary">' + stateName + '</span>';
       } else if (stateCode === 21) { // 반출완료 (작업_시작_외주반출)
-        return '<span class="badge bg-warning text-dark">반출완료</span>';
+        return '<span class="badge bg-warning text-dark">' + stateName + '</span>';
       } else if (stateCode === 91) { // 반입완료 (작업_완료_외주반입)
-        return '<span class="badge bg-success">반입완료</span>';
+        return '<span class="badge bg-success">' + stateName + '</span>';
       } else if (stateCode === 90) { // 완료
-        return '<span class="badge bg-primary">완료</span>';
+        return '<span class="badge bg-primary">' + stateName + '</span>';
       } else if (stateCode === 92) { // 강제완료
-        return '<span class="badge bg-primary">강제완료</span>';
+        return '<span class="badge bg-primary">' + stateName + '</span>';
       } else if (stateCode === 20) { // 작업중
-        return '<span class="badge bg-info">작업중</span>';
+        return '<span class="badge bg-info">' + stateName + '</span>';
       } else if (stateCode === 50) { // 일시정지
-        return '<span class="badge bg-danger">일시정지</span>';
+        return '<span class="badge bg-danger">' + stateName + '</span>';
       } else {
-        return `<span class="badge bg-secondary">${stateName || '알수없음'}</span>`;
+        return `<span class="badge bg-secondary">${stateName}</span>`;
       }
     }
 
@@ -312,6 +308,7 @@
         row.vendor_name || '-',
         row.outsource_price ? row.outsource_price.toLocaleString() : '0',
         row.order_qty || 0,
+        row.work_qty || 0,
         row.start_dt ? row.start_dt.substring(0, 10) : '-',
         row.end_dt ? row.end_dt.substring(0, 10) : '-',
         getStateBadge(row.state_code, row.state_name)

@@ -141,8 +141,8 @@ export const getProductDefectList = async (req, res) => {
       `
       SELECT 
         p.product_code,
-        p.product_name,
-        COALESCE(SUM(o.qty), 0) AS total_qty,
+        MAX(p.product_name) AS product_name,
+        COALESCE(MIN(o.qty), 0) AS total_qty,
         COALESCE(SUM(dh.defect_qty), 0) AS defect_qty,
         ROUND(COALESCE(SUM(dh.defect_qty), 0) / NULLIF(SUM(o.qty), 0) * 100, 2) AS defect_rate,
         MAX(dh.created_at) AS last_defect_date
@@ -150,7 +150,7 @@ export const getProductDefectList = async (req, res) => {
       INNER JOIN ${TABLE.TB_ORDER} o ON dh.order_id = o.id
       INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
       ${whereClause}
-      GROUP BY p.product_code, p.product_name
+      GROUP BY p.product_code
       ORDER BY defect_qty DESC
     `,
       params

@@ -114,8 +114,7 @@
           <th>외주업체</th>
           <th>반출일</th>
           <th>반입일</th>
-          <th>반출수량</th>
-          <th>반입수량</th>
+          <th>반입/출 수량</th>
           <th>외주단가</th>
           <th>외주비용</th>
           <th>상태</th>
@@ -255,13 +254,6 @@
       }
 
       const rows = outsourcingData.map((d, idx) => {
-        const cost = d.qty_out * (d.outsource_price || 0);
-        const status = d.state_code >= 90 ? "반입완료" : (d.state_code >= 21 ? "반출완료" : "대기");
-
-        let statusClass = "";
-        if (status === "반입완료") statusClass = "text-success";
-        else if (status === "반출완료") statusClass = "text-primary";
-        else statusClass = "text-secondary";
 
         // 날짜 포맷팅
         const outDate = d.start_dt ? new Date(d.start_dt).toLocaleDateString("ko-KR") : "-";
@@ -275,11 +267,10 @@
           d.vendor_name,
           outDate,
           inDate,
-          d.qty_out.toLocaleString(),
-          d.qty_in.toLocaleString(),
+          d.work_qty.toLocaleString(),
           (d.outsource_price || 0).toLocaleString(),
-          cost.toLocaleString(),
-          `<span class="fw-bold ${statusClass}">${status}</span>`
+          (d.work_qty * (d.outsource_price || 0)).toLocaleString(),
+          `<span class="fw-bold ${d.state_class}">${d.state_name}</span>`
         ];
       });
 
@@ -302,8 +293,8 @@
             count: 0
           };
         }
-        vendorMap[vendorName].cost += d.qty_in * (d.outsource_price || 0);
-        vendorMap[vendorName].qty += d.qty_in;
+        vendorMap[vendorName].cost += d.work_qty * (d.outsource_price || 0);
+        vendorMap[vendorName].qty += d.work_qty;
         vendorMap[vendorName].count += 1;
       });
 

@@ -204,7 +204,8 @@ export const searchAssmByOrderIdAndRoutingSeq = async (req, res) => {
       state_code: p.state_code ?? 0,
       start_dt: p.start_dt || null,
       end_dt: p.end_dt || null,
-      qty: p.qty || 0,
+      order_qty: order.qty || 0, // 지시수량 (tb_assm_order.qty)
+      qty: p.qty || 0, // 작업수량 (tb_assm_order_production_performance.qty)
       defect_qty: p.defect_qty || 0,
       performance_id: p.id || null,
       worker_user_name_1: p.worker_user_name_1 || "",
@@ -830,11 +831,14 @@ export const registerAssmDefect = async (req, res) => {
     }
 
     // 요청수량 초과 불가 체크
-    const requestQty = Number(performance.request_qty ?? performance.qty ?? 0);
+    const requestQty = Number(performance.qty ?? 0);
     const currentDefectQty = Number(performance.defect_qty ?? 0);
     if (defectQtyNum + currentDefectQty > requestQty) {
       conn.release();
-      return res.json({ success: false, message: `불량수량 합계가 요청수량(${requestQty})을 초과할 수 없습니다.` });
+      return res.json({
+        success: false,
+        message: `불량수량 합계가 해당 공정 작업수량(${requestQty})을 초과할 수 없습니다.`,
+      });
     }
 
     // 트랜잭션 시작
@@ -862,6 +866,16 @@ export const registerAssmDefect = async (req, res) => {
            updated_at = NOW(),
            updated_user_id = ?
        WHERE order_id = ? AND routing_seq = ?`,
+      [defectQtyNum, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+    );
+
+    // 4. 후속 공정(routing_seq가 더 큰) 항목들의 qty 차감
+    await conn.query(
+      `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
+       SET qty = qty - ?,
+           updated_at = NOW(),
+           updated_user_id = ?
+       WHERE order_id = ? AND routing_seq > ?`,
       [defectQtyNum, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
     );
 

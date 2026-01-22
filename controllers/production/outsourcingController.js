@@ -3,6 +3,11 @@ import { TABLE, STATE, PERFORMANCE_STATE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
 import pool from "../../database/connection.js";
 
+const stateMap = {
+  [PERFORMANCE_STATE.작업_대기_외주]: "대기(외주)",
+  [PERFORMANCE_STATE.작업_시작_외주반출]: "작업중(반출완료)",
+  [PERFORMANCE_STATE.작업_완료_외주반입]: "작업완료(반입완료)",
+};
 /**
  * 📋 외주실적등록 페이지 렌더링
  */
@@ -34,39 +39,21 @@ export const renderOutsourcingStatusPage = async (req, res) => {
 };
 
 /**
- * 📊 외주실적현황 목록 조회 API
+ * 📊 외주실적현황 목록 조회 API (차트+테이블)
  * - 외주 공정의 반출/반입 완료된 실적 조회 (최근 6개월 기본)
  */
 export const fetchOutsourcingStatusList = async (req, res) => {
   try {
     const { order_no_list, filterType, filterKeyword, filterDateType, dateStart, dateEnd } = req.query;
 
-    let query = `
-      SELECT 
-        pp.order_id,
-        MIN(pp.state_code) AS state_code,
-        MIN(pp.start_dt) AS start_dt,
-        MAX(pp.end_dt) AS end_dt,
-        o.product_code,
-        o.qty AS order_qty,
-        p.product_name,
-        c.customer_name AS vendor_name,
-        p.outsource_price
-      FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
-      INNER JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
-      INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
-      INNER JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq
-      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code
-      WHERE r.work_type = 'out'
-    `;
-
+    let whereClause = `WHERE pp.state_code IN (${PERFORMANCE_STATE.작업_완료_외주반입}, ${PERFORMANCE_STATE.작업_시작_외주반출})`;
     const params = [];
 
     // Order No 다중 검색
     if (order_no_list && order_no_list.trim()) {
       const orderNos = order_no_list.trim().split(/\s+/).filter(Boolean);
       if (orderNos.length > 0) {
-        query += ` AND pp.order_id IN (${orderNos.map(() => "?").join(",")})`;
+        whereClause += ` AND pp.order_id IN (${orderNos.map(() => "?").join(",")})`;
         params.push(...orderNos);
       }
     }
@@ -75,13 +62,13 @@ export const fetchOutsourcingStatusList = async (req, res) => {
     if (filterKeyword && filterKeyword.trim()) {
       const keyword = `%${filterKeyword.trim()}%`;
       if (filterType === "part_no") {
-        query += ` AND o.product_code LIKE ?`;
+        whereClause += ` AND o.product_code LIKE ?`;
         params.push(keyword);
       } else if (filterType === "product_name") {
-        query += ` AND p.product_name LIKE ?`;
+        whereClause += ` AND p.product_name LIKE ?`;
         params.push(keyword);
       } else if (filterType === "vendor_name") {
-        query += ` AND c.customer_name LIKE ?`;
+        whereClause += ` AND c.customer_name LIKE ?`;
         params.push(keyword);
       }
     }
@@ -89,33 +76,57 @@ export const fetchOutsourcingStatusList = async (req, res) => {
     // 날짜 유형별 필터 (기본: 최근 6개월)
     if (filterDateType && filterDateType !== "all" && dateStart && dateEnd) {
       if (filterDateType === "send_date") {
-        query += ` AND DATE(pp.start_dt) BETWEEN ? AND ?`;
+        whereClause += ` AND DATE(pp.start_dt) BETWEEN ? AND ?`;
         params.push(dateStart, dateEnd);
       } else if (filterDateType === "receive_date") {
-        query += ` AND DATE(pp.end_dt) BETWEEN ? AND ?`;
+        whereClause += ` AND DATE(pp.end_dt) BETWEEN ? AND ?`;
         params.push(dateStart, dateEnd);
       }
     } else if (!order_no_list && !filterKeyword) {
       // 기본값: 최근 6개월 반출일 기준
-      query += ` AND pp.start_dt >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`;
+      whereClause += ` AND pp.start_dt >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)`;
     }
 
-    query += ` GROUP BY pp.order_id, o.product_code, o.qty, p.product_name, c.customer_name, p.outsource_price`;
-    query += ` ORDER BY MIN(pp.start_dt) DESC, pp.order_id DESC`;
+    let query = `
+      SELECT 
+        pp.order_id,
+        MIN(pp.state_code) AS state_code,
+        MIN(pp.start_dt) AS start_dt,
+        MAX(pp.end_dt) AS end_dt,
+        MIN(pp.qty) AS work_qty,
+        MIN(o.product_code) AS product_code,
+        MIN(o.qty) AS order_qty,
+        MIN(p.product_name) AS product_name,
+        MIN(c.customer_name) AS vendor_name,
+        MIN(p.outsource_price) AS outsource_price
+      FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
+      INNER JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
+      INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
+      INNER JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq
+      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code
+      ${whereClause}
+      GROUP BY pp.order_id
+      ORDER BY MIN(pp.start_dt) DESC, pp.order_id DESC
+    `;
 
     const [rows] = await db_query(query, params);
 
     const result = rows.map((row, idx) => ({
-      no: idx + 1,
       order_id: row.order_id,
       product_code: row.product_code,
       product_name: row.product_name || "",
       vendor_name: row.vendor_name || "-",
       outsource_price: row.outsource_price || 0,
       order_qty: row.order_qty || 0,
-      qty_out: row.start_dt ? row.order_qty : 0,
-      qty_in: row.state_code >= PERFORMANCE_STATE.작업_완료 ? row.order_qty : 0,
+      work_qty: row.work_qty || 0,
       state_code: row.state_code,
+      state_name: stateMap[row.state_code] || row.state_code,
+      state_class:
+        row.state_code === PERFORMANCE_STATE.작업_완료_외주반입
+          ? "text-success"
+          : row.state_code === PERFORMANCE_STATE.작업_시작_외주반출
+          ? "text-primary"
+          : "text-secondary",
       start_dt: row.start_dt,
       end_dt: row.end_dt,
     }));
@@ -128,7 +139,7 @@ export const fetchOutsourcingStatusList = async (req, res) => {
 };
 
 /**
- * 📋 외주실적 목록 조회 API
+ * 📋 외주실적등록 페이지 목록 조회 API
  * - product_routing의 work_type이 'out'인 항목만 조회
  * - order_id 기준으로 그룹화하여 같은 주문의 외주 공정들을 한 행으로 표시
  */
@@ -146,6 +157,7 @@ export const fetchOutsourcingList = async (req, res) => {
         MIN(pp.start_dt) AS start_dt,
         MAX(pp.end_dt) AS end_dt,
         MIN(pp.routing_seq) AS min_routing_seq,
+        MIN(pp.qty) AS work_qty,
         o.product_code,
         o.qty AS order_qty,
         p.product_name,
@@ -205,16 +217,6 @@ export const fetchOutsourcingList = async (req, res) => {
     const [rows] = await db_query(query, params);
 
     // 상태명 매핑
-    const stateMap = {
-      [PERFORMANCE_STATE.작업_대기]: "대기",
-      [PERFORMANCE_STATE.작업_대기_외주]: "대기(외주)",
-      [PERFORMANCE_STATE.작업_시작]: "작업중",
-      [PERFORMANCE_STATE.작업_시작_외주반출]: "반출완료",
-      [PERFORMANCE_STATE.작업_일시정지]: "일시정지",
-      [PERFORMANCE_STATE.작업_완료]: "완료",
-      [PERFORMANCE_STATE.작업_완료_외주반입]: "반입완료",
-      [PERFORMANCE_STATE.작업_강제완료]: "강제완료",
-    };
 
     const result = rows.map((row, idx) => ({
       no: idx + 1,
@@ -228,8 +230,9 @@ export const fetchOutsourcingList = async (req, res) => {
       vendor_name: row.vendor_name || "-",
       outsource_price: row.outsource_price || 0,
       order_qty: row.order_qty || 0,
+      work_qty: row.work_qty || 0,
       state_code: row.state_code,
-      state_name: stateMap[row.state_code] || "알수없음",
+      state_name: stateMap[row.state_code] || row.state_code,
       start_dt: row.start_dt,
       end_dt: row.end_dt,
     }));
