@@ -500,6 +500,7 @@ export const renderProcessSalesStatPage = async (req, res) => {
       AND o.order_state_code >= ${STATE.생산_지시등록}
       AND o.order_state_code < ${STATE.출하_등록}
       and pp.process_code != '페이지전환'
+      and pp.state_code in(11,21) 
   `;
 
   const params = [];
