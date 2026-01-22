@@ -155,6 +155,7 @@ export const registerAssmMachiningPlans = async (req, res) => {
         FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} pr
         JOIN ${TABLE.TB_ASSM_ORDER} o ON pr.product_code = o.product_code
         WHERE o.id = ?
+          AND pr.work_type != '페이지전환'
         ORDER BY pr.routing_seq ASC`,
         [userId, order_id]
       );
