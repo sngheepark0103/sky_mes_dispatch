@@ -120,7 +120,7 @@
           <td><%= item.material_code || '-' %></td>
           <td><%= item.material_name || '-' %></td>
 
-          <td class="<%= item.io_qty >= 0 ? 'text-primary' : 'text-danger' %> fw-semibold"><%= parseInt(item.io_qty) %></td>
+          <td class="<%= item.io_qty >= 0 ? 'text-primary' : 'text-danger' %> fw-semibold"><%= parseFloat(parseFloat(item.io_qty).toFixed(4)) %></td>
 
           <td><%= item.m_type || '-' %></td>
           <td><%= item.alloy || '-' %></td>

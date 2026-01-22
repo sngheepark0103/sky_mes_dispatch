@@ -98,7 +98,7 @@
           <td><%= item.description || '-' %></td>
           <td><%= item.material_tag || '-' %></td>
           <td><%= item.lot_no || '-' %></td>
-          <td class="<%= item.io_qty >= 0 ? 'text-primary' : 'text-danger' %> fw-semibold"><%= parseInt(item.io_qty) %></td>
+          <td class="<%= item.io_qty >= 0 ? 'text-primary' : 'text-danger' %> fw-semibold"><%= parseFloat(parseFloat(item.io_qty).toFixed(4)) %></td>
           <td><%= item.unit || '-' %></td>
           <td><%= item.io_dt ? new Date(item.io_dt).toLocaleDateString('ko-KR') : '-' %></td>
           <td><%= item.mfg_vendor || '-' %></td>
