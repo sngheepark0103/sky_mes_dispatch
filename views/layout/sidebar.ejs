@@ -84,10 +84,10 @@
   </div>
 
   <div class="d-flex align-items-center gap-3">
-    <% if (user) { %>
-    <span class="fw-semibold text-dark">👋 <%= user.name %> 님, 환영합니다!</span>
+    <% if (loginUser) { %>
+    <span class="fw-semibold text-dark">👋 <%= loginUser.name %> 님, 환영합니다!</span>
     <!-- 마이페이지 버튼 -->
-    <a href="/users/upd/<%= user.id %>" class="btn btn-outline-secondary btn-sm">
+    <a href="/users/upd/<%= loginUser.id %>" class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-person-circle"></i> 마이페이지
     </a>
     <a href="/auth/logout" class="btn btn-outline-danger btn-sm">
@@ -150,7 +150,7 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-    const permRaw = <%- JSON.stringify(user?.menu_permissions || "") %>;
+    const permRaw = <%- JSON.stringify(loginUser?.menu_permissions || "") %>;
     if (!permRaw) {
       document.querySelectorAll(".sidebar .submenu a").forEach((link) => {
         link.style.display = "none";

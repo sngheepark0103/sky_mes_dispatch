@@ -187,15 +187,29 @@ export const insertUser = async (req, res) => {
 /** 사용자 수정 페이지 */
 export const renderUserUpdate = async (req, res) => {
   const { user_id } = req.params;
-  const [rows] = await db_query(`SELECT * FROM ${TABLE.TB_USER_INFO} WHERE user_id = ?`, [user_id]);
-  if (rows.length === 0)
-    return res.status(404).send(`<script>alert('해당 사용자를 찾을 수 없습니다.'); history.back();</script>`);
+
+  const [rows] = await db_query(
+    `SELECT * FROM ${TABLE.TB_USER_INFO} WHERE user_id = ?`,
+    [user_id]
+  );
+
+  if (rows.length === 0) {
+    return res
+      .status(404)
+      .send(`<script>alert('해당 사용자를 찾을 수 없습니다.'); history.back();</script>`);
+  }
 
   return res.render("pages/기준정보/사용자정보_UPD", {
     title: "기준정보 - 사용자수정",
+
+    /* ✅ 수정 대상 사용자 */
     user: rows[0],
+
+    /* ✅ 로그인 사용자 (사이드바 / 권한 / 상단바용) */
+    loginUser: req.session.user
   });
 };
+
 
 /** 사용자 수정 처리 */
 export const updateUser = async (req, res) => {
