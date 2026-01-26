@@ -477,30 +477,63 @@ export const renderProcessSalesStatPage = async (req, res) => {
   `);
 
   /* ------------------------------------------------------
-     📌 공정별 생산·매출 통계 (공정코드 기준 집계)
+     📌 공정별 생산·매출 통계 (최종 로직)
+     - 작업중(20)
+     - 첫 공정(이전 공정 없음)
+     - 작업대기 + 이전공정 상태 (90,91,92)
   ------------------------------------------------------ */
   let query = `
     SELECT
-      pp.process_code,
+      cur.process_code,
       pr.process_name,
 
       COUNT(DISTINCT o.id)        AS order_count,
       SUM(o.qty)                  AS qty_sum,
       SUM(o.qty * p.cost)         AS sales
 
-    FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
+    FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} cur
+
+    /* 🔑 이전 공정 */
+    LEFT JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} prev
+      ON prev.order_id = cur.order_id
+     AND prev.routing_seq = (
+        SELECT MAX(p.routing_seq)
+        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} p
+        WHERE p.order_id = cur.order_id
+          AND p.routing_seq < cur.routing_seq
+     )
+
     INNER JOIN ${TABLE.TB_ORDER} o
-      ON pp.order_id = o.id
+      ON cur.order_id = o.id
+
     LEFT JOIN ${TABLE.TB_PRODUCT} p
       ON o.product_code = p.product_code
+
     LEFT JOIN ${TABLE.TB_PROCESS} pr
-      ON pp.process_code = pr.process_code
+      ON cur.process_code = pr.process_code
 
     WHERE 1=1
       AND o.order_state_code >= ${STATE.생산_지시등록}
       AND o.order_state_code < ${STATE.출하_등록}
-      and pp.process_code != '페이지전환'
-      and pp.state_code in(11,21) 
+      AND cur.process_code != '페이지전환'
+
+      /* 🔥 핵심 상태 조건 (최종) */
+      AND (
+            -- 1️⃣ 작업중
+            cur.state_code = 20
+
+         OR -- 2️⃣ 첫 번째 공정 (이전 공정 없음)
+            (
+              cur.state_code = 10
+              AND prev.id IS NULL
+            )
+
+         OR -- 3️⃣ 작업대기 + 이전 공정 완료계열
+            (
+              cur.state_code = 10
+              AND prev.state_code IN (90, 91, 92)
+            )
+      )
   `;
 
   const params = [];
@@ -509,7 +542,7 @@ export const renderProcessSalesStatPage = async (req, res) => {
      📌 공정 필터
   ------------------------------------------------------ */
   if (process_code) {
-    query += ` AND pp.process_code = ?`;
+    query += ` AND cur.process_code = ?`;
     params.push(process_code);
   }
 
@@ -526,12 +559,14 @@ export const renderProcessSalesStatPage = async (req, res) => {
   }
 
   /* ------------------------------------------------------
-     📌 공정코드 기준 그룹핑 (🔥 핵심)
+     📌 공정 기준 집계
   ------------------------------------------------------ */
   query += `
-    GROUP BY pp.process_code, pr.process_name
+    GROUP BY cur.process_code, pr.process_name
     ORDER BY pr.process_name ASC
   `;
+
+  console.log(query);
 
   /* ------------------------------------------------------
      📌 실행
@@ -553,6 +588,9 @@ export const renderProcessSalesStatPage = async (req, res) => {
     },
   });
 };
+
+
+
 
 /**
  * 설비 부하율 조회 페이지

@@ -106,7 +106,7 @@
 
           <!-- 🔥 핵심: 미마감 (가상 값) -->
           <option value="UN_CLOSED" <%= filters?.filter_state === "UN_CLOSED" ? "selected" : "" %>>
-            미마감
+            계산서 발행유무
           </option>
         </select>
 
@@ -120,7 +120,7 @@
           <option value="order" <%= filters?.date_type === "order" ? "selected" : "" %>>수주일</option>
           <option value="delivery" <%= filters?.date_type === "delivery" ? "selected" : "" %>>납기일</option>
           <option value="shipment_order" <%= filters?.date_type === "shipment_order" ? "selected" : "" %>>출하일</option>
-          <option value="shipment_close" <%= filters?.date_type === "shipment_close" ? "selected" : "" %>>마감일</option>
+          <option value="shipment_close" <%= filters?.date_type === "shipment_close" ? "selected" : "" %>>계산서발행일</option>
         </select>
       </div>
 
@@ -165,7 +165,7 @@
           </div>
           <div class="modal-body">
             <div class="input-group input-group-sm">
-              <span class="input-group-text">마감일</span>
+              <span class="input-group-text">계산서 발행일</span>
               <input type="date" id="modalCloseDate" class="form-control" />
             </div>
             <small class="text-secondary">마감 처리할 날짜를 선택하세요.</small>
@@ -191,8 +191,8 @@
           <th>수주일</th>
           <th>납기일</th>
           <th>출하일</th>
-          <th>마감일</th>
-          <th>마감여부</th>
+          <th>계산서발행일</th>
+          <th>계산서발행 여부</th>
         </tr>
       </thead>
 
