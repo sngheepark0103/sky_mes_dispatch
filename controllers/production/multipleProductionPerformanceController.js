@@ -575,7 +575,7 @@ export const rollbackWork = async (req, res) => {
 
     // 2. 선택된 항목보다 routing_seq가 높은 공정들 중 대기 상태가 아닌 항목들을 모두 대기 상태로 초기화
     const [nextPerformances] = await conn.query(
-      `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
        WHERE order_id = ? AND routing_seq > ? AND state_code NOT IN (?, ?)`,
       [orderIdStr, routingSeqNum, PERFORMANCE_STATE.작업_대기, PERFORMANCE_STATE.작업_대기_외주]
     );
@@ -591,11 +591,23 @@ export const rollbackWork = async (req, res) => {
         const nextIsOutsourcing = nextRouting && nextRouting.work_type === "out";
         const nextWaitState = nextIsOutsourcing ? PERFORMANCE_STATE.작업_대기_외주 : PERFORMANCE_STATE.작업_대기;
 
+        const nextQty =
+          newState === PERFORMANCE_STATE.작업_대기 || newState === PERFORMANCE_STATE.작업_대기_외주
+            ? performance.qty
+            : performance.qty - performance.defect_qty;
+
         await conn.query(
           `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-           SET state_code = ?, start_dt = NULL, end_dt = NULL, worker_user_id = NULL, sub_worker_user_id = NULL, updated_at = NOW(), updated_user_id = ?
+           SET state_code = ?, start_dt = NULL, end_dt = NULL, qty = ?, defect_qty = 0, worker_user_id = NULL, sub_worker_user_id = NULL, updated_at = NOW(), updated_user_id = ?
            WHERE order_id = ? AND routing_seq = ?`,
-          [nextWaitState, req?.user?.id ?? "system", orderIdStr, nextPerf.routing_seq]
+          [nextWaitState, nextQty, req?.user?.id ?? "system", orderIdStr, nextPerf.routing_seq]
+        );
+
+        // 불량 이력 제거
+        await conn.query(
+          `DELETE FROM ${TABLE.TB_ORDER_DEFECT_HISTORY}
+           WHERE production_performance_id =  ?`,
+          [nextPerf.id]
         );
       }
 
@@ -608,9 +620,16 @@ export const rollbackWork = async (req, res) => {
       // 작업_대기로 롤백 시 start_dt, end_dt, worker_user_id, sub_worker_user_id 초기화
       await conn.query(
         `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-         SET state_code = ?, start_dt = NULL, end_dt = NULL, worker_user_id = NULL, sub_worker_user_id = NULL, updated_at = NOW(), updated_user_id = ?
+         SET state_code = ?, start_dt = NULL, end_dt = NULL, defect_qty = 0, worker_user_id = NULL, sub_worker_user_id = NULL, updated_at = NOW(), updated_user_id = ?
          WHERE order_id = ? AND routing_seq = ?`,
         [newState, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+      );
+
+      // 선택된 항목의 불량 이력 제거
+      await conn.query(
+        `DELETE FROM ${TABLE.TB_ORDER_DEFECT_HISTORY}
+         WHERE production_performance_id =  ?`,
+        [performance.id]
       );
 
       // ========== 생산_공정시작 → 생산_지시등록 롤백 시 재고 원복 ==========

@@ -663,6 +663,7 @@ CREATE TABLE
 CREATE TABLE
     tb_material_in_out_history (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '이력 ID',
+        order_id VARCHAR(100) DEFAULT NULL COMMENT '수주 ID (입고/출고 기준)',
         material_code VARCHAR(100) NOT NULL COMMENT '자재 코드 (tb_material.material_code)',
         io_qty DECIMAL(12, 3) NOT NULL COMMENT '입/출고 수량 (+입고 / -출고)',
         io_dt DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '입/출고 일자',

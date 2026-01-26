@@ -427,64 +427,123 @@ export const rollbackAssmWork = async (req, res) => {
       return res.json({ success: false, message: "order_id, routing_seq가 필요합니다." });
     }
 
-    await conn.beginTransaction();
+    const orderIdStr = String(order_id);
+    const routingSeqNum = Number(routing_seq);
 
-    // 현재 공정 상태 조회
-    const [[current]] = await conn.query(
-      `SELECT state_code FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
+    // 현재 공정 상태 조회 (id 포함)
+    const [[performance]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
        WHERE order_id = ? AND routing_seq = ?`,
-      [order_id, routing_seq]
+      [orderIdStr, routingSeqNum]
     );
 
-    if (!current) {
-      await conn.rollback();
+    if (!performance) {
       conn.release();
       return res.json({ success: false, message: "해당 공정을 찾을 수 없습니다." });
     }
 
-    // 수주 정보 조회 (생산_공정완료 상태인지 확인)
-    const [[order]] = await conn.query(`SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?`, [order_id]);
+    // 수주 정보 조회 (상태 범위 체크: 생산_지시등록 ~ 출하_등록 전까지만 롤백 가능)
+    const [[order]] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?
+        AND order_state_code >= ? AND order_state_code < ?`,
+      [orderIdStr, STATE.생산_지시등록, STATE.출하_등록]
+    );
+
+    if (!order) {
+      conn.release();
+      return res.json({ success: false, message: "수주 정보가 올바르지 않거나 롤백할 수 없는 상태입니다." });
+    }
+
+    const currentState = performance.state_code;
+
+    // 작업_대기 상태인 경우 아무 일도 하지 않음
+    if (currentState === PERFORMANCE_STATE.작업_대기 || currentState === PERFORMANCE_STATE.작업_대기_외주) {
+      conn.release();
+      return res.json({ success: false, message: "이미 작업 대기 상태입니다." });
+    }
 
     // routing 정보 조회 (work_type 확인)
     const [[routing]] = await conn.query(
       `SELECT work_type FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING}
        WHERE product_code = ? AND routing_seq = ?`,
-      [order.product_code, routing_seq]
+      [order.product_code, routingSeqNum]
     );
     const isOutsourcing = routing && routing.work_type === "out";
 
     let newState;
-    if (
-      current.state_code === PERFORMANCE_STATE.작업_완료 ||
-      current.state_code === PERFORMANCE_STATE.작업_완료_외주반입 ||
-      current.state_code === PERFORMANCE_STATE.작업_강제완료
-    ) {
+    let message;
+
+    // 작업_완료(90), 작업_완료_외주반입(91), 작업_강제완료(92) → 작업_시작(20) 또는 작업_시작_외주반출(21)
+    if (currentState >= PERFORMANCE_STATE.작업_완료) {
       newState = isOutsourcing ? PERFORMANCE_STATE.작업_시작_외주반출 : PERFORMANCE_STATE.작업_시작;
-    } else if (
-      current.state_code === PERFORMANCE_STATE.작업_시작 ||
-      current.state_code === PERFORMANCE_STATE.작업_시작_외주반출 ||
-      current.state_code === PERFORMANCE_STATE.작업_일시정지
+      message = "작업 완료 → 작업 시작 상태로 롤백되었습니다.";
+    }
+    // 작업_시작(20), 작업_시작_외주반출(21), 작업_일시정지(50) → 작업_대기(10) 또는 작업_대기_외주(11)
+    else if (
+      currentState === PERFORMANCE_STATE.작업_시작 ||
+      currentState === PERFORMANCE_STATE.작업_시작_외주반출 ||
+      currentState === PERFORMANCE_STATE.작업_일시정지
     ) {
       newState = isOutsourcing ? PERFORMANCE_STATE.작업_대기_외주 : PERFORMANCE_STATE.작업_대기;
-    } else if (
-      current.state_code === PERFORMANCE_STATE.작업_대기 ||
-      current.state_code === PERFORMANCE_STATE.작업_대기_외주
-    ) {
-      await conn.rollback();
-      conn.release();
-      return res.json({ success: false, message: "이미 작업 대기 상태입니다." });
+      message = "작업 시작/일시정지 → 작업 대기 상태로 롤백되었습니다.";
     } else {
-      await conn.rollback();
       conn.release();
       return res.json({ success: false, message: "롤백할 수 없는 상태입니다." });
     }
 
-    // 생산_공정완료 상태에서 롤백 시 조립 제품 재고 삭제
-    if (order && order.order_state_code === STATE.생산_공정완료) {
+    // 트랜잭션 시작
+    await conn.beginTransaction();
+
+    // 1. 선택된 항목보다 routing_seq가 높은 공정들 중 대기 상태가 아닌 항목들을 모두 대기 상태로 초기화
+    const [nextPerformances] = await conn.query(
+      `SELECT * FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} 
+       WHERE order_id = ? AND routing_seq > ? AND state_code NOT IN (?, ?)`,
+      [orderIdStr, routingSeqNum, PERFORMANCE_STATE.작업_대기, PERFORMANCE_STATE.작업_대기_외주]
+    );
+
+    if (nextPerformances.length > 0) {
+      // 각 후속 공정별로 routing의 work_type 확인 후 대기 상태 설정
+      for (const nextPerf of nextPerformances) {
+        const [[nextRouting]] = await conn.query(
+          `SELECT work_type FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING}
+           WHERE product_code = ? AND routing_seq = ?`,
+          [order.product_code, nextPerf.routing_seq]
+        );
+        const nextIsOutsourcing = nextRouting && nextRouting.work_type === "out";
+        const nextWaitState = nextIsOutsourcing ? PERFORMANCE_STATE.작업_대기_외주 : PERFORMANCE_STATE.작업_대기;
+
+        const nextQty =
+          newState === PERFORMANCE_STATE.작업_대기 || newState === PERFORMANCE_STATE.작업_대기_외주
+            ? performance.qty
+            : performance.qty - performance.defect_qty;
+
+        await conn.query(
+          `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
+           SET state_code = ?, start_dt = NULL, end_dt = NULL, qty = ?, defect_qty = 0, 
+               worker_user_id_1 = NULL, worker_user_id_2 = NULL, worker_user_id_3 = NULL, 
+               updated_at = NOW(), updated_user_id = ?
+           WHERE order_id = ? AND routing_seq = ?`,
+          [nextWaitState, nextQty, req?.user?.id ?? "system", orderIdStr, nextPerf.routing_seq]
+        );
+
+        // 불량 이력 제거
+        await conn.query(
+          `DELETE FROM ${TABLE.TB_ASSM_ORDER_DEFECT_HISTORY}
+           WHERE production_performance_id = ?`,
+          [nextPerf.id]
+        );
+      }
+
+      const resetSeqs = nextPerformances.map((p) => p.routing_seq).join(", ");
+      message += ` (후속 공정 ${resetSeqs}도 작업 대기로 초기화)`;
+    }
+
+    // 2. 생산_공정완료 상태에서 롤백 시 조립 제품 재고 삭제
+    if (order.order_state_code === STATE.생산_공정완료) {
       await conn.query(
         `DELETE FROM ${TABLE.TB_ASSM_PRODUCT_STOCK}
          WHERE order_id = ?`,
-        [order_id]
+        [orderIdStr]
       );
 
       // 수주 상태를 생산_공정시작으로 변경
@@ -492,116 +551,114 @@ export const rollbackAssmWork = async (req, res) => {
         `UPDATE ${TABLE.TB_ASSM_ORDER}
          SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
          WHERE id = ?`,
-        [STATE.생산_공정시작, req?.user?.id ?? "system", order_id]
+        [STATE.생산_공정시작, req?.user?.id ?? "system", orderIdStr]
       );
 
       await conn.query(
         `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
           (order_id, order_state_code, remark, created_user_id)
          VALUES (?, ?, ?, ?)`,
-        [order_id, STATE.생산_공정시작, `공정 ${routing_seq} 롤백 (다중)`, req?.user?.id ?? "system"]
+        [orderIdStr, STATE.생산_공정시작, `공정 ${routingSeqNum} 롤백 (다중)`, req?.user?.id ?? "system"]
       );
     }
 
-    // 상태 롤백
-    await conn.query(
-      `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
-       SET state_code = ?,
-           ${
-             newState === PERFORMANCE_STATE.작업_대기 || newState === PERFORMANCE_STATE.작업_대기_외주
-               ? "start_dt = NULL, worker_user_id_1 = NULL, worker_user_id_2 = NULL, worker_user_id_3 = NULL,"
-               : ""
-           }
-           ${
-             newState === PERFORMANCE_STATE.작업_시작 || newState === PERFORMANCE_STATE.작업_시작_외주반출
-               ? "end_dt = NULL,"
-               : ""
-           }
-           updated_at = NOW()
-       WHERE order_id = ?
-         AND routing_seq = ?`,
-      [newState, order_id, routing_seq]
-    );
-
-    // 수주 상태도 조정 필요시 처리
+    // 3. 선택된 항목의 상태 변경
     if (newState === PERFORMANCE_STATE.작업_대기 || newState === PERFORMANCE_STATE.작업_대기_외주) {
-      // 다른 진행중인 공정이 없으면 수주 상태를 지시등록으로
-      const [[activeCount]] = await conn.query(
-        `SELECT COUNT(*) as cnt
-         FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
-         WHERE order_id = ?
-           AND state_code IN (${PERFORMANCE_STATE.작업_시작}, ${PERFORMANCE_STATE.작업_시작_외주반출}, ${PERFORMANCE_STATE.작업_일시정지})`,
-        [order_id]
+      // 작업_대기로 롤백 시 start_dt, end_dt, worker_user_id 초기화, defect_qty = 0
+      await conn.query(
+        `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
+         SET state_code = ?, start_dt = NULL, end_dt = NULL, defect_qty = 0,
+             worker_user_id_1 = NULL, worker_user_id_2 = NULL, worker_user_id_3 = NULL,
+             updated_at = NOW(), updated_user_id = ?
+         WHERE order_id = ? AND routing_seq = ?`,
+        [newState, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
       );
 
-      // 모든 공정이 작업_대기 상태로 롤백된 경우 (완료된 공정도 없어야 함)
-      const [[completedCount]] = await conn.query(
-        `SELECT COUNT(*) as cnt
-         FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
-         WHERE order_id = ?
-           AND state_code >= ${PERFORMANCE_STATE.작업_완료}`,
-        [order_id]
+      // 선택된 항목의 불량 이력 제거
+      await conn.query(
+        `DELETE FROM ${TABLE.TB_ASSM_ORDER_DEFECT_HISTORY}
+         WHERE production_performance_id = ?`,
+        [performance.id]
       );
 
-      if (activeCount.cnt === 0 && completedCount.cnt === 0 && order.order_state_code === STATE.생산_공정시작) {
-        const userId = req?.user?.id ?? "system";
-
-        // ========== 생산_공정시작 → 생산_지시등록 롤백 시 재고 원복 ==========
-        // 1. 제품재고 원복 (tb_product_stock_out_history에서 해당 assm_order_id로 출고된 이력 조회)
-        const [productOutHistories] = await conn.query(
-          `SELECT id, stock_id, out_qty FROM ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY} WHERE assm_order_id = ?`,
-          [order_id]
+      // ========== 생산_공정시작 → 생산_지시등록 롤백 시 재고 원복 ==========
+      // 모든 공정이 작업_대기 상태인지 확인
+      if (order.order_state_code === STATE.생산_공정시작) {
+        const [[activeCount]] = await conn.query(
+          `SELECT COUNT(*) as cnt
+           FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
+           WHERE order_id = ?
+             AND state_code NOT IN (?, ?)`,
+          [orderIdStr, PERFORMANCE_STATE.작업_대기, PERFORMANCE_STATE.작업_대기_외주]
         );
 
-        for (const history of productOutHistories) {
-          await conn.query(
-            `UPDATE ${TABLE.TB_PRODUCT_STOCK} SET current_qty = current_qty + ?, updated_at = NOW(), updated_user_id = ? WHERE id = ?`,
-            [history.out_qty, userId, history.stock_id]
+        if (activeCount.cnt === 0) {
+          const userId = req?.user?.id ?? "system";
+
+          // 1. 제품재고 원복 (tb_product_stock_out_history에서 해당 assm_order_id로 출고된 이력 조회)
+          const [productOutHistories] = await conn.query(
+            `SELECT id, stock_id, out_qty FROM ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY} WHERE assm_order_id = ?`,
+            [orderIdStr]
           );
-        }
 
-        // 제품재고 출고 이력 삭제
-        await conn.query(`DELETE FROM ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY} WHERE assm_order_id = ?`, [order_id]);
+          for (const history of productOutHistories) {
+            await conn.query(
+              `UPDATE ${TABLE.TB_PRODUCT_STOCK} SET current_qty = current_qty + ?, updated_at = NOW(), updated_user_id = ? WHERE id = ?`,
+              [history.out_qty, userId, history.stock_id]
+            );
+          }
 
-        // 2. 자재 재고 원복 (tb_material_in_out_history에서 해당 assm_order_id로 출고된 이력 조회)
-        const [materialOutHistories] = await conn.query(
-          `SELECT id, material_code, io_qty FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE assm_order_id = ?`,
-          [order_id]
-        );
+          // 제품재고 출고 이력 삭제
+          await conn.query(`DELETE FROM ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY} WHERE assm_order_id = ?`, [orderIdStr]);
 
-        for (const history of materialOutHistories) {
-          await conn.query(
-            `UPDATE ${TABLE.TB_MATERIAL} SET qty = qty + ?, updated_at = NOW(), updated_user_id = ? WHERE material_code = ?`,
-            [-history.io_qty, userId, history.material_code] // io_qty는 음수이므로 빼면 더함
+          // 2. 자재 재고 원복 (tb_material_in_out_history에서 해당 assm_order_id로 출고된 이력 조회)
+          const [materialOutHistories] = await conn.query(
+            `SELECT id, material_code, io_qty FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE assm_order_id = ?`,
+            [orderIdStr]
           );
+
+          for (const history of materialOutHistories) {
+            await conn.query(
+              `UPDATE ${TABLE.TB_MATERIAL} SET qty = qty + ?, updated_at = NOW(), updated_user_id = ? WHERE material_code = ?`,
+              [-history.io_qty, userId, history.material_code] // io_qty는 음수이므로 빼면 더함
+            );
+          }
+
+          // 자재 출고 이력 삭제
+          await conn.query(`DELETE FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE assm_order_id = ?`, [orderIdStr]);
+
+          // 수주 상태를 지시등록으로 변경
+          await conn.query(
+            `UPDATE ${TABLE.TB_ASSM_ORDER}
+             SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
+             WHERE id = ?`,
+            [STATE.생산_지시등록, userId, orderIdStr]
+          );
+
+          await conn.query(
+            `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
+              (order_id, order_state_code, remark, created_user_id)
+             VALUES (?, ?, ?, ?)`,
+            [orderIdStr, STATE.생산_지시등록, `공정 ${routingSeqNum} 롤백으로 생산지시 상태로 복귀 (재고 원복)`, userId]
+          );
+
+          message = "모든 공정이 작업 대기 상태로 롤백되고, 재고가 원복되었습니다.";
         }
-
-        // 자재 출고 이력 삭제
-        await conn.query(`DELETE FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE assm_order_id = ?`, [order_id]);
-
-        // 수주 상태를 지시등록으로 변경
-        await conn.query(
-          `UPDATE ${TABLE.TB_ASSM_ORDER}
-           SET order_state_code = ${STATE.생산_지시등록},
-               updated_at = NOW(),
-               updated_user_id = ?
-           WHERE id = ?`,
-          [userId, order_id]
-        );
-
-        await conn.query(
-          `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
-            (order_id, order_state_code, remark, created_user_id)
-           VALUES (?, ?, ?, ?)`,
-          [order_id, STATE.생산_지시등록, `공정 ${routing_seq} 롤백으로 생산지시 상태로 복귀 (재고 원복)`, userId]
-        );
       }
+    } else {
+      // 작업_시작으로 롤백 시 end_dt만 초기화
+      await conn.query(
+        `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
+         SET state_code = ?, end_dt = NULL, updated_at = NOW(), updated_user_id = ?
+         WHERE order_id = ? AND routing_seq = ?`,
+        [newState, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+      );
     }
 
     await conn.commit();
     conn.release();
 
-    return res.json({ success: true, message: "작업이 롤백되었습니다." });
+    return res.json({ success: true, message });
   } catch (err) {
     await conn.rollback();
     conn.release();

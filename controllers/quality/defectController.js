@@ -1,5 +1,6 @@
+import pool from "../../database/connection.js";
 import connection from "../../database/connection.js";
-import { TABLE } from "../../constants/constants.js";
+import { STATE, TABLE } from "../../constants/constants.js";
 
 // ==================== 불량 유형 관리 ====================
 
@@ -150,6 +151,7 @@ export const getProductDefectList = async (req, res) => {
       INNER JOIN ${TABLE.TB_ORDER} o ON dh.order_id = o.id
       INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
       ${whereClause}
+        AND dh.defect_qty > 0
       GROUP BY p.product_code
       ORDER BY defect_qty DESC
     `,
@@ -186,7 +188,7 @@ export const getProductDefectHistory = async (req, res) => {
       INNER JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pr ON dh.production_performance_id = pr.id
       LEFT JOIN ${TABLE.TB_PROCESS} pc ON pr.process_code = pc.process_code
       LEFT JOIN ${TABLE.TB_DEFECT_TYPE} dt ON dh.defect_type_code = dt.defect_type_code
-      WHERE o.product_code = ?
+      WHERE o.product_code = ? AND dh.defect_qty > 0
       ORDER BY dh.created_at DESC
     `,
       [product_code]
@@ -204,10 +206,14 @@ export const updateDefectHistory = async (req, res) => {
   const { id, defect_qty, action_content } = req.body;
   const userId = req.session?.user?.id || "system";
 
+  const conn = await pool.getConnection();
+
   try {
     // 기존 불량 이력 조회
-    const [existing] = await connection.query(
-      `SELECT dh.*, pp.defect_qty as perf_defect_qty, pp.id as perf_id 
+    let [existing] = await conn.query(
+      `SELECT dh.*
+        , pp.defect_qty as perf_defect_qty, pp.id as perf_id
+        , pp.routing_seq as perf_routing_seq, pp.order_id as perf_order_id
        FROM ${TABLE.TB_ORDER_DEFECT_HISTORY} dh
        INNER JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp ON dh.production_performance_id = pp.id
        WHERE dh.id = ?`,
@@ -215,14 +221,20 @@ export const updateDefectHistory = async (req, res) => {
     );
 
     if (existing.length === 0) {
+      conn.release();
       return res.json({ success: false, message: "불량 이력을 찾을 수 없습니다." });
     }
 
-    const oldQty = existing[0].defect_qty;
-    const qtyDiff = defect_qty - oldQty;
+    existing = existing[0];
+
+    const oldQty = existing.defect_qty;
+    const qtyDiff = defect_qty - oldQty; // 기존 불량이 5개였다가 0으로 수정하면 diff는 -5
+
+    // 트랜잭션 시작
+    await conn.beginTransaction();
 
     // 불량 이력 업데이트
-    await connection.query(
+    await conn.query(
       `UPDATE ${TABLE.TB_ORDER_DEFECT_HISTORY} 
        SET defect_qty = ?, action_content = ?
        WHERE id = ?`,
@@ -230,17 +242,38 @@ export const updateDefectHistory = async (req, res) => {
     );
 
     // 생산 실적의 불량 수량도 업데이트
-    if (qtyDiff !== 0) {
-      await connection.query(
-        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+    await conn.query(
+      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
          SET defect_qty = defect_qty + ?, updated_user_id = ?
          WHERE id = ?`,
-        [qtyDiff, userId, existing[0].perf_id]
-      );
-    }
+      [qtyDiff, userId, existing.perf_id]
+    );
+
+    // 후공정 qty 업데이트
+    await conn.query(
+      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+         SET qty = qty + ?, updated_user_id = ?
+         WHERE order_id = ? AND routing_seq > ?`,
+      [-qtyDiff, userId, existing.perf_order_id, existing.perf_routing_seq]
+    );
+
+    // tb_product_stock(공정 생산 제품 재고)가 존재할 경우 qty 업데이트
+    await conn.query(
+      `UPDATE ${TABLE.TB_PRODUCT_STOCK} 
+         SET in_qty = in_qty + ?, current_qty = current_qty + ?
+          , remark = CONCAT(IFNULL(remark, ''), ' 불량 이력 수정으로 인한 재고 변경: ', ?)
+          , updated_at = NOW(), updated_user_id = ?
+         WHERE order_id = ?`,
+      [-qtyDiff, -qtyDiff, `(${action_content})`, userId, existing.perf_order_id]
+    );
+
+    await conn.commit();
+    conn.release();
 
     res.json({ success: true, message: "불량 이력이 수정되었습니다." });
   } catch (err) {
+    await conn.rollback();
+    conn.release();
     console.error("불량 이력 수정 오류:", err);
     res.status(500).json({ success: false, message: "수정 실패" });
   }
@@ -316,6 +349,7 @@ export const getDefectTypeStats = async (req, res) => {
         INNER JOIN ${TABLE.TB_ORDER} o ON dh.order_id = o.id
         INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
         WHERE 1=1 ${dateFilter} ${searchFilter}
+          AND dh.defect_qty > 0
       ) dh ON dt.defect_type_code = dh.defect_type_code
       WHERE dt.is_active = 1
       ${search_type === "defect_type" && search_text ? "AND dt.defect_type_name LIKE ?" : ""}
