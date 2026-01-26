@@ -612,15 +612,16 @@ export const uploadMaterialExcel = async (req, res) => {
         rowErrors.push(`자재코드(${rowData.material_code})가 ${materialTypeName}에 존재하지 않음`);
       }
 
-      // 필수값 검사: 수량
+      // 필수값 검사: 수량 (정수 또는 소수점 4자리까지 허용)
       if (!rowData.io_qty && rowData.io_qty !== 0) {
         rowErrors.push("수량 누락");
       } else {
-        const qty = parseInt(rowData.io_qty);
+        const qty = parseFloat(rowData.io_qty);
         if (isNaN(qty)) {
           rowErrors.push("수량이 숫자가 아님");
         } else {
-          rowData.io_qty = qty;
+          // 소수점 4자리까지 반올림
+          rowData.io_qty = Math.round(qty * 10000) / 10000;
         }
       }
 
