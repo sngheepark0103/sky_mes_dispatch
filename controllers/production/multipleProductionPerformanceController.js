@@ -299,6 +299,7 @@ export const startMultipleWork = async (req, res) => {
           }
         }
 
+        // KAI 수주가 아닌 오더만 재고 관리
         if(order.customer_code.toUpperCase() !== "KAI"){
         // 모든 재고 확인 후 차감 처리
           for (const bomMaterial of bomMaterials) {

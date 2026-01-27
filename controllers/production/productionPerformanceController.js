@@ -477,22 +477,25 @@ export const startWork = async (req, res) => {
           }
         }
 
-        // 모든 재고 확인 후 차감 처리
-        for (const bomMaterial of bomMaterials) {
-          const deductQty = order.qty * bomMaterial.qty;
+        // KAI 수주가 아닌 오더만 재고 관리
+        if(order.customer_code.toUpperCase() !== "KAI"){
+          // 모든 재고 확인 후 차감 처리
+          for (const bomMaterial of bomMaterials) {
+            const deductQty = order.qty * bomMaterial.qty;
 
-          // 자재 재고 차감
-          await conn.query(
-            `UPDATE ${TABLE.TB_MATERIAL} SET qty = qty - ?, updated_at = NOW(), updated_user_id = ? WHERE material_code = ?`,
-            [deductQty, userId, bomMaterial.material_code]
-          );
+            // 자재 재고 차감
+            await conn.query(
+              `UPDATE ${TABLE.TB_MATERIAL} SET qty = qty - ?, updated_at = NOW(), updated_user_id = ? WHERE material_code = ?`,
+              [deductQty, userId, bomMaterial.material_code]
+            );
 
-          // 입출고 이력 기록
-          const remark = `[${order.product_code}] 생산 공정시작으로 인한 출고 / 오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bomMaterial.qty}`;
-          await conn.query(
-            `INSERT INTO ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} (material_code, io_qty, io_dt, order_id, remark, created_user_id) VALUES (?, ?, NOW(), ?, ?, ?)`,
-            [bomMaterial.material_code, -deductQty, order_id, remark, userId]
-          );
+            // 입출고 이력 기록
+            const remark = `[${order.product_code}] 생산 공정시작으로 인한 출고 / 오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bomMaterial.qty}`;
+            await conn.query(
+              `INSERT INTO ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} (material_code, io_qty, io_dt, order_id, remark, created_user_id) VALUES (?, ?, NOW(), ?, ?, ?)`,
+              [bomMaterial.material_code, -deductQty, order_id, remark, userId]
+            );
+          }
         }
       } // BOM Rev 체크 블록 종료
 
