@@ -190,7 +190,7 @@
     let total = 0;
 
     rows.forEach(row => {
-      const money = row.children[9].textContent.replace(/,/g, "");
+      const money = row.children[8].textContent.replace(/,/g, "");
       total += parseInt(money) || 0;
     });
 
