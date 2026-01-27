@@ -7,18 +7,43 @@ export const renderShipPage = async (req, res) => {
   const { order_no_list, filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
 
   let query = `
-    SELECT 
-      o.*,
-      p.product_name,
-      c.customer_name,
-      u.user_name AS issue_user_name
+    SELECT
+        o.id,
+        o.order_state_code,
+        o.product_code,
+        o.customer_code,
+        o.issue_user_id,
+        o.issue_dt,
+        o.instruction_dt,
+        o.closing_dt,
+        o.qty AS order_qty,
+
+        p.product_name,
+        c.customer_name,
+        u.user_name AS issue_user_name,
+
+        IFNULL( d.total_defect_qty, 0 ) AS defect_qty,
+        GREATEST( o.qty - IFNULL( d.total_defect_qty, 0 ), 0 ) AS shipment_qty
+
     FROM ${TABLE.TB_ORDER} o
-    LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
-    LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
-    LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
-    WHERE o.order_state_code >= ${STATE.생산_지시등록}
-      AND o.order_state_code <= ${STATE.출하_마감_등록}
-  `;
+
+    LEFT JOIN (
+        SELECT
+            order_id,
+            SUM( IFNULL( defect_qty, 0 ) ) AS total_defect_qty
+        FROM ${TABLE.TB_ORDER_DEFECT_HISTORY}
+        GROUP BY order_id
+    ) d
+        ON o.id = d.order_id
+
+    LEFT JOIN ${TABLE.TB_PRODUCT} p
+        ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c
+        ON o.customer_code = c.customer_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} u
+        ON o.issue_user_id = u.user_id
+`;
+
 
   const params = [];
 
