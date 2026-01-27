@@ -257,15 +257,31 @@ export const updateDefectHistory = async (req, res) => {
       [-qtyDiff, userId, existing.perf_order_id, existing.perf_routing_seq]
     );
 
-    // tb_product_stock(공정 생산 제품 재고)가 존재할 경우 qty 업데이트
-    await conn.query(
-      `UPDATE ${TABLE.TB_PRODUCT_STOCK} 
-         SET in_qty = in_qty + ?, current_qty = current_qty + ?
-          , remark = CONCAT(IFNULL(remark, ''), ' 불량 이력 수정으로 인한 재고 변경: ', ?)
-          , updated_at = NOW(), updated_user_id = ?
-         WHERE order_id = ?`,
-      [-qtyDiff, -qtyDiff, `(${action_content})`, userId, existing.perf_order_id]
-    );
+    // tb_product_stock(공정 생산 제품 재고) - 불량 이력 수정으로 인한 재고 변경 이력 INSERT
+    // qtyDiff > 0: 불량 증가 → 재고 감소 (-qtyDiff)
+    // qtyDiff < 0: 불량 감소 → 재고 증가 (-qtyDiff)
+    if (qtyDiff !== 0) {
+      // 해당 수주의 제품 코드 조회
+      const [[orderInfo]] = await conn.query(`SELECT product_code FROM ${TABLE.TB_ORDER} WHERE id = ?`, [
+        existing.perf_order_id,
+      ]);
+
+      if (orderInfo) {
+        await conn.query(
+          `INSERT INTO ${TABLE.TB_PRODUCT_STOCK}
+            (order_id, product_code, in_qty, current_qty, in_dt, remark, created_user_id)
+           VALUES (?, ?, ?, ?, NOW(), ?, ?)`,
+          [
+            existing.perf_order_id,
+            orderInfo.product_code,
+            -qtyDiff,
+            -qtyDiff,
+            `불량 이력 수정: (${action_content})`,
+            userId,
+          ]
+        );
+      }
+    }
 
     await conn.commit();
     conn.release();
