@@ -73,7 +73,7 @@
     <table class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
       <thead class="table-light">
         <tr>
-          <th><input type="checkbox" id="checkAll"></th>
+          <th><input type="checkbox" id="checkAll" /></th>
           <th>NO</th>
 
           <th class="not-base">사업</th>
@@ -120,7 +120,10 @@
           <td><%= item.material_code || '-' %></td>
           <td><%= item.material_name || '-' %></td>
 
-          <td class="<%= item.io_qty >= 0 ? 'text-primary' : 'text-danger' %> fw-semibold"><%= parseFloat(parseFloat(item.io_qty).toFixed(4)) %></td>
+          <td class="<%= Number(item.io_qty) >= 0 ? 'text-primary' : 'text-danger' %> fw-semibold">
+            <%= Number(item.io_qty).toFixed(4) %>
+          </td>
+
 
           <td><%= item.m_type || '-' %></td>
           <td><%= item.alloy || '-' %></td>
@@ -159,7 +162,7 @@
   <div class="card p-3 shadow-sm mt-5">
     <h6 class="fw-bold mb-2">원자재 재고현황</h6>
 
-    <table class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+    <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
       <thead class="table-light">
         <tr>
           <th>NO</th>
@@ -198,7 +201,7 @@
           <td><%= index + 1 %></td>
           <td><%= item.material_code || '-' %></td>
           <td><%= item.material_name || '-' %></td>
-          <td class="fw-bold text-primary"><%= item.qty || 0 %></td>
+          <td class="fw-bold text-primary"><%= parseFloat(item.qty) || 0 %></td>
           <td><%= item.m_type || '-' %></td>
           <td><%= item.alloy || '-' %></td>
           <td><%= item.temper || '-' %></td>

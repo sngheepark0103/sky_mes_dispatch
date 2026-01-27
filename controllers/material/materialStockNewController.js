@@ -121,7 +121,6 @@ export const renderMaterialStockNewPage = async (req, res) => {
     stockQuery += ` ORDER BY created_at DESC`;
 
     const [stockItems] = await db_query(stockQuery, stockParams);
-
     /* ======================================================
        입/출고 이력 조회 (tb_material_in_out_history JOIN tb_material)
     ====================================================== */
@@ -310,7 +309,7 @@ export const insertMaterialInOut = async (req, res) => {
     await connection.beginTransaction();
 
     const userId = req.session?.user?.user_id || "system";
-    const ioQtyNum = parseInt(io_qty);
+    const ioQtyNum = parseFloat(io_qty);
 
     // 출고(음수)인 경우 재고 유효성 검사
     if (ioQtyNum < 0) {
@@ -342,7 +341,6 @@ export const insertMaterialInOut = async (req, res) => {
        lot_no, material_location, mfg_date, shelf_life, expire_date, mfg_vendor, remark, created_user_id)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
-
     await connection.query(insertQuery, [
       material_code,
       ioQtyNum,
