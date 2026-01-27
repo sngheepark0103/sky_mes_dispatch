@@ -286,13 +286,16 @@ export const startMultipleWork = async (req, res) => {
             });
           }
 
-          if (materialInfo.qty < deductQty) {
-            await conn.rollback();
-            conn.release();
-            return res.json({
-              success: false,
-              message: `자재(${bomMaterial.material_code}) 재고가 부족합니다. 현재 재고: ${materialInfo.qty}, 필요 수량: ${deductQty}`,
-            });
+          // KAI 수주가 아닌 오더만 재고 관리
+          if(order.customer_code.toUpperCase() !== "KAI"){
+            if (materialInfo.qty < deductQty) {
+              await conn.rollback(); 
+              conn.release();
+              return res.json({
+                success: false,
+                message: `자재(${bomMaterial.material_code}) 재고가 부족합니다. 현재 재고: ${materialInfo.qty}, 필요 수량: ${deductQty}`,
+              });
+            }
           }
         }
 
