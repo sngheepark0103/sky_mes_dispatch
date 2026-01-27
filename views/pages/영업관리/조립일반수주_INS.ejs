@@ -49,8 +49,8 @@
 
             <!-- 거래처 선택 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">거래처</label>
-              <select name="customer_code" id="customerCode" class="form-select form-select-sm">
+              <label class="form-label fw-semibold">거래처 <span class="text-danger">*</span></label>
+              <select name="customer_code" id="customerCode" class="form-select form-select-sm" required>
                 <option value="">-- 거래처 선택 --</option>
                 <% customers.forEach(c => { %>
                 <option value="<%= c.customer_code %>"><%= c.customer_name || c.customer_code %></option>
