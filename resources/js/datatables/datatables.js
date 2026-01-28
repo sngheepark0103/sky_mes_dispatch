@@ -31,13 +31,14 @@ $(document).ready(function () {
       ordering: true,
       fixedHeader: true,
       info: true,
-      lengthChange: false,
+      lengthChange: true,
+      lengthMenu: [10, 25, 50, 100],
+      dom: 'lBfrtip',   
       responsive: true,
       autoWidth: false,   
       //colReorder: {fixedColumnsLeft: 1},
       pageLength: 10,
       colResize: true,
-      dom: 'Bfrtip',
        buttons: [
           {
             extend: 'excelHtml5',

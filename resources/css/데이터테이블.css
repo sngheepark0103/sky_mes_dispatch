@@ -179,3 +179,63 @@ div.dt-buttons {
   height: 0 !important;
   margin: 0 !important;
 }
+
+/* ────────────────────────────────
+ 📏 DataTables Length Menu (개씩 보기)
+──────────────────────────────── */
+
+.dataTables_wrapper .dataTables_length {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  margin: 6px 0 8px;
+  /* background-color: #e7e9e9; */
+  /* border: 1px solid #b0b3b5; */
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: #212529;
+}
+
+/* select 박스 */
+.dataTables_wrapper .dataTables_length select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  padding: 4px 28px 4px 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #212529;
+
+  border: 1px solid #9aa0a6;
+  border-radius: 4px;
+  background-color: #ffffff;
+
+  cursor: pointer;
+  line-height: 1.4;
+
+  /* 드롭다운 화살표 */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 20 20'%3E%3Cpath fill='%23666' d='M5 7l5 6 5-6z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+/* hover */
+.dataTables_wrapper .dataTables_length select:hover {
+  border-color: #4b5258;
+}
+
+/* focus */
+.dataTables_wrapper .dataTables_length select:focus {
+  outline: none;
+  border-color: #4b5258;
+  box-shadow: 0 0 0 2px rgba(75, 82, 88, 0.15);
+}
+
+/* "개씩 보기" 텍스트 */
+.dataTables_wrapper .dataTables_length label {
+  margin: 0;
+  font-weight: 500;
+  white-space: nowrap;
+}
