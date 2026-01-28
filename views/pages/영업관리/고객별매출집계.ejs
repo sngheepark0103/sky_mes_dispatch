@@ -112,7 +112,6 @@
           <th>매출액</th>
           <th>평균 단가</th>
           <th>최근 거래일</th>
-          <th>담당 영업</th>
         </tr>
       </thead>
       <tbody>
@@ -126,7 +125,6 @@
           <td class="fw-bold text-success"><%= c.sales.toLocaleString() %></td>
           <td><%= c.avg_price.toLocaleString() %></td>
           <td><%= c.last_order_date %></td>
-          <td><%= c.sales_manager %></td>
         </tr>
         <% }) %>
       </tbody>
