@@ -45,6 +45,7 @@ export const MENU_GROUPS = [
       { label: "[조립] 일반수주", role: "조립일반수주", href: "/assm-orders", labelType: "assembly" },
       { label: "고객별 매출 집계 레포트", role: "고객별매출집계레포트", href: "/customer-summary", labelType: "report" },
       { label: "외주별 매입 집계 레포트", role: "외주별매입집계레포트", href: "/outsource-summary", labelType: "report" },
+      { label: "작업자별 실적 집계 레포트", role: "작업자별실적집계레포트", href: "/worker-performance", labelType: "report" },
     ],
   },
 
@@ -142,7 +143,10 @@ export const MENU_GROUPS = [
 
   {
     title: "설비관리",
-    items: [{ label: "설비수리점검이력", role: "설비수리점검이력", href: "/facility-repair" }],
+        items: [
+      { label: "설비수리점검이력", role: "설비수리점검이력", href: "/facility-repair" },
+      { label: "설비가동현황", role: "설비가동현황", href: "/facility-report" },
+    ],
   },
 
   {

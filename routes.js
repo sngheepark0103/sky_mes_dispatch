@@ -729,4 +729,11 @@ router.get("/outsource-summary", (req, res) => {
   res.render("pages/영업관리/외주별매입집계");
 });
 
+router.get("/worker-performance", (req, res) => {
+  res.render("pages/영업관리/작업자별실적집계");
+});
+
+router.get("/facility-report", (req, res) => {
+  res.render("pages/설비관리/설비가동현황");
+});
 export default router;
