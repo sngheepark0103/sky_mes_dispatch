@@ -1,0 +1,246 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<%
+const equipList = [
+  { equip_code:'EQ-01', equip_name:'밀링기 #1', status:'RUN', order_no:'ORD-202601-001' }
+];
+
+const orderRoutingMap = {
+  'ORD-202601-001': [
+    { process:'자재불출', state:'DONE', ok_qty:0, ng_qty:0, start:'2026-01-18 08:00', end:'2026-01-18 08:20' },
+    { process:'절단', state:'DONE', ok_qty:100, ng_qty:2, start:'2026-01-18 08:30', end:'2026-01-18 09:20' },
+    { process:'밀링', state:'DONE', ok_qty:98, ng_qty:1, start:'2026-01-18 09:30', end:'2026-01-18 11:10' },
+    { process:'선반', state:'RUN',  ok_qty:65, ng_qty:0, start:'2026-01-18 11:20', end:null },
+    { process:'세척', state:'WAIT' },
+    { process:'검사', state:'WAIT' },
+    { process:'포장', state:'WAIT' },
+    { process:'출하', state:'WAIT' },
+    { process:'완료보고', state:'WAIT' }
+  ]
+};
+%>
+
+<style>
+/* ===============================
+   설비 상태
+================================ */
+.status-run { background:#d1e7dd; color:#0f5132; }
+
+/* ===============================
+   모달 크기
+================================ */
+#orderModal .modal-dialog {
+  max-width: 65vw;
+  height: 95vh;
+}
+#orderModal .modal-content {
+  height: 100%;
+}
+#orderModal .modal-body {
+  overflow-y: auto;
+}
+
+/* ===============================
+   지그재그 공정 그리드
+================================ */
+.routing-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 250px);
+  gap: 50px 40px;
+  padding: 40px;
+  justify-content: center;
+}
+
+/* 공정 박스 */
+.process-box {
+  width: 250px;
+  min-width: 250px;
+  max-width: 250px;
+  border-radius: 18px;
+  padding: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  position: relative;
+  box-shadow: 0 6px 14px rgba(0,0,0,.08);
+}
+
+.process-done {
+  background:#e6f4ea;
+  border-left:6px solid #198754;
+}
+.process-run {
+  background:#e7f3ff;
+  border-left:6px solid #0dcaf0;
+}
+.process-wait {
+  background:#f1f3f5;
+  border-left:6px solid #adb5bd;
+}
+
+.process-title {
+  font-size:17px;
+  font-weight:800;
+  margin-bottom:12px;
+}
+
+.process-row {
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:6px;
+}
+
+/* ===============================
+   화살표
+================================ */
+.arrow-right::after {
+  content:'→';
+  position:absolute;
+  right:-30px;
+  top:50%;
+  transform:translateY(-50%);
+  font-size:30px;
+  color:#adb5bd;
+}
+.arrow-left::after {
+  content:'←';
+  position:absolute;
+  left:-30px;
+  top:50%;
+  transform:translateY(-50%);
+  font-size:30px;
+  color:#adb5bd;
+}
+.arrow-down::after {
+  content:'↓';
+  position:absolute;
+  left:50%;
+  bottom:-42px;
+  transform:translateX(-50%);
+  font-size:32px;
+  color:#adb5bd;
+}
+</style>
+
+<div class="main-content p-4">
+
+  <!-- 📘 페이지 헤더 -->
+  <div class="page-header mb-4 pb-2 border-bottom">
+    <h2 class="fw-bold">
+      <i class="bi bi-cpu me-2 text-primary"></i>설비 가동 현황
+    </h2>
+    <small class="text-secondary fw-semibold">생산관리 ＞ 설비 가동 현황</small>
+  </div>
+
+  <!-- 🏭 설비 가동 현황 영역 (복구됨) -->
+  <div class="card p-3 shadow-sm mb-4">
+    <h6 class="fw-bold mb-3">설비 가동 현황</h6>
+
+    <table class="table table-bordered text-center align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>설비코드</th>
+          <th>설비명</th>
+          <th>상태</th>
+          <th>진행중 Order No</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% equipList.forEach(e => { %>
+        <tr>
+          <td><%= e.equip_code %></td>
+          <td class="fw-semibold"><%= e.equip_name %></td>
+          <td>
+            <span class="badge status-run">가동중</span>
+          </td>
+          <td>
+            <a href="#" class="order-link fw-bold text-primary"
+               data-order="<%= e.order_no %>">
+              <%= e.order_no %>
+            </a>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ===============================
+     공정 지그재그 모달
+================================ -->
+<div class="modal fade" id="orderModal">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="fw-bold">
+          <i class="bi bi-diagram-3 me-2"></i>설비 가동 현황 (고정 상세)
+        </h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div id="routingGrid" class="routing-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const routingMap = <%- JSON.stringify(orderRoutingMap) %>;
+
+function calcDuration(start, end){
+  if(!start || !end) return '-';
+  const s = new Date(start.replace(' ','T'));
+  const e = new Date(end.replace(' ','T'));
+  return Math.round((e - s)/60000) + '분';
+}
+
+document.querySelectorAll('.order-link').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+
+    const orderNo = link.dataset.order;
+    const routing = routingMap[orderNo] || [];
+    const grid = document.getElementById('routingGrid');
+    grid.innerHTML = '';
+
+    routing.forEach((r, i) => {
+      const row = Math.floor(i / 4);
+      const col = i % 4;
+      const reverse = row % 2 === 1;
+      const gridCol = reverse ? 4 - col : col + 1;
+
+      const box = document.createElement('div');
+
+      let stateClass = 'process-wait';
+      if(r.state==='DONE') stateClass='process-done';
+      if(r.state==='RUN')  stateClass='process-run';
+
+      box.className = `process-box ${stateClass}`;
+      box.style.gridColumn = gridCol;
+      box.style.gridRow = row + 1;
+
+      if (col < 3) {
+        box.classList.add(reverse ? 'arrow-left' : 'arrow-right');
+      } else if (i < routing.length - 1) {
+        box.classList.add('arrow-down');
+      }
+
+      box.innerHTML = `
+        <div class="process-title">${r.process}</div>
+        <div class="process-row"><span>양품</span><span>${r.ok_qty ?? 0}</span></div>
+        <div class="process-row"><span>불량</span><span>${r.ng_qty ?? 0}</span></div>
+        <div class="process-row"><span>시작</span><span>${r.start ?? '-'}</span></div>
+        <div class="process-row"><span>종료</span><span>${r.end ?? '진행중'}</span></div>
+        <div class="process-row"><span>소요시간</span><span>${calcDuration(r.start, r.end)}</span></div>
+      `;
+
+      grid.appendChild(box);
+    });
+
+    new bootstrap.Modal(document.getElementById('orderModal')).show();
+  });
+});
+</script>
