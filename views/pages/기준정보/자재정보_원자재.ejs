@@ -1,139 +1,184 @@
 <%- include('../../layout/header.ejs') %>
-<%- include('../../layout/sidebar.ejs') %>
+  <%- include('../../layout/sidebar.ejs') %>
 
-<div class="main-content p-4">
-  <!-- 페이지 헤더 -->
-  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-    <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-box-seam fs-4 text-primary"></i>
-      <h2 class="fw-bold mb-0 text-dark">자재정보</h2>
+    <div class="main-content p-4">
+      <!-- 페이지 헤더 -->
+      <div
+        class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-box-seam fs-4 text-primary"></i>
+          <h2 class="fw-bold mb-0 text-dark">자재정보</h2>
+        </div>
+
+        <!-- ✅ 자재 구분 버튼 (동적) -->
+        <div class="d-flex gap-2">
+          <% Object.values(MATERIAL_TYPE).forEach(type=> { %>
+            <% if ( type !=='부자재' ) { %>
+              <a href="/materials?type=<%= type %>"
+                class="btn btn-sm <%= currentType === type ? 'btn-primary' : 'btn-outline-primary' %>">
+                <%= type %>
+              </a>
+              <% } %>
+                <% }) %>
+        </div>
+
+      </div>
+
+      <!-- 🔍 검색 필터 -->
+      <div class="card p-3 mb-3 shadow-sm">
+        <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/materials">
+          <input type="hidden" name="type" value="<%= currentType %>">
+          <div class="col-md-3">
+            <label class="form-label fw-semibold mb-1">자재코드</label>
+            <input type="text" name="material_code" value="<%= filters?.material_code || '' %>"
+              class="form-control form-control-sm" placeholder="예: MAT001">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold mb-1">MATERIAL</label>
+            <input type="text" name="material_name" value="<%= filters?.material_name || '' %>"
+              class="form-control form-control-sm" placeholder="예: ALUMINUM">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold mb-1">M-TYPE</label>
+            <input type="text" name="m_type" value="<%= filters?.m_type || '' %>" class="form-control form-control-sm"
+              placeholder="예: AL">
+          </div>
+          <div class="col-md-3 text-end">
+            <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 📋 자재정보 테이블 -->
+      <form method="post" action="/materials/delete?type=<%= currentType %>">
+        <div class="card p-3 shadow-sm">
+          <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
+            <a href="/materials/ins?type=<%= currentType %>" class="btn btn-success btn-sm px-3">등록</a>
+            <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
+          </div>
+          <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap"
+            style="width:100%;">
+            <thead class="table-light">
+              <tr>
+                <th><input type="checkbox" id="checkAll" /></th>
+                <th>No</th>
+                <th>자재코드</th>
+                <th>MATERIAL</th>
+                <th>M-TYPE</th>
+                <th>ALLOY</th>
+                <th>TEMPER</th>
+                <th>SPEC(1)</th>
+                <th>SPEC(2)</th>
+                <th>SHAPE</th>
+                <th>UI</th>
+                <th>OD</th>
+                <th>WT</th>
+                <th>T</th>
+                <th>W</th>
+                <th>L</th>
+                <th>단위</th>
+                <th>등록일</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (materials && materials.length> 0) { %>
+                <% materials.forEach((m,idx)=>{ %>
+                  <tr>
+                    <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= m.id %>" /></td>
+                    <td>
+                      <%= idx+1 %>
+                    </td>
+                    <td>
+                      <%= m.material_code %>
+                    </td>
+                    <td>
+                      <%= m.material_name || '' %>
+                    </td>
+                    <td>
+                      <%= m.m_type || '' %>
+                    </td>
+                    <td>
+                      <%= m.alloy || '' %>
+                    </td>
+                    <td>
+                      <%= m.temper || '' %>
+                    </td>
+                    <td>
+                      <%= m.spec || '' %>
+                    </td>
+                    <td>
+                      <%= m.spec2 || '' %>
+                    </td>
+                    <td>
+                      <%= m.shape || '' %>
+                    </td>
+                    <td>
+                      <%= m.ui || '' %>
+                    </td>
+                    <td>
+                      <%= m.od || '' %>
+                    </td>
+                    <td>
+                      <%= m.wt || '' %>
+                    </td>
+                    <td>
+                      <%= m.t || '' %>
+                    </td>
+                    <td>
+                      <%= m.w || '' %>
+                    </td>
+                    <td>
+                      <%= m.l || '' %>
+                    </td>
+                    <td>
+                      <%= m.unit || '' %>
+                    </td>
+                    <td>
+                      <%= m.created_at ? new Date(m.created_at).toLocaleDateString('ko-KR') : '' %>
+                    </td>
+                  </tr>
+                  <% }) %>
+                    <% } else { %>
+                      <tr>
+                        <td colspan="18" class="text-center text-muted">등록된 원자재가 없습니다.</td>
+                      </tr>
+                      <% } %>
+            </tbody>
+          </table>
+        </div>
+      </form>
     </div>
 
-    <!-- ✅ 자재 구분 버튼 (동적) -->
-    <div class="d-flex gap-2">
-      <% Object.values(MATERIAL_TYPE).forEach(type => { %>
-      <a href="/materials?type=<%= type %>" class="btn btn-sm <%= currentType === type ? 'btn-primary' : 'btn-outline-primary' %>"><%= type %></a>
-      <% }) %>
-    </div>
-  </div>
+    <!-- ✅ 더블클릭 → 수정페이지 이동 + 선택삭제 확인 -->
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        const table = document.querySelector('#datatable');
+        if (table) {
+          table.addEventListener('dblclick', function (e) {
+            const tr = e.target.closest('tr');
+            if (!tr) return;
+            const checkbox = tr.querySelector('.row-check');
+            if (checkbox && checkbox.value) {
+              window.location.href = `/materials/upd/${checkbox.value}?type=<%= currentType %>`;
+            }
+          });
+        }
 
-  <!-- 🔍 검색 필터 -->
-  <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/materials">
-      <input type="hidden" name="type" value="<%= currentType %>">
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">자재코드</label>
-        <input type="text" name="material_code" value="<%= filters?.material_code || '' %>" class="form-control form-control-sm" placeholder="예: MAT001">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">MATERIAL</label>
-        <input type="text" name="material_name" value="<%= filters?.material_name || '' %>" class="form-control form-control-sm" placeholder="예: ALUMINUM">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">M-TYPE</label>
-        <input type="text" name="m_type" value="<%= filters?.m_type || '' %>" class="form-control form-control-sm" placeholder="예: AL">
-      </div>
-      <div class="col-md-3 text-end">
-        <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
-      </div>
-    </form>
-  </div>
-
-  <!-- 📋 자재정보 테이블 -->
-  <form method="post" action="/materials/delete?type=<%= currentType %>">
-    <div class="card p-3 shadow-sm">
-      <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
-        <a href="/materials/ins?type=<%= currentType %>" class="btn btn-success btn-sm px-3">등록</a>
-        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
-      </div>
-      <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
-        <thead class="table-light">
-          <tr>
-            <th><input type="checkbox" id="checkAll" /></th>
-            <th>No</th>
-            <th>자재코드</th>
-            <th>MATERIAL</th>
-            <th>M-TYPE</th>
-            <th>ALLOY</th>
-            <th>TEMPER</th>
-            <th>SPEC(1)</th>
-            <th>SPEC(2)</th>
-            <th>SHAPE</th>
-            <th>UI</th>
-            <th>OD</th>
-            <th>WT</th>
-            <th>T</th>
-            <th>W</th>
-            <th>L</th>
-            <th>단위</th>
-            <th>등록일</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% if (materials && materials.length > 0) { %>
-          <% materials.forEach((m,idx)=>{ %>
-          <tr>
-            <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= m.id %>" /></td>
-            <td><%= idx+1 %></td>
-            <td><%= m.material_code %></td>
-            <td><%= m.material_name || '' %></td>
-            <td><%= m.m_type || '' %></td>
-            <td><%= m.alloy || '' %></td>
-            <td><%= m.temper || '' %></td>
-            <td><%= m.spec || '' %></td>
-            <td><%= m.spec2 || '' %></td>
-            <td><%= m.shape || '' %></td>
-            <td><%= m.ui || '' %></td>
-            <td><%= m.od || '' %></td>
-            <td><%= m.wt || '' %></td>
-            <td><%= m.t || '' %></td>
-            <td><%= m.w || '' %></td>
-            <td><%= m.l || '' %></td>
-            <td><%= m.unit || '' %></td>
-            <td><%= m.created_at ? new Date(m.created_at).toLocaleDateString('ko-KR') : '' %></td>
-          </tr>
-          <% }) %>
-          <% } else { %>
-          <tr>
-            <td colspan="18" class="text-center text-muted">등록된 원자재가 없습니다.</td>
-          </tr>
-          <% } %>
-        </tbody>
-      </table>
-    </div>
-  </form>
-</div>
-
-<!-- ✅ 더블클릭 → 수정페이지 이동 + 선택삭제 확인 -->
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const table = document.querySelector('#datatable');
-    if (table) {
-      table.addEventListener('dblclick', function(e) {
-        const tr = e.target.closest('tr');
-        if (!tr) return;
-        const checkbox = tr.querySelector('.row-check');
-        if (checkbox && checkbox.value) {
-          window.location.href = `/materials/upd/${checkbox.value}?type=<%= currentType %>`;
+        // ✅ 선택삭제 시 체크 여부 확인
+        const deleteForm = document.querySelector('form[action^="/materials/delete"]');
+        if (deleteForm) {
+          deleteForm.addEventListener('submit', function (e) {
+            const checked = deleteForm.querySelectorAll('.row-check:checked');
+            if (checked.length === 0) {
+              e.preventDefault();
+              alert('삭제할 항목을 선택해주세요.');
+              return false;
+            }
+            if (!confirm('선택한 자재를 삭제하시겠습니까?')) {
+              e.preventDefault();
+              return false;
+            }
+          });
         }
       });
-    }
-
-    // ✅ 선택삭제 시 체크 여부 확인
-    const deleteForm = document.querySelector('form[action^="/materials/delete"]');
-    if (deleteForm) {
-      deleteForm.addEventListener('submit', function(e) {
-        const checked = deleteForm.querySelectorAll('.row-check:checked');
-        if (checked.length === 0) {
-          e.preventDefault();
-          alert('삭제할 항목을 선택해주세요.');
-          return false;
-        }
-        if (!confirm('선택한 자재를 삭제하시겠습니까?')) {
-          e.preventDefault();
-          return false;
-        }
-      });
-    }
-  });
-</script>
+    </script>
