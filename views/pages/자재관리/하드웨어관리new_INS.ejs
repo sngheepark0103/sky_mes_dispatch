@@ -33,7 +33,7 @@
           <select name="material_code" id="materialSelect" class="form-select" required>
             <option value="">-- 자재 선택 --</option>
             <% materialList.forEach(mat => { %>
-            <option value="<%= mat.material_code %>" data-name="<%= mat.material_name %>" data-unit="<%= mat.unit %>">
+            <option value="<%= mat.material_code %>" data-name="<%= mat.material_name %>" data-unit="<%= mat.unit %>" data-description="<%= mat.description %>">
               <%= mat.material_code %> - <%= mat.material_name %>
             </option>
             <% }); %>
@@ -73,7 +73,7 @@
       <div class="row mb-3">
         <div class="col-md-6">
           <label class="form-label fw-semibold">Description</label>
-          <input type="text" name="description" class="form-control" placeholder="설명">
+          <input type="text" id="descriptionDisplay" name="description" class="form-control" placeholder="설명" disabled>
         </div>
         <div class="col-md-3">
           <label class="form-label fw-semibold">자재 TAG</label>
@@ -113,6 +113,7 @@
     materialSelect.addEventListener('change', function() {
       const opt = this.options[this.selectedIndex];
       document.getElementById('unitDisplay').value = opt.dataset.unit || '';
+      document.getElementById('descriptionDisplay').value = opt.dataset.description || '';
     });
 
     // 폼 제출

@@ -58,6 +58,7 @@
                 <th><input type="checkbox" id="checkAll" /></th>
                 <th>No</th>
                 <th>자재코드</th>
+                <th>Description</th>
                 <th>MATERIAL</th>
                 <th>단위</th>
                 <th>등록일</th>
@@ -73,6 +74,9 @@
                     </td>
                     <td>
                       <%= m.material_code %>
+                    </td>
+                    <td>
+                      <%= m.description %>
                     </td>
                     <td>
                       <%= m.material_name || '' %>

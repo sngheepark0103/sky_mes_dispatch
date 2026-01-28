@@ -159,7 +159,8 @@ export const renderMaterialStockNewPage = async (req, res) => {
         m.l,
         m.hazardous_yn,
         m.product_name_usage,
-        m.usage_amount
+        m.usage_amount,
+        m.description AS material_description
       FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} h
       LEFT JOIN ${TABLE.TB_MATERIAL} m ON h.material_code = m.material_code
       WHERE m.material_type = ?
@@ -243,7 +244,8 @@ export const renderMaterialInOutInsertPage = async (req, res) => {
         od, wt, t, w, l,
         hazardous_yn,
         product_name_usage,
-        usage_amount
+        usage_amount,
+        description
       FROM ${TABLE.TB_MATERIAL}
       WHERE material_type = ?
       ORDER BY material_name ASC
@@ -482,7 +484,8 @@ export const getMaterialListByType = async (req, res) => {
         od, wt, t, w, l,
         hazardous_yn,
         product_name_usage,
-        usage_amount
+        usage_amount,
+        description,
       FROM ${TABLE.TB_MATERIAL}
       WHERE material_type = ?
       ORDER BY material_name ASC
