@@ -1,16 +1,6 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
-<style>
-  html,
-  body {
-    height: 1500px;
-  }
-
-  .routing-row.selected {
-    background-color: #e3f2fd !important;
-  }
-</style>
 
 <div class="main-content p-4">
   <!-- 📘 페이지 헤더 -->
@@ -24,9 +14,9 @@
 
   <!-- 🔍 Part no 검색 -->
   <div class="card p-3 shadow-sm mb-3">
-    <form id="searchForm" class="row g-2 align-items-end">
+    <form id="searchForm" class="row g-3 align-items-end">
       <div class="col-md-4">
-        <label class="form-label fw-semibold mb-1">Part no</label>
+        <label class="form-label fw-semibold">Part no</label>
         <input type="text" id="searchProductCode" class="form-control" placeholder="Part no를 입력하세요" value="<%= product_code || '' %>" />
       </div>
 
@@ -37,6 +27,7 @@
       </div>
     </form>
   </div>
+
 
   <!-- 제품 정보 표시 영역 -->
   <% if (product_code && !product) { %>
