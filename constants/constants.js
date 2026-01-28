@@ -91,7 +91,7 @@ export const CUSTOMER_TYPE = {
 
 export const MATERIAL_TYPE = {
   원자재: "원자재",
-  부자재: "부자재",
+  // 부자재: "부자재",
   하드웨어: "하드웨어",
 };
 

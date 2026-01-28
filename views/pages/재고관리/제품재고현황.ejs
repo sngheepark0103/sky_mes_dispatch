@@ -149,7 +149,7 @@
     <div class="tab-content" id="historyTabContent">
       <!-- 입고 이력 탭 -->
       <div class="tab-pane fade show active" id="inHistory" role="tabpanel">
-        <table id="inHistoryTable" class="table table-bordered table-hover align-middle text-center" style="width:100%;">
+        <table id="inHistoryTable" class="table table-bordered table-hover align-middle datatable text-center" style="width:100%;">
           <thead class="table-light">
             <tr>
               <th>No</th>
@@ -174,7 +174,7 @@
 
       <!-- 출고 이력 탭 -->
       <div class="tab-pane fade" id="outHistory" role="tabpanel">
-        <table id="outHistoryTable" class="table table-bordered table-hover align-middle text-center" style="width:100%;">
+        <table id="outHistoryTable" class="table table-bordered table-hover align-middle datatable text-center" style="width:100%;">
           <thead class="table-light">
             <tr>
               <th>No</th>
@@ -227,14 +227,14 @@
     // 입고 이력 조회
     async function loadInHistory(productCode) {
       const tbody = document.getElementById('inHistoryBody');
-      tbody.innerHTML = '<tr><td colspan="10" class="text-muted">로딩 중...</td></tr>';
+      tbody.innerHTML = '<tr class="stock-row"><td colspan="10" class="text-muted">로딩 중...</td></tr>';
 
       try {
         const res = await fetch(`/product-stock/in-history?product_code=${encodeURIComponent(productCode)}`);
         const json = await res.json();
 
         if (!json.success) {
-          tbody.innerHTML = `<tr><td colspan="10" class="text-danger">${json.message}</td></tr>`;
+          tbody.innerHTML = `<tr class="stock-row"><td colspan="10" class="text-danger">${json.message}</td></tr>`;
           return;
         }
 
@@ -246,7 +246,7 @@
         let html = '';
         json.data.forEach((row, idx) => {
           html += `
-          <tr>
+          <tr class="stock-row">
             <td>${idx + 1}</td>
             <td>${row.stock_id}</td>
             <td>${row.order_id || '-'}</td>
@@ -270,7 +270,7 @@
     // 출고 이력 조회
     async function loadOutHistory(productCode) {
       const tbody = document.getElementById('outHistoryBody');
-      tbody.innerHTML = '<tr><td colspan="10" class="text-muted">로딩 중...</td></tr>';
+      tbody.innerHTML = '<tr class="stock-row"><td colspan="10" class="text-muted">로딩 중...</td></tr>';
 
       try {
         const res = await fetch(`/product-stock/out-history?product_code=${encodeURIComponent(productCode)}`);
@@ -289,7 +289,7 @@
         let html = '';
         json.data.forEach((row, idx) => {
           html += `
-          <tr>
+          <tr class="stock-row">
             <td>${idx + 1}</td>
             <td>${row.out_history_id}</td>
             <td>${row.stock_id}</td>
