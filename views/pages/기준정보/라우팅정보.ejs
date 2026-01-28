@@ -420,21 +420,26 @@
         const emptyRow = routingTable.querySelector(".empty-row");
         if (emptyRow) emptyRow.remove();
 
-        const allRows = [...routingTable.querySelectorAll("tr.routing-row")];
-        const checkedRows = [...routingTable.querySelectorAll(".row-check:checked")];
+        // ❗ page-break-row 제외 (Oper 계산용)
+        const normalRows = [...routingTable.querySelectorAll(
+          "tr.routing-row:not(.page-break-row)"
+        )];
+        const checkedNormalRows = normalRows.filter(row =>
+          row.querySelector(".row-check")?.checked
+        );
+
 
         let insertAfterRow = null;
         let newOper = 10;
 
-        if (checkedRows.length > 0) {
-          // ✅ 가장 마지막으로 체크된 행
-          insertAfterRow = checkedRows[checkedRows.length - 1].closest("tr");
+        if (checkedNormalRows.length > 0) {
+          insertAfterRow = checkedNormalRows[checkedNormalRows.length - 1];
           const baseOper = parseInt(insertAfterRow.querySelector(".oper-input").value) || 0;
           newOper = baseOper + 10;
 
-          // ✅ 아래쪽 행 oper 10씩 밀기
+          // 아래 일반 공정만 +10 밀기
           let shift = false;
-          allRows.forEach(row => {
+          normalRows.forEach(row => {
             if (row === insertAfterRow) {
               shift = true;
               return;
@@ -447,10 +452,11 @@
         } else {
           // 체크된 행 없으면 맨 마지막
           let lastOper = 0;
-          allRows.forEach(r => {
+          normalRows.forEach(r => {
             const v = parseInt(r.querySelector(".oper-input")?.value) || 0;
             if (v > lastOper) lastOper = v;
           });
+
           newOper = lastOper + 10;
         }
 
