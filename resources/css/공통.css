@@ -12,3 +12,36 @@ body {
 .hidden {
   display: none;
 }
+
+/*  인풋 + 콤보박스 관련  */
+.autocomplete-wrapper {
+  position: relative;
+}
+
+.autocomplete-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: #fff;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+  box-shadow: 0 4px 10px rgba(0,0,0,.08);
+}
+
+.autocomplete-item {
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.autocomplete-item:hover {
+  background-color: #f1f3f5;
+}
+
+.autocomplete-item small {
+  color: #6c757d;
+}

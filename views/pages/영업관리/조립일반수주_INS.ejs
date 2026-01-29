@@ -25,105 +25,181 @@
 
             <!-- Order no (KAI 전용) -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Order no <span id="orderNoRequired" class="text-danger" style="display:none;">*</span></label>
+              <label class="form-label fw-semibold">
+                Order no <span id="orderNoRequired" class="text-danger" style="display:none;">*</span>
+              </label>
               <div class="input-group input-group-sm">
-                <input type="text" name="custom_order_id" id="customOrderId" class="form-control form-control-sm bg-light" placeholder="거래처 KAI 선택 시 입력 가능" readonly />
-                <button type="button" id="checkOrderIdBtn" class="btn btn-outline-secondary" disabled>중복확인</button>
+                <input type="text"
+                       name="custom_order_id"
+                       id="customOrderId"
+                       class="form-control form-control-sm bg-light"
+                       placeholder="거래처 KAI 선택 시 입력 가능"
+                       readonly />
+                <button type="button"
+                        id="checkOrderIdBtn"
+                        class="btn btn-outline-secondary"
+                        disabled>
+                  중복확인
+                </button>
               </div>
               <small id="orderIdFeedback" class="form-text"></small>
             </div>
 
-            <!-- 빈 공간 (레이아웃 맞춤) -->
             <div class="col-md-6"></div>
 
-            <!-- 제품 선택 -->
+            <!-- Part no (자동완성) -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Part no <span class="text-danger">*</span></label>
-              <select name="product_code" class="form-select form-select-sm" required>
-                <option value="">-- 조립 제품 선택 --</option>
-                <% products.forEach(p => { %>
-                <option value="<%= p.product_code %>"><%= p.product_code %></option>
-                <% }); %>
-              </select>
+              <label class="form-label fw-semibold">
+                Part no <span class="text-danger">*</span>
+              </label>
+
+              <div class="autocomplete-wrapper"
+                   data-autocomplete
+                   data-source="products"
+                   data-value-key="product_code"
+                   data-label-key="product_code">
+
+                <input type="text"
+                       class="form-control form-control-sm autocomplete-input"
+                       placeholder="조립 Part no 입력"
+                       autocomplete="off"
+                       required />
+
+                <input type="hidden"
+                       name="product_code"
+                       class="autocomplete-hidden" />
+
+                <div class="autocomplete-list d-none"></div>
+              </div>
             </div>
 
-            <!-- 거래처 선택 -->
+            <!-- 거래처 (자동완성) -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">거래처 <span class="text-danger">*</span></label>
-              <select name="customer_code" id="customerCode" class="form-select form-select-sm" required>
-                <option value="">-- 거래처 선택 --</option>
-                <% customers.forEach(c => { %>
-                <option value="<%= c.customer_code %>"><%= c.customer_name || c.customer_code %></option>
-                <% }); %>
-              </select>
+              <label class="form-label fw-semibold">
+                거래처 <span class="text-danger">*</span>
+              </label>
+
+              <div class="autocomplete-wrapper"
+                   data-autocomplete
+                   data-source="customers"
+                   data-value-key="customer_code"
+                   data-label-key="customer_name">
+
+                <input type="text"
+                       class="form-control form-control-sm autocomplete-input"
+                       placeholder="거래처명 또는 코드 입력"
+                       autocomplete="off"
+                       required />
+
+                <input type="hidden"
+                       name="customer_code"
+                       id="customerCode"
+                       class="autocomplete-hidden" />
+
+                <div class="autocomplete-list d-none"></div>
+              </div>
             </div>
 
-            <!-- 보관창고 선택 -->
+            <!-- 수주 담당자 (자동완성) -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">보관창고</label>
-              <select name="warehouse_code" class="form-select form-select-sm">
-                <option value="">-- 창고 선택 --</option>
-                <% warehouses.forEach(w => { %>
-                <option value="<%= w.warehouse_code %>"><%= w.warehouse_code %> / <%= w.warehouse_name || '' %></option>
-                <% }); %>
-              </select>
-            </div>
+              <label class="form-label fw-semibold">
+                수주 담당자 <span class="text-danger">*</span>
+              </label>
 
-            <!-- 수주 담당자 선택 -->
-            <div class="col-md-6">
-              <label class="form-label fw-semibold">수주 담당자 <span class="text-danger">*</span></label>
-              <select name="issue_user_id" class="form-select form-select-sm" required>
-                <option value="">-- 담당자 선택 --</option>
-                <% users.forEach(u => { %>
-                <option value="<%= u.user_id %>"><%= u.user_name || u.user_id %></option>
-                <% }); %>
-              </select>
+              <div class="autocomplete-wrapper"
+                   data-autocomplete
+                   data-source="users"
+                   data-value-key="user_id"
+                   data-label-key="user_name">
+
+                <input type="text"
+                       class="form-control form-control-sm autocomplete-input"
+                       placeholder="담당자명 또는 ID 입력"
+                       autocomplete="off"
+                       required />
+
+                <input type="hidden"
+                       name="issue_user_id"
+                       class="autocomplete-hidden" />
+
+                <div class="autocomplete-list d-none"></div>
+              </div>
             </div>
 
             <!-- 수량 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">수량 <span class="text-danger">*</span></label>
-              <input type="number" name="qty" id="qty" class="form-control form-control-sm text-end" placeholder="예: 10" required />
+              <label class="form-label fw-semibold">
+                수량 <span class="text-danger">*</span>
+              </label>
+              <input type="number"
+                     name="qty"
+                     id="qty"
+                     class="form-control form-control-sm text-end"
+                     placeholder="예: 10"
+                     required />
             </div>
 
             <!-- 단가 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">단가(₩) <span class="text-danger">*</span></label>
-              <input type="number" name="price" id="price" class="form-control form-control-sm text-end bg-light" value="" readonly />
+              <label class="form-label fw-semibold">
+                단가(₩) <span class="text-danger">*</span>
+              </label>
+              <input type="number"
+                     name="price"
+                     id="price"
+                     class="form-control form-control-sm text-end bg-light"
+                     readonly />
             </div>
 
             <!-- 총금액 -->
             <div class="col-md-6">
               <label class="form-label fw-semibold">총금액(₩)</label>
-              <input type="text" name="total_amount" id="total" class="form-control form-control-sm text-end bg-light" readonly placeholder="자동계산" />
+              <input type="text"
+                     name="total_amount"
+                     id="total"
+                     class="form-control form-control-sm text-end bg-light"
+                     readonly />
             </div>
 
-            <!-- 수주(발행)일 -->
+            <!-- 발행일 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">발행일 <span class="text-danger">*</span></label>
-              <input type="date" name="issue_dt" id="issueDt" class="form-control form-control-sm" required />
+              <label class="form-label fw-semibold">
+                발행일 <span class="text-danger">*</span>
+              </label>
+              <input type="date"
+                     name="issue_dt"
+                     id="issueDt"
+                     class="form-control form-control-sm"
+                     required />
             </div>
 
-            <!-- 납기(마감)일 -->
+            <!-- 납기일 -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">납기일 <span class="text-danger">*</span></label>
-              <input type="date" name="closing_dt" class="form-control form-control-sm" required />
+              <label class="form-label fw-semibold">
+                납기일 <span class="text-danger">*</span>
+              </label>
+              <input type="date"
+                     name="closing_dt"
+                     class="form-control form-control-sm"
+                     required />
             </div>
 
             <!-- 비고 -->
             <div class="col-md-12">
               <label class="form-label fw-semibold">비고</label>
-              <textarea name="remark" class="form-control form-control-sm" rows="2" placeholder="비고 입력"></textarea>
+              <textarea name="remark"
+                        class="form-control form-control-sm"
+                        rows="2"></textarea>
             </div>
 
           </div>
 
           <div class="text-end mt-4">
             <a href="/assm-orders" class="btn btn-outline-secondary btn-sm px-4">
-              <i class="bi bi-arrow-counterclockwise me-1"></i> 목록
+              목록
             </a>
             <button type="submit" class="btn btn-success btn-sm px-4">
-              <i class="bi bi-check-circle me-1"></i> 등록
+              등록
             </button>
           </div>
 
@@ -135,172 +211,68 @@
 </div>
 
 <script>
-  document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", () => {
 
-    /* ---------------------------------------------------------
-       📌 조립 제품 데이터 (cost 포함)
-    --------------------------------------------------------- */
-    const productsData = <%- JSON.stringify(products) %>;
-    const productSelect = document.querySelector('select[name="product_code"]');
+  const productsData = <%- JSON.stringify(products) %>;
+  const productHidden = document.querySelector('input[name="product_code"]');
 
-    /* ---------------------------------------------------------
-       📌 Order no 관련 요소
-    --------------------------------------------------------- */
-    const customerSelect = document.getElementById('customerCode');
-    const customOrderId = document.getElementById('customOrderId');
-    const checkOrderIdBtn = document.getElementById('checkOrderIdBtn');
-    const orderIdFeedback = document.getElementById('orderIdFeedback');
-    const orderNoRequired = document.getElementById('orderNoRequired');
-    let isOrderIdValid = false;
+  const customerSelect   = document.getElementById('customerCode');
+  const customOrderId    = document.getElementById('customOrderId');
+  const checkOrderIdBtn  = document.getElementById('checkOrderIdBtn');
+  const orderIdFeedback  = document.getElementById('orderIdFeedback');
+  const orderNoRequired  = document.getElementById('orderNoRequired');
+  let isOrderIdValid = false;
 
-    /* ---------------------------------------------------------
-       📌 거래처 변경 시 KAI 체크
-    --------------------------------------------------------- */
-    customerSelect.addEventListener('change', function() {
-      const isKAI = this.value.toUpperCase() === 'KAI';
+  customerSelect.addEventListener('change', function () {
+    const isKAI = this.value.toUpperCase() === 'KAI';
 
-      if (isKAI) {
-        customOrderId.readOnly = false;
-        customOrderId.classList.remove('bg-light');
-        customOrderId.placeholder = 'Order no 입력 (필수)';
-        checkOrderIdBtn.disabled = false;
-        orderNoRequired.style.display = 'inline';
-        customOrderId.required = true;
-      } else {
-        customOrderId.readOnly = true;
-        customOrderId.classList.add('bg-light');
-        customOrderId.placeholder = '거래처 KAI 선택 시 입력 가능';
-        customOrderId.value = '';
-        checkOrderIdBtn.disabled = true;
-        orderNoRequired.style.display = 'none';
-        customOrderId.required = false;
-        orderIdFeedback.textContent = '';
-        orderIdFeedback.className = 'form-text';
-        isOrderIdValid = false;
-      }
-    });
-
-    /* ---------------------------------------------------------
-       📌 Order no 중복 확인
-    --------------------------------------------------------- */
-  checkOrderIdBtn.addEventListener('click', async function () {
-    const orderId = customOrderId.value.trim();
-
-    if (!orderId) {
-      orderIdFeedback.textContent = '⚠ Order no를 입력해주세요.';
-      orderIdFeedback.className = 'form-text text-warning';
-      isOrderIdValid = false;
-      return;
-    }
-
-    // 숫자 9자리 + (선택) A~D
-    const formatRegex = /^\d{9}([A-D])?$/;
-    if (!formatRegex.test(orderId)) {
-      orderIdFeedback.textContent =
-        '⚠ Order no는 숫자 9자리 또는 숫자 9자리 + A~D 형식이어야 합니다. (예: 202600001, 202600001A)';
-      orderIdFeedback.className = 'form-text text-warning';
-      isOrderIdValid = false;
-      return;
-    }
-
-    // 연도 검사
-    const yearPart = parseInt(orderId.substring(0, 4), 10);
-    const currentYear = new Date().getFullYear();
-    if (yearPart < 2020 || yearPart > currentYear + 1) {
-      orderIdFeedback.textContent = `⚠ Order no의 연도 부분이 올바르지 않습니다. (${yearPart})`;
-      orderIdFeedback.className = 'form-text text-warning';
-      isOrderIdValid = false;
-      return;
-    }
-
-    try {
-      const res = await fetch(`/assm-orders/api/check-id?id=${encodeURIComponent(orderId)}`);
-      const json = await res.json();
-
-      if (json.exists) {
-        orderIdFeedback.textContent = '❌ 이미 사용중인 Order no입니다. 다른 값을 입력해주세요.';
-        orderIdFeedback.className = 'form-text text-danger';
-        isOrderIdValid = false;
-      } else {
-        orderIdFeedback.textContent = '✅ 사용 가능한 Order no입니다.';
-        orderIdFeedback.className = 'form-text text-success';
-        isOrderIdValid = true;
-      }
-    } catch (err) {
-      console.error('Order no 중복확인 오류:', err);
-      orderIdFeedback.textContent = '❌ 중복확인 중 오류가 발생했습니다.';
-      orderIdFeedback.className = 'form-text text-danger';
-      isOrderIdValid = false;
-    }
-  });
-
-    /* ---------------------------------------------------------
-       📌 Order no 입력 변경 시 유효성 초기화
-    --------------------------------------------------------- */
-    customOrderId.addEventListener('input', function() {
-      isOrderIdValid = false;
+    if (isKAI) {
+      customOrderId.readOnly = false;
+      customOrderId.classList.remove('bg-light');
+      checkOrderIdBtn.disabled = false;
+      orderNoRequired.style.display = 'inline';
+      customOrderId.required = true;
+    } else {
+      customOrderId.readOnly = true;
+      customOrderId.classList.add('bg-light');
+      customOrderId.value = '';
+      checkOrderIdBtn.disabled = true;
+      orderNoRequired.style.display = 'none';
+      customOrderId.required = false;
       orderIdFeedback.textContent = '';
-      orderIdFeedback.className = 'form-text';
-    });
-
-    /* ---------------------------------------------------------
-       📌 폼 제출 전 유효성 검사
-    --------------------------------------------------------- */
-    document.querySelector('form').addEventListener('submit', function(e) {
-      const isKAI = customerSelect.value.toUpperCase() === 'KAI';
-
-      if (isKAI && customOrderId.value.trim()) {
-        if (!isOrderIdValid) {
-          e.preventDefault();
-          alert('⚠ Order no 중복확인을 진행해주세요.');
-          return false;
-        }
-      }
-    });
-
-    /* ---------------------------------------------------------
-       📌 발행일 = 오늘 날짜 디폴트
-    --------------------------------------------------------- */
-    const today = new Date().toISOString().split("T")[0];
-    document.getElementById("issueDt").value = today;
-
-
-    /* ---------------------------------------------------------
-       📌 총금액 자동 계산
-    --------------------------------------------------------- */
-    const qty = document.querySelector("#qty");
-    const price = document.querySelector("#price");
-    const total = document.querySelector("#total");
-
-    const calc = () => {
-      if (qty.value && price.value) {
-        total.value = (qty.value * price.value).toLocaleString();
-      } else {
-        total.value = "";
-      }
-    };
-    qty.addEventListener("input", calc);
-    price.addEventListener("input", calc);
-
-    /* ---------------------------------------------------------
-       📌 Part no 선택 시 cost 자동 입력
-    --------------------------------------------------------- */
-    productSelect.addEventListener("change", function() {
-      const selectedCode = this.value;
-      if (!selectedCode) {
-        price.value = "";
-        calc();
-        return;
-      }
-
-      const product = productsData.find(p => p.product_code === selectedCode);
-      if (product && product.cost !== undefined && product.cost !== null) {
-        price.value = product.cost;
-      } else {
-        price.value = "";
-      }
-      calc();
-    });
-
+      isOrderIdValid = false;
+    }
   });
+
+  const qty   = document.getElementById("qty");
+  const price = document.getElementById("price");
+  const total = document.getElementById("total");
+
+  const calc = () => {
+    total.value = qty.value && price.value
+      ? (qty.value * price.value).toLocaleString()
+      : "";
+  };
+
+  qty.addEventListener("input", calc);
+
+  productHidden.addEventListener("change", function () {
+    const product = productsData.find(p => p.product_code === this.value);
+    price.value = product?.cost ?? "";
+    calc();
+  });
+
+  document.getElementById("issueDt").value =
+    new Date().toISOString().split("T")[0];
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  initAutocompleteAll({
+    customers: <%- JSON.stringify(customers) %>,
+    users: <%- JSON.stringify(users) %>,
+    products: <%- JSON.stringify(products) %>
+  });
+});
 </script>
