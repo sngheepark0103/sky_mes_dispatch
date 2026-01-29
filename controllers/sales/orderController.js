@@ -9,7 +9,7 @@ import XLSX from "xlsx";
 const generateOrderId = async (customerCode, offset = 0) => {
   const upperCustomerCode = (customerCode || "").toUpperCase();
 
-  if (upperCustomerCode === "KAI") {
+  if (upperCustomerCode === "001") {
     // KAI: 년도 + 5자리 시퀀스
     const year = String(new Date().getFullYear());
 
@@ -256,7 +256,7 @@ export const insertOrder = async (req, res) => {
 
     // KAI 거래처이고 custom_order_id가 있으면 해당 ID 사용
     const upperCustomerCode = (customer_code || "").toUpperCase();
-    if (upperCustomerCode === "KAI" && custom_order_id && custom_order_id.trim()) {
+    if (upperCustomerCode === "001" && custom_order_id && custom_order_id.trim()) {
       // 중복 확인
       const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id = ?`, [custom_order_id.trim()]);
       if (existing.length > 0) {
@@ -588,7 +588,7 @@ export const uploadOrdersExcel = async (req, res) => {
 
       // KAI 거래처인 경우 Order No 유효성 체크
       const upperCustomerCode = p.customer_code.toUpperCase();
-      if (upperCustomerCode === "KAI") {
+      if (upperCustomerCode === "001") {
         if (!p.order_no || p.order_no.length < 6) {
           errors.push({ row: p.row_index, reason: `올바르지 않은 Order No입니다. (${p.order_no})` });
           continue;
@@ -630,7 +630,7 @@ export const uploadOrdersExcel = async (req, res) => {
     let eOffset = 0;
     for (const p of validItems) {
       const upperCustomerCode = p.customer_code.toUpperCase();
-      if (upperCustomerCode === "KAI") {
+      if (upperCustomerCode === "001") {
         // KAI는 입력받은 Order No 사용
         p.generated_order_id = p.order_no;
       } else {

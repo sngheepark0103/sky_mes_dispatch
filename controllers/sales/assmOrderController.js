@@ -9,7 +9,7 @@ import XLSX from "xlsx";
 const generateAssmOrderId = async (customerCode, offset = 0) => {
   const upperCustomerCode = (customerCode || "").toUpperCase();
 
-  if (upperCustomerCode === "KAI") {
+  if (upperCustomerCode === "001") {
     // KAI: 년도 + 5자리 시퀀스
     const year = String(new Date().getFullYear());
 
@@ -256,7 +256,7 @@ export const insertAssmOrder = async (req, res) => {
 
     // KAI 거래처이고 custom_order_id가 있으면 해당 ID 사용
     const upperCustomerCode = (customer_code || "").toUpperCase();
-    if (upperCustomerCode === "KAI" && custom_order_id && custom_order_id.trim()) {
+    if (upperCustomerCode === "001" && custom_order_id && custom_order_id.trim()) {
       // 중복 확인
       const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?`, [custom_order_id.trim()]);
       if (existing.length > 0) {

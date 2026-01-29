@@ -220,7 +220,7 @@
        📌 거래처 변경 시 KAI 체크
     --------------------------------------------------------- */
     customerSelect.addEventListener('change', function() {
-      const isKAI = this.value.toUpperCase() === 'KAI';
+      const isKAI = this.value.toUpperCase() === '001'; // KAI 는 거래처코드 001로 고정
 
       if (isKAI) {
         customOrderId.readOnly = false;
