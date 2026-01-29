@@ -396,9 +396,9 @@
           <tr>
             <td class="text-center" colspan="2"><%= item.order.issue_dt %></td>
             <td class="text-center" colspan="2"><%= item.order.closing_dt %></td>
-            <td class="text-center" colspan="2">확인요청</td>
-            <td class="text-center" colspan="2">확인요청</td>
-            <td class="text-center" colspan="2">확인요청</td>
+            <td class="text-center" colspan="2"></td>
+            <td class="text-center" colspan="2"></td>
+            <td class="text-center" colspan="2"></td>
           </tr>
           <tr>
             <th class="col-header" colspan="2">W/H</th>
@@ -409,10 +409,10 @@
           </tr>
           <tr>
             <td class="text-center bold" colspan="2"><%= item.warehouse.warehouse_name %></td>
-            <td class="text-center" colspan="2">확인요청</td>
-            <td class="text-center" colspan="2">확인요청</td>
-            <td class="text-center" colspan="2">확인요청</td>
-            <td class="text-center" colspan="2">확인요청</td>
+            <td class="text-center" colspan="2"></td>
+            <td class="text-center" colspan="2"></td>
+            <td class="text-center" colspan="2"></td>
+            <td class="text-center" colspan="2"></td>
           </tr>
           <tr>
             <th class="col-header">Remark</th>
@@ -503,8 +503,8 @@
       </div>
 
       <div class="section-layer basic-documents">
-        <div class="section-header" style="background-color: red;">
-          <h2>Basic</h2>&nbsp;&nbsp;Documents (@어떤 문서들인지 확인요청)
+        <div class="section-header">
+          <h2>Basic</h2>&nbsp;&nbsp;Documents
         </div>
         <table>
           <thead>
@@ -560,7 +560,7 @@
             <tr>
               <td class="text-center" rowspan="2">0010</td>
               <td class="text-center" rowspan="2"><%= mat.material_code %></td>
-              <td class="text-center" colspan="2">확인요청</td>
+              <td class="text-center" colspan="2"></td>
               <td class="text-center" colspan="2">N/A</td>
               <td colspan="2"><%= mat.spec %></td>
               <td class="text-center" colspan="2"><%= mat.qty %></td>
@@ -720,7 +720,7 @@
                       </tr>
                       <tr>
                         <td class="text-center">00<%= routing.routing_seq %></td>
-                        <td class="text-center">확인요청</td>
+                        <td class="text-center"></td>
                         <td rowspan="3"></td>
                         <td rowspan="3"></td>
                         <td rowspan="3"></td>
@@ -755,7 +755,7 @@
                       </tr>
                       <% for(const mat of item.bom_materials) { %>
                       <tr>
-                        <td>확인요청</td>
+                        <td></td>
                         <td><%= mat.material_code %></td>
                         <td>N/A</td>
                         <td><%= mat.spec %></td>
@@ -838,14 +838,14 @@
     });
   </script>
 
-
+<!-- 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const tds = document.querySelectorAll("td");
       tds.forEach(td => {
         const text = td.textContent.trim();
         if (!text) return;
-        if (text === "확인요청") {
+        if (text === "") {
           td.classList.add("text-need-check");
           return;
         }
@@ -858,7 +858,7 @@
         }
       });
     });
-  </script>
+  </script> -->
 
 
 

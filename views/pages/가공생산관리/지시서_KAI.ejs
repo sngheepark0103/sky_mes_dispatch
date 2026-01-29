@@ -407,7 +407,7 @@
         </div>
         <table>
           <tr>
-            <td>확인요청</td>
+            <td></td>
           </tr>
         </table>
       </div>
@@ -436,10 +436,10 @@
           <% for(const mat of item.bom_materials) { %>
           <tr>
             <td class="text-center"><%= mat.spec %></td>
-            <td class="text-center">확인요청</td>
+            <td class="text-center"></td>
             <td class="text-center"><%= mat.temper_s %></td>
             <td class="text-center"><%= mat.temper_e %></td>
-            <td class="text-center">확인요청</td>
+            <td class="text-center"></td>
             <td class="text-center">
               <%= mat.l ?? '0.000' %>*<%= mat.w ?? '0.000' %>
             </td>
@@ -467,7 +467,7 @@
             <% for(const mat of item.bom_materials) { %>
             <tr>
               <td class="text-center">0010</td>
-              <td class="text-center">확인요청</td>
+              <td class="text-center"></td>
               <td class="text-center"><%= mat.material_code %></td>
               <td class="text-center"><%= mat.spec %></td>
               <td class="text-center"><%= mat.qty %></td>
@@ -556,7 +556,7 @@
               </tr>
               <% for(const mat of item.bom_materials) { %>
               <tr>
-                <td>확인요청</td>
+                <td></td>
                 <td><%= mat.material_code %></td>
                 <td><%= mat.spec %></td>
                 <td><%= mat.qty %></td>
@@ -595,14 +595,14 @@
     });
   </script>
 
-
+<!-- 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const tds = document.querySelectorAll("td");
       tds.forEach(td => {
         const text = td.textContent.trim();
         if (!text) return;
-        if (text === "확인요청") {
+        if (text === "") {
           td.classList.add("text-need-check");
           return;
         }
@@ -615,7 +615,7 @@
         }
       });
     });
-  </script>
+  </script> -->
 
 
 
