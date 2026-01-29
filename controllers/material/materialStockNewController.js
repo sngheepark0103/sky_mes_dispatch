@@ -85,6 +85,7 @@ export const renderMaterialStockNewPage = async (req, res) => {
         material_type,
         qty,
         unit,
+        unit_twl,
         material_en_name,
         m_type,
         alloy,
@@ -145,6 +146,7 @@ export const renderMaterialStockNewPage = async (req, res) => {
         h.created_user_id,
         m.material_name,
         m.unit,
+        m.unit_twl,
         m.m_type,
         m.alloy,
         m.temper,
@@ -234,6 +236,7 @@ export const renderMaterialInOutInsertPage = async (req, res) => {
         material_code,
         material_name,
         unit,
+        unit_twl,
         m_type,
         alloy,
         temper,
@@ -474,6 +477,7 @@ export const getMaterialListByType = async (req, res) => {
         material_code,
         material_name,
         unit,
+        unit_twl,
         m_type,
         alloy,
         temper,
@@ -485,7 +489,7 @@ export const getMaterialListByType = async (req, res) => {
         hazardous_yn,
         product_name_usage,
         usage_amount,
-        description,
+        description
       FROM ${TABLE.TB_MATERIAL}
       WHERE material_type = ?
       ORDER BY material_name ASC
