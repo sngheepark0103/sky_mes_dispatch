@@ -76,6 +76,7 @@
                 <th>T</th>
                 <th>W</th>
                 <th>L</th>
+                <th>단위(T/W/L)</th>
                 <th>단위</th>
                 <th>등록일</th>
               </tr>
@@ -129,6 +130,9 @@
                     </td>
                     <td>
                       <%= m.l || '' %>
+                    </td>
+                    <td>
+                      <%= m.unit_twl || '' %>
                     </td>
                     <td>
                       <%= m.unit || '' %>
