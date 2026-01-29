@@ -430,17 +430,16 @@ export const deleteOrders = async (req, res) => {
       });
     }
 
-    // Soft Delete 처리 - order_state_code를 STATE.삭제(900)로 변경
+    // 물리 삭제 처리 (Hard Delete)
     const validIds = rows.map((r) => r.id);
-    const updatePlaceholders = validIds.map(() => "?").join(",");
+    const deletePlaceholders = validIds.map(() => "?").join(",");
+
     await db_query(
-      `UPDATE ${TABLE.TB_ORDER} 
-       SET order_state_code = ${STATE.삭제},
-           updated_at = NOW(),
-           updated_user_id = ?
-       WHERE id IN (${updatePlaceholders})`,
-      [req?.user?.id ?? "system", ...validIds]
+      `DELETE FROM ${TABLE.TB_ORDER}
+      WHERE id IN (${deletePlaceholders})`,
+      validIds
     );
+
 
     return res.json({ success: true });
   } catch (err) {
