@@ -9,11 +9,11 @@ export const getAllProcesses = async (req, res) => {
   const params = [];
 
   if (process_code?.trim()) {
-    query += " AND p.process_code LIKE ?";
+    query += " AND process_code LIKE ?";
     params.push(`%${process_code.trim()}%`);
   }
   if (process_name?.trim()) {
-    query += " AND p.process_name LIKE ?";
+    query += " AND process_name LIKE ?";
     params.push(`%${process_name.trim()}%`);
   }
   // if (work_center?.trim()) {
