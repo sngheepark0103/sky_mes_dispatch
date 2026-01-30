@@ -9,7 +9,7 @@ import XLSX from "xlsx";
 const generateOrderId = async (customerCode, offset = 0) => {
   const upperCustomerCode = (customerCode || "").toUpperCase();
 
-  if (upperCustomerCode === "KAI") {
+  if (upperCustomerCode === "001") {
     // KAI: 년도 + 5자리 시퀀스
     const year = String(new Date().getFullYear());
 
@@ -256,7 +256,7 @@ export const insertOrder = async (req, res) => {
 
     // KAI 거래처이고 custom_order_id가 있으면 해당 ID 사용
     const upperCustomerCode = (customer_code || "").toUpperCase();
-    if (upperCustomerCode === "KAI" && custom_order_id && custom_order_id.trim()) {
+    if (upperCustomerCode === "001" && custom_order_id && custom_order_id.trim()) {
       // 중복 확인
       const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id = ?`, [custom_order_id.trim()]);
       if (existing.length > 0) {
@@ -430,17 +430,16 @@ export const deleteOrders = async (req, res) => {
       });
     }
 
-    // Soft Delete 처리 - order_state_code를 STATE.삭제(900)로 변경
+    // 물리 삭제 처리 (Hard Delete)
     const validIds = rows.map((r) => r.id);
-    const updatePlaceholders = validIds.map(() => "?").join(",");
+    const deletePlaceholders = validIds.map(() => "?").join(",");
+
     await db_query(
-      `UPDATE ${TABLE.TB_ORDER} 
-       SET order_state_code = ${STATE.삭제},
-           updated_at = NOW(),
-           updated_user_id = ?
-       WHERE id IN (${updatePlaceholders})`,
-      [req?.user?.id ?? "system", ...validIds]
+      `DELETE FROM ${TABLE.TB_ORDER}
+      WHERE id IN (${deletePlaceholders})`,
+      validIds
     );
+
 
     return res.json({ success: true });
   } catch (err) {
@@ -489,7 +488,10 @@ export const uploadOrdersExcel = async (req, res) => {
     }
 
     // 메모리 버퍼에서 워크북 로드
-    const workbook = XLSX.read(file.buffer, { type: "buffer" });
+    const workbook = XLSX.read(file.buffer, {
+      type: "buffer",
+      cellDates: true   // 🔥 핵심
+    });
     const sheetName = workbook.SheetNames[0];
     const sheet = workbook.Sheets[sheetName];
 
@@ -502,11 +504,48 @@ export const uploadOrdersExcel = async (req, res) => {
     }
 
     // 날짜 포맷 변환 YYYY.MM.DD -> YYYY-MM-DD
-    const normalizeDate = (s) => {
-      if (!s || s === "-") return null;
-      const cleaned = String(s).replace(/\./g, "-");
-      return cleaned;
+    const normalizeDate = (value) => {
+      if (!value || value === "-" || value === "") return null;
+
+      // ✅ Date 객체 (cellDates: true)
+      if (value instanceof Date) {
+        const yyyy = value.getFullYear();
+        const mm = String(value.getMonth() + 1).padStart(2, "0");
+        const dd = String(value.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`; // 🔥 MySQL DATE 형식
+      }
+
+      // 문자열
+      if (typeof value === "string") {
+        return value
+          .trim()
+          .replace(/\./g, "-")
+          .replace(/\//g, "-");
+      }
+
+      return null;
     };
+
+    const toMysqlDate = (v) => {
+      if (!v) return null;
+
+      if (v instanceof Date) {
+        const yyyy = v.getFullYear();
+        const mm = String(v.getMonth() + 1).padStart(2, "0");
+        const dd = String(v.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      if (typeof v === "string") {
+        // Wed Jan 28 2026 ... 같은 문자열 차단
+        if (v.length > 10) return v.slice(0, 10);
+        return v;
+      }
+
+      return null;
+    };
+
+
 
     // 열 매핑 (새로운 헤더 기준)
     const parsed = rows.map((r, idx) => {
@@ -514,8 +553,8 @@ export const uploadOrdersExcel = async (req, res) => {
       const product_code = String(r["Part no"] ?? "").trim();
       const customer_code = String(r["거래처코드"] ?? "").trim();
       const qty = Number(String(r["수량"] ?? "0").replace(/[,]/g, "")) || 0;
-      const issue_dt_raw = String(r["수주일(YYYY.MM.DD)"] ?? "").trim();
-      const closing_dt_raw = String(r["납기일(YYYY.MM.DD)"] ?? "").trim();
+      const issue_dt_raw = r["수주일(YYYY.MM.DD)"];
+      const closing_dt_raw = r["납기일(YYYY.MM.DD)"];
       const issue_user_name = String(r["영업담당자"] ?? "").trim();
       const remark = String(r["비고"] ?? "").trim();
 
@@ -588,7 +627,7 @@ export const uploadOrdersExcel = async (req, res) => {
 
       // KAI 거래처인 경우 Order No 유효성 체크
       const upperCustomerCode = p.customer_code.toUpperCase();
-      if (upperCustomerCode === "KAI") {
+      if (upperCustomerCode === "001") {
         if (!p.order_no || p.order_no.length < 6) {
           errors.push({ row: p.row_index, reason: `올바르지 않은 Order No입니다. (${p.order_no})` });
           continue;
@@ -630,7 +669,7 @@ export const uploadOrdersExcel = async (req, res) => {
     let eOffset = 0;
     for (const p of validItems) {
       const upperCustomerCode = p.customer_code.toUpperCase();
-      if (upperCustomerCode === "KAI") {
+      if (upperCustomerCode === "001") {
         // KAI는 입력받은 Order No 사용
         p.generated_order_id = p.order_no;
       } else {
@@ -648,6 +687,22 @@ export const uploadOrdersExcel = async (req, res) => {
       // price = 단가(cost) * 수량(qty)
       const calculatedPrice = p.cost * p.qty;
 
+      // 날짜 타입 변환
+      const issueDt =
+        p.issue_dt instanceof Date
+          ? `${p.issue_dt.getFullYear()}-${String(p.issue_dt.getMonth() + 1).padStart(2, "0")}-${String(
+              p.issue_dt.getDate()
+            ).padStart(2, "0")}`
+          : p.issue_dt;
+
+      const closingDt =
+        p.closing_dt instanceof Date
+          ? `${p.closing_dt.getFullYear()}-${String(p.closing_dt.getMonth() + 1).padStart(2, "0")}-${String(
+              p.closing_dt.getDate()
+            ).padStart(2, "0")}`
+          : p.closing_dt;
+
+          
       await conn.query(
         `INSERT INTO ${TABLE.TB_ORDER}
           (id, order_state_code, product_code, customer_code, qty, price, issue_user_id, issue_dt, closing_dt, remark, created_user_id)
@@ -659,8 +714,8 @@ export const uploadOrdersExcel = async (req, res) => {
           p.qty,
           calculatedPrice, // price = cost * qty
           p.issue_user_id,
-          p.issue_dt,
-          p.closing_dt,
+          toMysqlDate(issueDt),
+          toMysqlDate(closingDt),
           p.remark || "",
           req?.user?.id ?? "system",
         ]
