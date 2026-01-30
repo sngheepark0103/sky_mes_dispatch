@@ -1,127 +1,156 @@
 <%- include('../../layout/header.ejs') %>
-<%- include('../../layout/sidebar.ejs') %>
+  <%- include('../../layout/sidebar.ejs') %>
 
 
-<div class="main-content p-4">
-  <!-- 페이지 헤더 -->
-  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-    <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-box-seam fs-4 text-primary"></i>
-      <h2 class="fw-bold mb-0 text-dark">조립 제품정보</h2>
+    <div class="main-content p-4">
+      <!-- 페이지 헤더 -->
+      <div
+        class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-box-seam fs-4 text-primary"></i>
+          <h2 class="fw-bold mb-0 text-dark">조립 제품정보</h2>
+        </div>
+        <small class="text-secondary fw-semibold">기준정보 ＞ 조립 제품정보</small>
+      </div>
+
+      <!-- 🔍 검색 필터 영역 (조회 버튼 포함) -->
+      <div class="card p-3 mb-3 shadow-sm">
+        <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/assm-products">
+          <!-- 조회 버튼을 카드 내부 상단 오른쪽으로 -->
+
+          <div class="col-md-3">
+            <label class="form-label fw-semibold mb-1">Part no</label>
+            <input type="text" name="product_code" id="product_code" class="form-control form-control-sm"
+              placeholder="예: ASM001" value="<%= filters?.product_code || '' %>">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold mb-1">Part name</label>
+            <input type="text" name="product_name" id="product_name" class="form-control form-control-sm"
+              placeholder="예: 조립품 A" value="<%= filters?.product_name || '' %>">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold mb-1">사업명</label>
+            <input type="text" name="project_name" id="project_name" class="form-control form-control-sm"
+              placeholder="예: KAI 사업" value="<%= filters?.project_name || '' %>">
+          </div>
+
+          <div class="col-md-1 text-end">
+            <button type="submit" class="btn btn-primary btn-sm px-4" id="searchBtn">
+              <i class="bi bi-search me-1"></i> 조회
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 📋 조립 제품정보 테이블 -->
+      <form method="post" action="/assm-products/delete">
+        <div class="card p-3 shadow-sm">
+
+          <!-- 🔹 등록 / 삭제 버튼 영역 (우측 정렬 + 나란히 배치) -->
+          <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
+            <a href="/assm-products/ins" class="btn btn-success btn-sm px-3">등록</a>
+            <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
+          </div>
+
+
+          <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap"
+            style="width:100%;">
+            <thead class="table-light">
+              <tr>
+                <th><input type="checkbox" id="checkAll" /></th>
+                <th>No</th>
+                <th>Part no</th>
+                <th>Part name</th>
+                <th>사업명</th>
+                <th>단가</th>
+                <th>외주업체</th>
+                <th>외주단가</th>
+                <th>적용 BOM Rev</th>
+                <th>Routing 등록 여부 (Y/N)</th>
+                <th>등록일</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <% if (products && products.length> 0) { %>
+                <% products.forEach((p, idx)=>{ %>
+                  <tr>
+                    <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= p.id %>" /></td>
+                    <td>
+                      <%= idx + 1 %>
+                    </td>
+                    <td>
+                      <%= p.product_code %>
+                    </td>
+                    <td>
+                      <%= p.product_name %>
+                    </td>
+                    <td>
+                      <%= p.project_name || '' %>
+                    </td>
+                    <td>
+                      <%= Number(p.cost || 0).toLocaleString() %>
+                    </td>
+                    <td>
+                      <%= p.vendor_name || '' %>
+                    </td>
+                    <td>
+                      <%= p.outsource_price ? Number(p.outsource_price).toLocaleString() : 0 %>
+                    </td>
+                    <td>
+                      <%= p.bom_rev || '-' %>
+                    </td>
+                    <td>
+                      <%= p.routing_seq ? 'Y' : 'N' %>
+                    </td>
+                    <td>
+                      <%= p.created_at || '' %>
+                    </td>
+                  </tr>
+                  <% }) %>
+                    <% } else { %>
+                      <tr>
+                        <td colspan="11" class="text-center text-muted">등록된 조립 제품이 없습니다.</td>
+                      </tr>
+                      <% } %>
+            </tbody>
+          </table>
+        </div>
+      </form>
     </div>
-    <small class="text-secondary fw-semibold">기준정보 ＞ 조립 제품정보</small>
-  </div>
 
-  <!-- 🔍 검색 필터 영역 (조회 버튼 포함) -->
-  <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/assm-products">
-      <!-- 조회 버튼을 카드 내부 상단 오른쪽으로 -->
-      <div class="d-flex justify-content-end mb-2">
-        <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
-      </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">Part no</label>
-        <input type="text" name="product_code" id="product_code" class="form-control form-control-sm" placeholder="예: ASM001" value="<%= filters?.product_code || '' %>">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">Part name</label>
-        <input type="text" name="product_name" id="product_name" class="form-control form-control-sm" placeholder="예: 조립품 A" value="<%= filters?.product_name || '' %>">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">사업명</label>
-        <input type="text" name="project_name" id="project_name" class="form-control form-control-sm" placeholder="예: KAI 사업" value="<%= filters?.project_name || '' %>">
-      </div>
-    </form>
-  </div>
+    <!-- ✅ 더블클릭 → 수정 페이지 이동 스크립트 -->
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        const table = document.querySelector('#datatable');
+        if (!table) return;
 
-  <!-- 📋 조립 제품정보 테이블 -->
-  <form method="post" action="/assm-products/delete">
-    <div class="card p-3 shadow-sm">
+        table.addEventListener('dblclick', function (e) {
+          const tr = e.target.closest('tr');
+          if (!tr) return;
+          const checkbox = tr.querySelector('.row-check');
+          if (checkbox && checkbox.value) {
+            window.location.href = `/assm-products/upd/${checkbox.value}`;
+          }
+        });
+      });
 
-      <!-- 🔹 등록 / 삭제 버튼 영역 (우측 정렬 + 나란히 배치) -->
-      <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
-        <a href="/assm-products/ins" class="btn btn-success btn-sm px-3">등록</a>
-        <button type="submit" class="btn btn-danger btn-sm">선택삭제</button>
-      </div>
+      // 데이터 삭제
+      document.addEventListener('DOMContentLoaded', function () {
+        const deleteForm = document.querySelector('form[action="/assm-products/delete"]');
+        if (!deleteForm) return;
 
-
-      <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
-        <thead class="table-light">
-          <tr>
-            <th><input type="checkbox" id="checkAll" /></th>
-            <th>No</th>
-            <th>Part no</th>
-            <th>Part name</th>
-            <th>사업명</th>
-            <th>단가</th>
-            <th>외주업체</th>
-            <th>외주단가</th>
-            <th>적용 BOM Rev</th>
-            <th>Routing 등록 여부 (Y/N)</th>
-            <th>등록일</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          <% if (products && products.length > 0) { %>
-          <% products.forEach((p, idx)=>{ %>
-          <tr>
-            <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= p.id %>" /></td>
-            <td><%= idx + 1 %></td>
-            <td><%= p.product_code %></td>
-            <td><%= p.product_name %></td>
-            <td><%= p.project_name || '' %></td>
-            <td><%= Number(p.cost || 0).toLocaleString() %></td>
-            <td><%= p.vendor_name || '' %></td>
-            <td><%= p.outsource_price ? Number(p.outsource_price).toLocaleString() : 0 %></td>
-            <td><%= p.bom_rev || '-' %></td>
-            <td><%= p.routing_seq ? 'Y' : 'N' %></td>
-            <td><%= p.created_at || '' %></td>
-          </tr>
-          <% }) %>
-          <% } else { %>
-          <tr>
-            <td colspan="11" class="text-center text-muted">등록된 조립 제품이 없습니다.</td>
-          </tr>
-          <% } %>
-        </tbody>
-      </table>
-    </div>
-  </form>
-</div>
-
-<!-- ✅ 더블클릭 → 수정 페이지 이동 스크립트 -->
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const table = document.querySelector('#datatable');
-    if (!table) return;
-
-    table.addEventListener('dblclick', function(e) {
-      const tr = e.target.closest('tr');
-      if (!tr) return;
-      const checkbox = tr.querySelector('.row-check');
-      if (checkbox && checkbox.value) {
-        window.location.href = `/assm-products/upd/${checkbox.value}`;
-      }
-    });
-  });
-
-  // 데이터 삭제
-  document.addEventListener('DOMContentLoaded', function() {
-    const deleteForm = document.querySelector('form[action="/assm-products/delete"]');
-    if (!deleteForm) return;
-
-    deleteForm.addEventListener('submit', function(e) {
-      const checked = document.querySelectorAll('.row-check:checked');
-      if (checked.length === 0) {
-        e.preventDefault(); // ✅ 서버로 안보냄
-        alert('삭제할 항목을 선택해주세요.');
-        return false;
-      }
-      if (!confirm('선택한 항목을 삭제하시겠습니까?')) {
-        e.preventDefault();
-        return false;
-      }
-    });
-  });
-</script>
+        deleteForm.addEventListener('submit', function (e) {
+          const checked = document.querySelectorAll('.row-check:checked');
+          if (checked.length === 0) {
+            e.preventDefault(); // ✅ 서버로 안보냄
+            alert('삭제할 항목을 선택해주세요.');
+            return false;
+          }
+          if (!confirm('선택한 항목을 삭제하시겠습니까?')) {
+            e.preventDefault();
+            return false;
+          }
+        });
+      });
+    </script>

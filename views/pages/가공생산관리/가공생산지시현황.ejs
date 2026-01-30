@@ -1,54 +1,54 @@
 <%- include('../../layout/header.ejs') %>
-<%- include('../../layout/sidebar.ejs') %>
+  <%- include('../../layout/sidebar.ejs') %>
 
-<div class="main-content p-4">
+    <div class="main-content p-4">
 
-  <!-- 📘 페이지 헤더 -->
-  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-    <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-kanban fs-4 text-primary"></i>
-      <h2 class="fw-bold mb-0 text-dark">생산관리 - 가공생산지시현황</h2>
-    </div>
-    <small class="text-secondary fw-semibold">생산관리 ＞ 가공생산지시현황</small>
-  </div>
+      <!-- 📘 페이지 헤더 -->
+      <div
+        class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-kanban fs-4 text-primary"></i>
+          <h2 class="fw-bold mb-0 text-dark">생산관리 - 가공생산지시현황</h2>
+        </div>
+        <small class="text-secondary fw-semibold">생산관리 ＞ 가공생산지시현황</small>
+      </div>
 
 
-  <!-- 🔍 통합 검색 필터 -->
-  <div class="card p-3 shadow-sm mb-3">
-    <form method="get" action="/machining-plans-list" class="row g-2 align-items-end">
+      <!-- 🔍 통합 검색 필터 -->
+      <div class="card p-3 shadow-sm mb-3">
+        <form method="get" action="/machining-plans-list" class="row g-2 align-items-end">
 
-      <!-- order no 다중검색 -->
-      <div class="border rounded p-2 mb-3 bg-light">
-        <div class="row g-2 align-items-end">
+          <!-- order no 다중검색 -->
+          <div class="border rounded p-2 mb-3 bg-light">
+            <div class="row g-2 align-items-end">
 
-          <div class="col-md-8">
-            <label class="form-label fw-semibold mb-1">
-              Order No 다중 입력
-              <small
-                class="text-secondary ms-1"
-                data-bs-toggle="tooltip"
-                data-bs-placement="top"
-                title="• 숫자 9자리 오더번호 지원
+              <div class="col-md-8">
+                <label class="form-label fw-semibold mb-1">
+                  Order No 다중 입력
+                  <small class="text-secondary ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="• 숫자 9자리 오더번호 지원
               • 숫자 9자리 + A~D Suffix 지원
               • E로 시작하는 오더번호는 9자리 고정
-              • E는 새로운 오더번호 시작으로 인식됩니다"
-              >
-                분할 기준(커서)
-              </small>
-            </label>
-            <input type="text" id="multiOrderInput" class="form-control form-control-sm" placeholder="예: 202600007 202600006">
-          </div>
+              • E는 새로운 오더번호 시작으로 인식됩니다">
+                    분할 기준(커서)
+                  </small>
+                </label>
+                <input type="text" id="multiOrderInput" class="form-control form-control-sm"
+                  placeholder="예: 202600007 202600006">
+              </div>
 
-          <div class="col-md-2">
-            <button type="button" id="multiAddBtn" class="btn btn-primary btn-sm w-100">
-              <i class="bi bi-plus-circle me-1"></i> 추가
-            </button>
-          </div>
+              <div class="col-md-1 text-end">
+                <button type="button" id="multiAddBtn" class="btn btn-primary btn-sm px-4">
+                  <i class="bi bi-plus-circle me-1"></i> 추가
+                </button>
+              </div>
 
-          <div class="col-md-2">
-            <div id="multiAddResultMsg" class="small fw-semibold <%= filters?.order_no_list ? 'text-success' : '' %>" style="<%= filters?.order_no_list ? '' : 'display:none;' %>">
-              <% if (filters?.order_no_list) { %>
-              다중검색 적용중 (<%= filters.order_no_list.split(' ').length %>건)
+              <div class="col-md-2">
+                <div id="multiAddResultMsg"
+                  class="small fw-semibold <%= filters?.order_no_list ? 'text-success' : '' %>"
+                  style="<%= filters?.order_no_list ? '' : 'display:none;' %>">
+                  <% if (filters?.order_no_list) { %>
+                    다중검색 적용중 (<%=
+                      filters.order_no_list.split(' ').length %>건)
               <% } %>
             </div>
           </div>
@@ -140,98 +140,115 @@
         <% if (items && items.length) { %>
         <% items.forEach(it => { %>
 
-        <tr class="<%= it.priority ? 'lv' + it.priority : '' %>">
+        <tr class="<%= it.priority ? ' lv' + it.priority : '' %>">
 
-          <td><input type="checkbox" class="row-check"></td>
-          <td><%= it.order_no %></td>
-          <td><%= it.product_code %></td>
-          <td><%= it.product_name %></td>
-          <td class="text-end"><%= it.qty %></td>
-          <td><%= it.production_order_date || '' %></td>
-          <td><%= it.delivery_date || '' %></td>
+                      <td><input type="checkbox" class="row-check"></td>
+                      <td>
+                        <%= it.order_no %>
+                      </td>
+                      <td>
+                        <%= it.product_code %>
+                      </td>
+                      <td>
+                        <%= it.product_name %>
+                      </td>
+                      <td class="text-end">
+                        <%= it.qty %>
+                      </td>
+                      <td>
+                        <%= it.production_order_date || '' %>
+                      </td>
+                      <td>
+                        <%= it.delivery_date || '' %>
+                      </td>
 
-          <!-- 상태 -->
-          <td class="text-center">
+                      <!-- 상태 -->
+                      <td class="text-center">
 
-            <% if (it.state === state_map.일반수주_등록 || it.state === state_map.일반수주_수정) { %>
-            <!-- 수주 단계 -->
-            <span class="badge bg-warning text-dark">수주등록</span>
+                        <% if (it.state===state_map.일반수주_등록 || it.state===state_map.일반수주_수정) { %>
+                          <!-- 수주 단계 -->
+                          <span class="badge bg-warning text-dark">수주등록</span>
 
-            <% } else if (it.state === state_map.생산_지시등록) { %>
-            <!-- 생산지시 완료 -->
-            <span class="badge bg-info text-dark">생산지시</span>
+                          <% } else if (it.state===state_map.생산_지시등록) { %>
+                            <!-- 생산지시 완료 -->
+                            <span class="badge bg-info text-dark">생산지시</span>
 
-            <% } else if (it.state >= state_map.생산_공정시작 && it.state < state_map.생산_공정완료) { %>
-            <!-- 공정 작업중 -->
-            <span class="badge bg-primary">작업중</span>
+                            <% } else if (it.state>= state_map.생산_공정시작 && it.state < state_map.생산_공정완료) { %>
+                                <!-- 공정 작업중 -->
+                                <span class="badge bg-primary">작업중</span>
 
-            <% } else if (it.state === state_map.생산_공정완료) { %>
-            <!-- 정상 종료 생산 완료 -->
-            <span class="badge bg-success">생산완료</span>
+                                <% } else if (it.state===state_map.생산_공정완료) { %>
+                                  <!-- 정상 종료 생산 완료 -->
+                                  <span class="badge bg-success">생산완료</span>
 
-            <% } else if (it.state === state_map.출하_강제실적처리) { %>
-            <!-- 강제 출하실적 처리 -->
-            <span class="badge bg-secondary">출하강제실적</span>
+                                  <% } else if (it.state===state_map.출하_강제실적처리) { %>
+                                    <!-- 강제 출하실적 처리 -->
+                                    <span class="badge bg-secondary">출하강제실적</span>
 
-            <% } else if (it.state === state_map.출하_등록) { %>
-            <!-- 출하 등록 -->
-            <span class="badge bg-teal text-dark" style="background-color:#20c997 !important;">출하등록</span>
+                                    <% } else if (it.state===state_map.출하_등록) { %>
+                                      <!-- 출하 등록 -->
+                                      <span class="badge bg-teal text-dark"
+                                        style="background-color:#20c997 !important;">출하등록</span>
 
-            <% } else if (it.state === state_map.출하_마감_등록) { %>
-            <!-- 출하 마감 -->
-            <span class="badge bg-dark">출하마감</span>
+                                      <% } else if (it.state===state_map.출하_마감_등록) { %>
+                                        <!-- 출하 마감 -->
+                                        <span class="badge bg-dark">출하마감</span>
 
-            <% } else if (it.state === state_map.삭제) { %>
-            <!-- 삭제 -->
-            <span class="badge bg-danger">삭제</span>
+                                        <% } else if (it.state===state_map.삭제) { %>
+                                          <!-- 삭제 -->
+                                          <span class="badge bg-danger">삭제</span>
 
-            <% } else { %>
-            <!-- 예외 상태 -->
-            <span class="badge bg-secondary"><%= it.state %></span>
-            <% } %>
+                                          <% } else { %>
+                                            <!-- 예외 상태 -->
+                                            <span class="badge bg-secondary">
+                                              <%= it.state %>
+                                            </span>
+                                            <% } %>
 
-          </td>
+                      </td>
 
-          <!-- 긴급도 뱃지 -->
-          <td class="text-center">
-            <% if (it.priority == 1) { %>
-            <span class="badge badge-lv1">Lv1</span>
-            <% } else if (it.priority == 2) { %>
-            <span class="badge badge-lv2">Lv2</span>
-            <% } else if (it.priority == 3) { %>
-            <span class="badge badge-lv3">Lv3</span>
-            <% } else { %>
-            -
-            <% } %>
-          </td>
+                      <!-- 긴급도 뱃지 -->
+                      <td class="text-center">
+                        <% if (it.priority==1) { %>
+                          <span class="badge badge-lv1">Lv1</span>
+                          <% } else if (it.priority==2) { %>
+                            <span class="badge badge-lv2">Lv2</span>
+                            <% } else if (it.priority==3) { %>
+                              <span class="badge badge-lv3">Lv3</span>
+                              <% } else { %>
+                                -
+                                <% } %>
+                      </td>
 
-          <td class="text-center"><%= it.priority_reason || '' %></td>
+                      <td class="text-center">
+                        <%= it.priority_reason || '' %>
+                      </td>
 
-        </tr>
+                      </tr>
 
-        <% }) %>
-        <% } else { %>
-        <tr>
-          <td colspan="10" class="text-center">조회된 데이터가 없습니다.</td>
-        </tr>
-        <% } %>
-      </tbody>
-    </table>
+                      <% }) %>
+                        <% } else { %>
+                          <tr>
+                            <td colspan="10" class="text-center">조회된 데이터가 없습니다.</td>
+                          </tr>
+                          <% } %>
+                            </tbody>
+                            </table>
 
-  </div>
-</div>
+                </div>
+              </div>
 
-<!-- Order No 다중 검색 스크립트 -->
+              <!-- Order No 다중 검색 스크립트 -->
 
-<script>
-  document.addEventListener("DOMContentLoaded", () => {
-    if (typeof initOrderMultiSearch === "function") {
-      initOrderMultiSearch({
-        inputId: "multiOrderInput",
-        hiddenId: "orderNoList",
-        addBtnId: "multiAddBtn",
-        msgId: "multiAddResultMsg"
-      });
-    }
-  });
-</script>
+              <script>
+                document.addEventListener("DOMContentLoaded", () => {
+                  if (typeof initOrderMultiSearch === "function") {
+                    initOrderMultiSearch({
+                      inputId: "multiOrderInput",
+                      hiddenId: "orderNoList",
+                      addBtnId: "multiAddBtn",
+                      msgId: "multiAddResultMsg"
+                    });
+                  }
+                });
+              </script>

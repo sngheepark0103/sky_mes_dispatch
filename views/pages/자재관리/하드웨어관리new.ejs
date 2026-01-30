@@ -1,270 +1,313 @@
 <%- include('../../layout/header.ejs') %>
-<%- include('../../layout/sidebar.ejs') %>
+  <%- include('../../layout/sidebar.ejs') %>
 
-<style>
-  /* 기준 불가 컬럼 헤더 */
-  th.not-base {
-    background-color: #fff3cd !important;
-    color: #856404;
-  }
-</style>
+    <style>
+      /* 기준 불가 컬럼 헤더 */
+      th.not-base {
+        background-color: #fff3cd !important;
+        color: #856404;
+      }
+    </style>
 
-<div class="main-content p-4">
-  <!-- 페이지 헤더 -->
-  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-    <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-box-seam fs-4 text-primary"></i>
-      <h2 class="fw-bold mb-0 text-dark">하드웨어</h2>
+    <div class="main-content p-4">
+      <!-- 페이지 헤더 -->
+      <div
+        class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-box-seam fs-4 text-primary"></i>
+          <h2 class="fw-bold mb-0 text-dark">하드웨어</h2>
+        </div>
+        <small class="text-secondary fw-semibold">자재관리 ＞ 하드웨어</small>
+      </div>
+
+      <!-- 🔍 검색 필터 -->
+      <div class="card p-3 mb-3 shadow-sm">
+        <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/material-stock/<%= materialType %>">
+          <div class="col-md-3">
+            <label class="form-label fw-semibold mb-1">자재코드</label>
+            <input type="text" name="material_code" class="form-control form-control-sm"
+              value="<%= searchParams?.material_code || '' %>" placeholder="예: HW-001">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold mb-1">자재명</label>
+            <input type="text" name="material_name" class="form-control form-control-sm"
+              value="<%= searchParams?.material_name || '' %>" placeholder="예: 볼트">
+          </div>
+
+
+          <div class="col-md-2 text-end">
+            <button type="submit" class="btn btn-primary btn-sm px-4">
+              <i class="bi bi-search me-1"></i> 조회
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3 me-2"
+              onclick="location.href='/material-stock/<%= materialType %>'">초기화</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card p-3 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">하드웨어 입/출고 이력</h6>
+
+          <!-- 🔹 우측 버튼 영역 -->
+          <div class="d-flex align-items-center gap-2">
+
+            <!-- 📥 엑셀 양식 다운로드 -->
+            <button type="button" class="btn btn-outline-success btn-sm" id="getSampleExceldBtn">
+              <i class="bi bi-download me-1"></i>
+              엑셀양식 다운로드
+            </button>
+
+            <!-- 📤 엑셀 업로드 -->
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display: none;">
+            <button type="button" class="btn btn-success btn-sm" id="excelUploadBtn">
+              <i class="bi bi-upload me-1"></i>
+              엑셀 업로드
+            </button>
+
+            <a href="/material-stock/<%= materialType %>/insert" class="btn btn-success btn-sm px-3">등록</a>
+            <!-- 🗑 선택 삭제 -->
+            <button type="button" class="btn btn-outline-danger btn-sm" id="deleteSelectedBtn">
+              <i class="bi bi-trash me-1"></i>
+              선택삭제
+            </button>
+          </div>
+        </div>
+        <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap"
+          style="width:100%;">
+          <thead class="table-light">
+            <tr>
+              <th><input type="checkbox" id="checkAll" /></th>
+              <th>No</th>
+              <th class="not-base">사업</th>
+              <th class="not-base">PO</th>
+              <th>자재코드</th>
+              <th>MATERIAL</th>
+              <th>Description</th>
+              <th class="not-base">자재 TAG</th>
+              <th class="not-base">Lot No</th>
+              <th class="not-base">입/출고 수량</th>
+              <th>단위</th>
+              <th class="not-base">입/출고일</th>
+              <th class="not-base">MFG 업체</th>
+              <th class="not-base">비고</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (historyItems && historyItems.length> 0) { %>
+              <% historyItems.forEach((item, index)=> { %>
+                <tr data-id="<%= item.id %>">
+                  <td><input type="checkbox" class="row-checkbox" value="<%= item.id %>"></td>
+                  <td>
+                    <%= index + 1 %>
+                  </td>
+                  <td>
+                    <%= item.biz_name || '-' %>
+                  </td>
+                  <td>
+                    <%= item.po_no || '-' %>
+                  </td>
+                  <td>
+                    <%= item.material_code || '-' %>
+                  </td>
+                  <td>
+                    <%= item.material_name || '-' %>
+                  </td>
+                  <td>
+                    <%= item.material_description || '-' %>
+                  </td>
+                  <td>
+                    <%= item.material_tag || '-' %>
+                  </td>
+                  <td>
+                    <%= item.lot_no || '-' %>
+                  </td>
+                  <td class="<%= Number(item.io_qty) >= 0 ? 'text-primary' : 'text-danger' %> fw-semibold">
+                    <%= Number(item.io_qty).toFixed(4) %>
+                  </td>
+                  <td>
+                    <%= item.unit || '-' %>
+                  </td>
+                  <td>
+                    <%= item.io_dt ? new Date(item.io_dt).toLocaleDateString('ko-KR') : '-' %>
+                  </td>
+                  <td>
+                    <%= item.mfg_vendor || '-' %>
+                  </td>
+                  <td class="text-start">
+                    <%= item.remark || '-' %>
+                  </td>
+                </tr>
+                <% }); %>
+                  <% } else { %>
+                    <tr>
+                      <td colspan="14" class="text-center text-muted">데이터가 없습니다.</td>
+                    </tr>
+                    <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card p-3 shadow-sm  mt-5">
+        <h6 class="fw-bold mb-0">하드웨어 재고현황</h6>
+        <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap"
+          style="width:100%;">
+          <thead class="table-light">
+            <tr>
+              <th>No</th>
+              <th>자재코드</th>
+              <th>MATERIAL</th>
+              <th>단위</th>
+              <th>총 재고</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (stockItems && stockItems.length> 0) { %>
+              <% stockItems.forEach((item, index)=> { %>
+                <tr>
+                  <td>
+                    <%= index + 1 %>
+                  </td>
+                  <td>
+                    <%= item.material_code || '-' %>
+                  </td>
+                  <td>
+                    <%= item.material_name || '-' %>
+                  </td>
+                  <td>
+                    <%= item.unit || '-' %>
+                  </td>
+                  <td class="fw-bold text-primary">
+                    <%= item.qty || 0 %>
+                  </td>
+                </tr>
+                <% }); %>
+                  <% } else { %>
+                    <tr>
+                      <td colspan="5" class="text-center text-muted">데이터가 없습니다.</td>
+                    </tr>
+                    <% } %>
+          </tbody>
+        </table>
+
+      </div>
     </div>
-    <small class="text-secondary fw-semibold">자재관리 ＞ 하드웨어</small>
-  </div>
 
-  <!-- 🔍 검색 필터 -->
-  <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/material-stock/<%= materialType %>">
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">자재코드</label>
-        <input type="text" name="material_code" class="form-control form-control-sm" value="<%= searchParams?.material_code || '' %>" placeholder="예: HW-001">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">자재명</label>
-        <input type="text" name="material_name" class="form-control form-control-sm" value="<%= searchParams?.material_name || '' %>" placeholder="예: 볼트">
-      </div>
-      <div class="col-md-3"></div>
-      <div class="col-md-3 text-end">
-        <button type="button" class="btn btn-outline-secondary btn-sm px-3 me-2" onclick="location.href='/material-stock/<%= materialType %>'">초기화</button>
-        <button type="submit" class="btn btn-primary btn-sm px-4">조회</button>
-      </div>
-    </form>
-  </div>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        const materialType = '<%= materialType %>';
 
-  <div class="card p-3 shadow-sm">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <h6 class="fw-bold mb-0">하드웨어 입/출고 이력</h6>
-
-      <!-- 🔹 우측 버튼 영역 -->
-      <div class="d-flex align-items-center gap-2">
-
-        <!-- 📥 엑셀 양식 다운로드 -->
-        <button type="button" class="btn btn-outline-success btn-sm" id="getSampleExceldBtn">
-          <i class="bi bi-download me-1"></i>
-          엑셀양식 다운로드
-        </button>
-
-        <!-- 📤 엑셀 업로드 -->
-        <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display: none;">
-        <button type="button" class="btn btn-success btn-sm" id="excelUploadBtn">
-          <i class="bi bi-upload me-1"></i>
-          엑셀 업로드
-        </button>
-
-        <a href="/material-stock/<%= materialType %>/insert" class="btn btn-success btn-sm px-3">등록</a>
-        <!-- 🗑 선택 삭제 -->
-        <button type="button" class="btn btn-outline-danger btn-sm" id="deleteSelectedBtn">
-          <i class="bi bi-trash me-1"></i>
-          선택삭제
-        </button>
-      </div>
-    </div>
-    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
-      <thead class="table-light">
-        <tr>
-          <th><input type="checkbox" id="checkAll" /></th>
-          <th>No</th>
-          <th class="not-base">사업</th>
-          <th class="not-base">PO</th>
-          <th>자재코드</th>
-          <th>MATERIAL</th>
-          <th>Description</th>
-          <th class="not-base">자재 TAG</th>
-          <th class="not-base">Lot No</th>
-          <th class="not-base">입/출고 수량</th>
-          <th>단위</th>
-          <th class="not-base">입/출고일</th>
-          <th class="not-base">MFG 업체</th>
-          <th class="not-base">비고</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% if (historyItems && historyItems.length > 0) { %>
-        <% historyItems.forEach((item, index) => { %>
-        <tr data-id="<%= item.id %>">
-          <td><input type="checkbox" class="row-checkbox" value="<%= item.id %>"></td>
-          <td><%= index + 1 %></td>
-          <td><%= item.biz_name || '-' %></td>
-          <td><%= item.po_no || '-' %></td>
-          <td><%= item.material_code || '-' %></td>
-          <td><%= item.material_name || '-' %></td>
-          <td><%= item.material_description || '-' %></td>
-          <td><%= item.material_tag || '-' %></td>
-          <td><%= item.lot_no || '-' %></td>
-          <td class="<%= Number(item.io_qty) >= 0 ? 'text-primary' : 'text-danger' %> fw-semibold">
-            <%= Number(item.io_qty).toFixed(4) %>
-          </td>
-          <td><%= item.unit || '-' %></td>
-          <td><%= item.io_dt ? new Date(item.io_dt).toLocaleDateString('ko-KR') : '-' %></td>
-          <td><%= item.mfg_vendor || '-' %></td>
-          <td class="text-start"><%= item.remark || '-' %></td>
-        </tr>
-        <% }); %>
-        <% } else { %>
-        <tr>
-          <td colspan="14" class="text-center text-muted">데이터가 없습니다.</td>
-        </tr>
-        <% } %>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="card p-3 shadow-sm  mt-5">
-    <h6 class="fw-bold mb-0">하드웨어 재고현황</h6>
-    <table id="datatable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
-      <thead class="table-light">
-        <tr>
-          <th>No</th>
-          <th>자재코드</th>
-          <th>MATERIAL</th>
-          <th>단위</th>
-          <th>총 재고</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% if (stockItems && stockItems.length > 0) { %>
-        <% stockItems.forEach((item, index) => { %>
-        <tr>
-          <td><%= index + 1 %></td>
-          <td><%= item.material_code || '-' %></td>
-          <td><%= item.material_name || '-' %></td>
-          <td><%= item.unit || '-' %></td>
-          <td class="fw-bold text-primary"><%= item.qty || 0 %></td>
-        </tr>
-        <% }); %>
-        <% } else { %>
-        <tr>
-          <td colspan="5" class="text-center text-muted">데이터가 없습니다.</td>
-        </tr>
-        <% } %>
-      </tbody>
-    </table>
-
-  </div>
-</div>
-
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const materialType = '<%= materialType %>';
-
-    // 전체 선택 체크박스
-    const checkAll = document.getElementById('checkAll');
-    if (checkAll) {
-      checkAll.addEventListener('change', function() {
-        const checkboxes = document.querySelectorAll('.row-checkbox');
-        checkboxes.forEach(cb => cb.checked = this.checked);
-      });
-    }
-
-    // 엑셀 양식 다운로드 버튼
-    const sampleExcelBtn = document.getElementById('getSampleExceldBtn');
-    if (sampleExcelBtn) {
-      sampleExcelBtn.addEventListener('click', function() {
-        const link = document.createElement('a');
-        link.href = '/resources/xlsx/하드웨어_업로드_양식.xlsx';
-        link.download = '하드웨어_업로드_양식.xlsx';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      });
-    }
-
-    // 엑셀 업로드 버튼
-    const excelUploadBtn = document.getElementById('excelUploadBtn');
-    const excelFileInput = document.getElementById('excelFileInput');
-    if (excelUploadBtn && excelFileInput) {
-      excelUploadBtn.addEventListener('click', function() {
-        excelFileInput.click();
-      });
-
-      excelFileInput.addEventListener('change', async function() {
-        const file = this.files[0];
-        if (!file) return;
-
-        if (!confirm(`"${file.name}" 파일을 업로드하시겠습니까?`)) {
-          this.value = '';
-          return;
+        // 전체 선택 체크박스
+        const checkAll = document.getElementById('checkAll');
+        if (checkAll) {
+          checkAll.addEventListener('change', function () {
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            checkboxes.forEach(cb => cb.checked = this.checked);
+          });
         }
 
-        const formData = new FormData();
-        formData.append('file', file);
+        // 엑셀 양식 다운로드 버튼
+        const sampleExcelBtn = document.getElementById('getSampleExceldBtn');
+        if (sampleExcelBtn) {
+          sampleExcelBtn.addEventListener('click', function () {
+            const link = document.createElement('a');
+            link.href = '/resources/xlsx/하드웨어_업로드_양식.xlsx';
+            link.download = '하드웨어_업로드_양식.xlsx';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+          });
+        }
 
-        try {
-          excelUploadBtn.disabled = true;
-          excelUploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>업로드 중...';
-
-          const response = await fetch(`/material-stock/${materialType}/upload-excel`, {
-            method: 'POST',
-            body: formData
+        // 엑셀 업로드 버튼
+        const excelUploadBtn = document.getElementById('excelUploadBtn');
+        const excelFileInput = document.getElementById('excelFileInput');
+        if (excelUploadBtn && excelFileInput) {
+          excelUploadBtn.addEventListener('click', function () {
+            excelFileInput.click();
           });
 
-          const result = await response.json();
+          excelFileInput.addEventListener('change', async function () {
+            const file = this.files[0];
+            if (!file) return;
 
-          if (result.success) {
-            alert(result.message);
-            window.location.reload();
-          } else {
-            alert(result.message || '업로드에 실패했습니다.');
-          }
-        } catch (err) {
-          console.error('엑셀 업로드 오류:', err);
-          alert('엑셀 업로드 중 오류가 발생했습니다.');
-        } finally {
-          excelUploadBtn.disabled = false;
-          excelUploadBtn.innerHTML = '<i class="bi bi-upload me-1"></i>엑셀 업로드';
-          excelFileInput.value = '';
-        }
-      });
-    }
+            if (!confirm(`"${file.name}" 파일을 업로드하시겠습니까?`)) {
+              this.value = '';
+              return;
+            }
 
-    // 선택 삭제 버튼
-    const deleteBtn = document.getElementById('deleteSelectedBtn');
-    if (deleteBtn) {
-      deleteBtn.addEventListener('click', async function() {
-        const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+            const formData = new FormData();
+            formData.append('file', file);
 
-        if (checkedBoxes.length === 0) {
-          alert('삭제할 항목을 선택해주세요.');
-          return;
-        }
+            try {
+              excelUploadBtn.disabled = true;
+              excelUploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>업로드 중...';
 
-        if (!confirm(`선택한 ${checkedBoxes.length}건을 삭제하시겠습니까?\n(재고 수량도 함께 복원됩니다.)`)) {
-          return;
-        }
+              const response = await fetch(`/material-stock/${materialType}/upload-excel`, {
+                method: 'POST',
+                body: formData
+              });
 
-        const ids = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+              const result = await response.json();
 
-        try {
-          const response = await fetch(`/material-stock/${materialType}/inout/delete`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              ids
-            })
+              if (result.success) {
+                alert(result.message);
+                window.location.reload();
+              } else {
+                alert(result.message || '업로드에 실패했습니다.');
+              }
+            } catch (err) {
+              console.error('엑셀 업로드 오류:', err);
+              alert('엑셀 업로드 중 오류가 발생했습니다.');
+            } finally {
+              excelUploadBtn.disabled = false;
+              excelUploadBtn.innerHTML = '<i class="bi bi-upload me-1"></i>엑셀 업로드';
+              excelFileInput.value = '';
+            }
           });
+        }
 
-          const result = await response.json();
+        // 선택 삭제 버튼
+        const deleteBtn = document.getElementById('deleteSelectedBtn');
+        if (deleteBtn) {
+          deleteBtn.addEventListener('click', async function () {
+            const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
 
-          if (result.success) {
-            alert(result.message);
-            window.location.reload();
-          } else {
-            alert(result.message || '삭제에 실패했습니다.');
-          }
-        } catch (err) {
-          console.error('삭제 오류:', err);
-          alert('삭제 중 오류가 발생했습니다.');
+            if (checkedBoxes.length === 0) {
+              alert('삭제할 항목을 선택해주세요.');
+              return;
+            }
+
+            if (!confirm(`선택한 ${checkedBoxes.length}건을 삭제하시겠습니까?\n(재고 수량도 함께 복원됩니다.)`)) {
+              return;
+            }
+
+            const ids = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+
+            try {
+              const response = await fetch(`/material-stock/${materialType}/inout/delete`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  ids
+                })
+              });
+
+              const result = await response.json();
+
+              if (result.success) {
+                alert(result.message);
+                window.location.reload();
+              } else {
+                alert(result.message || '삭제에 실패했습니다.');
+              }
+            } catch (err) {
+              console.error('삭제 오류:', err);
+              alert('삭제 중 오류가 발생했습니다.');
+            }
+          });
         }
       });
-    }
-  });
-</script>
+    </script>

@@ -1,264 +1,274 @@
 <%- include('../../layout/header.ejs') %>
-<%- include('../../layout/sidebar.ejs') %>
-<style>
-    .main-content {
+  <%- include('../../layout/sidebar.ejs') %>
+    <style>
+      .main-content {
         flex: 1 1 auto;
         min-width: 0;
         width: 100%;
-    }
-
-    .main-content .card {
-        width: 100%;
-    }
-</style>
-
-<div class="main-content p-4">
-
-  <!-- 📘 페이지 헤더 -->
-  <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-    <div class="d-flex align-items-center gap-2">
-      <i class="bi bi-box-seam fs-4 text-primary"></i>
-      <h2 class="fw-bold mb-0 text-dark">BOM정보</h2>
-    </div>
-    <small class="text-secondary fw-semibold">기준정보 ＞ BOM정보</small>
-  </div>
-
-  <!-- ================== 제품 검색 ================== -->
-  <div class="card p-3 shadow-sm mb-3">
-    <form method="GET" action="/boms" class="row g-3 align-items-end">
-      <div class="col-md-4">
-        <label for="product_code" class="form-label fw-semibold">Part no</label>
-        <input type="text" class="form-control" id="product_code" name="product_code" placeholder="Part no를 입력하세요" value="<%= product_code || '' %>">
-      </div>
-      <div class="col-md-2">
-        <button type="submit" class="btn btn-primary w-100">
-          <i class="bi bi-search"></i> 검색
-        </button>
-      </div>
-    </form>
-  </div>
-
-  <% if (product_code && !product) { %>
-  <!-- ================== 제품 미존재 메시지 ================== -->
-  <div class="alert alert-warning d-flex align-items-center" role="alert">
-    <i class="bi bi-exclamation-triangle-fill me-2"></i>
-    <div>
-      일치하는 Part o가 없습니다. (<strong><%= product_code %></strong>)
-    </div>
-  </div>
-  <% } %>
-
-  <% if (product) { %>
-  <!-- ================== 제품 정보 ================== -->
-  <div class="card p-3 shadow-sm mb-3">
-    <h6 class="fw-bold mb-3 pb-2 border-bottom">제품 정보</h6>
-    <div class="row g-3">
-      <div class="col-md-3">
-        <label class="form-label fw-semibold text-muted small">Part no</label>
-        <div class="fw-bold"><%= product.product_code %></div>
-      </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold text-muted small">Part name</label>
-        <div class="fw-bold"><%= product.product_name || '' %></div>
-      </div>
-      <div class="col-md-3">
-        <label class="form-label fw-semibold text-muted small">적용 BOM Rev</label>
-        <div class="fw-bold"><%= product.bom_rev || '-' %></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================== BOM 관리 ================== -->
-  <div class="card p-3 shadow-sm">
-
-    <!-- BOM Header -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <div class="d-flex align-items-center gap-3">
-        <h6 class="fw-bold mb-0">BOM 구성</h6>
-        <span id="selectedProduct" class="fw-bold text-danger"></span>
-
-        <!-- Rev 선택 -->
-        <select id="revSelect" class="form-select form-select-sm" style="width:140px;"></select>
-      </div>
-
-      <div class="d-flex gap-2">
-        <button id="btnAddRow" class="btn btn-outline-secondary btn-sm">행추가</button>
-        <button id="btnRegister" class="btn btn-success btn-sm">저장</button>
-        <button id="btnDelete" class="btn btn-danger btn-sm">삭제</button>
-      </div>
-    </div>
-
-    <!-- BOM Info (swbs, tr, ir, efc, mfc) -->
-    <div class="row g-2 mb-3 p-2 bg-light rounded">
-      <div class="col">
-        <label class="form-label fw-semibold small mb-1">SWBS</label>
-        <input type="text" class="form-control form-control-sm" id="bomSwbs" placeholder="SWBS">
-      </div>
-      <div class="col">
-        <label class="form-label fw-semibold small mb-1">TR</label>
-        <input type="text" class="form-control form-control-sm" id="bomTr" placeholder="TR">
-      </div>
-      <div class="col">
-        <label class="form-label fw-semibold small mb-1">IR</label>
-        <input type="text" class="form-control form-control-sm" id="bomIr" placeholder="IR">
-      </div>
-      <div class="col">
-        <label class="form-label fw-semibold small mb-1">EFC</label>
-        <input type="text" class="form-control form-control-sm" id="bomEfc" placeholder="EFC">
-      </div>
-      <div class="col">
-        <label class="form-label fw-semibold small mb-1">MFC</label>
-        <input type="text" class="form-control form-control-sm" id="bomMfc" placeholder="MFC">
-      </div>
-    </div>
-
-    <!-- BOM Detail -->
-    <table class="table table-bordered table-hover align-middle">
-      <thead class="table-light">
-        <tr>
-          <th style="width:40px;">
-            <input type="checkbox" id="checkAll">
-          </th>
-          <th style="width:60px;">No</th>
-          <th style="width:200px;">자재코드</th>
-          <th>자재명</th>
-          <th style="width:120px;">수량</th>
-          <th style="width:120px;">단위</th>
-        </tr>
-      </thead>
-      <tbody id="bomTable">
-        <tr>
-          <td colspan="6" class="text-center text-muted">BOM 데이터 없음</td>
-        </tr>
-      </tbody>
-    </table>
-
-  </div>
-
-  <% } %>
-
-</div>
-
-<script>
-  // 서버에서 전달된 BOM Rev 데이터
-  const bomRevList = <%- JSON.stringify(bom_list || []) %>;
-  const materials = <%- JSON.stringify(material_list || []) %>;
-  const revMaterialObj = <%- JSON.stringify(rev_material_obj || {}) %>;
-  const productCode = "<%= product ? product.product_code : '' %>";
-  const productBomRev = "<%= product && product.bom_rev ? product.bom_rev : '' %>";
-
-  let currentProduct = productCode;
-
-  // 초기 로드
-  if (productCode) {
-    document.getElementById("selectedProduct").innerText = `[${productCode}]`;
-    loadRevCombo();
-  }
-
-  // Rev 콤보 로딩
-  function loadRevCombo() {
-    const select = document.getElementById("revSelect");
-    select.innerHTML = "";
-
-    // product.bom_rev가 있으면 해당 Rev 추가
-    if (productBomRev) {
-      select.insertAdjacentHTML(
-        "beforeend",
-        `<option value="${productBomRev}">${productBomRev}</option>`
-      );
-
-      // 해당 Rev의 BOM 데이터 찾기
-      const currentRevData = bomRevList.find(b => b.bom_rev === productBomRev);
-      if (currentRevData) {
-        renderBomInfo(currentRevData);
-      } else {
-        renderBomInfo(null);
       }
-      // rev_material_obj에서 자재 목록 가져오기
-      renderBom(revMaterialObj[productBomRev] || []);
-    }
 
-    // 기존 Rev 목록 추가 (중복 제거)
-    if (bomRevList && bomRevList.length > 0) {
-      bomRevList.forEach(b => {
-        if (b.bom_rev !== productBomRev) {
-          const revLabel = b.bom_rev || 'REV 없음';
+      .main-content .card {
+        width: 100%;
+      }
+    </style>
+
+    <div class="main-content p-4">
+
+      <!-- 📘 페이지 헤더 -->
+      <div
+        class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-box-seam fs-4 text-primary"></i>
+          <h2 class="fw-bold mb-0 text-dark">BOM정보</h2>
+        </div>
+        <small class="text-secondary fw-semibold">기준정보 ＞ BOM정보</small>
+      </div>
+
+      <!-- ================== 제품 검색 ================== -->
+      <div class="card p-3 shadow-sm mb-3">
+        <form method="GET" action="/boms" class="row g-3 align-items-end">
+          <div class="col-md-4">
+            <label for="product_code" class="form-label fw-semibold">Part no</label>
+            <input type="text" class="form-control" id="product_code" name="product_code" placeholder="Part no를 입력하세요"
+              value="<%= product_code || '' %>">
+          </div>
+          <div class="col-md-1 text-end">
+            <button type="submit" class="btn btn-primary px-4" id="searchBtn">
+              <i class="bi bi-search me-1"></i> 조회
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <% if (product_code && !product) { %>
+        <!-- ================== 제품 미존재 메시지 ================== -->
+        <div class="alert alert-warning d-flex align-items-center" role="alert">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>
+          <div>
+            일치하는 Part o가 없습니다. (<strong>
+              <%= product_code %>
+            </strong>)
+          </div>
+        </div>
+        <% } %>
+
+          <% if (product) { %>
+            <!-- ================== 제품 정보 ================== -->
+            <div class="card p-3 shadow-sm mb-3">
+              <h6 class="fw-bold mb-3 pb-2 border-bottom">제품 정보</h6>
+              <div class="row g-3">
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold text-muted small">Part no</label>
+                  <div class="fw-bold">
+                    <%= product.product_code %>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold text-muted small">Part name</label>
+                  <div class="fw-bold">
+                    <%= product.product_name || '' %>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold text-muted small">적용 BOM Rev</label>
+                  <div class="fw-bold">
+                    <%= product.bom_rev || '-' %>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================== BOM 관리 ================== -->
+            <div class="card p-3 shadow-sm">
+
+              <!-- BOM Header -->
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center gap-3">
+                  <h6 class="fw-bold mb-0">BOM 구성</h6>
+                  <span id="selectedProduct" class="fw-bold text-danger"></span>
+
+                  <!-- Rev 선택 -->
+                  <select id="revSelect" class="form-select form-select-sm" style="width:140px;"></select>
+                </div>
+
+                <div class="d-flex gap-2">
+                  <button id="btnAddRow" class="btn btn-outline-secondary btn-sm">행추가</button>
+                  <button id="btnRegister" class="btn btn-success btn-sm">저장</button>
+                  <button id="btnDelete" class="btn btn-danger btn-sm">삭제</button>
+                </div>
+              </div>
+
+              <!-- BOM Info (swbs, tr, ir, efc, mfc) -->
+              <div class="row g-2 mb-3 p-2 bg-light rounded">
+                <div class="col">
+                  <label class="form-label fw-semibold small mb-1">SWBS</label>
+                  <input type="text" class="form-control form-control-sm" id="bomSwbs" placeholder="SWBS">
+                </div>
+                <div class="col">
+                  <label class="form-label fw-semibold small mb-1">TR</label>
+                  <input type="text" class="form-control form-control-sm" id="bomTr" placeholder="TR">
+                </div>
+                <div class="col">
+                  <label class="form-label fw-semibold small mb-1">IR</label>
+                  <input type="text" class="form-control form-control-sm" id="bomIr" placeholder="IR">
+                </div>
+                <div class="col">
+                  <label class="form-label fw-semibold small mb-1">EFC</label>
+                  <input type="text" class="form-control form-control-sm" id="bomEfc" placeholder="EFC">
+                </div>
+                <div class="col">
+                  <label class="form-label fw-semibold small mb-1">MFC</label>
+                  <input type="text" class="form-control form-control-sm" id="bomMfc" placeholder="MFC">
+                </div>
+              </div>
+
+              <!-- BOM Detail -->
+              <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width:40px;">
+                      <input type="checkbox" id="checkAll">
+                    </th>
+                    <th style="width:60px;">No</th>
+                    <th style="width:200px;">자재코드</th>
+                    <th>자재명</th>
+                    <th style="width:120px;">수량</th>
+                    <th style="width:120px;">단위</th>
+                  </tr>
+                </thead>
+                <tbody id="bomTable">
+                  <tr>
+                    <td colspan="6" class="text-center text-muted">BOM 데이터 없음</td>
+                  </tr>
+                </tbody>
+              </table>
+
+            </div>
+
+            <% } %>
+
+    </div>
+
+    <script>
+      // 서버에서 전달된 BOM Rev 데이터
+      const bomRevList = <% - JSON.stringify(bom_list || []) %>;
+      const materials = <% - JSON.stringify(material_list || []) %>;
+      const revMaterialObj = <% - JSON.stringify(rev_material_obj || {}) %>;
+      const productCode = "<%= product ? product.product_code : '' %>";
+      const productBomRev = "<%= product && product.bom_rev ? product.bom_rev : '' %>";
+
+      let currentProduct = productCode;
+
+      // 초기 로드
+      if (productCode) {
+        document.getElementById("selectedProduct").innerText = `[${productCode}]`;
+        loadRevCombo();
+      }
+
+      // Rev 콤보 로딩
+      function loadRevCombo() {
+        const select = document.getElementById("revSelect");
+        select.innerHTML = "";
+
+        // product.bom_rev가 있으면 해당 Rev 추가
+        if (productBomRev) {
           select.insertAdjacentHTML(
             "beforeend",
-            `<option value="${b.bom_rev}">${revLabel}</option>`
+            `<option value="${productBomRev}">${productBomRev}</option>`
           );
+
+          // 해당 Rev의 BOM 데이터 찾기
+          const currentRevData = bomRevList.find(b => b.bom_rev === productBomRev);
+          if (currentRevData) {
+            renderBomInfo(currentRevData);
+          } else {
+            renderBomInfo(null);
+          }
+          // rev_material_obj에서 자재 목록 가져오기
+          renderBom(revMaterialObj[productBomRev] || []);
         }
+
+        // 기존 Rev 목록 추가 (중복 제거)
+        if (bomRevList && bomRevList.length > 0) {
+          bomRevList.forEach(b => {
+            if (b.bom_rev !== productBomRev) {
+              const revLabel = b.bom_rev || 'REV 없음';
+              select.insertAdjacentHTML(
+                "beforeend",
+                `<option value="${b.bom_rev}">${revLabel}</option>`
+              );
+            }
+          });
+        }
+
+        // 신규 옵션 추가
+        select.insertAdjacentHTML(
+          "beforeend",
+          `<option value="__NEW__">신규</option>`
+        );
+
+        // 초기 선택값 설정
+        if (productBomRev) {
+          select.value = productBomRev;
+        } else {
+          select.value = "__NEW__";
+          renderBomInfo(null);
+          renderBom([]);
+        }
+      }
+
+      // Rev 변경 시
+      document.getElementById("revSelect").addEventListener("change", e => {
+        const rev = e.target.value;
+
+        if (rev === "__NEW__") {
+          renderBomInfo(null);
+          renderBom([]); // 신규 → 빈 BOM
+          return;
+        }
+
+        const target = bomRevList.find(b => b.bom_rev === rev);
+        if (target) {
+          renderBomInfo(target);
+        } else {
+          renderBomInfo(null);
+        }
+        // rev_material_obj에서 자재 목록 가져오기
+        renderBom(revMaterialObj[rev] || []);
       });
-    }
 
-    // 신규 옵션 추가
-    select.insertAdjacentHTML(
-      "beforeend",
-      `<option value="__NEW__">신규</option>`
-    );
+      // BOM Info (swbs, tr, ir, efc, mfc) 렌더링
+      function renderBomInfo(bomData) {
+        document.getElementById('bomSwbs').value = bomData?.swbs || '';
+        document.getElementById('bomTr').value = bomData?.tr || '';
+        document.getElementById('bomIr').value = bomData?.ir || '';
+        document.getElementById('bomEfc').value = bomData?.efc || '';
+        document.getElementById('bomMfc').value = bomData?.mfc || '';
+      }
 
-    // 초기 선택값 설정
-    if (productBomRev) {
-      select.value = productBomRev;
-    } else {
-      select.value = "__NEW__";
-      renderBomInfo(null);
-      renderBom([]);
-    }
-  }
+      // 자재 선택 옵션 생성
+      function getMaterialOptions(selectedCode = '') {
+        let options = '<option value="">자재 선택</option>';
+        materials.forEach(m => {
+          const selected = m.material_code === selectedCode ? 'selected' : '';
+          options += `<option value="${m.material_code}" ${selected}>${m.material_code}</option>`;
+        });
+        return options;
+      }
 
-  // Rev 변경 시
-  document.getElementById("revSelect").addEventListener("change", e => {
-    const rev = e.target.value;
+      function renderBom(data) {
+        const tbody = document.getElementById("bomTable");
+        tbody.innerHTML = "";
 
-    if (rev === "__NEW__") {
-      renderBomInfo(null);
-      renderBom([]); // 신규 → 빈 BOM
-      return;
-    }
+        if (!data || data.length === 0) {
+          tbody.innerHTML =
+            `<tr><td colspan="6" class="text-center text-muted">BOM 데이터 없음</td></tr>`;
+          return;
+        }
 
-    const target = bomRevList.find(b => b.bom_rev === rev);
-    if (target) {
-      renderBomInfo(target);
-    } else {
-      renderBomInfo(null);
-    }
-    // rev_material_obj에서 자재 목록 가져오기
-    renderBom(revMaterialObj[rev] || []);
-  });
-
-  // BOM Info (swbs, tr, ir, efc, mfc) 렌더링
-  function renderBomInfo(bomData) {
-    document.getElementById('bomSwbs').value = bomData?.swbs || '';
-    document.getElementById('bomTr').value = bomData?.tr || '';
-    document.getElementById('bomIr').value = bomData?.ir || '';
-    document.getElementById('bomEfc').value = bomData?.efc || '';
-    document.getElementById('bomMfc').value = bomData?.mfc || '';
-  }
-
-  // 자재 선택 옵션 생성
-  function getMaterialOptions(selectedCode = '') {
-    let options = '<option value="">자재 선택</option>';
-    materials.forEach(m => {
-      const selected = m.material_code === selectedCode ? 'selected' : '';
-      options += `<option value="${m.material_code}" ${selected}>${m.material_code}</option>`;
-    });
-    return options;
-  }
-
-  function renderBom(data) {
-    const tbody = document.getElementById("bomTable");
-    tbody.innerHTML = "";
-
-    if (!data || data.length === 0) {
-      tbody.innerHTML =
-        `<tr><td colspan="6" class="text-center text-muted">BOM 데이터 없음</td></tr>`;
-      return;
-    }
-
-    data.forEach((b, i) => {
-      // material_obj에서 자재명 가져오기
-      tbody.insertAdjacentHTML("beforeend", `
+        data.forEach((b, i) => {
+          // material_obj에서 자재명 가져오기
+          tbody.insertAdjacentHTML("beforeend", `
         <tr>
           <td><input type="checkbox" class="row-check"></td>
           <td>${b.bom_seq}</td>
@@ -272,52 +282,52 @@
           <td><input class="form-control form-control-sm" value="${b.unit || ''}"></td>
         </tr>
       `);
-    });
+        });
 
-    // 자재 선택 이벤트 추가
-    attachMaterialSelectEvents();
-  }
+        // 자재 선택 이벤트 추가
+        attachMaterialSelectEvents();
+      }
 
-  // 자재 선택 이벤트 핸들러
-  function attachMaterialSelectEvents() {
-    document.querySelectorAll('.material-select').forEach(select => {
-      select.addEventListener('change', function() {
-        const materialCode = this.value;
-        const row = this.closest('tr');
-        const nameSpan = row.querySelector('.material-name');
+      // 자재 선택 이벤트 핸들러
+      function attachMaterialSelectEvents() {
+        document.querySelectorAll('.material-select').forEach(select => {
+          select.addEventListener('change', function () {
+            const materialCode = this.value;
+            const row = this.closest('tr');
+            const nameSpan = row.querySelector('.material-name');
 
-        if (materialCode) {
-          const material = materials.find(m => m.material_code === materialCode);
-          if (material) {
-            nameSpan.textContent = material.material_name || '';
-            // 단위도 자동 설정
-            const unitInput = row.querySelectorAll('input')[2];
-            if (unitInput && material.unit) {
-              unitInput.value = material.unit;
+            if (materialCode) {
+              const material = materials.find(m => m.material_code === materialCode);
+              if (material) {
+                nameSpan.textContent = material.material_name || '';
+                // 단위도 자동 설정
+                const unitInput = row.querySelectorAll('input')[2];
+                if (unitInput && material.unit) {
+                  unitInput.value = material.unit;
+                }
+              }
+            } else {
+              nameSpan.textContent = '';
             }
-          }
-        } else {
-          nameSpan.textContent = '';
+          });
+        });
+      }
+
+      // 행추가
+      document.getElementById("btnAddRow").addEventListener("click", () => {
+        if (!currentProduct) return alert("제품을 먼저 검색하세요");
+
+        const tbody = document.getElementById("bomTable");
+
+        // 기존 "BOM 데이터 없음" 행 제거
+        const emptyRow = tbody.querySelector('tr td[colspan="6"]');
+        if (emptyRow) {
+          emptyRow.closest('tr').remove();
         }
-      });
-    });
-  }
 
-  // 행추가
-  document.getElementById("btnAddRow").addEventListener("click", () => {
-    if (!currentProduct) return alert("제품을 먼저 검색하세요");
+        const idx = tbody.querySelectorAll("tr").length + 1;
 
-    const tbody = document.getElementById("bomTable");
-
-    // 기존 "BOM 데이터 없음" 행 제거
-    const emptyRow = tbody.querySelector('tr td[colspan="6"]');
-    if (emptyRow) {
-      emptyRow.closest('tr').remove();
-    }
-
-    const idx = tbody.querySelectorAll("tr").length + 1;
-
-    tbody.insertAdjacentHTML("beforeend", `
+        tbody.insertAdjacentHTML("beforeend", `
       <tr>
         <td><input type="checkbox" class="row-check"></td>
         <td>${idx}</td>
@@ -332,84 +342,84 @@
       </tr>
     `);
 
-    // 새로 추가된 행에 이벤트 연결
-    attachMaterialSelectEvents();
-  });
-
-  // 삭제
-  document.getElementById("btnDelete").addEventListener("click", () => {
-    const checked = document.querySelectorAll(".row-check:checked");
-    if (!checked.length) return alert("삭제할 항목 선택");
-    checked.forEach(cb => cb.closest("tr").remove());
-  });
-
-  // 등록 (Insert / Update 분기)
-  document.getElementById("btnRegister").addEventListener("click", () => {
-    if (!currentProduct) return alert("제품을 먼저 검색하세요");
-
-    const selectedRev = document.getElementById("revSelect").value;
-    const rows = document.querySelectorAll("#bomTable tr");
-
-    const newList = [];
-    rows.forEach(r => {
-      const select = r.querySelector('.material-select');
-      const inputs = r.querySelectorAll("input");
-
-      if (!select || inputs.length < 3) return;
-
-      const materialCode = select.value;
-      const materialName = r.querySelector('.material-name').textContent;
-      const qty = inputs[1].value;
-      const unit = inputs[2].value;
-
-      if (materialCode) {
-        newList.push({
-          material_code: materialCode,
-          material_name: materialName,
-          qty: qty,
-          unit: unit
-        });
-      }
-    });
-
-    if (newList.length === 0) {
-      return alert("등록할 BOM 데이터가 없습니다");
-    }
-
-    // BOM Info 값 수집
-    const bomInfo = {
-      swbs: document.getElementById('bomSwbs').value,
-      tr: document.getElementById('bomTr').value,
-      ir: document.getElementById('bomIr').value,
-      efc: document.getElementById('bomEfc').value,
-      mfc: document.getElementById('bomMfc').value
-    };
-
-    // 서버로 데이터 전송
-    fetch('/boms/save', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          product_code: currentProduct,
-          rev: selectedRev,
-          bom_info: bomInfo,
-          bom_list: newList
-        })
-      })
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          alert(data.message);
-          location.reload();
-        } else {
-          alert(data.message);
-        }
-      })
-      .catch(error => {
-        console.error('Error:', error);
-        alert('서버 통신 중 오류가 발생했습니다.');
+        // 새로 추가된 행에 이벤트 연결
+        attachMaterialSelectEvents();
       });
-  });
-</script>
+
+      // 삭제
+      document.getElementById("btnDelete").addEventListener("click", () => {
+        const checked = document.querySelectorAll(".row-check:checked");
+        if (!checked.length) return alert("삭제할 항목 선택");
+        checked.forEach(cb => cb.closest("tr").remove());
+      });
+
+      // 등록 (Insert / Update 분기)
+      document.getElementById("btnRegister").addEventListener("click", () => {
+        if (!currentProduct) return alert("제품을 먼저 검색하세요");
+
+        const selectedRev = document.getElementById("revSelect").value;
+        const rows = document.querySelectorAll("#bomTable tr");
+
+        const newList = [];
+        rows.forEach(r => {
+          const select = r.querySelector('.material-select');
+          const inputs = r.querySelectorAll("input");
+
+          if (!select || inputs.length < 3) return;
+
+          const materialCode = select.value;
+          const materialName = r.querySelector('.material-name').textContent;
+          const qty = inputs[1].value;
+          const unit = inputs[2].value;
+
+          if (materialCode) {
+            newList.push({
+              material_code: materialCode,
+              material_name: materialName,
+              qty: qty,
+              unit: unit
+            });
+          }
+        });
+
+        if (newList.length === 0) {
+          return alert("등록할 BOM 데이터가 없습니다");
+        }
+
+        // BOM Info 값 수집
+        const bomInfo = {
+          swbs: document.getElementById('bomSwbs').value,
+          tr: document.getElementById('bomTr').value,
+          ir: document.getElementById('bomIr').value,
+          efc: document.getElementById('bomEfc').value,
+          mfc: document.getElementById('bomMfc').value
+        };
+
+        // 서버로 데이터 전송
+        fetch('/boms/save', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            product_code: currentProduct,
+            rev: selectedRev,
+            bom_info: bomInfo,
+            bom_list: newList
+          })
+        })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              alert(data.message);
+              location.reload();
+            } else {
+              alert(data.message);
+            }
+          })
+          .catch(error => {
+            console.error('Error:', error);
+            alert('서버 통신 중 오류가 발생했습니다.');
+          });
+      });
+    </script>
