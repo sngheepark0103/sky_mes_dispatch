@@ -435,8 +435,6 @@ export const deleteAssmOrders = async (req, res) => {
       validIds
     );
 
-
-
     return res.json({ success: true });
   } catch (err) {
     return res.json({ success: false, message: err.message });
@@ -484,7 +482,10 @@ export const uploadAssmOrdersExcel = async (req, res) => {
     }
 
     // 메모리 버퍼에서 워크북 로드
-    const workbook = XLSX.read(file.buffer, { type: "buffer" });
+    const workbook = XLSX.read(file.buffer, {
+      type: "buffer",
+      cellDates: true, // 🔥 핵심
+    });
     const sheetName = workbook.SheetNames[0];
     const sheet = workbook.Sheets[sheetName];
 
@@ -497,71 +498,217 @@ export const uploadAssmOrdersExcel = async (req, res) => {
     }
 
     // 날짜 포맷 변환 YYYY.MM.DD -> YYYY-MM-DD
-    const formatDate = (val) => {
-      if (!val) return null;
-      const str = String(val).trim();
-      // YYYY.MM.DD 또는 YYYY/MM/DD → YYYY-MM-DD
-      const m = str.match(/^(\d{4})[.\/](\d{1,2})[.\/](\d{1,2})$/);
-      if (m) {
-        return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+    const normalizeDate = (value) => {
+      if (!value || value === "-" || value === "") return null;
+
+      // ✅ Date 객체 (cellDates: true)
+      if (value instanceof Date) {
+        const yyyy = value.getFullYear();
+        const mm = String(value.getMonth() + 1).padStart(2, "0");
+        const dd = String(value.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`; // 🔥 MySQL DATE 형식
       }
-      // 엑셀 날짜 숫자형 처리
-      if (typeof val === "number") {
-        const date = XLSX.SSF.parse_date_code(val);
-        return `${date.y}-${String(date.m).padStart(2, "0")}-${String(date.d).padStart(2, "0")}`;
+
+      // 문자열
+      if (typeof value === "string") {
+        return value.trim().replace(/\./g, "-").replace(/\//g, "-");
       }
-      return str;
+
+      return null;
     };
 
-    await conn.beginTransaction();
+    const toMysqlDate = (v) => {
+      if (!v) return null;
 
-    let insertCount = 0;
-    const skipped = [];
+      if (v instanceof Date) {
+        const yyyy = v.getFullYear();
+        const mm = String(v.getMonth() + 1).padStart(2, "0");
+        const dd = String(v.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+      }
 
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      const rowIndex = i + 2; // 엑셀 기준 2행부터
+      if (typeof v === "string") {
+        // Wed Jan 28 2026 ... 같은 문자열 차단
+        if (v.length > 10) return v.slice(0, 10);
+        return v;
+      }
 
-      const product_code = String(row["Part no"] ?? "").trim();
-      const customer_code = String(row["거래처코드"] ?? "").trim();
-      const qty = Number(row["수량"]) || 0;
-      const price = Number(row["단가"]) || 0;
-      const issue_dt = formatDate(row["발행일"]);
-      const closing_dt = formatDate(row["마감일"]);
-      const remark = String(row["비고"] ?? "").trim();
-      const issue_user_id = String(row["발행자ID"] ?? "").trim();
+      return null;
+    };
 
-      // 필수값 체크
-      if (!product_code || !qty || !price || !issue_dt || !closing_dt || !issue_user_id) {
-        skipped.push({ row_index: rowIndex, id: "", reason: "필수값 누락" });
+    // 열 매핑 (새로운 헤더 기준)
+    const parsed = rows.map((r, idx) => {
+      const order_no = String(r["Order No"] ?? "").trim();
+      const product_code = String(r["Part no"] ?? "").trim();
+      const customer_code = String(r["거래처코드"] ?? "").trim();
+      const qty = Number(String(r["수량"] ?? "0").replace(/[,]/g, "")) || 0;
+      const issue_dt_raw = r["수주일(YYYY.MM.DD)"];
+      const closing_dt_raw = r["납기일(YYYY.MM.DD)"];
+      const issue_user_name = String(r["영업담당자"] ?? "").trim();
+      const remark = String(r["비고"] ?? "").trim();
+
+      return {
+        order_no,
+        product_code,
+        customer_code,
+        qty,
+        issue_dt: normalizeDate(issue_dt_raw),
+        closing_dt: normalizeDate(closing_dt_raw),
+        issue_user_name,
+        remark: remark === "-" ? "" : remark,
+        row_index: idx + 2, // 헤더가 1행이므로 데이터는 2행부터
+      };
+    });
+
+    // 유효성 검사 오류 목록
+    const errors = [];
+
+    // KAI Order No 중복 체크용 Set (엑셀 내 중복 방지)
+    const kaiOrderNoSet = new Set();
+
+    // 1단계: 유효성 검사 (전체 데이터) - ID 생성 전에 수행
+    for (const p of parsed) {
+      // 수량 체크
+      if (p.qty <= 0) {
+        errors.push({ row: p.row_index, reason: "수량이 0 이하입니다." });
         continue;
       }
 
-      try {
-        const orderId = await generateAssmOrderId(customer_code, insertCount);
-
-        await conn.query(
-          `INSERT INTO ${TABLE.TB_ASSM_ORDER}
-            (id, order_state_code, product_code, customer_code, qty, price, issue_user_id, issue_dt, closing_dt, remark, created_user_id)
-           VALUES (?, ${STATE.일반수주_등록}, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            orderId,
-            product_code,
-            customer_code || null,
-            qty,
-            price,
-            issue_user_id,
-            issue_dt,
-            closing_dt,
-            remark,
-            req?.user?.id ?? "system",
-          ]
-        );
-
-        insertCount++;
-      } catch (insertErr) {
-        skipped.push({ row_index: rowIndex, id: "", reason: insertErr.message });
+      // Part no 유효성 체크 (cost도 함께 조회)
+      const [validProduct] = await db_query(
+        `SELECT product_code, cost FROM ${TABLE.TB_ASSM_PRODUCT} WHERE product_code = ?`,
+        [p.product_code]
+      );
+      if (validProduct.length === 0) {
+        errors.push({ row: p.row_index, reason: `유효하지 않은 Part no입니다. (${p.product_code})` });
+        continue;
       }
+      // 단가 저장 (price 계산용)
+      p.cost = Number(validProduct[0].cost) || 0;
+
+      // 거래처코드 유효성 체크
+      if (!p.customer_code) {
+        errors.push({ row: p.row_index, reason: "거래처코드가 비어있습니다." });
+        continue;
+      }
+      const [validCustomer] = await db_query(
+        `SELECT customer_code FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_code = ?`,
+        [p.customer_code]
+      );
+      if (validCustomer.length === 0) {
+        errors.push({ row: p.row_index, reason: `유효하지 않은 거래처코드입니다. (${p.customer_code})` });
+        continue;
+      }
+
+      // 영업담당자 유효성 체크
+      if (!p.issue_user_name) {
+        errors.push({ row: p.row_index, reason: "영업담당자가 비어있습니다." });
+        continue;
+      }
+      const [validUser] = await db_query(`SELECT user_id FROM ${TABLE.TB_USER_INFO} WHERE user_name = ?`, [
+        p.issue_user_name,
+      ]);
+      if (validUser.length === 0) {
+        errors.push({ row: p.row_index, reason: `유효하지 않은 영업담당자입니다. (${p.issue_user_name})` });
+        continue;
+      }
+      p.issue_user_id = validUser[0].user_id;
+
+      // KAI 거래처인 경우 Order No 유효성 체크
+      const upperCustomerCode = p.customer_code.toUpperCase();
+      if (upperCustomerCode === "001") {
+        if (!p.order_no || p.order_no.length < 6) {
+          errors.push({ row: p.row_index, reason: `올바르지 않은 Order No입니다. (${p.order_no})` });
+          continue;
+        }
+        // 엑셀 내 중복 체크
+        if (kaiOrderNoSet.has(p.order_no)) {
+          errors.push({ row: p.row_index, reason: `엑셀 내 중복된 Order No입니다. (${p.order_no})` });
+          continue;
+        }
+        kaiOrderNoSet.add(p.order_no);
+
+        // DB 중복 확인
+        const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?`, [p.order_no]);
+        if (existing.length > 0) {
+          errors.push({ row: p.row_index, reason: `이미 존재하는 Order No입니다. (${p.order_no})` });
+          continue;
+        }
+      }
+
+      // 유효성 검사 통과 표시
+      p.validated = true;
+    }
+
+    // 유효성 검사 실패 시 오류 반환 (트랜잭션 시작 전)
+    if (errors.length > 0) {
+      conn.release();
+      const errorMessages = errors.map((e) => `${e.row}행: ${e.reason}`).join("\n");
+      return res.json({
+        success: false,
+        message: `유효성 검사 실패로 전체 업로드가 취소되었습니다.\n\n${errorMessages}`,
+        errors,
+      });
+    }
+
+    // 유효성 검사 통과한 항목만 필터링
+    const validItems = parsed.filter((p) => p.validated);
+
+    // 2단계: Order ID 생성 (E~~ 패턴용 offset 관리)
+    let eOffset = 0;
+    for (const p of validItems) {
+      const upperCustomerCode = p.customer_code.toUpperCase();
+      if (upperCustomerCode === "001") {
+        // KAI는 입력받은 Order No 사용
+        p.generated_order_id = p.order_no;
+      } else {
+        // E 패턴: offset을 사용하여 순차적으로 ID 생성
+        p.generated_order_id = await generateAssmOrderId(p.customer_code, eOffset);
+        eOffset++;
+      }
+    }
+
+    // 3단계: 트랜잭션 시작 및 데이터 삽입
+    await conn.beginTransaction();
+
+    let insertedCount = 0;
+    for (const p of validItems) {
+      // price = 단가(cost) * 수량(qty)
+      const calculatedPrice = p.cost * p.qty;
+
+      // 날짜 타입 변환
+      const issueDt =
+        p.issue_dt instanceof Date
+          ? `${p.issue_dt.getFullYear()}-${String(p.issue_dt.getMonth() + 1).padStart(2, "0")}-${String(
+              p.issue_dt.getDate()
+            ).padStart(2, "0")}`
+          : p.issue_dt;
+
+      const closingDt =
+        p.closing_dt instanceof Date
+          ? `${p.closing_dt.getFullYear()}-${String(p.closing_dt.getMonth() + 1).padStart(2, "0")}-${String(
+              p.closing_dt.getDate()
+            ).padStart(2, "0")}`
+          : p.closing_dt;
+
+      await conn.query(
+        `INSERT INTO ${TABLE.TB_ASSM_ORDER}
+          (id, order_state_code, product_code, customer_code, qty, price, issue_user_id, issue_dt, closing_dt, remark, created_user_id)
+         VALUES (?, ${STATE.일반수주_등록}, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          p.generated_order_id,
+          p.product_code,
+          p.customer_code,
+          p.qty,
+          calculatedPrice, // price = cost * qty
+          p.issue_user_id,
+          toMysqlDate(issueDt),
+          toMysqlDate(closingDt),
+          p.remark || "",
+          req?.user?.id ?? "system",
+        ]
+      );
+      insertedCount++;
     }
 
     await conn.commit();
@@ -569,13 +716,20 @@ export const uploadAssmOrdersExcel = async (req, res) => {
 
     return res.json({
       success: true,
-      count: insertCount,
-      skipped,
+      message: `${insertedCount}건이 정상적으로 등록되었습니다.`,
+      count: insertedCount,
     });
   } catch (err) {
     await conn.rollback();
     conn.release();
-    console.error("엑셀 업로드 오류:", err);
-    return res.status(500).json({ success: false, message: err.message });
+
+    await logError({
+      message: "엑셀 업로드 처리 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      stack: err.stack,
+    });
+    return res.status(500).json({ success: false, message: "엑셀 업로드 중 오류가 발생했습니다." });
   }
 };
