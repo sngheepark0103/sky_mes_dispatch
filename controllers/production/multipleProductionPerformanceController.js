@@ -287,7 +287,7 @@ export const startMultipleWork = async (req, res) => {
           }
 
           // KAI 수주가 아닌 오더만 재고 관리
-          if(order.customer_code.toUpperCase() !== "KAI"){
+          if(order.customer_code.toUpperCase() !== "001"){
             if (materialInfo.qty < deductQty) {
               await conn.rollback(); 
               conn.release();
@@ -300,7 +300,7 @@ export const startMultipleWork = async (req, res) => {
         }
 
         // KAI 수주가 아닌 오더만 재고 관리
-        if(order.customer_code.toUpperCase() !== "KAI"){
+        if(order.customer_code.toUpperCase() !== "001"){
         // 모든 재고 확인 후 차감 처리
           for (const bomMaterial of bomMaterials) {
             const deductQty = order.qty * bomMaterial.qty;
@@ -465,7 +465,7 @@ export const endMultipleWork = async (req, res) => {
       );
 
       // customer_code가 KAI가 아니면 제품 재고 등록
-      if (order.customer_code && order.customer_code.toUpperCase() !== "KAI") {
+      if (order.customer_code && order.customer_code.toUpperCase() !== "001") {
         // 마지막 공정(routing_seq가 가장 큰)의 qty - defect_qty 조회
         const [[lastPerformance]] = await conn.query(
           `SELECT qty, defect_qty FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
@@ -659,7 +659,7 @@ export const rollbackWork = async (req, res) => {
           );
 
           // KAI 수주는 재고 원복 제외 > 애초에 차감을 안함
-          if(order.customer_code.toUpperCase() !== "KAI"){
+          if(order.customer_code.toUpperCase() !== "001"){
             // 재고 원복
             for (const history of outHistories) {
               await conn.query(

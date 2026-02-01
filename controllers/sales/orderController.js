@@ -440,7 +440,6 @@ export const deleteOrders = async (req, res) => {
       validIds
     );
 
-
     return res.json({ success: true });
   } catch (err) {
     return res.json({ success: false, message: err.message });
@@ -490,7 +489,7 @@ export const uploadOrdersExcel = async (req, res) => {
     // 메모리 버퍼에서 워크북 로드
     const workbook = XLSX.read(file.buffer, {
       type: "buffer",
-      cellDates: true   // 🔥 핵심
+      cellDates: true, // 🔥 핵심
     });
     const sheetName = workbook.SheetNames[0];
     const sheet = workbook.Sheets[sheetName];
@@ -517,10 +516,7 @@ export const uploadOrdersExcel = async (req, res) => {
 
       // 문자열
       if (typeof value === "string") {
-        return value
-          .trim()
-          .replace(/\./g, "-")
-          .replace(/\//g, "-");
+        return value.trim().replace(/\./g, "-").replace(/\//g, "-");
       }
 
       return null;
@@ -544,8 +540,6 @@ export const uploadOrdersExcel = async (req, res) => {
 
       return null;
     };
-
-
 
     // 열 매핑 (새로운 헤더 기준)
     const parsed = rows.map((r, idx) => {
@@ -702,7 +696,6 @@ export const uploadOrdersExcel = async (req, res) => {
             ).padStart(2, "0")}`
           : p.closing_dt;
 
-          
       await conn.query(
         `INSERT INTO ${TABLE.TB_ORDER}
           (id, order_state_code, product_code, customer_code, qty, price, issue_user_id, issue_dt, closing_dt, remark, created_user_id)
@@ -907,7 +900,7 @@ export const viewOrderSheet = async (req, res) => {
       process_document_map: processDocumentMap,
     };
 
-    if (customer.customer_code && customer.customer_code === "KAI") {
+    if (customer.customer_code && customer.customer_code === "001") {
       // KAI 전용 지시서 템플릿
       return res.render("pages/가공생산관리/지시서_KAI", { cur_date, item });
     }

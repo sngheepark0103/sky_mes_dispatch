@@ -310,7 +310,7 @@
        📌 폼 제출 전 유효성 검사
     --------------------------------------------------------- */
     document.querySelector('form').addEventListener('submit', function(e) {
-      const isKAI = customerSelect.value.toUpperCase() === 'KAI';
+      const isKAI = customerSelect.value.toUpperCase() === '001';
 
       if (isKAI && customOrderId.value.trim()) {
         if (!isOrderIdValid) {

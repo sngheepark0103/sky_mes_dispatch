@@ -444,7 +444,7 @@ export const registerAssmOutsourceReceive = async (req, res) => {
       );
 
       // customer_code가 KAI가 아니면 제품 재고 등록
-      if (firstPerformance.customer_code && firstPerformance.customer_code.toUpperCase() !== "KAI") {
+      if (firstPerformance.customer_code && firstPerformance.customer_code.toUpperCase() !== "001") {
         await conn.query(
           `INSERT INTO ${TABLE.TB_ASSM_PRODUCT_STOCK}
             (order_id, product_code, in_qty, current_qty, in_dt, created_user_id)
