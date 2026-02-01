@@ -319,10 +319,10 @@
 
     <div class="page-top">
       <div class="header-title">Operation Sheet</div>
-              <div style="text-align:center;">
-          <!-- 바코드 SVG -->
-          <svg id="barcode"></svg>
-        </div>
+      <div style="text-align:center;">
+        <!-- 바코드 SVG -->
+        <svg id="barcode"></svg>
+      </div>
       <div class="top-info">
         <div>Print Date : <%= cur_date %> </div>
 
@@ -396,9 +396,9 @@
           <tr>
             <td class="text-center" colspan="2"><%= item.order.issue_dt %></td>
             <td class="text-center" colspan="2"><%= item.order.closing_dt %></td>
-            <td class="text-center" colspan="2"></td>
-            <td class="text-center" colspan="2"></td>
-            <td class="text-center" colspan="2"></td>
+            <td class="text-center" colspan="2"><%= item.routings.length > 0 ? item.routings[0].ordery_type : '' %></td>
+            <td class="text-center" colspan="2"><%= item.routings.length > 0 ? item.routings[0].tv : '' %></td>
+            <td class="text-center" colspan="2"><%= item.routings.length > 0 ? item.routings[0].eff : '' %></td>
           </tr>
           <tr>
             <th class="col-header" colspan="2">W/H</th>
@@ -409,10 +409,10 @@
           </tr>
           <tr>
             <td class="text-center bold" colspan="2"><%= item.warehouse.warehouse_name %></td>
-            <td class="text-center" colspan="2"></td>
-            <td class="text-center" colspan="2"></td>
-            <td class="text-center" colspan="2"></td>
-            <td class="text-center" colspan="2"></td>
+            <td class="text-center" colspan="2"><%= item.routings.length > 0 ? item.routings[0].bin : '' %></td>
+            <td class="text-center" colspan="2"><%= item.routings.length > 0 ? item.routings[0].kit : '' %></td>
+            <td class="text-center" colspan="2"><%= item.routings.length > 0 ? item.routings[0].customer_po : '' %></td>
+            <td class="text-center" colspan="2"><%= item.routings.length > 0 ? item.routings[0].po_item : '' %></td>
           </tr>
           <tr>
             <th class="col-header">Remark</th>
@@ -560,7 +560,7 @@
             <tr>
               <td class="text-center" rowspan="2">0010</td>
               <td class="text-center" rowspan="2"><%= mat.material_code %></td>
-              <td class="text-center" colspan="2"></td>
+              <td class="text-center" colspan="2"><%= item.routings.length > 0 ? item.routings[0].ic : '' %></td>
               <td class="text-center" colspan="2">N/A</td>
               <td colspan="2"><%= mat.spec %></td>
               <td class="text-center" colspan="2"><%= mat.qty %></td>
@@ -720,7 +720,7 @@
                       </tr>
                       <tr>
                         <td class="text-center">00<%= routing.routing_seq %></td>
-                        <td class="text-center"></td>
+                        <td class="text-center"><%= routing.wc || '' %></td>
                         <td rowspan="3"></td>
                         <td rowspan="3"></td>
                         <td rowspan="3"></td>
@@ -755,7 +755,7 @@
                       </tr>
                       <% for(const mat of item.bom_materials) { %>
                       <tr>
-                        <td></td>
+                        <td><%= routing.ic || '' %></td>
                         <td><%= mat.material_code %></td>
                         <td>N/A</td>
                         <td><%= mat.spec %></td>
@@ -838,7 +838,7 @@
     });
   </script>
 
-<!-- 
+  <!-- 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const tds = document.querySelectorAll("td");

@@ -1,15 +1,15 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 <style>
-    .main-content {
-        flex: 1 1 auto;
-        min-width: 0;
-        width: 100%;
-    }
+  .main-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
 
-    .main-content .card {
-        width: 100%;
-    }
+  .main-content .card {
+    width: 100%;
+  }
 </style>
 
 <div class="main-content p-4">
@@ -84,7 +84,7 @@
 
     <!-- ✅ 승인 정보 영역 -->
     <div class="row g-3 mb-3">
-      <div class="col-md-3">
+      <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">App. By <span class="text-danger">*</span></label>
         <select id="appByUserId" class="form-select form-select-sm" required>
           <option value="">-- 선택 --</option>
@@ -94,7 +94,7 @@
         </select>
       </div>
 
-      <div class="col-md-3">
+      <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">QA App. By <span class="text-danger">*</span></label>
         <select id="qaAppByUserId" class="form-select form-select-sm" required>
           <option value="">-- 선택 --</option>
@@ -102,6 +102,43 @@
           <option value="<%= u.user_id %>" <%= routing_list.length > 0 && routing_list[0].qa_app_by_user_id === u.user_id ? 'selected' : '' %>><%= u.user_name %></option>
           <% }) %>
         </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">Ordery Type</label>
+        <input type="text" id="orderyType" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].ordery_type || '') : '' %>" />
+      </div>
+
+      <div class="col-md-1">
+        <label class="form-label fw-semibold mb-1">TV</label>
+        <input type="text" id="tv" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].tv || '') : '' %>" />
+      </div>
+
+      <div class="col-md-1">
+        <label class="form-label fw-semibold mb-1">EFF</label>
+        <input type="text" id="eff" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].eff || '') : '' %>" />
+      </div>
+
+      <div class="col-md-1">
+        <label class="form-label fw-semibold mb-1">BIN</label>
+        <input type="text" id="bin" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].bin || '') : '' %>" />
+      </div>
+
+      <div class="col-md-1">
+        <label class="form-label fw-semibold mb-1">KIT</label>
+        <input type="text" id="kit" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].kit || '') : '' %>" />
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">Customer PO</label>
+        <input type="text" id="customerPo" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].customer_po || '') : '' %>" />
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">PO Item</label>
+        <input type="text" id="poItem" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].po_item || '') : '' %>" />
       </div>
     </div>
 
@@ -114,6 +151,8 @@
           <th>설비코드 / 설비명</th>
           <th>표준공수(분)</th>
           <th>구분</th>
+          <th>IC</th>
+          <th>WC</th>
         </tr>
       </thead>
       <tbody id="routingTable">
@@ -184,9 +223,19 @@
             </select>
           </td>
 
+          <!-- IC -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <input type="text" class="form-control form-control-sm ic-input" value="<%= r.ic || '' %>" />
+          </td>
+
+          <!-- WC -->
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <input type="text" class="form-control form-control-sm wc-input" value="<%= r.wc || '' %>" />
+          </td>
+
           <!-- ✅ Page Break 표시 전용 -->
           <% if (isPageBreak) { %>
-          <td colspan="5" class="text-center text-muted py-4">
+          <td colspan="7" class="text-center text-muted py-4">
             ─────────── Page Break ───────────
           </td>
           <% } %>
@@ -195,7 +244,7 @@
         <% }) %>
         <% } else { %>
         <tr class="empty-row">
-          <td colspan="6" class="text-center text-muted">
+          <td colspan="8" class="text-center text-muted">
             등록된 라우팅 정보가 없습니다.
           </td>
         </tr>
@@ -498,6 +547,12 @@
                 ${hasVendor ? '<option value="외주">외주</option>' : ''}
               </select>
             </td>
+            <td>
+              <input type="text" class="form-control form-control-sm ic-input" value="" />
+            </td>
+            <td>
+              <input type="text" class="form-control form-control-sm wc-input" value="" />
+            </td>
           </tr>
         `;
 
@@ -565,19 +620,22 @@
 
         // 필수 입력 체크
         let isValid = true;
-        let errorRowNum = 0;
+        let errorOper = '10';
         rows.forEach((row, idx) => {
+          // Page Break 행은 건너뛰기
+          if (row.classList.contains("page-break-row")) return;
+
           const processCode = row.querySelector(".process-code")?.value;
           const facilityCode = row.querySelector(".facility-code")?.value;
 
           if (!processCode || !facilityCode) {
             isValid = false;
-            errorRowNum = idx + 1;
+            errorOper = row.querySelector(".oper-input")?.value || '10';
           }
         });
 
         if (!isValid) {
-          alert(`${errorRowNum}번째 행의 공정코드와 설비코드를 모두 입력해주세요.`);
+          alert(`${errorOper}번 Oper의 공정코드와 설비코드를 모두 입력해주세요.`);
           return;
         }
 
@@ -588,15 +646,28 @@
           const facility_code = row.querySelector(".facility-code")?.value || null;
           const std_time = parseFloat(row.querySelector(".std-time")?.value) || 0;
           const work_type = row.querySelector(".work-type")?.value || '사내';
+          const ic = row.querySelector(".ic-input")?.value || null;
+          const wc = row.querySelector(".wc-input")?.value || null;
 
           routingData.push({
             routing_seq,
             process_code,
             facility_code,
             std_time,
-            work_type
+            work_type,
+            ic,
+            wc
           });
         });
+
+        // 공통 필드 값 수집
+        const ordery_type = document.getElementById("orderyType")?.value || null;
+        const tv = document.getElementById("tv")?.value || null;
+        const eff = document.getElementById("eff")?.value || null;
+        const bin = document.getElementById("bin")?.value || null;
+        const kit = document.getElementById("kit")?.value || null;
+        const customer_po = document.getElementById("customerPo")?.value || null;
+        const po_item = document.getElementById("poItem")?.value || null;
 
         try {
           const res = await fetch("/routings/save", {
@@ -608,7 +679,14 @@
               product_code: productCode,
               routing_list: routingData,
               app_by_user_id: appByUserId,
-              qa_app_by_user_id: qaAppByUserId
+              qa_app_by_user_id: qaAppByUserId,
+              ordery_type,
+              tv,
+              eff,
+              bin,
+              kit,
+              customer_po,
+              po_item
             })
           });
 

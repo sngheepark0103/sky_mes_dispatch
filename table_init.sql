@@ -272,6 +272,15 @@ CREATE TABLE
         qa_app_by_user_id VARCHAR(50) DEFAULT NULL COMMENT 'QA 승인자 ID',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        ordery_type VARCHAR(510) DEFAULT NULL COMMENT 'ordery_type',
+        tv VARCHAR(510) DEFAULT NULL COMMENT 'tv',
+        eff VARCHAR(510) DEFAULT NULL COMMENT 'eff',
+        bin VARCHAR(510) DEFAULT NULL COMMENT 'bin',
+        kit VARCHAR(510) DEFAULT NULL COMMENT 'kit',
+        customer_po VARCHAR(510) DEFAULT NULL COMMENT 'customer_po',
+        po_item VARCHAR(510) DEFAULT NULL COMMENT 'po_item',
+        ic VARCHAR(510) DEFAULT NULL COMMENT 'ic',
+        wc VARCHAR(510) DEFAULT NULL COMMENT 'wc',
         PRIMARY KEY (product_code, routing_seq)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '라우팅 정보 (제품-공정 연계)';
 
@@ -555,6 +564,15 @@ CREATE TABLE
         qa_app_by_user_id VARCHAR(50) DEFAULT NULL COMMENT 'QA 승인자 ID',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        ordery_type VARCHAR(510) DEFAULT NULL COMMENT 'ordery_type',
+        tv VARCHAR(510) DEFAULT NULL COMMENT 'tv',
+        eff VARCHAR(510) DEFAULT NULL COMMENT 'eff',
+        bin VARCHAR(510) DEFAULT NULL COMMENT 'bin',
+        kit VARCHAR(510) DEFAULT NULL COMMENT 'kit',
+        customer_po VARCHAR(510) DEFAULT NULL COMMENT 'customer_po',
+        po_item VARCHAR(510) DEFAULT NULL COMMENT 'po_item',
+        ic VARCHAR(510) DEFAULT NULL COMMENT 'ic',
+        wc VARCHAR(510) DEFAULT NULL COMMENT 'wc',
         PRIMARY KEY (product_code, routing_seq)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 라우팅 정보 (제품-공정 연계)';
 

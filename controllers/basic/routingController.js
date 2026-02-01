@@ -89,7 +89,19 @@ export const getRoutingsByProduct = async (req, res) => {
 
 /** 💾 라우팅 저장 (트랜잭션) */
 export const saveRoutingRows = async (req, res) => {
-  const { product_code, routing_list, app_by_user_id, qa_app_by_user_id } = req.body;
+  const {
+    product_code,
+    routing_list,
+    app_by_user_id,
+    qa_app_by_user_id,
+    ordery_type,
+    tv,
+    eff,
+    bin,
+    kit,
+    customer_po,
+    po_item,
+  } = req.body;
 
   if (!product_code || !Array.isArray(routing_list)) {
     return res.json({ success: false, message: "저장할 데이터가 없습니다." });
@@ -116,8 +128,8 @@ export const saveRoutingRows = async (req, res) => {
 
       await connection.query(
         `INSERT INTO ${TABLE.TB_PRODUCT_ROUTING} 
-          (product_code, routing_seq, process_code, facility_code, labor, work_type, app_by_user_id, qa_app_by_user_id, created_user_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          (product_code, routing_seq, process_code, facility_code, labor, work_type, app_by_user_id, qa_app_by_user_id, ordery_type, tv, eff, bin, kit, customer_po, po_item, ic, wc, created_user_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           product_code,
           item.routing_seq,
@@ -127,6 +139,15 @@ export const saveRoutingRows = async (req, res) => {
           workType || "in",
           app_by_user_id,
           qa_app_by_user_id,
+          ordery_type || null,
+          tv || null,
+          eff || null,
+          bin || null,
+          kit || null,
+          customer_po || null,
+          po_item || null,
+          item.ic || null,
+          item.wc || null,
           req?.user?.id ?? "system",
         ]
       );
