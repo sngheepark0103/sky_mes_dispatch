@@ -16,43 +16,51 @@ if (!fs.existsSync(UPLOAD_DIR)) {
    📘 설비수리·점검이력 페이지 렌더 (SSR)
 ========================================================= */
 export const renderFacilityRepairPage = async (req, res) => {
-  const { facilityId } = req.query;
+  try {
+    const { facilityId } = req.query;
 
-  const [facilities] = await db_query(`
-    SELECT id, facility_code, facility_name, facility_type
-    FROM ${TABLE.TB_FACILITY}
-    ORDER BY facility_code
-  `);
+    const [facilities] = await db_query(`
+      SELECT id, facility_code, facility_name, facility_type
+      FROM ${TABLE.TB_FACILITY}
+      ORDER BY facility_code
+    `);
 
-  let checks = [];
-  let selectedFacility = null;
+    let checks = [];
+    let selectedFacility = null;
 
-  if (facilityId) {
-    const [facilityRows] = await db_query(
-      `SELECT * FROM ${TABLE.TB_FACILITY} WHERE id = ?`,
-      [facilityId]
-    );
-    selectedFacility = facilityRows[0] || null;
+    if (facilityId && !isNaN(facilityId)) {
+      const [facilityRows] = await db_query(
+        `SELECT * FROM ${TABLE.TB_FACILITY} WHERE id = ?`,
+        [facilityId]
+      );
+      selectedFacility = facilityRows[0] || null;
 
-    const [checkRows] = await db_query(
-      `
-      SELECT *
-      FROM ${TABLE.TB_FACILITY_REPAIR_CHECK}
-      WHERE facility_id = ?
-      ORDER BY check_datetime DESC
-      `,
-      [facilityId]
-    );
-    checks = checkRows;
+      if (selectedFacility) {
+        const [checkRows] = await db_query(
+          `
+          SELECT *
+          FROM ${TABLE.TB_FACILITY_REPAIR_CHECK}
+          WHERE facility_id = ?
+          ORDER BY check_datetime DESC
+          `,
+          [facilityId]
+        );
+        checks = checkRows;
+      }
+    }
+
+    res.render("pages/설비관리/설비수리점검이력", {
+      title: "설비수리점검이력",
+      facilities,
+      checks,
+      selectedFacilityId: facilityId ? Number(facilityId) : null,
+      selectedFacility,
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("페이지 로딩 오류");
   }
-
-  res.render("pages/설비관리/설비수리점검이력", {
-    title: "설비수리점검이력",
-    facilities,
-    checks,
-    selectedFacilityId: facilityId ? Number(facilityId) : null,
-    selectedFacility,
-  });
 };
 
 /* =========================================================
@@ -60,8 +68,10 @@ export const renderFacilityRepairPage = async (req, res) => {
 ========================================================= */
 export const insertFacilityCheck = async (req, res) => {
   try {
+    // 🔧 facilityId 네이밍 보정
+    const facilityId = req.body.facility_id || req.body.facilityId;
+
     const {
-      facility_id,
       check_type,
       check_status,
       check_datetime,
@@ -72,23 +82,38 @@ export const insertFacilityCheck = async (req, res) => {
     const file = req.file;
 
     /* ===========================
-       1️⃣ 필수값 체크
+       1️⃣ 필수값 + 숫자 체크
     =========================== */
-    if (!facility_id) {
+    if (!facilityId || isNaN(facilityId)) {
       return res.send(`
         <script>
-          alert('설비가 선택되지 않았습니다.');
+          alert('설비 정보가 올바르지 않습니다.');
           history.back();
         </script>
       `);
     }
 
-    // ⭐ 배열 대응 (1건만 등록)
-    const typeVal   = Array.isArray(check_type) ? check_type[0] : check_type;
-    const statusVal = Array.isArray(check_status) ? check_status[0] : check_status;
+    // 🔧 설비 존재 여부 체크 (중요)
+    const [[facility]] = await db_query(
+      `SELECT id FROM ${TABLE.TB_FACILITY} WHERE id = ?`,
+      [facilityId]
+    );
+
+    if (!facility) {
+      return res.send(`
+        <script>
+          alert('존재하지 않는 설비입니다.');
+          history.back();
+        </script>
+      `);
+    }
+
+    // ⭐ 배열 대응
+    const typeVal     = Array.isArray(check_type) ? check_type[0] : check_type;
+    const statusVal   = Array.isArray(check_status) ? check_status[0] : check_status;
     const datetimeVal = Array.isArray(check_datetime) ? check_datetime[0] : check_datetime;
-    const workerVal = Array.isArray(worker) ? worker[0] : worker;
-    const noteVal   = Array.isArray(check_note) ? check_note[0] : check_note;
+    const workerVal   = Array.isArray(worker) ? worker[0] : worker;
+    const noteVal     = Array.isArray(check_note) ? check_note[0] : check_note;
 
     if (!typeVal || !statusVal || !datetimeVal || !workerVal || !noteVal) {
       return res.send(`
@@ -100,30 +125,36 @@ export const insertFacilityCheck = async (req, res) => {
     }
 
     /* ===========================
-       2️⃣ 파일 처리 (문서등록과 동일)
+       2️⃣ 파일 처리
     =========================== */
     let filePath = null;
     let fileName = null;
 
     if (file) {
-      const originalName = Buffer
-        .from(file.originalname, "latin1")
-        .toString("utf8");
+      try {
+        const originalName = Buffer
+          .from(file.originalname, "latin1")
+          .toString("utf8");
 
-      const ext = path.extname(originalName);
-      const savedFileName = `${facility_id}_${Date.now()}${ext}`;
-      const fullPath = path.join(UPLOAD_DIR, savedFileName);
+        const ext = path.extname(originalName);
+        const savedFileName = `${facilityId}_${Date.now()}${ext}`;
+        const fullPath = path.join(UPLOAD_DIR, savedFileName);
 
-      fs.writeFileSync(fullPath, file.buffer);
+        fs.writeFileSync(fullPath, file.buffer);
 
-      filePath = `/uploads/facility/${savedFileName}`;
-      fileName = originalName;
+        filePath = `/uploads/facility/${savedFileName}`;
+        fileName = originalName;
+      } catch (fileErr) {
+        console.error("파일 저장 오류:", fileErr);
+      }
     }
 
     /* ===========================
-       3️⃣ datetime 보정 (⭐ 핵심)
+       3️⃣ datetime 보정
     =========================== */
-    const fixedDatetime = datetimeVal.replace("T", " ");
+    const fixedDatetime = datetimeVal.includes("T")
+      ? datetimeVal.replace("T", " ")
+      : datetimeVal;
 
     /* ===========================
        4️⃣ DB INSERT
@@ -143,10 +174,10 @@ export const insertFacilityCheck = async (req, res) => {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       [
-        facility_id,
+        facilityId,
         typeVal,
         statusVal,
-        fixedDatetime, // ✅ 절대 NULL 아님
+        fixedDatetime,
         workerVal,
         noteVal,
         filePath,
@@ -161,7 +192,7 @@ export const insertFacilityCheck = async (req, res) => {
     return res.send(`
       <script>
         alert('✅ 설비 점검이 등록되었습니다.');
-        window.location.href='/facility-repair?facilityId=${facility_id}';
+        window.location.href='/facility-repair?facilityId=${facilityId}';
       </script>
     `);
 

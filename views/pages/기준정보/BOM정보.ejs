@@ -151,9 +151,9 @@
 
     <script>
       // 서버에서 전달된 BOM Rev 데이터
-      const bomRevList = <% - JSON.stringify(bom_list || []) %>;
-      const materials = <% - JSON.stringify(material_list || []) %>;
-      const revMaterialObj = <% - JSON.stringify(rev_material_obj || {}) %>;
+      const bomRevList = <%- JSON.stringify(bom_list || []) %>;
+      const materials = <%- JSON.stringify(material_list || []) %>;
+      const revMaterialObj = <%- JSON.stringify(rev_material_obj || {}) %>;
       const productCode = "<%= product ? product.product_code : '' %>";
       const productBomRev = "<%= product && product.bom_rev ? product.bom_rev : '' %>";
 
