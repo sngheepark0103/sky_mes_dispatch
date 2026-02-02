@@ -49,10 +49,11 @@ export const TABLE = {
   TB_ASSM_PRODUCT_ROUTING: "tb_assm_product_routing", // 조립 라우팅 정보 (제품-공정 연계)
   TB_ASSM_PRODUCT_STOCK: "tb_assm_product_stock", // 조립 제품 재고
   TB_ASSM_PRODUCT_STOCK_OUT_HISTORY: "tb_assm_product_stock_out_history", // 조립 제품 재고 출고 이력
-TB_FACILITY_REPAIR_CHECK: "tb_facility_repair_check", // 설비수리점검이력
+  TB_FACILITY_REPAIR_CHECK: "tb_facility_repair_check", // 설비수리점검이력
   TB_PAUSE_HISTORY: "tb_pause_history", // 일시정지 현황
 
   TB_TOOL: "tb_tool", // 치공구 정보
+  TB_HOLIDAY: "tb_holiday", // 공휴일 관리
 };
 
 export const STATE = {

@@ -861,6 +861,7 @@ function subtractBusinessDays(date, days) {
   return result;
 }
 
+// 예상작업현황
 export const getWorkPlanStatus = async (req, res) => {
   try {
     const { dateType, dateFrom, dateTo, processCode, facilityCode } = req.query;
@@ -868,7 +869,7 @@ export const getWorkPlanStatus = async (req, res) => {
     /* 1. 공휴일 로딩 */
     const [holidayRows] = await db_query(`
       SELECT DATE_FORMAT(holiday_date, '%Y-%m-%d') AS holiday_date
-      FROM TB_HOLIDAY
+      FROM ${TABLE.TB_HOLIDAY}
     `);
 
     const holidaySet = new Set(
