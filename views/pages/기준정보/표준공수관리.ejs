@@ -2,379 +2,385 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <style>
-  /* 선택된 날짜 하이라이트 */
-  .calendar-selected {
-    background-color: #0d6efd !important;
-    color: #fff !important;
-    font-weight: 700;
-    border-radius: 6px;
-  }
+    .calendar-selected {
+        background-color: #0d6efd !important;
+        color: #fff !important;
+        font-weight: 700;
+        border-radius: 6px;
+    }
 
-  /* 설비 테이블 row 클릭 가능 */
-  #facilityBody tr {
-    cursor: pointer;
-  }
+    #facilityBody tr {
+        cursor: pointer;
+    }
 
-  #facilityBody tr:hover {
-    background-color: #f8f9fa;
-  }
+    #facilityBody tr:hover {
+        background-color: #f8f9fa;
+    }
 </style>
 
 <div class="main-content p-4 d-flex justify-content-center">
-  <div style="width: 1000px;">
+    <div style="width: 1000px;">
 
-    <!-- 📘 페이지 헤더 -->
-    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-      <div class="d-flex align-items-center gap-2">
-        <i class="bi bi-calendar-check fs-4 text-primary"></i>
-        <h2 class="fw-bold mb-0 text-dark">표준공수관리</h2>
-      </div>
-      <small class="text-secondary fw-semibold">기준정보 ＞ 표준공수관리</small>
-    </div>
-
-    <!-- 📅 달력 카드 -->
-    <div class="card shadow-sm p-4 mb-4">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <button id="prevMonth" class="btn btn-outline-primary btn-sm">
-          <i class="bi bi-chevron-left"></i>
-        </button>
-
-        <h4 id="currentMonth" class="fw-bold m-0 text-dark"></h4>
-
-        <button id="nextMonth" class="btn btn-outline-primary btn-sm">
-          <i class="bi bi-chevron-right"></i>
-        </button>
-      </div>
-
-      <table class="table table-bordered align-middle text-center mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>일</th>
-            <th>월</th>
-            <th>화</th>
-            <th>수</th>
-            <th>목</th>
-            <th>금</th>
-            <th>토</th>
-          </tr>
-        </thead>
-        <tbody id="calendarBody"></tbody>
-      </table>
-    </div>
-
-    <!-- 📋 선택된 날짜 + 설비시간 설정 -->
-    <div id="worktimeSection" class="card shadow-sm p-4 d-none">
-
-      <h5 class="fw-bold mb-3">
-        선택 날짜: <span id="selectedDateText" class="text-primary"></span>
-      </h5>
-
-      <!-- 상단 시간 입력 (시 단위) -->
-      <div class="row g-3 mb-3 align-items-end">
-        <div class="col-md-3">
-          <label class="form-label fw-semibold">시작시간 (시)</label>
-          <select id="topStartHour" class="form-select form-select-sm">
-            <option value="">선택</option>
-          </select>
+        <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-calendar-check fs-4 text-primary"></i>
+                <h2 class="fw-bold mb-0 text-dark">표준공수관리</h2>
+            </div>
+            <small class="text-secondary fw-semibold">기준정보 ＞ 표준공수관리</small>
         </div>
 
-        <div class="col-md-3">
-          <label class="form-label fw-semibold">종료시간 (시)</label>
-          <select id="topEndHour" class="form-select form-select-sm">
-            <option value="">선택</option>
-          </select>
+        <div class="card shadow-sm p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <button id="prevMonth" class="btn btn-outline-primary btn-sm" type="button">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+
+                <h4 id="currentMonth" class="fw-bold m-0 text-dark"></h4>
+
+                <button id="nextMonth" class="btn btn-outline-primary btn-sm" type="button">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+
+            <table class="table table-bordered align-middle text-center mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>일</th>
+                        <th>월</th>
+                        <th>화</th>
+                        <th>수</th>
+                        <th>목</th>
+                        <th>금</th>
+                        <th>토</th>
+                    </tr>
+                </thead>
+                <tbody id="calendarBody"></tbody>
+            </table>
         </div>
 
-        <div class="col-md-3">
-          <button class="btn btn-primary btn-sm w-100" id="applyBtn">
-            시간 적용
-          </button>
-        </div>
-      </div>
+        <div id="worktimeSection" class="card shadow-sm p-4 d-none">
 
-      <!-- 📋 설비 테이블 -->
-      <table class="table table-bordered table-hover align-middle datatable nowrap" id="facilityTable">
-        <thead class="table-light">
-          <tr>
-            <th><input type="checkbox" id="checkAllFac" /></th>
-            <th>설비코드</th>
-            <th>설비명</th>
-            <th>시작시간</th>
-            <th>종료시간</th>
-            <th>가동시간</th>
-          </tr>
-        </thead>
-        <tbody id="facilityBody"></tbody>
-      </table>
+            <h5 class="fw-bold mb-3">
+                선택 날짜: <span id="selectedDateText" class="text-primary"></span>
+            </h5>
+
+            <div class="row g-3 mb-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">시작시간 (시)</label>
+                    <select id="topStartHour" class="form-select form-select-sm">
+                        <option value="">선택</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">종료시간 (시)</label>
+                    <select id="topEndHour" class="form-select form-select-sm">
+                        <option value="">선택</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <button class="btn btn-primary btn-sm w-100" id="applyBtn" type="button">
+                        시간 적용
+                    </button>
+                </div>
+            </div>
+
+            <table class="table table-bordered table-hover align-middle datatable nowrap" id="facilityTable">
+                <thead class="table-light">
+                    <tr>
+                        <th><input type="checkbox" id="checkAllFac" /></th>
+                        <th>설비코드</th>
+                        <th>설비명</th>
+                        <th>시작시간</th>
+                        <th>종료시간</th>
+                        <th>가동시간</th>
+                    </tr>
+                </thead>
+                <tbody id="facilityBody"></tbody>
+            </table>
+        </div>
+
     </div>
-
-  </div>
 </div>
 
 <script>
-  window.disableRowSelect = true;
+    window.disableRowSelect = true;
 
-  // 선택된 날짜 저장
-  let selectedWorkDate = null;
+    let selected_work_date = null;
+    let facility_dt = null;
 
-  /*****************************************************
-   * 0~24시 옵션 생성
-   *****************************************************/
-  function renderHourOptions() {
-    const startSel = document.getElementById("topStartHour");
-    const endSel = document.getElementById("topEndHour");
+    function renderHourOptions() {
+        const start_sel = document.getElementById( "topStartHour" );
+        const end_sel = document.getElementById( "topEndHour" );
 
-    for (let h = 0; h <= 24; h++) {
-      const opt1 = document.createElement("option");
-      opt1.value = h;
-      opt1.textContent = `${h}시`;
-      startSel.appendChild(opt1);
+        for ( let h = 0; h <= 24; h++ ) {
+            const opt_1 = document.createElement( "option" );
+            opt_1.value = h;
+            opt_1.textContent = `${h}시`;
+            start_sel.appendChild( opt_1 );
 
-      const opt2 = document.createElement("option");
-      opt2.value = h;
-      opt2.textContent = `${h}시`;
-      endSel.appendChild(opt2);
+            const opt_2 = document.createElement( "option" );
+            opt_2.value = h;
+            opt_2.textContent = `${h}시`;
+            end_sel.appendChild( opt_2 );
+        }
     }
-  }
 
-  /*****************************************************
-   * 📅 달력 렌더링
-   *****************************************************/
-  document.addEventListener("DOMContentLoaded", () => {
+    function initFacilityDataTable() {
+        if ( facility_dt ) return;
 
-    renderHourOptions();
-
-    const monthEl = document.getElementById("currentMonth");
-    const calendarBody = document.getElementById("calendarBody");
-    const today = new Date();
-
-    const renderCalendar = () => {
-      const year = today.getFullYear();
-      const month = today.getMonth();
-
-      monthEl.textContent = `${year}년 ${month + 1}월`;
-
-      const firstDay = new Date(year, month, 1).getDay();
-      const lastDate = new Date(year, month + 1, 0).getDate();
-
-      calendarBody.innerHTML = "";
-      let row = document.createElement("tr");
-
-      for (let i = 0; i < firstDay; i++) {
-        row.appendChild(document.createElement("td"));
-      }
-
-      for (let date = 1; date <= lastDate; date++) {
-        const cell = document.createElement("td");
-        cell.textContent = date;
-        cell.classList.add("cursor-pointer", "p-2");
-        cell.style.cursor = "pointer";
-
-        // 날짜 포맷: YYYY-MM-DD
-        const mm = String(month + 1).padStart(2, '0');
-        const dd = String(date).padStart(2, '0');
-        const cellDate = `${year}-${mm}-${dd}`;
-        cell.dataset.date = cellDate;
-
-        // 이미 선택된 날짜면 하이라이트
-        if (selectedWorkDate === cellDate) {
-          cell.classList.add("calendar-selected");
+        if ( window.$ && $.fn && $.fn.dataTable && $.fn.dataTable.isDataTable( "#facilityTable" ) ) {
+            facility_dt = $( "#facilityTable" ).DataTable();
+            return;
         }
 
-        cell.addEventListener("click", () => {
-          // 기존 선택 해제
-          document.querySelectorAll("#calendarBody td.calendar-selected").forEach(el => {
-            el.classList.remove("calendar-selected");
-          });
-
-          // 새 선택 표시
-          cell.classList.add("calendar-selected");
-
-          selectedWorkDate = cellDate;
-
-          document.getElementById("worktimeSection").classList.remove("d-none");
-          document.getElementById("selectedDateText").textContent = `${year}년 ${month + 1}월 ${date}일`;
-
-          // 해당 날짜의 설비 가동시간 데이터 로드
-          loadFacilitiesWithData(selectedWorkDate);
-        });
-
-        row.appendChild(cell);
-
-        if ((firstDay + date) % 7 === 0) {
-          calendarBody.appendChild(row);
-          row = document.createElement("tr");
+        if ( !window.$ || !$.fn || !$.fn.dataTable ) {
+            console.error( "DataTables가 로드되지 않았습니다." );
+            return;
         }
-      }
-      calendarBody.appendChild(row);
-    };
 
-    renderCalendar();
+        facility_dt = $( "#facilityTable" ).DataTable( {
+            paging: true,
+            searching: false,
+            info: true,
+            ordering: false,
+            autoWidth: false,
+            lengthMenu: [ 10, 25, 50 ],
+            pageLength: 10
+        } );
+    }
 
-    document.getElementById("prevMonth").addEventListener("click", () => {
-      today.setMonth(today.getMonth() - 1);
-      renderCalendar();
-    });
+    function renderCalendar( today ) {
+        const month_el = document.getElementById( "currentMonth" );
+        const calendar_body = document.getElementById( "calendarBody" );
 
-    document.getElementById("nextMonth").addEventListener("click", () => {
-      today.setMonth(today.getMonth() + 1);
-      renderCalendar();
-    });
-  });
+        const year = today.getFullYear();
+        const month = today.getMonth();
 
-  /*****************************************************
-   * 설비 목록 + 가동시간 데이터 로드
-   *****************************************************/
-  async function loadFacilitiesWithData(workDate) {
-    const facilityBody = document.getElementById("facilityBody");
-    facilityBody.innerHTML = '<tr><td colspan="6" class="text-center"><span class="spinner-border spinner-border-sm me-2"></span>로딩 중...</td></tr>';
+        month_el.textContent = `${year}년 ${month + 1}월`;
 
-    try {
-      const res = await fetch(`/daily-capacity/data?work_date=${encodeURIComponent(workDate)}`);
-      const json = await res.json();
+        const first_day = new Date( year, month, 1 ).getDay();
+        const last_date = new Date( year, month + 1, 0 ).getDate();
 
-      if (!json.success) {
-        facilityBody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">⚠ ${json.message}</td></tr>`;
-        return;
-      }
+        calendar_body.innerHTML = "";
+        let row = document.createElement( "tr" );
 
-      const data = json.data || [];
-      if (data.length === 0) {
-        facilityBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">등록된 설비가 없습니다.</td></tr>';
-        return;
-      }
+        for ( let i = 0; i < first_day; i++ ) {
+            row.appendChild( document.createElement( "td" ) );
+        }
 
-      facilityBody.innerHTML = "";
-      data.forEach(fac => {
-        const tr = document.createElement("tr");
-        const startHour = fac.start_hour != null ? fac.start_hour : '';
-        const endHour = fac.end_hour != null ? fac.end_hour : '';
-        const workHours = fac.work_hours != null ? fac.work_hours : '';
+        for ( let date = 1; date <= last_date; date++ ) {
+            const cell = document.createElement( "td" );
+            cell.textContent = date;
+            cell.classList.add( "cursor-pointer", "p-2" );
+            cell.style.cursor = "pointer";
 
-        tr.innerHTML = `
-        <td>
-          <input type="checkbox" class="row-check" value="${fac.facility_code}">
-        </td>
-        <td>${fac.facility_code}</td>
-        <td>${fac.facility_name || ''}</td>
-        <td>
-          <input type="number" class="form-control form-control-sm start-hour text-center" 
-                 value="${startHour}" min="0" max="24" placeholder="시">
-        </td>
-        <td>
-          <input type="number" class="form-control form-control-sm end-hour text-center" 
-                 value="${endHour}" min="0" max="24" placeholder="시">
-        </td>
-        <td>
-          <span class="work-hours fw-bold">${workHours !== '' ? workHours + '시간' : '-'}</span>
-        </td>
-      `;
-        facilityBody.appendChild(tr);
-      });
+            const mm = String( month + 1 ).padStart( 2, "0" );
+            const dd = String( date ).padStart( 2, "0" );
+            const cell_date = `${year}-${mm}-${dd}`;
+            cell.dataset.date = cell_date;
 
-      // 시작/종료 시간 변경 시 가동시간 자동 계산
-      facilityBody.querySelectorAll('.start-hour, .end-hour').forEach(input => {
-        input.addEventListener('change', (e) => {
-          const row = e.target.closest('tr');
-          const startVal = Number(row.querySelector('.start-hour').value) || 0;
-          const endVal = Number(row.querySelector('.end-hour').value) || 0;
-          const diff = endVal - startVal;
-          row.querySelector('.work-hours').textContent = diff > 0 ? diff + '시간' : '-';
-        });
-      });
+            if ( selected_work_date === cell_date ) {
+                cell.classList.add( "calendar-selected" );
+            }
 
-      // row 클릭 시 체크박스 토글
-      facilityBody.querySelectorAll('tr').forEach(tr => {
-        tr.addEventListener('click', (e) => {
-          // input 요소 클릭은 제외 (number input, checkbox)
-          if (e.target.tagName === 'INPUT') return;
+            cell.addEventListener( "click", () => {
+                document.querySelectorAll( "#calendarBody td.calendar-selected" ).forEach( ( el ) => {
+                    el.classList.remove( "calendar-selected" );
+                } );
 
-          const checkbox = tr.querySelector('.row-check');
-          if (checkbox) {
+                cell.classList.add( "calendar-selected" );
+                selected_work_date = cell_date;
+
+                document.getElementById( "worktimeSection" ).classList.remove( "d-none" );
+                document.getElementById( "selectedDateText" ).textContent = `${year}년 ${month + 1}월 ${date}일`;
+
+                loadFacilitiesWithData( selected_work_date );
+            } );
+
+            row.appendChild( cell );
+
+            if ( ( first_day + date ) % 7 === 0 ) {
+                calendar_body.appendChild( row );
+                row = document.createElement( "tr" );
+            }
+        }
+
+        calendar_body.appendChild( row );
+    }
+
+    async function loadFacilitiesWithData( work_date ) {
+        initFacilityDataTable();
+
+        if ( !facility_dt ) {
+            console.error( "facility_dt 초기화 실패" );
+            return;
+        }
+
+        facility_dt.clear().draw();
+
+        facility_dt.row.add( [ "", "", "", "", "", "로딩 중..." ] ).draw();
+
+        try {
+            const res = await fetch( `/daily-capacity/data?work_date=${encodeURIComponent( work_date )}` );
+            const json = await res.json();
+
+            facility_dt.clear();
+
+            if ( !json.success ) {
+                facility_dt.row.add( [ "", "", "", "", "", json.message || "오류가 발생했습니다." ] ).draw();
+                return;
+            }
+
+            const data = json.data || [];
+            if ( data.length === 0 ) {
+                facility_dt.row.add( [ "", "", "", "", "", "등록된 설비가 없습니다." ] ).draw();
+                return;
+            }
+
+            const rows = data.map( ( fac ) => {
+                const start_hour = fac.start_hour != null ? fac.start_hour : "";
+                const end_hour = fac.end_hour != null ? fac.end_hour : "";
+                const work_hours = fac.work_hours != null ? fac.work_hours : "";
+
+                return [
+                    `<input type="checkbox" class="row-check" value="${fac.facility_code}">`,
+                    fac.facility_code,
+                    fac.facility_name || "",
+                    `<input type="number" class="form-control form-control-sm start-hour text-center" value="${start_hour}" min="0" max="24" placeholder="시">`,
+                    `<input type="number" class="form-control form-control-sm end-hour text-center" value="${end_hour}" min="0" max="24" placeholder="시">`,
+                    `<span class="work-hours fw-bold">${work_hours !== "" ? work_hours + "시간" : "-"}</span>`
+                ];
+            } );
+
+            facility_dt.rows.add( rows ).draw();
+
+            document.getElementById( "checkAllFac" ).checked = false;
+        } catch ( err ) {
+            console.error( "설비 목록 로드 오류:", err );
+
+            facility_dt.clear();
+            facility_dt.row.add( [ "", "", "", "", "", "로드 중 오류가 발생했습니다." ] ).draw();
+        }
+    }
+
+    document.addEventListener( "DOMContentLoaded", () => {
+        renderHourOptions();
+
+        const today = new Date();
+        renderCalendar( today );
+
+        document.getElementById( "prevMonth" ).addEventListener( "click", () => {
+            today.setMonth( today.getMonth() - 1 );
+            renderCalendar( today );
+        } );
+
+        document.getElementById( "nextMonth" ).addEventListener( "click", () => {
+            today.setMonth( today.getMonth() + 1 );
+            renderCalendar( today );
+        } );
+    } );
+
+    document.getElementById( "facilityBody" ).addEventListener( "change", ( e ) => {
+        const target = e.target;
+
+        if ( !target.classList.contains( "start-hour" ) && !target.classList.contains( "end-hour" ) ) {
+            return;
+        }
+
+        const row = target.closest( "tr" );
+        if ( !row ) return;
+
+        const start_val = Number( row.querySelector( ".start-hour" )?.value ) || 0;
+        const end_val = Number( row.querySelector( ".end-hour" )?.value ) || 0;
+        const diff = end_val - start_val;
+
+        const work_el = row.querySelector( ".work-hours" );
+        if ( work_el ) {
+            work_el.textContent = diff > 0 ? diff + "시간" : "-";
+        }
+    } );
+
+    document.getElementById( "facilityBody" ).addEventListener( "click", ( e ) => {
+        if ( e.target.tagName === "INPUT" ) return;
+
+        const row = e.target.closest( "tr" );
+        if ( !row ) return;
+
+        const checkbox = row.querySelector( ".row-check" );
+        if ( checkbox ) {
             checkbox.checked = !checkbox.checked;
-          }
-        });
-      });
+        }
+    } );
 
-      document.getElementById("checkAllFac").checked = false;
-    } catch (err) {
-      console.error("설비 목록 로드 오류:", err);
-      facilityBody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">⚠ 로드 중 오류가 발생했습니다.</td></tr>';
-    }
-  }
+    document.addEventListener( "change", ( e ) => {
+        if ( e.target.id === "checkAllFac" ) {
+            document.querySelectorAll( ".row-check" ).forEach( ( chk ) => {
+                chk.checked = e.target.checked;
+            } );
+        }
+    } );
 
-  /*****************************************************
-   * 전체 체크
-   *****************************************************/
-  document.addEventListener("change", (e) => {
-    if (e.target.id === "checkAllFac") {
-      document.querySelectorAll(".row-check")
-        .forEach(chk => chk.checked = e.target.checked);
-    }
-  });
+    document.getElementById( "applyBtn" ).addEventListener( "click", async () => {
+        if ( !selected_work_date ) {
+            return alert( "날짜를 먼저 선택해주세요." );
+        }
 
-  /*****************************************************
-   * 시간 적용 (체크된 설비에 일괄 적용 + DB 저장)
-   *****************************************************/
-  document.getElementById("applyBtn").addEventListener("click", async () => {
-    if (!selectedWorkDate) {
-      return alert("날짜를 먼저 선택해주세요.");
-    }
+        const s = document.getElementById( "topStartHour" ).value;
+        const e = document.getElementById( "topEndHour" ).value;
 
-    const s = document.getElementById("topStartHour").value;
-    const e = document.getElementById("topEndHour").value;
+        if ( s === "" || e === "" ) {
+            return alert( "시작시간과 종료시간을 선택하세요." );
+        }
 
-    if (s === "" || e === "") {
-      return alert("시작시간과 종료시간을 선택하세요.");
-    }
+        if ( Number( s ) >= Number( e ) ) {
+            return alert( "종료시간은 시작시간보다 커야 합니다." );
+        }
 
-    if (Number(s) >= Number(e)) {
-      return alert("종료시간은 시작시간보다 커야 합니다.");
-    }
+        const checked = document.querySelectorAll( ".row-check:checked" );
+        if ( checked.length === 0 ) {
+            return alert( "체크된 설비가 없습니다." );
+        }
 
-    const checked = document.querySelectorAll(".row-check:checked");
-    if (checked.length === 0) {
-      return alert("체크된 설비가 없습니다.");
-    }
+        const facilities = [];
+        checked.forEach( ( chk ) => {
+            const row = chk.closest( "tr" );
+            row.querySelector( ".start-hour" ).value = s;
+            row.querySelector( ".end-hour" ).value = e;
 
-    // 체크된 설비 데이터 수집
-    const facilities = [];
-    checked.forEach(chk => {
-      const row = chk.closest("tr");
-      row.querySelector(".start-hour").value = s;
-      row.querySelector(".end-hour").value = e;
-      const diff = Number(e) - Number(s);
-      row.querySelector(".work-hours").textContent = diff > 0 ? diff + '시간' : '-';
+            const diff = Number( e ) - Number( s );
+            row.querySelector( ".work-hours" ).textContent = diff > 0 ? diff + "시간" : "-";
 
-      facilities.push({
-        facility_code: chk.value,
-        start_hour: Number(s),
-        end_hour: Number(e)
-      });
-    });
+            facilities.push( {
+                facility_code: chk.value,
+                start_hour: Number( s ),
+                end_hour: Number( e )
+            } );
+        } );
 
-    // DB 저장
-    try {
-      const res = await fetch('/daily-capacity/save', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          work_date: selectedWorkDate,
-          facilities: facilities
-        })
-      });
-      const json = await res.json();
+        try {
+            const res = await fetch( "/daily-capacity/save", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify( {
+                    work_date: selected_work_date,
+                    facilities: facilities
+                } )
+            } );
 
-      if (json.success) {
-        alert(`✅ 체크된 ${checked.length}개 설비에 시간이 적용 및 저장되었습니다.`);
-      } else {
-        alert('⚠ ' + json.message);
-      }
-    } catch (err) {
-      console.error("저장 오류:", err);
-      alert("⚠ 저장 중 오류가 발생했습니다.");
-    }
-  });
+            const json = await res.json();
+
+            if ( json.success ) {
+                alert( `체크된 ${checked.length}개 설비에 시간이 적용 및 저장되었습니다.` );
+            } else {
+                alert( json.message || "저장 실패" );
+            }
+        } catch ( err ) {
+            console.error( "저장 오류:", err );
+            alert( "저장 중 오류가 발생했습니다." );
+        }
+    } );
 </script>
