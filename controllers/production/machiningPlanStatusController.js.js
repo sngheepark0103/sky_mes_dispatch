@@ -566,7 +566,7 @@ export const renderProcessSalesStatPage = async (req, res) => {
     ORDER BY pr.process_name ASC
   `;
 
-  console.log(query);
+  // console.log(query);
 
   /* ------------------------------------------------------
      📌 실행
