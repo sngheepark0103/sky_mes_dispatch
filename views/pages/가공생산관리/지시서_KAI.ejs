@@ -285,10 +285,10 @@
     <div class="page-top">
 
       <div class="header-title">Operation Sheet</div>
-       <div style="text-align:center;">
-          <!-- 바코드 SVG -->
-          <svg id="barcode"></svg>
-        </div>
+      <div style="text-align:center;">
+        <!-- 바코드 SVG -->
+        <svg id="barcode"></svg>
+      </div>
       <div class="top-info">
         <div>Print Date : <%= cur_date %> </div>
         <div>QTY : <%= item.order.qty %></div>
@@ -467,7 +467,7 @@
             <% for(const mat of item.bom_materials) { %>
             <tr>
               <td class="text-center">0010</td>
-              <td class="text-center"></td>
+              <td class="text-center"><%= item.routings.length > 0 ? item.routings[0].ic : '' %></td>
               <td class="text-center"><%= mat.material_code %></td>
               <td class="text-center"><%= mat.spec %></td>
               <td class="text-center"><%= mat.qty %></td>
@@ -537,7 +537,7 @@
               </tr>
               <tr>
                 <td class="text-center">00<%= routing.routing_seq %></td>
-                <td class="text-center"><%= routing.facility_name %></td>
+                <td class="text-center"><%= routing.wc %></td>
                 <td class="text-center"><%= routing.work_type === 'in' ? 'In House' : 'In House' %></td>
               </tr>
             </table>
@@ -556,7 +556,7 @@
               </tr>
               <% for(const mat of item.bom_materials) { %>
               <tr>
-                <td></td>
+                <td><%= item.routings.length > 0 ? item.routings[0].ic : '' %></td>
                 <td><%= mat.material_code %></td>
                 <td><%= mat.spec %></td>
                 <td><%= mat.qty %></td>
@@ -595,7 +595,7 @@
     });
   </script>
 
-<!-- 
+  <!-- 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const tds = document.querySelectorAll("td");

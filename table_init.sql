@@ -66,9 +66,11 @@ CREATE TABLE
         id INT UNSIGNED NOT NULL AUTO_INCREMENT,
         material_code VARCHAR(100) NOT NULL COMMENT '자재 코드',
         material_name VARCHAR(255) DEFAULT '' COMMENT '자재명',
+        description VARCHAR(255) DEFAULT NULL COMMENT '설명',
         material_type VARCHAR(50) NOT NULL COMMENT '자재구분 (원자재/부자재/하드웨어 등)',
-        qty FLOAT DEFAULT 0.0 COMMENT '수량',
+        qty DECIMAL(15, 4) DEFAULT 0.0000 COMMENT '수량',
         unit VARCHAR(50) DEFAULT 'EA' COMMENT '단위',
+        unit_twl VARCHAR(50) DEFAULT NULL COMMENT '단위(T/W/L)',
         material_en_name VARCHAR(255) DEFAULT NULL COMMENT 'MATERIAL (영문명)',
         m_type VARCHAR(50) DEFAULT NULL COMMENT 'M TYPE (재질 분류)',
         alloy VARCHAR(50) DEFAULT NULL COMMENT '합금정보',
@@ -272,6 +274,15 @@ CREATE TABLE
         qa_app_by_user_id VARCHAR(50) DEFAULT NULL COMMENT 'QA 승인자 ID',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        ordery_type VARCHAR(510) DEFAULT NULL COMMENT 'ordery_type',
+        tv VARCHAR(510) DEFAULT NULL COMMENT 'tv',
+        eff VARCHAR(510) DEFAULT NULL COMMENT 'eff',
+        bin VARCHAR(510) DEFAULT NULL COMMENT 'bin',
+        kit VARCHAR(510) DEFAULT NULL COMMENT 'kit',
+        customer_po VARCHAR(510) DEFAULT NULL COMMENT 'customer_po',
+        po_item VARCHAR(510) DEFAULT NULL COMMENT 'po_item',
+        ic VARCHAR(510) DEFAULT NULL COMMENT 'ic',
+        wc VARCHAR(510) DEFAULT NULL COMMENT 'wc',
         PRIMARY KEY (product_code, routing_seq)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '라우팅 정보 (제품-공정 연계)';
 
@@ -555,6 +566,15 @@ CREATE TABLE
         qa_app_by_user_id VARCHAR(50) DEFAULT NULL COMMENT 'QA 승인자 ID',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
         created_user_id VARCHAR(50) NOT NULL COMMENT '생성 유저 ID',
+        ordery_type VARCHAR(510) DEFAULT NULL COMMENT 'ordery_type',
+        tv VARCHAR(510) DEFAULT NULL COMMENT 'tv',
+        eff VARCHAR(510) DEFAULT NULL COMMENT 'eff',
+        bin VARCHAR(510) DEFAULT NULL COMMENT 'bin',
+        kit VARCHAR(510) DEFAULT NULL COMMENT 'kit',
+        customer_po VARCHAR(510) DEFAULT NULL COMMENT 'customer_po',
+        po_item VARCHAR(510) DEFAULT NULL COMMENT 'po_item',
+        ic VARCHAR(510) DEFAULT NULL COMMENT 'ic',
+        wc VARCHAR(510) DEFAULT NULL COMMENT 'wc',
         PRIMARY KEY (product_code, routing_seq)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 라우팅 정보 (제품-공정 연계)';
 

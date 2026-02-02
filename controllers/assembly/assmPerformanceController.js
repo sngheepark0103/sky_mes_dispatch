@@ -318,7 +318,7 @@ export const endAssmWork = async (req, res) => {
       );
 
       // customer_code가 KAI가 아니면 조립 제품 재고 입고
-      if (order.customer_code && order.customer_code.toUpperCase() !== "KAI") {
+      if (order.customer_code && order.customer_code.toUpperCase() !== "001") {
         // 마지막 공정(routing_seq가 가장 큰)의 qty - defect_qty 조회
         const [[lastPerformance]] = await conn.query(
           `SELECT qty, defect_qty FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}

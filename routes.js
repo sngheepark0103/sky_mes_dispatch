@@ -22,6 +22,7 @@ import {
   renderMaterialUpdate,
   updateMaterial,
   batchDeleteMaterials,
+  uploadBasicMaterialExcel,
 } from "./controllers/basic/materialController.js";
 
 router.get("/materials", getAllMaterials);
@@ -30,6 +31,7 @@ router.post("/materials/ins", insertMaterial);
 router.get("/materials/upd/:id", renderMaterialUpdate);
 router.post("/materials/upd/:id", updateMaterial);
 router.post("/materials/delete", batchDeleteMaterials);
+router.post("/materials/upload-excel", upload.single("file"), uploadBasicMaterialExcel);
 
 // 기준정보 - 제품정보
 import {
@@ -608,8 +610,6 @@ router.get("/production-pause-history", renderproductionPauseHistoryPage);
 import { renderassemblyPauseHistoryPage } from "./controllers/assembly/assemblypauseHistoryController.js";
 router.get("/assembly-pause-history", renderassemblyPauseHistoryPage);
 
-
-
 // ==================== 품질관리 - 생산 불량관리 ====================
 import {
   renderDefectManagePage,
@@ -707,19 +707,6 @@ router.post("/assm-outsourcing/receive", registerAssmOutsourceReceive);
 /* 조립 외주실적현황 */
 router.get("/assm-outsourcing-status", renderAssmOutsourcingStatusPage);
 router.get("/assm-outsourcing-status/list", fetchAssmOutsourcingStatusList);
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 router.get("/customer-summary", (req, res) => {
   res.render("pages/영업관리/고객별매출집계");
