@@ -277,6 +277,22 @@
                 display: none !important;
             }
         }
+
+        @media print {
+            @page {
+                size: A4;
+                margin: 10mm;
+
+                @bottom-center {
+                content: counter(page);
+                font-size: 11px;
+                color: #333;
+                }
+            }
+            }
+
+
+
     </style>
 </head>
 
@@ -471,7 +487,7 @@
                 </table>
             </div>
 
-            <div class="section-layer basic-documents">
+            <!-- <div class="section-layer basic-documents">
                 <div class="section-header">
                     <h2>Basic</h2>&nbsp;&nbsp;Documents
                 </div>
@@ -499,7 +515,7 @@
                         <% } %>
                     </tbody>
                 </table>
-            </div>
+            </div> -->
 
             <div class="section-layer component-list">
                 <div class="section-header">
