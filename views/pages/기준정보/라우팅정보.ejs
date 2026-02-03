@@ -146,8 +146,8 @@
           <th>구분</th>
           <th>IC</th>
           <th>WC</th>
-          <th>INSP</th>
           <th>SHOP</th>
+          <th>INSP</th>
         </tr>
       </thead>
 
@@ -220,11 +220,11 @@
           </td>
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <input type="text" class="form-control form-control-sm insp-input" value="<%= r.insp || '' %>" />
+            <input type="text" class="form-control form-control-sm shop-input" value="<%= r.shop || '' %>" />
           </td>
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <input type="text" class="form-control form-control-sm shop-input" value="<%= r.shop || '' %>" />
+            <input type="text" class="form-control form-control-sm insp-input" value="<%= r.insp || '' %>" />
           </td>
 
           <% if (isPageBreak) { %>

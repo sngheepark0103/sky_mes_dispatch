@@ -147,8 +147,8 @@
                     <th>구분</th>
                     <th>IC</th>
                     <th>WC</th>
-                    <th>INSP</th>
                     <th>SHOP</th>
+                    <th>INSP</th>
                 </tr>
             </thead>
             <tbody id="routingTable">
@@ -220,13 +220,13 @@
                     </td>
 
                     <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-                        <input type="text" class="form-control form-control-sm insp-input" value="<%= r.insp || '' %>" />
-                    </td>
-
-                    <td style="<%= isPageBreak ? 'display:none;' : '' %>">
                         <input type="text" class="form-control form-control-sm shop-input" value="<%= r.shop || '' %>" />
                     </td>
 
+                    <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+                        <input type="text" class="form-control form-control-sm insp-input" value="<%= r.insp || '' %>" />
+                    </td>
+                    
                     <% if (isPageBreak) { %>
                     <td colspan="9" class="text-center text-muted py-4">
                         ─────────── Page Break ───────────
