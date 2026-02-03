@@ -128,8 +128,9 @@ export const saveRoutingRows = async (req, res) => {
 
       await connection.query(
         `INSERT INTO ${TABLE.TB_PRODUCT_ROUTING} 
-          (product_code, routing_seq, process_code, facility_code, labor, work_type, app_by_user_id, qa_app_by_user_id, ordery_type, tv, eff, bin, kit, customer_po, po_item, ic, wc, created_user_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          (product_code, routing_seq, process_code, facility_code, labor, work_type, app_by_user_id, 
+          qa_app_by_user_id, ordery_type, tv, eff, bin, kit, customer_po, po_item, ic, wc, created_user_id, insp, shop)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           product_code,
           item.routing_seq,
@@ -149,6 +150,8 @@ export const saveRoutingRows = async (req, res) => {
           item.ic || null,
           item.wc || null,
           req?.user?.id ?? "system",
+          item.insp || null,
+          item.shop || null,
         ]
       );
     }
