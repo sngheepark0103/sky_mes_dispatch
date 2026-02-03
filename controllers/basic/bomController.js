@@ -118,8 +118,19 @@ export const saveBom = async (req, res) => {
     for (const item of bom_list) {
       i += 1;
       await connection.query(
-        `INSERT INTO ${TABLE.TB_BOM_MATERIAL} (product_code, bom_rev, bom_seq, material_code, qty, unit) VALUES (?, ?, ?, ?, ?, ?)`,
-        [product_code, rev, i, item.material_code, item.qty, item.unit]
+          `INSERT INTO ${TABLE.TB_BOM_MATERIAL}
+              (product_code, bom_rev, bom_seq, material_code, qty, unit, start_condition, finish_condition)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+              product_code,
+              rev,
+              i,
+              item.material_code,
+              item.qty,
+              item.unit,
+              item.start_condition || "",
+              item.finish_condition || ""
+          ]
       );
     }
 

@@ -155,8 +155,11 @@ export const saveAssmBom = async (req, res) => {
     for (const item of bom_list) {
       i += 1;
       await connection.query(
-        `INSERT INTO ${TABLE.TB_ASSM_BOM_MATERIAL} (product_code, bom_rev, bom_seq, material_code, bom_material_type, qty, unit) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [product_code, rev, i, item.material_code, item.bom_material_type, item.qty, item.unit]
+        `INSERT INTO ${TABLE.TB_ASSM_BOM_MATERIAL} (product_code, bom_rev, bom_seq, material_code, bom_material_type, qty, unit, start_condition, finish_condition) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [product_code, rev, i, item.material_code, item.bom_material_type, item.qty, item.unit,
+              item.start_condition || "",
+              item.finish_condition || ""]
       );
     }
 
