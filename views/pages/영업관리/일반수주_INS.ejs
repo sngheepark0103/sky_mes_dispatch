@@ -42,29 +42,11 @@
                   Part no <span class="text-danger">*</span>
                 </label>
 
-                <div
-                  class="autocomplete-wrapper"
-                  data-autocomplete
-                  data-source="products"
-                  data-value-key="product_code"
-                  data-label-key="product_code"
-                >
-                  <input
-                    type="text"
-                    class="form-control form-control-sm autocomplete-input"
-                    placeholder="Part no 입력"
-                    autocomplete="off"
-                    required
-                  />
-
-                  <input
-                    type="hidden"
-                    name="product_code"
-                    class="autocomplete-hidden"
-                  />
-
+                <div class="autocomplete-wrapper" data-autocomplete data-source="products" data-value-key="product_code" data-label-key="product_code">
+                  <input type="text" class="form-control form-control-sm autocomplete-input" placeholder="Part no 입력" autocomplete="off"required/>
+                  <input type="hidden" name="product_code" class="autocomplete-hidden"/>
                   <div class="autocomplete-list d-none"></div>
-              </div>
+                </div>
 
             </div>
             <!-- 거래처 선택 -->

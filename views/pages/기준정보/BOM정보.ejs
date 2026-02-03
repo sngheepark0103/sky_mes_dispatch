@@ -148,278 +148,289 @@
             <% } %>
 
     </div>
+<script>
+/* ===============================
+   서버 데이터
+================================ */
+const bomRevList = <%- JSON.stringify(bom_list || []) %>;
+const materials = <%- JSON.stringify(material_list || []) %>;
+const revMaterialObj = <%- JSON.stringify(rev_material_obj || {}) %>;
+const productCode = "<%= product ? product.product_code : '' %>";
+const productBomRev = "<%= product && product.bom_rev ? product.bom_rev : '' %>";
 
-    <script>
-      // 서버에서 전달된 BOM Rev 데이터
-      const bomRevList = <%- JSON.stringify(bom_list || []) %>;
-      const materials = <%- JSON.stringify(material_list || []) %>;
-      const revMaterialObj = <%- JSON.stringify(rev_material_obj || {}) %>;
-      const productCode = "<%= product ? product.product_code : '' %>";
-      const productBomRev = "<%= product && product.bom_rev ? product.bom_rev : '' %>";
+let currentProduct = productCode;
 
-      let currentProduct = productCode;
+/* ===============================
+   초기 로드
+================================ */
+if (productCode) {
+  document.getElementById("selectedProduct").innerText = `[${productCode}]`;
+  loadRevCombo();
+}
 
-      // 초기 로드
-      if (productCode) {
-        document.getElementById("selectedProduct").innerText = `[${productCode}]`;
-        loadRevCombo();
-      }
+/* ===============================
+   Rev 콤보 로딩
+================================ */
+function loadRevCombo() {
+  const select = document.getElementById("revSelect");
+  select.innerHTML = "";
 
-      // Rev 콤보 로딩
-      function loadRevCombo() {
-        const select = document.getElementById("revSelect");
-        select.innerHTML = "";
+  if (productBomRev) {
+    select.insertAdjacentHTML(
+      "beforeend",
+      `<option value="${productBomRev}">${productBomRev}</option>`
+    );
 
-        // product.bom_rev가 있으면 해당 Rev 추가
-        if (productBomRev) {
-          select.insertAdjacentHTML(
-            "beforeend",
-            `<option value="${productBomRev}">${productBomRev}</option>`
-          );
+    const currentRevData = bomRevList.find(b => b.bom_rev === productBomRev);
+    renderBomInfo(currentRevData || null);
+    renderBom(revMaterialObj[productBomRev] || []);
+  }
 
-          // 해당 Rev의 BOM 데이터 찾기
-          const currentRevData = bomRevList.find(b => b.bom_rev === productBomRev);
-          if (currentRevData) {
-            renderBomInfo(currentRevData);
-          } else {
-            renderBomInfo(null);
-          }
-          // rev_material_obj에서 자재 목록 가져오기
-          renderBom(revMaterialObj[productBomRev] || []);
-        }
+  bomRevList.forEach(b => {
+    if (b.bom_rev !== productBomRev) {
+      select.insertAdjacentHTML(
+        "beforeend",
+        `<option value="${b.bom_rev}">${b.bom_rev || 'REV 없음'}</option>`
+      );
+    }
+  });
 
-        // 기존 Rev 목록 추가 (중복 제거)
-        if (bomRevList && bomRevList.length > 0) {
-          bomRevList.forEach(b => {
-            if (b.bom_rev !== productBomRev) {
-              const revLabel = b.bom_rev || 'REV 없음';
-              select.insertAdjacentHTML(
-                "beforeend",
-                `<option value="${b.bom_rev}">${revLabel}</option>`
-              );
-            }
-          });
-        }
+  select.insertAdjacentHTML(
+    "beforeend",
+    `<option value="__NEW__">신규</option>`
+  );
 
-        // 신규 옵션 추가
-        select.insertAdjacentHTML(
-          "beforeend",
-          `<option value="__NEW__">신규</option>`
-        );
+  select.value = productBomRev || "__NEW__";
+  if (!productBomRev) {
+    renderBomInfo(null);
+    renderBom([]);
+  }
+}
 
-        // 초기 선택값 설정
-        if (productBomRev) {
-          select.value = productBomRev;
-        } else {
-          select.value = "__NEW__";
-          renderBomInfo(null);
-          renderBom([]);
-        }
-      }
+/* ===============================
+   Rev 변경
+================================ */
+document.getElementById("revSelect").addEventListener("change", e => {
+  const rev = e.target.value;
 
-      // Rev 변경 시
-      document.getElementById("revSelect").addEventListener("change", e => {
-        const rev = e.target.value;
+  if (rev === "__NEW__") {
+    renderBomInfo(null);
+    renderBom([]);
+    return;
+  }
 
-        if (rev === "__NEW__") {
-          renderBomInfo(null);
-          renderBom([]); // 신규 → 빈 BOM
-          return;
-        }
+  const target = bomRevList.find(b => b.bom_rev === rev);
+  renderBomInfo(target || null);
+  renderBom(revMaterialObj[rev] || []);
+});
 
-        const target = bomRevList.find(b => b.bom_rev === rev);
-        if (target) {
-          renderBomInfo(target);
-        } else {
-          renderBomInfo(null);
-        }
-        // rev_material_obj에서 자재 목록 가져오기
-        renderBom(revMaterialObj[rev] || []);
-      });
+/* ===============================
+   BOM Info 렌더링
+================================ */
+function renderBomInfo(bomData) {
+  bomSwbs.value = bomData?.swbs || '';
+  bomTr.value   = bomData?.tr || '';
+  bomIr.value   = bomData?.ir || '';
+  bomEfc.value  = bomData?.efc || '';
+  bomMfc.value  = bomData?.mfc || '';
+}
 
-      // BOM Info (swbs, tr, ir, efc, mfc) 렌더링
-      function renderBomInfo(bomData) {
-        document.getElementById('bomSwbs').value = bomData?.swbs || '';
-        document.getElementById('bomTr').value = bomData?.tr || '';
-        document.getElementById('bomIr').value = bomData?.ir || '';
-        document.getElementById('bomEfc').value = bomData?.efc || '';
-        document.getElementById('bomMfc').value = bomData?.mfc || '';
-      }
+/* ===============================
+   BOM 테이블 렌더링
+================================ */
+function renderBom(data) {
+  const tbody = document.getElementById("bomTable");
+  tbody.innerHTML = "";
 
-      // 자재 선택 옵션 생성
-      function getMaterialOptions(selectedCode = '') {
-        let options = '<option value="">자재 선택</option>';
-        materials.forEach(m => {
-          const selected = m.material_code === selectedCode ? 'selected' : '';
-          options += `<option value="${m.material_code}" ${selected}>${m.material_code}</option>`;
-        });
-        return options;
-      }
+  if (!data || data.length === 0) {
+    tbody.innerHTML =
+      `<tr><td colspan="6" class="text-center text-muted">BOM 데이터 없음</td></tr>`;
+    return;
+  }
 
-      function renderBom(data) {
-        const tbody = document.getElementById("bomTable");
-        tbody.innerHTML = "";
+data.forEach((b, idx) => {
+  tbody.insertAdjacentHTML("beforeend", `
+    <tr>
+      <td><input type="checkbox" class="row-check"></td>
+      <td>${idx + 1}</td>
 
-        if (!data || data.length === 0) {
-          tbody.innerHTML =
-            `<tr><td colspan="6" class="text-center text-muted">BOM 데이터 없음</td></tr>`;
-          return;
-        }
+      <td>
+        <div class="autocomplete-wrapper"
+             data-autocomplete
+             data-source="materials"
+             data-label-key="material_name"
+             data-value-key="material_code">
+          <input
+            type="text"
+            class="form-control form-control-sm autocomplete-input"
+            placeholder="자재 검색"
+            autocomplete="off"
+            value="${b.material_code || ''}"
+          >
+          <input
+            type="hidden"
+            class="autocomplete-hidden"
+            value="${b.material_code || ''}"
+          >
+          <div class="autocomplete-list d-none"></div>
+        </div>
+      </td>
 
-        data.forEach((b, i) => {
-          // material_obj에서 자재명 가져오기
-          tbody.insertAdjacentHTML("beforeend", `
-        <tr>
-          <td><input type="checkbox" class="row-check"></td>
-          <td>${b.bom_seq}</td>
-          <td>
-            <select class="form-select form-select-sm material-select" data-row="${b.bom_seq}">
-              ${getMaterialOptions(b.material_code || '')}
-            </select>
-          </td>
-          <td><span class="material-name">${b.material_name}</span></td>
-          <td><input type="number" class="form-control form-control-sm" value="${b.qty || 0}"></td>
-          <td><input class="form-control form-control-sm" value="${b.unit || ''}"></td>
-        </tr>
-      `);
-        });
+      <td>
+        <span class="material-name">${b.material_name || ''}</span>
+      </td>
 
-        // 자재 선택 이벤트 추가
-        attachMaterialSelectEvents();
-      }
+      <td>
+        <input type="number"
+               class="form-control form-control-sm qty-input"
+               value="${b.qty || 0}">
+      </td>
 
-      // 자재 선택 이벤트 핸들러
-      function attachMaterialSelectEvents() {
-        document.querySelectorAll('.material-select').forEach(select => {
-          select.addEventListener('change', function () {
-            const materialCode = this.value;
-            const row = this.closest('tr');
-            const nameSpan = row.querySelector('.material-name');
+      <td>
+        <input class="form-control form-control-sm unit-input"
+               value="${b.unit || ''}">
+      </td>
+    </tr>
+  `);
+});
 
-            if (materialCode) {
-              const material = materials.find(m => m.material_code === materialCode);
-              if (material) {
-                nameSpan.textContent = material.material_name || '';
-                // 단위도 자동 설정
-                const unitInput = row.querySelectorAll('input')[2];
-                if (unitInput && material.unit) {
-                  unitInput.value = material.unit;
-                }
-              }
-            } else {
-              nameSpan.textContent = '';
-            }
-          });
-        });
-      }
 
-      // 행추가
-      document.getElementById("btnAddRow").addEventListener("click", () => {
-        if (!currentProduct) return alert("제품을 먼저 검색하세요");
+  initAutocompleteAll({ materials });
+}
 
-        const tbody = document.getElementById("bomTable");
+/* ===============================
+   행 추가
+================================ */
+document.getElementById("btnAddRow").addEventListener("click", () => {
+  if (!currentProduct) return alert("제품을 먼저 검색하세요");
 
-        // 기존 "BOM 데이터 없음" 행 제거
-        const emptyRow = tbody.querySelector('tr td[colspan="6"]');
-        if (emptyRow) {
-          emptyRow.closest('tr').remove();
-        }
+  const tbody = document.getElementById("bomTable");
+  const empty = tbody.querySelector('td[colspan="6"]');
+  if (empty) empty.closest("tr").remove();
 
-        const idx = tbody.querySelectorAll("tr").length + 1;
+  const idx = tbody.querySelectorAll("tr").length + 1;
 
-        tbody.insertAdjacentHTML("beforeend", `
-      <tr>
-        <td><input type="checkbox" class="row-check"></td>
-        <td>${idx}</td>
-        <td>
-          <select class="form-select form-select-sm material-select" data-row="${idx}">
-            ${getMaterialOptions()}
-          </select>
-        </td>
-        <td><span class="material-name"></span></td>
-        <td><input type="number" class="form-control form-control-sm" value="1"></td>
-        <td><input class="form-control form-control-sm" value="EA"></td>
-      </tr>
-    `);
+  tbody.insertAdjacentHTML("beforeend", `
+    <tr>
+      <td><input type="checkbox" class="row-check"></td>
+      <td>${idx}</td>
 
-        // 새로 추가된 행에 이벤트 연결
-        attachMaterialSelectEvents();
-      });
+      <td>
+        <div class="autocomplete-wrapper"
+             data-autocomplete
+             data-source="materials"
+             data-label-key="material_code"
+             data-value-key="material_code">
+          <input type="text"
+                 class="form-control form-control-sm autocomplete-input"
+                 placeholder="자재 검색"
+                 autocomplete="off">
+          <input type="hidden" class="autocomplete-hidden">
+          <div class="autocomplete-list d-none"></div>
+        </div>
+      </td>
 
-      // 삭제
-      document.getElementById("btnDelete").addEventListener("click", () => {
-        const checked = document.querySelectorAll(".row-check:checked");
-        if (!checked.length) return alert("삭제할 항목 선택");
-        checked.forEach(cb => cb.closest("tr").remove());
-      });
+      <td><span class="material-name"></span></td>
+      <td><input type="number" class="form-control form-control-sm qty-input" value="1"></td>
+      <td><input class="form-control form-control-sm unit-input" value="EA"></td>
+    </tr>
+  `);
 
-      // 등록 (Insert / Update 분기)
-      document.getElementById("btnRegister").addEventListener("click", () => {
-        if (!currentProduct) return alert("제품을 먼저 검색하세요");
+  initAutocompleteAll({ materials });
+});
 
-        const selectedRev = document.getElementById("revSelect").value;
-        const rows = document.querySelectorAll("#bomTable tr");
+/* ===============================
+   삭제
+================================ */
+document.getElementById("btnDelete").addEventListener("click", () => {
+  document.querySelectorAll(".row-check:checked")
+    .forEach(cb => cb.closest("tr").remove());
+});
 
-        const newList = [];
-        rows.forEach(r => {
-          const select = r.querySelector('.material-select');
-          const inputs = r.querySelectorAll("input");
+/* ===============================
+   저장
+================================ */
+document.getElementById("btnRegister").addEventListener("click", () => {
+  const rows = document.querySelectorAll("#bomTable tr");
+  const newList = [];
 
-          if (!select || inputs.length < 3) return;
+  rows.forEach(r => {
+    const hidden = r.querySelector(".autocomplete-hidden");
+    if (!hidden || !hidden.value) return;
 
-          const materialCode = select.value;
-          const materialName = r.querySelector('.material-name').textContent;
-          const qty = inputs[1].value;
-          const unit = inputs[2].value;
+    newList.push({
+      material_code: hidden.value,
+      material_name: r.querySelector(".material-name")?.textContent || '',
+      qty: r.querySelector(".qty-input")?.value || 0,
+      unit: r.querySelector(".unit-input")?.value || ''
+    });
+  });
 
-          if (materialCode) {
-            newList.push({
-              material_code: materialCode,
-              material_name: materialName,
-              qty: qty,
-              unit: unit
-            });
-          }
-        });
+  if (!newList.length) return alert("등록할 BOM 데이터가 없습니다");
 
-        if (newList.length === 0) {
-          return alert("등록할 BOM 데이터가 없습니다");
-        }
+  fetch('/boms/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      product_code: currentProduct,
+      rev: revSelect.value,
+      bom_info: {
+        swbs: bomSwbs.value,
+        tr: bomTr.value,
+        ir: bomIr.value,
+        efc: bomEfc.value,
+        mfc: bomMfc.value
+      },
+      bom_list: newList
+    })
+  })
+  .then(r => r.json())
+  .then(d => {
+    alert(d.message);
+    if (d.success) location.reload();
+  });
+});
 
-        // BOM Info 값 수집
-        const bomInfo = {
-          swbs: document.getElementById('bomSwbs').value,
-          tr: document.getElementById('bomTr').value,
-          ir: document.getElementById('bomIr').value,
-          efc: document.getElementById('bomEfc').value,
-          mfc: document.getElementById('bomMfc').value
-        };
+/* ===============================
+   Autocomplete 초기화
+================================ */
+document.addEventListener("DOMContentLoaded", () => {
+  initAutocompleteAll({ materials });
+});
 
-        // 서버로 데이터 전송
-        fetch('/boms/save', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            product_code: currentProduct,
-            rev: selectedRev,
-            bom_info: bomInfo,
-            bom_list: newList
-          })
-        })
-          .then(response => response.json())
-          .then(data => {
-            if (data.success) {
-              alert(data.message);
-              location.reload();
-            } else {
-              alert(data.message);
-            }
-          })
-          .catch(error => {
-            console.error('Error:', error);
-            alert('서버 통신 중 오류가 발생했습니다.');
-          });
-      });
-    </script>
+/* ===============================
+   자재 선택 시 자재명 / 단위 반영
+   (change 이벤트 캡처링으로 처리)
+================================ */
+document.addEventListener("change", (e) => {
+  const hidden = e.target;
+  if (!hidden.classList.contains("autocomplete-hidden")) return;
+
+  const wrapper = hidden.closest(".autocomplete-wrapper");
+  if (!wrapper || wrapper.dataset.source !== "materials") return;
+
+  const tr = wrapper.closest("tr");
+  if (!tr) return;
+
+  const materialCode = hidden.value;
+  if (!materialCode) return;
+
+  const material = materials.find(
+    m => m.material_code === materialCode
+  );
+  if (!material) return;
+
+  // ✅ 자재명 세팅
+  const nameSpan = tr.querySelector(".material-name");
+  if (nameSpan) {
+    nameSpan.textContent = material.material_name || "";
+  }
+
+  // ✅ 단위 세팅
+  const unitInput = tr.querySelector(".unit-input");
+  if (unitInput && material.unit) {
+    unitInput.value = material.unit;
+  }
+}, true); // 🔥 중요: capture = true
+
+</script>
