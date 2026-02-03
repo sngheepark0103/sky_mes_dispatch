@@ -311,7 +311,7 @@
             <div class="top-info">
                 <div>Print Date : <%= cur_date %> </div>
 
-                <div>QTY : <%= item.order.qty %></div>
+                <div style="font-size: 15px;">QTY : <%= item.order.qty %></div>
             </div>
         </div>
 
@@ -525,10 +525,10 @@
                     <thead>
                         <tr>
                             <th rowspan="2">Oper.</th>
-                            <th rowspan="2">Material</th>
-                            <th colspan="2">IC</th>
-                            <th colspan="2">Rev.</th>
-                            <th colspan="2">Specification</th>
+                            <th rowspan="2" style="width: 20%;">Material</th>
+                            <th colspan="2" style="width: 7%;">IC</th>
+                            <th colspan="2" style="width: 7%;">Rev.</th>
+                            <th colspan="2" >Specification</th>
                             <th colspan="2">Quantity</th>
                             <th colspan="2">UOM</th>
                             <th colspan="2">Description</th>
@@ -553,10 +553,10 @@
                             <td colspan="2"><%= mat.remark %></td>
                         </tr>
                         <tr>
-                            <td colspan="4"><%= mat.alloy %></td>
-                            <td colspan="2"><%= mat.temper %></td>
-                            <td colspan="4"><%= mat.start_condition %></td>
-                            <td colspan="2"><%= mat.finish_condition %></td>
+                            <td colspan="4" style="text-align: center;" ><%= mat.alloy %></td>
+                            <td colspan="2" style="text-align: center;" ><%= mat.temper %></td>
+                            <td colspan="4" style="text-align: center;"><%= mat.start_condition %></td>
+                            <td colspan="2" style="text-align: center;" ><%= mat.finish_condition %></td>
                         </tr>
                         <% } %>
                     </tbody>
@@ -606,12 +606,13 @@
                 <tbody>
                     <tr>
                         <td colspan="8" style="border: none; padding: 0;">
-                            <div class="section-layer instruction">
+                            <div class="">
                                 <div class="section-header">
                                     <h2>Instructions</h2>
                                 </div>
 
                                 <% for(const [idx, routing] of item.routings.entries()) { %>
+                                
                                 <% if (routing.process_code === '페이지전환') { %>
                                 <!-- ✅ 페이지 전환 지점 -->
                                 <div class="page-break"></div>
@@ -624,6 +625,22 @@
 
                                             <!-- 바코드 SVG -->
                                             <svg id="barcode_<%= routing.routing_seq %>"></svg>
+                                            <table style="width: 300px; margin-left: auto;">
+                                                <tr>
+                                                    <th class="col-header" colspan="2">project</th>
+                                                    <th class="col-header" colspan="2">Order no</th>
+                                                    <th class="col-header" colspan="2">Part no</th>
+                                                    <th class="col-header" colspan="2">QTY</th>
+                                                    
+                                                </tr>
+                                                <tr>
+                                                    <td class="text-center bold" colspan="2"><%= item.product.project_name %></td>
+                                                    <td class="text-center bold" colspan="2"><%= item.order.id %></td>
+                                                    <td class="text-center bold" colspan="2"><%= item.order.product_code %></td>
+                                                    <td class="text-center bold" colspan="2"><%= item.order.qty %></td>
+                                                </tr>
+                                                
+                                            </table>
 
                                             <script>
                                                 // 페이지 로드 후 바코드 생성
@@ -654,8 +671,8 @@
                                                 <td class="text-center"></td>
                                                 <td rowspan="3"></td>
                                                 <td rowspan="3"></td>
-                                                <td rowspan="3"></td>
-                                                <td rowspan="3"></td>
+                                                <td rowspan="3" class="text-center"><%= routing.shop || '' %></td>
+                                                <td rowspan="3" class="text-center"><%= routing.insp || '' %></td>
                                             </tr>
                                             <tr>
                                                 <th class="text-center" colspan="2">Execute company</th>
