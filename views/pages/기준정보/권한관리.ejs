@@ -87,7 +87,6 @@
 
                     <form class="permission-search" method="GET" action="/permissions" autocomplete="off">
                         <select name="search_field" class="form-select form-select-sm permission-search__select">
-                            <option value="user_id" <%= filters?.search_field === 'user_id' ? 'selected' : '' %>>ID</option>
                             <option value="user_name" <%= filters?.search_field === 'user_name' ? 'selected' : '' %>>이름</option>
                             <option value="department" <%= filters?.search_field === 'department' ? 'selected' : '' %>>부서</option>
                         </select>
