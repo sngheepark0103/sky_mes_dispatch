@@ -17,14 +17,14 @@
   <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
     <div class="d-flex align-items-center gap-2">
       <i class="bi bi-file-earmark-text fs-4 text-primary"></i>
-      <h2 class="fw-bold mb-0 text-dark">문서정보</h2>
+      <h2 class="fw-bold mb-0 text-dark">도면관리대장</h2>
     </div>
-    <small class="text-secondary fw-semibold">기준정보 ＞ 문서정보</small>
+    <small class="text-secondary fw-semibold">기준정보 ＞ 도면관리대장</small>
   </div>
 
   <!-- 🔍 검색 필터 영역 -->
   <div class="card p-3 mb-3 shadow-sm">
-    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="/documents">
+    <form id="searchForm" class="row g-2 align-items-end" method="GET" action="">
       <div class="col-md-3">
         <label class="form-label fw-semibold mb-1">문서코드</label>
         <input type="text" name="document_code" class="form-control form-control-sm" placeholder="예: DOC-001" value="<%= filters?.document_code || '' %>">
@@ -46,12 +46,12 @@
     </form>
   </div>
 
-  <!-- 📋 문서정보 테이블 -->
-  <form id="listForm" method="post" action="/documents/batch-delete">
+  <!-- 📋 도면관리대장 테이블 -->
+  <form id="listForm" method="post" action="/">
     <div class="card p-3 shadow-sm">
       <!-- 🔹 등록 / 삭제 버튼 영역 -->
       <div class="d-flex justify-content-end align-items-center mb-2 gap-2">
-        <a href="/documents/insert" class="btn btn-success btn-sm px-3">등록</a>
+        <a href="/" class="btn btn-success btn-sm px-3">등록</a>
         <button type="button" class="btn btn-danger btn-sm" onclick="deleteSelected()">선택삭제</button>
       </div>
 
@@ -71,32 +71,7 @@
           </tr>
         </thead>
         <tbody>
-          <% if (documents && documents.length > 0) { %>
-          <% documents.forEach((doc, idx) => { %>
-          <tr>
-            <td><input type="checkbox" class="row-check" name="delete_ids" value="<%= doc.id %>" /></td>
-            <td><%= idx + 1 %></td>
-            <td><%= doc.document_code %></td>
-            <td><%= doc.document_type || '' %></td>
-            <td><%= doc.rev || '' %></td>
-            <td><%= doc.adcn_rev || '' %></td>
-            <td><%= doc.document_name || '' %></td>
-            <td><%= doc.remark || '' %></td>
-            <td><%= doc.created_at ? new Date(doc.created_at).toLocaleDateString('ko-KR') : '' %></td>
-            <td class="text-center">
-              <% if (doc.file_path) { %>
-              <span class="file-icon" title="다운로드" onclick="event.stopPropagation(); downloadFile(<%= doc.id %>)">📥</span>
-              <% } else { %>
-              -
-              <% } %>
-            </td>
-          </tr>
-          <% }) %>
-          <% } else { %>
-          <tr>
-            <td colspan="10" class="text-center text-muted">등록된 문서가 없습니다.</td>
-          </tr>
-          <% } %>
+
         </tbody>
       </table>
     </div>
@@ -129,7 +104,7 @@
       if (!tr) return;
       const checkbox = tr.querySelector('.row-check');
       if (checkbox && checkbox.value) {
-        window.location.href = `/documents/update/${checkbox.value}`;
+        window.location.href = `//${checkbox.value}`;
       }
     });
   });
@@ -154,12 +129,12 @@
 
   // 파일 다운로드
   function downloadFile(id) {
-    window.location.href = `/documents/download/${id}`;
+    window.location.href = `//download/${id}`;
   }
 
   // 파일 미리보기
   function viewFile(id) {
-    document.getElementById("viewFrame").src = `/documents/view/${id}`;
+    document.getElementById("viewFrame").src = `//view/${id}`;
     new bootstrap.Modal(document.getElementById("viewModal")).show();
   }
 </script>

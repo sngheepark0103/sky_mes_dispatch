@@ -40,8 +40,8 @@ export const getAllDocuments = async (req, res) => {
 
   const [rows] = await db_query(query, params);
 
-  return res.render("pages/기술관리/문서정보", {
-    title: "기준정보 - 문서정보",
+  return res.render("pages/기술관리/기술문서정보", {
+    title: "기준정보 - 기술문서정보",
     documents: rows,
     filters: { document_code, document_type, document_name },
   });
@@ -49,7 +49,7 @@ export const getAllDocuments = async (req, res) => {
 
 /** 🆕 등록 페이지 */
 export const renderDocumentInsert = async (req, res) => {
-  return res.render("pages/기술관리/문서정보_INS", {
+  return res.render("pages/기술관리/기술문서정보_INS", {
     title: "기준정보 - 문서등록",
   });
 };
@@ -139,7 +139,7 @@ export const renderDocumentUpdate = async (req, res) => {
     return res.status(404).send(`<script>alert('해당 문서 정보를 찾을 수 없습니다.'); history.back();</script>`);
   }
 
-  return res.render("pages/기술관리/문서정보_UPD", {
+  return res.render("pages/기술관리/기술문서정보_UPD", {
     title: "기준정보 - 문서수정",
     document: rows[0],
   });
