@@ -475,104 +475,137 @@
       } );
     }
 
-    const btn_add_row = document.getElementById( "btnAddRow" );
-    if ( btn_add_row ) {
-      btn_add_row.addEventListener( "click", () => {
-        const empty_row = routing_table.querySelector( ".empty-row" );
-        if ( empty_row ) empty_row.remove();
+const btn_add_row = document.getElementById("btnAddRow");
+if (btn_add_row) {
+  btn_add_row.addEventListener("click", () => {
+    const empty_row = routing_table.querySelector(".empty-row");
+    if (empty_row) empty_row.remove();
 
-        const normal_rows = [ ...routing_table.querySelectorAll( "tr.routing-row:not(.page-break-row)" ) ];
-        const checked_normal_rows = normal_rows.filter( row => row.querySelector( ".row-check" )?.checked );
+    const normal_rows = [
+      ...routing_table.querySelectorAll("tr.routing-row:not(.page-break-row)")
+    ];
+    const checked_normal_rows = normal_rows.filter(
+      row => row.querySelector(".row-check")?.checked
+    );
 
-        let insert_after_row = null;
-        let new_oper = 10;
+    let insert_after_row = null;
+    let new_oper = 10;
+    let oper_cell_html = "";
 
-        if ( checked_normal_rows.length > 0 ) {
-          insert_after_row = checked_normal_rows[ checked_normal_rows.length - 1 ];
-          const base_oper = parseInt( insert_after_row.querySelector( ".oper-input" ).value ) || 0;
-          new_oper = base_oper + 10;
-
-          let shift = false;
-          normal_rows.forEach( row => {
-            if ( row === insert_after_row ) {
-              shift = true;
-              return;
-            }
-            if ( shift ) {
-              const oper_input = row.querySelector( ".oper-input" );
-              oper_input.value = parseInt( oper_input.value ) + 10;
-            }
-          } );
-        } else {
-          let last_oper = 0;
-          normal_rows.forEach( r => {
-            const v = parseInt( r.querySelector( ".oper-input" )?.value ) || 0;
-            if ( v > last_oper ) last_oper = v;
-          } );
-
-          new_oper = last_oper + 10;
-        }
-
-        const process_options = process_list.map( p =>
-          `<option value="${p.process_code}">${p.process_code} / ${p.process_name}</option>`
-        ).join( "" );
-
-        const facility_options = facility_list.map( f =>
-          `<option value="${f.facility_code}">${f.facility_code} / ${f.model}</option>`
-        ).join( "" );
-
-        const new_row_html = `
-          <tr class="routing-row" data-oper="${new_oper}" data-id="">
-            <td><input type="checkbox" class="row-check" /></td>
-            <td>
-              <input type="number" class="form-control form-control-sm oper-input"
-                    value="${new_oper}" style="width:60px;" disabled />
-            </td>
-            <td>
-              <select class="form-select form-select-sm process-code">
-                <option value="">선택</option>
-                ${process_options}
-              </select>
-            </td>
-            <td>
-              <select class="form-select form-select-sm facility-code">
-                <option value="">선택</option>
-                ${facility_options}
-              </select>
-            </td>
-            <td>
-              <input type="number" class="form-control form-control-sm std-time" value="0" />
-            </td>
-            <td>
-              <select class="form-select form-select-sm work-type" ${!has_vendor ? "disabled" : ""}>
-                <option value="사내" selected>사내</option>
-                ${has_vendor ? "<option value='외주'>외주</option>" : ""}
-              </select>
-            </td>
-            <td>
-              <input type="text" class="form-control form-control-sm ic-input" value="" />
-            </td>
-            <td>
-              <input type="text" class="form-control form-control-sm wc-input" value="" />
-            </td>
-            <td>
-              <input type="text" class="form-control form-control-sm insp-input" value="" />
-            </td>
-            <td>
-              <input type="text" class="form-control form-control-sm shop-input" value="" />
-            </td>
-          </tr>
-        `;
-
-        if ( insert_after_row ) {
-          insert_after_row.insertAdjacentHTML( "afterend", new_row_html );
-        } else {
-          routing_table.insertAdjacentHTML( "beforeend", new_row_html );
-        }
-
-        updateWorkTypeSelectability();
-      } );
+    /* ─────────────────────────────
+       1️⃣ 첫 행 추가
+    ───────────────────────────── */
+    if (normal_rows.length === 0) {
+      oper_cell_html = `
+        <select class="form-select form-select-sm oper-select" style="width:70px;">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+        </select>
+      `;
     }
+    /* ─────────────────────────────
+       2️⃣ 두 번째 행부터
+    ───────────────────────────── */
+    else {
+      // 기준 행 (체크된 행 있으면 그 뒤, 없으면 마지막 행)
+      insert_after_row = checked_normal_rows.length
+        ? checked_normal_rows[checked_normal_rows.length - 1]
+        : normal_rows[normal_rows.length - 1];
+
+      // 첫 행 oper (5 or 10)
+      const first_oper = parseInt(
+        normal_rows[0].querySelector(".oper-select, .oper-input")?.value
+      ) || 10;
+
+      // 기준 oper
+      const base_oper = parseInt(
+        insert_after_row.querySelector(".oper-input")?.value
+      ) || first_oper;
+
+      if (normal_rows.length === 1) {
+    new_oper = first_oper === 5 ? 10 : 20;
+  } else {
+    const last_oper = parseInt(
+      normal_rows[normal_rows.length - 1]
+        .querySelector(".oper-input")?.value
+    ) || 10;
+    new_oper = last_oper + 10;
+  }
+
+
+      // ⬇️ 뒤쪽 행들 +10 shift
+      let shift = false;
+      normal_rows.forEach(row => {
+        if (row === insert_after_row) {
+          shift = true;
+          return;
+        }
+        if (shift) {
+          const oper_input = row.querySelector(".oper-input");
+          if (oper_input) {
+            oper_input.value = parseInt(oper_input.value) + 10;
+          }
+        }
+      });
+
+      oper_cell_html = `
+        <input type="number"
+               class="form-control form-control-sm oper-input"
+               value="${new_oper}"
+               style="width:60px;"
+               disabled />
+      `;
+    }
+
+    const process_options = process_list.map(p =>
+      `<option value="${p.process_code}">${p.process_code} / ${p.process_name}</option>`
+    ).join("");
+
+    const facility_options = facility_list.map(f =>
+      `<option value="${f.facility_code}">${f.facility_code} / ${f.model}</option>`
+    ).join("");
+
+    const new_row_html = `
+      <tr class="routing-row" data-oper="${new_oper}" data-id="">
+        <td><input type="checkbox" class="row-check" /></td>
+        <td>${oper_cell_html}</td>
+        <td>
+          <select class="form-select form-select-sm process-code">
+            <option value="">선택</option>
+            ${process_options}
+          </select>
+        </td>
+        <td>
+          <select class="form-select form-select-sm facility-code">
+            <option value="">선택</option>
+            ${facility_options}
+          </select>
+        </td>
+        <td>
+          <input type="number" class="form-control form-control-sm std-time" value="0" />
+        </td>
+        <td>
+          <select class="form-select form-select-sm work-type" ${!has_vendor ? "disabled" : ""}>
+            <option value="사내" selected>사내</option>
+            ${has_vendor ? "<option value='외주'>외주</option>" : ""}
+          </select>
+        </td>
+        <td><input type="text" class="form-control form-control-sm ic-input" /></td>
+        <td><input type="text" class="form-control form-control-sm wc-input" /></td>
+        <td><input type="text" class="form-control form-control-sm insp-input" /></td>
+        <td><input type="text" class="form-control form-control-sm shop-input" /></td>
+      </tr>
+    `;
+
+    if (insert_after_row) {
+      insert_after_row.insertAdjacentHTML("afterend", new_row_html);
+    } else {
+      routing_table.insertAdjacentHTML("beforeend", new_row_html);
+    }
+
+    updateWorkTypeSelectability();
+  });
+}
 
     const btn_delete_row = document.getElementById( "btnDeleteRow" );
     if ( btn_delete_row ) {
@@ -605,10 +638,10 @@
     if ( btn_save ) {
       btn_save.addEventListener( "click", async () => {
         const rows = routing_table.querySelectorAll( "tr.routing-row" );
-        if ( !rows.length ) {
-          alert( "저장할 라우팅 정보가 없습니다." );
-          return;
-        }
+        // if ( !rows.length ) {
+        //   alert( "저장할 라우팅 정보가 없습니다." );
+        //   return;
+        // }
 
         const app_by_user_id = document.getElementById( "appByUserId" )?.value;
         const qa_app_by_user_id = document.getElementById( "qaAppByUserId" )?.value;
