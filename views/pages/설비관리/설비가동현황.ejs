@@ -3,17 +3,18 @@
 
 <style>
   .equipment-card {
-    aspect-ratio: 1 / 1;
-    min-height: 240px;
+    /* aspect-ratio: 1 / 1; */
+    min-height: 300px;
     display: flex;
     flex-direction: column;
     cursor: pointer;
     transition: all 0.25s ease;
+    /* height: 200px; */
+    
   }
   .equipment-card .card-body {
     display: flex;
     flex-direction: column;
-    height: 100%;
     padding: 10px;
   }
   .equip-top h6 { font-size: 13px; }
@@ -99,8 +100,16 @@
          const extraCnt = matchedRows.length > 1 ? matchedRows.length - 1 : 0;
 
          let status = 'WAIT';
-         if (mainRow) status = mainRow.pause_id ? 'STOP' : 'RUN';
-         const statusInfo = statusMap[status];
+
+        if (mainRow) {
+          if (mainRow.pause_id && !mainRow.pause_end_dt) {
+            status = 'STOP';
+          } else {
+            status = 'RUN';
+          }
+        }
+
+        const statusInfo = statusMap[status];
     %>
 
     <div class="col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
@@ -122,50 +131,159 @@
           </div>
 
           <!-- 중단 -->
-          <div class="equip-middle">
-            <% if (mainRow) { %>
+         <div class="equip-middle">
+          <% if (mainRow) { %>
 
-              <div class="d-flex justify-content-between mb-1">
-                <span>Order No</span><b><%= mainRow.order_id %></b>
-              </div>
-              <div class="d-flex justify-content-between mb-1">
-                <span>Part No</span><b><%= mainRow.product_code %></b>
-              </div>
-              <div class="d-flex justify-content-between mb-1">
-                <span>Oper</span><b><%= mainRow.routing_seq %></b>
-              </div>
-              <div class="d-flex justify-content-between mb-1">
-                <span>현재 공정</span><b><%= mainRow.process_name %></b>
-              </div>
-              <div class="d-flex justify-content-between mb-1">
-                <span>수량</span><b><%= Number(mainRow.qty || 0).toLocaleString() %></b>
-              </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span>Order No</span><b><%= mainRow.order_id %></b>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span>Part No</span><b><%= mainRow.product_code %></b>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span>Oper</span><b><%= mainRow.routing_seq %></b>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span>현재 공정</span><b><%= mainRow.process_name %></b>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+              <span>수량</span>
+              <b><%= Number(mainRow.qty || 0).toLocaleString() %></b>
+            </div>
 
-              <% if (status === 'STOP') { %>
-                <div class="mt-2 text-warning fw-bold small">⛔ 일시정지</div>
-                <div class="text-muted small">사유 : <%= mainRow.pause_reason || '-' %></div>
-              <% } %>
+            <!-- 작업 시작시간 -->
+            <div class="d-flex justify-content-between mb-1">
+              <span>작업 시작</span>
+              <b>
+                <%= mainRow.start_dt
+                  ? (() => {
+                      const d = new Date(mainRow.start_dt);
+                      const mm = String(d.getMonth() + 1).padStart(2, '0');
+                      const dd = String(d.getDate()).padStart(2, '0');
+                      const hh = String(d.getHours()).padStart(2, '0');
+                      const mi = String(d.getMinutes()).padStart(2, '0');
+                      return `${mm}-${dd} ${hh}:${mi}`;
+                    })()
+                  : '-' %>
+              </b>
+            </div>
 
-              <% if (extraCnt > 0) { %>
-                <div class="text-end text-muted small mt-1">… 외 <%= extraCnt %>건</div>
-              <% } %>
 
-            <% } else { %>
-              <div class="text-center text-muted mt-4">-</div>
+            <!-- ✅ 표준공수 -->
+            <div class="d-flex justify-content-between mb-1">
+              <span>표준공수</span>
+              <b>
+                <%= mainRow.labor
+                    ? `${mainRow.labor} 분`
+                    : '-' %>
+              </b>
+            </div>
+
+            <% if (status === 'STOP') { %>
+              <div class="mt-2 text-warning fw-bold small">⛔ 일시정지</div>
+              <div class="text-muted small">
+                사유 : <%= mainRow.pause_reason || '-' %>
+              </div>
             <% } %>
-          </div>
+
+            <% if (extraCnt > 0) { %>
+              <div class="text-end text-muted small mt-1">
+                … 외 <%= extraCnt %>건
+              </div>
+            <% } %>
+
+          <% } else { %>
+            <div class="text-center text-muted mt-4">-</div>
+          <% } %>
+        </div>
+        <%
+          if (mainRow) {
+            const startDt = mainRow.start_dt ? new Date(mainRow.start_dt) : null;
+            const nowDt   = new Date();
+
+            const pauseStartDt = mainRow.created_at
+              ? new Date(mainRow.created_at)
+              : null;
+
+            const pauseEndDt = mainRow.pause_end_dt
+              ? new Date(mainRow.pause_end_dt)
+              : null;
+
+            const labor = Number(mainRow.labor) || 0;
+
+            let elapsedMin = 0;
+            let progressRate = 0;
+
+            if (startDt && labor > 0) {
+
+              // 1️⃣ 전체 경과
+              const totalElapsedMin =
+                Math.floor((nowDt - startDt) / (1000 * 60));
+
+              // 2️⃣ 정지 시간
+              let pauseElapsedMin = 0;
+
+              if (pauseStartDt) {
+
+                // ⛔ 아직 정지중
+                if (!pauseEndDt || pauseEndDt > nowDt) {
+                  pauseElapsedMin =
+                    Math.floor((nowDt - pauseStartDt) / (1000 * 60));
+                }
+
+                // ▶ 재가동 완료
+                else {
+                  pauseElapsedMin =
+                    Math.floor((pauseEndDt - pauseStartDt) / (1000 * 60));
+                }
+              }
+
+              // 3️⃣ 실제 작업 시간
+              elapsedMin = Math.max(0, totalElapsedMin - pauseElapsedMin);
+
+              progressRate = Math.round((elapsedMin / labor) * 100);
+            }
+
+            const barRate = Math.min(progressRate, 100);
+            const isOver  = progressRate > 100;
+          %>
+
+
+
+
 
           <!-- 하단 -->
           <div class="equip-bottom mt-2">
-            <div class="d-flex justify-content-between">
-              <span>진행률</span>
-              <b><%= status === 'RUN' ? '진행중' : status === 'STOP' ? '일시정지' : '0%' %></b>
+            <div class="d-flex justify-content-between align-items-center">
+              <span>공정 진행률</span>
+
+              <% if (labor === 0) { %>
+                <b class="text-muted">표준공수 없음</b>
+              <% } else if (isOver) { %>
+                <b class="text-danger">
+                  <%= progressRate %> %
+                  <small>(+<%= progressRate - 100 %>%)</small>
+                </b>
+              <% } else { %>
+                <b><%= progressRate %> %</b>
+              <% } %>
             </div>
+
             <div class="progress" style="height:5px;">
-              <div class="progress-bar bg-primary"
-                   style="width:<%= status === 'RUN' ? '60%' : '0%' %>"></div>
+              <div
+                class="progress-bar <%= isOver ? 'bg-danger' : 'bg-primary' %>"
+                style="width:<%= barRate %>%">
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between mt-1 text-muted" style="font-size:11px;">
+              <span>경과 <%= elapsedMin %>분</span>
             </div>
           </div>
+          <% } %>
+
+
+
 
         </div>
       </div>
@@ -189,32 +307,44 @@
       <!-- Body -->
       <div class="modal-body p-4">
 
-        <!-- 요약 -->
-        <div class="row g-3 mb-4">
-          <div class="col-md-4">
-            <div class="card p-3 shadow-sm">
-              <small>Order No</small>
-              <h4 class="fw-bold text-primary" id="modalOrderNo">-</h4>
-            </div>
+        <!-- 모달 요약 상단 -->
+      <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+          <div class="card p-3 shadow-sm">
+            <small>Order No</small>
+            <h4 class="fw-bold text-primary" id="modalOrderNo">-</h4>
           </div>
-          <div class="col-md-4">
-            <div class="card p-3 shadow-sm">
-              <small>Part No</small>
-              <h4 class="fw-bold" id="modalPartNo">-</h4>
-            </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card p-3 shadow-sm">
+            <small>Part No</small>
+            <h4 class="fw-bold" id="modalPartNo">-</h4>
           </div>
-          <div class="col-md-4">
-            <div class="card p-3 shadow-sm">
-              <small>전체 진행률</small>
-              <div class="progress" style="height:12px;">
-                <div class="progress-bar progress-bar-striped progress-bar-animated"
-                     id="modalProgressBar"
-                     style="width:0%">
-                </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card p-3 shadow-sm">
+            <small>설비코드</small>
+            <h4 class="fw-bold" id="modalFacilityCode">-</h4>
+          </div>
+        </div>
+
+        <div class="col-md-3">
+          <div class="card p-3 shadow-sm" style="height: 89px;">
+            <small>전체 진행률</small>
+            <div class="progress">
+              <div class="progress-bar progress-bar-striped progress-bar-animated"
+                  id="modalProgressBar"
+                  style="width:0%">
               </div>
             </div>
           </div>
         </div>
+
+      </div>
+
 
         <!-- 공정 테이블 -->
         <table class="table table-hover align-middle text-center">
@@ -223,6 +353,7 @@
               <th>상태</th>
               <th>Oper</th>
               <th>공정명</th>
+              <th>표준공수(분)</th>
               <th>시작</th>
               <th>종료</th>
               <th>지시수량</th>
@@ -260,11 +391,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const modalPartNo    = document.getElementById("modalPartNo");
   const modalProgress  = document.getElementById("modalProgressBar");
   const modalTbody     = document.getElementById("modalProcessTbody");
+  const modalFacilityCode = document.getElementById("modalFacilityCode");
+
 
   document.querySelectorAll(".equipment-card").forEach(card => {
     card.addEventListener("click", async () => {
 
       const orderId = card.dataset.orderId;
+      const facilityCd = card.dataset.facilityCode;
       if (!orderId) {
         modalTbody.innerHTML =
           `<tr><td colspan="9" class="text-muted">진행중인 작업이 없습니다.</td></tr>`;
@@ -274,6 +408,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // 초기화
       modalOrderNo.textContent = "-";
       modalPartNo.textContent  = "-";
+      modalFacilityCode.textContent  = "-";
       modalProgress.style.width = "0%";
       modalTbody.innerHTML =
         `<tr><td colspan="9" class="text-muted">로딩중...</td></tr>`;
@@ -282,7 +417,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const res = await fetch("/facility/report/detail", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ order_id: orderId })
+          body: JSON.stringify({
+            order_id: orderId,
+            facility_code: facilityCd
+          })
+
         });
 
         const result = await res.json();
@@ -298,12 +437,55 @@ document.addEventListener("DOMContentLoaded", () => {
         // 상단 요약
         modalOrderNo.textContent = rows[0].order_id;
         modalPartNo.textContent  = rows[0].product_code;
+        modalFacilityCode.textContent  = rows[0].facility_code;
 
-        // 진행률 계산
-        const totalCnt = rows.length;
-        const doneCnt  = rows.filter(r => r.state_code >= 90).length;
-        const progress = totalCnt ? Math.round((doneCnt / totalCnt) * 100) : 0;
-        modalProgress.style.width = progress + "%";
+
+        // ===============================
+        // ⭐ 전체 진행률 계산 (표준공수 가중)
+        // ===============================
+        const now = new Date();
+
+        // 1️⃣ 총 표준공수
+        const totalLabor = rows.reduce((sum, r) => {
+          return sum + (Number(r.labor) || 0);
+        }, 0);
+
+        let totalProgressRate = 0; // 0 ~ 1
+
+        rows.forEach(r => {
+          const labor = Number(r.labor) || 0;
+          if (!labor || !r.start_dt) return;
+
+          const startDt = new Date(r.start_dt);
+
+          // ⛔ 일시정지 처리
+          let endBase = now;
+
+          if (r.pause_id && !r.pause_end_dt) {
+            // 정지 중이면 정지 시점에서 멈춤
+            endBase = new Date(r.pause_dt || r.created_at);
+          }
+
+          const elapsedMin =
+            Math.max(0, Math.floor((endBase - startDt) / (1000 * 60)));
+
+          // ⭐ 공정별 진행률 (100% 캡)
+          const processRate = Math.min(elapsedMin / labor, 1);
+
+          // ⭐ 가중치 (표준공수 비율)
+          const weight = labor / totalLabor;
+
+          // ⭐ 전체 진행률 누적
+          totalProgressRate += processRate * weight;
+        });
+
+        // 퍼센트 변환
+        const totalProgressPercent = Math.round(totalProgressRate * 100);
+
+        // 모달 반영
+        modalProgress.style.width = totalProgressPercent + "%";
+        modalProgress.textContent = totalProgressPercent + "%";
+
 
         // 테이블
         modalTbody.innerHTML = "";
@@ -316,6 +498,10 @@ document.addEventListener("DOMContentLoaded", () => {
           if (r.pause_id) {
             stateLabel = "일시정지";
             badgeClass = "warning";
+            if(r.pause_end_dt){ // 일시정지 종료 값이 있으면 재가동
+              stateLabel = "진행중";
+              badgeClass = "primary";
+            }
           } 
           else if (r.state_code >= 90) {
             stateLabel = "완료";
@@ -336,6 +522,7 @@ document.addEventListener("DOMContentLoaded", () => {
               </td>
               <td>${r.routing_seq}</td>
               <td>${r.process_name}</td>
+              <td>${r.labor ?? '-'}</td>   
               <td>${r.start_dt ?? '-'}</td>
               <td>${r.end_dt ?? '-'}</td>
               <td>${r.order_qty ?? 0}</td>
@@ -344,6 +531,7 @@ document.addEventListener("DOMContentLoaded", () => {
               <td>${r.x_qty ?? 0}</td>
             </tr>
           `);
+
         });
 
       } catch (err) {

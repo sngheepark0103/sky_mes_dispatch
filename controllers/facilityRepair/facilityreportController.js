@@ -26,7 +26,11 @@ export const renderFacilityreportPage = async (req, res) => {
         e.facility_name, -- 설비명
         f.pause_id, -- 일시정지 번호
         f.pause_reason, -- 일시정지 사유
-        f.created_at -- 일시정지 시간
+        f.created_at, -- 일시정지 시간
+        f.pause_end_dt, -- 일시정지 종료시간
+        d.labor, -- 표준공수
+        a.start_dt, -- 작업 시작 시간
+        now() -- 현재시간
         FROM tb_order_production_performance a -- 공정에 작업 현황 테이블
         inner join tb_order b -- 오더 테이블
         on a.order_id = b.id
@@ -89,8 +93,9 @@ export const renderFacilityreportPage = async (req, res) => {
 
 export const getFacilityDetail = async (req, res) => {
   try {
+    
     const { order_id } = req.body;
-
+    const { facility_code } = req.body;
     if (!order_id) {
       return res.status(400).json({ success: false, message: "order_id 누락" });
     }
@@ -108,9 +113,12 @@ export const getFacilityDetail = async (req, res) => {
         a.qty        AS o_qty,
         a.defect_qty AS x_qty,
         b.qty        AS order_qty,
+        d.labor,
         f.pause_id,
         f.pause_reason,
-        f.created_at AS pause_dt
+        f.created_at AS pause_dt,
+        f.pause_end_dt,
+        d.facility_code
       FROM tb_order_production_performance a
       INNER JOIN tb_order b
         ON a.order_id = b.id
@@ -134,8 +142,9 @@ export const getFacilityDetail = async (req, res) => {
         ON a.order_id = f.order_no
        AND a.process_code = f.process_code
       WHERE a.order_id = ?
+      and d.facility_code = ?
       ORDER BY a.routing_seq
-    `, [order_id]);
+    `, [order_id, facility_code]);
 
     res.json({ success: true, rows });
 
