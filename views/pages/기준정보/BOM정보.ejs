@@ -23,32 +23,55 @@
         <small class="text-secondary fw-semibold">기준정보 ＞ BOM정보</small>
     </div>
 
-    <div class="card p-3 shadow-sm mb-3">
-        <form method="GET" action="/boms" class="row g-3 align-items-end">
-            <div class="col-md-4">
-                <label for="product_code" class="form-label fw-semibold">Part no</label>
-                <input
-                    type="text"
-                    class="form-control"
-                    id="product_code"
-                    name="product_code"
-                    placeholder="Part no를 입력하세요"
-                    value="<%= product_code || '' %>"
-                >
-            </div>
-            <div class="col-md-1 text-end">
-                <button type="submit" class="btn btn-primary px-4" id="searchBtn">
-                    <i class="bi bi-search me-1"></i> 조회
-                </button>
-            </div>
-        </form>
+<div class="card p-3 shadow-sm mb-3">
+  <form method="GET" action="/boms" class="row g-3 align-items-end">
+
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Part no</label>
+
+      <div class="autocomplete-wrapper"
+           data-autocomplete
+           data-source="products"
+           data-value-key="product_code"
+           data-label-key="product_code">
+
+        <!-- 화면 표시용 -->
+        <input
+          type="text"
+          class="form-control autocomplete-input"
+          placeholder="Part no를 입력하세요"
+          autocomplete="off"
+          value="<%= product_code || '' %>"
+        />
+
+        <!-- ⭐ GET 파라미터 유지 -->
+        <input
+          type="hidden"
+          id="product_code"
+          name="product_code"
+          class="autocomplete-hidden"
+          value="<%= product_code || '' %>"
+        />
+
+        <div class="autocomplete-list d-none"></div>
+      </div>
     </div>
+
+    <div class="col-md-1 text-end">
+      <button type="submit" class="btn btn-primary px-4" id="searchBtn">
+        <i class="bi bi-search me-1"></i> 조회
+      </button>
+    </div>
+
+  </form>
+</div>
+
 
     <% if (product_code && !product) { %>
         <div class="alert alert-warning d-flex align-items-center" role="alert">
             <i class="bi bi-exclamation-triangle-fill me-2"></i>
             <div>
-                일치하는 Part o가 없습니다. (<strong><%= product_code %></strong>)
+                일치하는 Part no가 없습니다. (<strong><%= product_code %></strong>)
             </div>
         </div>
     <% } %>
@@ -430,4 +453,13 @@
             finish_input.value = material.temper_e || "";
         }
     }, true );
+</script>
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    initAutocompleteAll({
+      products: <%- JSON.stringify(product_all) %>,
+    });
+  });
 </script>

@@ -16,6 +16,9 @@ export const getAllRoutings = async (req, res) => {
   let process_obj = {};
   let facility_obj = {};
 
+  // 오토컴플릿 용
+  const [productRows] = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT}`);
+
   // 사용자 목록 조회
   user_list = (await db_query(`SELECT user_id, user_name FROM ${TABLE.TB_USER_INFO}`))[0];
 
@@ -66,6 +69,7 @@ export const getAllRoutings = async (req, res) => {
     process_list: process_list,
     facility_list: facility_list,
     user_list: user_list,
+    product_all: productRows,
   });
 };
 

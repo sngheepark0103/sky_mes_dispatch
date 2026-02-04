@@ -4,14 +4,19 @@ import pool from "../../database/connection.js";
 
 /** 📋 BOM 목록 + 검색 */
 export const getAllBoms = async (req, res) => {
+  
   const { product_code } = req.query;
 
+  
   let product = null;
   let bom_list = null;
   let material_list = [];
   let rev_material_obj = {};
   let material_obj = {};
 
+  // 오토컴플릿 용
+  const [productRows] = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT}`);
+  
   product = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [product_code]);
   product = product[0].length > 0 ? product[0][0] : null;
 
@@ -50,6 +55,7 @@ export const getAllBoms = async (req, res) => {
     bom_list: bom_list,
     material_list: material_list,
     rev_material_obj: rev_material_obj,
+    product_all: productRows,
   });
 };
 
