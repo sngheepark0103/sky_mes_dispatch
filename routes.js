@@ -722,22 +722,22 @@ router.post("/assm-outsourcing/receive", registerAssmOutsourceReceive);
 router.get("/assm-outsourcing-status", renderAssmOutsourcingStatusPage);
 router.get("/assm-outsourcing-status/list", fetchAssmOutsourcingStatusList);
 
-
-
-router.get("/customer-summary", (req, res) => {
-  res.render("pages/영업관리/고객별매출집계");
-});
-
-router.get("/outsource-summary", (req, res) => {
-  res.render("pages/영업관리/외주별매입집계");
-});
-
 router.get("/worker-performance", (req, res) => {
   res.render("pages/영업관리/작업자별실적집계");
 });
 
 router.get("/facility-report", (req, res) => {
   res.render("pages/설비관리/설비가동현황");
+});
+
+/* KPI 레포트 */ 
+import { 
+  renderCustomerSalesReportPage , 
+} from 
+"./controllers/kpi/customerReportController.js"; 
+router.get("/customer-summary", renderCustomerSalesReportPage );
+router.get("/outsource-summary", (req, res) => {
+  res.render("pages/영업관리/외주별매입집계");
 });
 
 

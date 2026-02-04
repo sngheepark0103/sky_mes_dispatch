@@ -2,20 +2,22 @@
 <%- include( '../../layout/sidebar.ejs' ) %>
 
 <%
-    const customerList = [
-        { customer_code: "C001", customer_name: "KAI", order_count: 120414, qty_sum: 42000, sales: 8000000000, avg_price: 190476, last_order_date: "2026-01-20", sales_manager: "김항공" },
-        { customer_code: "C002", customer_name: "한화에어로스페이스", order_count: 22, qty_sum: 6800, sales: 420000000, avg_price: 61764, last_order_date: "2026-01-18", sales_manager: "이방산" },
-        { customer_code: "C003", customer_name: "LIG넥스원", order_count: 18, qty_sum: 5400, sales: 360000000, avg_price: 66666, last_order_date: "2026-01-17", sales_manager: "박유도" },
-        { customer_code: "C004", customer_name: "현대로템(방산)", order_count: 15, qty_sum: 5100, sales: 300000000, avg_price: 58823, last_order_date: "2026-01-16", sales_manager: "정기동" },
-        { customer_code: "C005", customer_name: "대한항공 항공우주", order_count: 14, qty_sum: 4800, sales: 280000000, avg_price: 58333, last_order_date: "2026-01-15", sales_manager: "오항공" },
-        { customer_code: "C006", customer_name: "한국항공우주산업 협력사A", order_count: 12, qty_sum: 3600, sales: 210000000, avg_price: 58333, last_order_date: "2026-01-14", sales_manager: "윤협력" },
-        { customer_code: "C007", customer_name: "한국항공우주산업 협력사B", order_count: 11, qty_sum: 3300, sales: 190000000, avg_price: 57575, last_order_date: "2026-01-13", sales_manager: "윤협력" },
-        { customer_code: "C008", customer_name: "항공우주정밀", order_count: 9, qty_sum: 2800, sales: 160000000, avg_price: 57142, last_order_date: "2026-01-12", sales_manager: "신정밀" },
-        { customer_code: "C009", customer_name: "방산테크", order_count: 8, qty_sum: 2500, sales: 140000000, avg_price: 56000, last_order_date: "2026-01-11", sales_manager: "최방산" },
-        { customer_code: "C010", customer_name: "에어로시스템즈", order_count: 7, qty_sum: 2200, sales: 120000000, avg_price: 54545, last_order_date: "2026-01-10", sales_manager: "한시스템" },
-        { customer_code: "C011", customer_name: "항공소재연구소", order_count: 6, qty_sum: 1900, sales: 100000000, avg_price: 52631, last_order_date: "2026-01-09", sales_manager: "문소재" }
-    ];
+    const view_filters =
+        ( typeof filters !== "undefined" && filters )
+            ? filters
+            : {};
+
+    const customer_rows =
+        ( typeof customer_list !== "undefined" && Array.isArray( customer_list ) )
+            ? customer_list
+            : [];
+
+    const customer_options_data =
+        ( typeof customer_options !== "undefined" && Array.isArray( customer_options ) )
+            ? customer_options
+            : [];
 %>
+
 
 <style>
     .chart-axis-label {
@@ -36,44 +38,45 @@
     </div>
 
     <div class="card p-3 shadow-sm mb-3">
-        <form class="row g-2 align-items-end">
+        <form class="row g-2 align-items-end" method="get" action="/customer-summary">
 
             <div class="col-md-3">
                 <label class="form-label fw-semibold mb-1">고객사</label>
-                <select id="customer_filter" class="form-select form-select-sm">
-                    <option value="전체">전체</option>
-                    <% customerList.forEach( c => { %>
-                        <option value="<%= c.customer_name %>"><%= c.customer_name %></option>
+                <select id="customer_filter" name="customer_code" class="form-select form-select-sm">
+                    <option value="all" <%= ( view_filters.customer_code || "all" ) === "all" ? "selected" : "" %>>전체</option>
+                    <% customer_options_data.forEach( c => { %>
+                        <option
+                            value="<%= c.customer_code %>"
+                            <%= ( view_filters.customer_code || "all" ) === c.customer_code ? "selected" : "" %>
+                        >
+                            <%= c.customer_name %>
+                        </option>
                     <% } ) %>
                 </select>
             </div>
 
-            <div class="col-md-2">
+            <!-- <div class="col-md-2">
                 <label class="form-label fw-semibold mb-1">기간기준</label>
-                <select class="form-select form-select-sm">
-                    <option>출하일</option>
-                    <option>납기일</option>
-                    <option>계산서 발행일</option>
+                <select name="date_type" class="form-select form-select-sm">
+                    <option value="shipping" <%= ( view_filters.date_type || "shipping" ) === "shipping" ? "selected" : "" %>>마감일</option>
                 </select>
-            </div>
+            </div> -->
 
             <div class="col-md-3">
-                <label class="form-label fw-semibold mb-1">기간</label>
+                <label class="form-label fw-semibold mb-1">마감기간</label>
                 <div class="d-flex">
-                    <input type="date" class="form-control form-control-sm me-2">
+                    <input type="date" name="date_from" class="form-control form-control-sm me-2" value="<%= view_filters.date_from || '' %>">
                     <span class="me-2">~</span>
-                    <input type="date" class="form-control form-control-sm">
+                    <input type="date" name="date_to" class="form-control form-control-sm" value="<%= view_filters.date_to || '' %>">
                 </div>
             </div>
 
 
             <div class="col-md-2 text-end">
-                <button type="button" id="search_btn" class="btn btn-primary btn-sm px-4">
+                <button type="submit" class="btn btn-primary btn-sm px-4">
                 <i class="bi bi-search me-1"></i> 조회
                 </button>
-                <button type="button" id="reset_chart_btn" class="btn btn-outline-secondary btn-sm me-2">
-                    전체 고객 보기
-                </button>
+                <a href="/customer-summary" class="btn btn-outline-secondary btn-sm me-2">전체 고객 보기</a>
             </div>
 
           
@@ -106,15 +109,15 @@
                 </tr>
             </thead>
             <tbody>
-                <% customerList.forEach( c => { %>
+                <% customer_rows.forEach( c => { %>
                     <tr>
                         <td></td>
                         <td><%= c.customer_code %></td>
                         <td class="fw-semibold"><%= c.customer_name %></td>
                         <td><%= c.order_count %></td>
                         <td><%= c.qty_sum %></td>
-                        <td class="fw-bold text-success"><%= c.sales.toLocaleString() %></td>
-                        <td><%= c.avg_price.toLocaleString() %></td>
+                        <td class="fw-bold text-success"><%= Number( c.sales || 0 ).toLocaleString() %></td>
+                        <td><%= Number( c.avg_price || 0 ).toLocaleString() %></td>
                         <td><%= c.last_order_date %></td>
                     </tr>
                 <% } ) %>
@@ -125,7 +128,7 @@
 </div>
 
 <script>
-    const all_customers = <%- JSON.stringify( customerList ) %>;
+    const all_customers = <%- JSON.stringify( customer_rows ) %>;
     let filtered_customers = [ ...all_customers ];
     let hidden_set = new Set();
     let chart;
@@ -152,6 +155,12 @@
     const ctx = document.getElementById( "customer_sales_chart" );
     const init_data = buildChartData();
 
+    Chart.register( ChartDataLabels );
+    
+    function formatNumber( value ) {
+        return Number( value || 0 ).toLocaleString();
+    }
+
     chart = new Chart( ctx, {
         type: "bar",
         data: {
@@ -165,6 +174,22 @@
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            plugins: {
+                datalabels: {
+                    display: function ( context ) {
+                        const value = Number( context.dataset.data[ context.dataIndex ] || 0 );
+                        if ( value <= 0 ) { return false; }
+                        return true;
+                    },
+                    formatter: function ( value, context ) {
+                        return formatNumber( value );
+                    },
+                    anchor: "end",
+                    align: "end",
+                    offset: 2,
+                    clamp: true
+                }
+            },
             onClick( event, elements ) {
                 if ( !elements.length ) return;
 
@@ -201,29 +226,4 @@
         }
     } );
 
-    const reset_chart_btn = document.getElementById( "reset_chart_btn" );
-    if ( reset_chart_btn ) {
-        reset_chart_btn.addEventListener( "click", () => {
-            hidden_set.clear();
-            filtered_customers = [ ...all_customers ];
-            applyChartData( buildChartData() );
-        } );
-    }
-
-    const search_btn = document.getElementById( "search_btn" );
-    if ( search_btn ) {
-        search_btn.addEventListener( "click", () => {
-            const selected_customer =
-                document.getElementById( "customer_filter" )?.value || "전체";
-
-            hidden_set.clear();
-
-            filtered_customers =
-                selected_customer === "전체"
-                    ? [ ...all_customers ]
-                    : all_customers.filter( v => v.customer_name === selected_customer );
-
-            applyChartData( buildChartData() );
-        } );
-    }
 </script>
