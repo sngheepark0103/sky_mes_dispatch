@@ -729,4 +729,16 @@ router.get("/worker-performance", (req, res) => {
 router.get("/facility-report", (req, res) => {
   res.render("pages/설비관리/설비가동현황");
 });
+
+/* KPI 레포트 */ 
+import { 
+  renderCustomerSalesReportPage , 
+} from 
+"./controllers/kpi/customerReportController.js"; 
+router.get("/customer-summary", renderCustomerSalesReportPage );
+router.get("/outsource-summary", (req, res) => {
+  res.render("pages/영업관리/외주별매입집계");
+});
+
+
 export default router;
