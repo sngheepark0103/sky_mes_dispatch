@@ -98,35 +98,87 @@
 
       <div class="d-flex align-items-center gap-3">
 
-        <div>
-          <label class="fw-semibold me-1">작업자1</label>
-          <select id="workerSelect1" class="form-select form-select-sm" style="width:150px;">
-            <option value="">선택</option>
-            <% users.forEach(u => { %>
-            <option value="<%= u.user_id %>"><%= u.user_name %></option>
-            <% }) %>
-          </select>
-        </div>
+                  <div>
+            <label class="fw-semibold me-1">작업자</label>
 
-        <div>
-          <label class="fw-semibold me-1">작업자2</label>
-          <select id="workerSelect2" class="form-select form-select-sm" style="width:150px;">
-            <option value="">선택</option>
-            <% users.forEach(u => { %>
-            <option value="<%= u.user_id %>"><%= u.user_name %></option>
-            <% }) %>
-          </select>
-        </div>
+            <div class="autocomplete-wrapper"
+                data-autocomplete
+                data-source="users"
+                data-value-key="user_id"
+                data-label-key="user_name"
+                style="width:150px;">
 
-        <div>
-          <label class="fw-semibold me-1">작업자3</label>
-          <select id="workerSelect3" class="form-select form-select-sm" style="width:150px;">
-            <option value="">선택</option>
-            <% users.forEach(u => { %>
-            <option value="<%= u.user_id %>"><%= u.user_name %></option>
-            <% }) %>
-          </select>
-        </div>
+              <!-- 화면에 보이는 입력 -->
+              <input type="text"
+                    class="form-control form-control-sm autocomplete-input"
+                    placeholder="작업자 입력"
+                    autocomplete="off" />
+
+              <!-- 실제 전송될 값 -->
+              <input type="hidden"
+                    id="workerSelect1"
+                    name="worker_id"
+                    class="autocomplete-hidden" />
+
+              <!-- 자동완성 리스트 -->
+              <div class="autocomplete-list d-none"></div>
+            </div>
+          </div>
+
+                    <div>
+            <label class="fw-semibold me-1">작업자</label>
+
+            <div class="autocomplete-wrapper"
+                data-autocomplete
+                data-source="users"
+                data-value-key="user_id"
+                data-label-key="user_name"
+                style="width:150px;">
+
+              <!-- 화면에 보이는 입력 -->
+              <input type="text"
+                    class="form-control form-control-sm autocomplete-input"
+                    placeholder="작업자 입력"
+                    autocomplete="off" />
+
+              <!-- 실제 전송될 값 -->
+              <input type="hidden"
+                    id="workerSelect2"
+                    name="worker_id"
+                    class="autocomplete-hidden" />
+
+              <!-- 자동완성 리스트 -->
+              <div class="autocomplete-list d-none"></div>
+            </div>
+          </div>
+
+                    <div>
+            <label class="fw-semibold me-1">작업자</label>
+
+            <div class="autocomplete-wrapper"
+                data-autocomplete
+                data-source="users"
+                data-value-key="user_id"
+                data-label-key="user_name"
+                style="width:150px;">
+
+              <!-- 화면에 보이는 입력 -->
+              <input type="text"
+                    class="form-control form-control-sm autocomplete-input"
+                    placeholder="작업자 입력"
+                    autocomplete="off" />
+
+              <!-- 실제 전송될 값 -->
+              <input type="hidden"
+                    id="workerSelect3"
+                    name="worker_id"
+                    class="autocomplete-hidden" />
+
+              <!-- 자동완성 리스트 -->
+              <div class="autocomplete-list d-none"></div>
+            </div>
+          </div>
+
 
       </div>
     </div>
@@ -345,6 +397,10 @@
 
 
 
+
+
+
+</div>
 
   <!-- ───────────────────────────────────────
       ■ 스크립트
@@ -909,5 +965,11 @@
       // loadWorkPlanStatus();
     });
   </script>
-
-</div>
+    
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      initAutocompleteAll({
+        users: <%- JSON.stringify(users) %>,
+      });
+    });
+  </script>
