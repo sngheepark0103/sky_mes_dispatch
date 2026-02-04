@@ -104,24 +104,69 @@
 
     <div class="row g-3 mb-3">
       <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">App. By <span class="text-danger">*</span></label>
-        <select id="appByUserId" class="form-select form-select-sm" required>
-          <option value="">-- 선택 --</option>
-          <% user_list.forEach(u => { %>
-          <option value="<%= u.user_id %>" <%= routing_list.length > 0 && routing_list[0].app_by_user_id === u.user_id ? 'selected' : '' %>><%= u.user_name %></option>
-          <% }) %>
-        </select>
+        <label class="form-label fw-semibold mb-1">
+          App. By <span class="text-danger">*</span>
+        </label>
+
+        <div class="autocomplete-wrapper"
+            data-autocomplete
+            data-source="users"
+            data-value-key="user_id"
+            data-label-key="user_name">
+
+          <!-- 화면 표시용 -->
+          <input
+            type="text"
+            class="form-control form-control-sm autocomplete-input"
+            placeholder="App. By 선택"
+            autocomplete="off"
+            value="<%= routing_list.length > 0 ? (routing_list[0].app_by_user_name || '') : '' %>"
+          />
+
+          <!-- ⭐ 기존 JS 호환 (중요) -->
+          <input
+            type="hidden"
+            id="appByUserId"
+            name="app_by_user_id"
+            class="autocomplete-hidden"
+            value="<%= routing_list.length > 0 ? (routing_list[0].app_by_user_id || '') : '' %>"
+          />
+
+          <div class="autocomplete-list d-none"></div>
+        </div>
       </div>
 
+
       <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">QA App. By <span class="text-danger">*</span></label>
-        <select id="qaAppByUserId" class="form-select form-select-sm" required>
-          <option value="">-- 선택 --</option>
-          <% user_list.forEach(u => { %>
-          <option value="<%= u.user_id %>" <%= routing_list.length > 0 && routing_list[0].qa_app_by_user_id === u.user_id ? 'selected' : '' %>><%= u.user_name %></option>
-          <% }) %>
-        </select>
-      </div>
+  <label class="form-label fw-semibold mb-1">
+    QA App. By <span class="text-danger">*</span>
+  </label>
+
+  <div class="autocomplete-wrapper"
+       data-autocomplete
+       data-source="users"
+       data-value-key="user_id"
+       data-label-key="user_name">
+
+    <input
+      type="text"
+      class="form-control form-control-sm autocomplete-input"
+      placeholder="QA App. By 선택"
+      autocomplete="off"
+    />
+
+    <input
+      type="hidden"
+      id="qaAppByUserId"
+      name="qa_app_by_user_id"
+      class="autocomplete-hidden"
+      value="<%= routing_list.length > 0 ? (routing_list[0].qa_app_by_user_id || '') : '' %>"
+    />
+
+    <div class="autocomplete-list d-none"></div>
+  </div>
+</div>
+
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">Ordery Type</label>
@@ -193,32 +238,60 @@
           </td>
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <select class="form-select form-select-sm process-code">
-              <option value="">선택</option>
-              <% process_list.forEach(p => { %>
-              <option value="<%= p.process_code %>" <%= p.process_code === r.process_code ? 'selected' : '' %>>
-                <%= p.process_code %> / <%= p.process_name %>
-              </option>
-              <% }) %>
-              <% if (isPageBreak) { %>
-              <option value="페이지전환" selected>페이지전환</option>
-              <% } %>
-            </select>
+            <div class="autocomplete-wrapper"
+                data-autocomplete
+                data-source="processes"
+                data-value-key="process_code"
+                data-label-key="process_name">
+
+              <!-- 화면 표시용 (JS가 채움) -->
+              <input
+                type="text"
+                class="form-control form-control-sm autocomplete-input process-code-input"
+                placeholder="공정 검색"
+                autocomplete="off"
+              />
+
+              <!-- 실제 값 -->
+              <input
+                type="hidden"
+                class="autocomplete-hidden process-code"
+                name="process_code"
+                value="<%= r.process_code || '' %>"
+              />
+
+              <div class="autocomplete-list d-none"></div>
+            </div>
           </td>
 
+
+
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <select class="form-select form-select-sm facility-code">
-              <option value="">선택</option>
-              <% facility_list.forEach(f => { %>
-              <option value="<%= f.facility_code %>" <%= f.facility_code === r.facility_code ? 'selected' : '' %>>
-                <%= f.facility_code %> / <%= f.model %>
-              </option>
-              <% }) %>
-              <% if (isPageBreak) { %>
-              <option value="페이지전환" selected>페이지전환</option>
-              <% } %>
-            </select>
+            <div class="autocomplete-wrapper"
+                data-autocomplete
+                data-source="facilities"
+                data-value-key="facility_code"
+                data-label-key="model">
+
+              <input
+                type="text"
+                class="form-control form-control-sm autocomplete-input facility-code-input"
+                placeholder="설비 검색"
+                autocomplete="off"
+              />
+
+              <input
+                type="hidden"
+                class="autocomplete-hidden facility-code"
+                name="facility_code"
+                value="<%= r.facility_code || '' %>"
+              />
+
+              <div class="autocomplete-list d-none"></div>
+            </div>
           </td>
+
+
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
             <input type="number" class="form-control form-control-sm std-time" value="<%= r.std_time %>" />
@@ -497,16 +570,24 @@ if (btn_add_row) {
     ───────────────────────────── */
     if (normal_rows.length === 0) {
       oper_cell_html = `
-        <select class="form-select form-select-sm oper-select" style="width:70px;">
-          <option value="5">5</option>
-          <option value="10" selected>10</option>
-        </select>
+       <select class="form-select form-select-sm oper-input" style="width:70px;">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+       </select>
+
       `;
     }
     /* ─────────────────────────────
        2️⃣ 두 번째 행부터
     ───────────────────────────── */
     else {
+
+      // 
+      const firstRow = normal_rows[0];
+      const operSelect = firstRow?.querySelector(".oper-input");
+      if (operSelect) {
+        operSelect.disabled = true;
+      }
       // 기준 행 (체크된 행 있으면 그 뒤, 없으면 마지막 행)
       insert_after_row = checked_normal_rows.length
         ? checked_normal_rows[checked_normal_rows.length - 1]
@@ -514,13 +595,8 @@ if (btn_add_row) {
 
       // 첫 행 oper (5 or 10)
       const first_oper = parseInt(
-        normal_rows[0].querySelector(".oper-select, .oper-input")?.value
+        normal_rows[0].querySelector(".oper-input")?.value
       ) || 10;
-
-      // 기준 oper
-      const base_oper = parseInt(
-        insert_after_row.querySelector(".oper-input")?.value
-      ) || first_oper;
 
       if (normal_rows.length === 1) {
     new_oper = first_oper === 5 ? 10 : 20;
@@ -570,17 +646,50 @@ if (btn_add_row) {
         <td><input type="checkbox" class="row-check" /></td>
         <td>${oper_cell_html}</td>
         <td>
-          <select class="form-select form-select-sm process-code">
-            <option value="">선택</option>
-            ${process_options}
-          </select>
+          <div class="autocomplete-wrapper"
+              data-autocomplete
+              data-source="processes"
+              data-value-key="process_code"
+              data-label-key="process_name">
+
+            <!-- 화면 표시용 -->
+            <input type="text"
+                  class="form-control form-control-sm autocomplete-input process-code-input"
+                  placeholder="공정 검색"
+                  autocomplete="off" />
+
+            <!-- 실제 값 -->
+            <input type="hidden"
+                  class="autocomplete-hidden process-code"
+                  name="process_code" />
+
+            <div class="autocomplete-list d-none"></div>
+          </div>
         </td>
         <td>
-          <select class="form-select form-select-sm facility-code">
-            <option value="">선택</option>
-            ${facility_options}
-          </select>
-        </td>
+
+        <div class="autocomplete-wrapper"
+            data-autocomplete
+            data-source="facilities"
+            data-value-key="facility_code"
+            data-label-key="model">
+
+          <!-- 화면 표시용 -->
+          <input type="text"
+                class="form-control form-control-sm autocomplete-input facility-code-input"
+                placeholder="설비 검색"
+                autocomplete="off" />
+
+          <!-- 실제 값 -->
+          <input type="hidden"
+                class="autocomplete-hidden facility-code"
+                name="facility_code" />
+
+          <div class="autocomplete-list d-none"></div>
+        </div>
+      </td>
+
+
         <td>
           <input type="number" class="form-control form-control-sm std-time" value="0" />
         </td>
@@ -602,6 +711,12 @@ if (btn_add_row) {
     } else {
       routing_table.insertAdjacentHTML("beforeend", new_row_html);
     }
+
+    
+    initAutocompleteAll({
+      processes: process_list,
+      facilities: facility_list,
+    });
 
     updateWorkTypeSelectability();
   });
@@ -739,13 +854,96 @@ if (btn_add_row) {
   } );
 </script>
 
-
 <script>
-  document.addEventListener("DOMContentLoaded", () => {
-    initAutocompleteAll({
-      products: <%- JSON.stringify(product_all) %>,
-    });
+document.addEventListener("DOMContentLoaded", () => {
+
+  /* ===============================
+   * 1️⃣ 데이터 준비
+   * =============================== */
+  const users      = <%- JSON.stringify(user_list || []) %>;
+  const products   = <%- JSON.stringify(product_all || []) %>;
+  const processes  = <%- JSON.stringify(process_list || []) %>;
+  const facilities = <%- JSON.stringify(facility_list || []) %>;
+
+  /* ===============================
+   * 2️⃣ autocomplete 초기화
+   * =============================== */
+  initAutocompleteAll({
+    users,
+    products,
+    processes,
+    facilities
   });
+
+  /* ===============================
+   * 3️⃣ 단일 autocomplete (App By / QA)
+   * =============================== */
+  function syncSingleAutocomplete(hiddenId, list, valueKey, labelFn) {
+    const hidden = document.getElementById(hiddenId);
+    if (!hidden || !hidden.value) return;
+
+    const wrapper = hidden.closest(".autocomplete-wrapper");
+    if (!wrapper) return;
+
+    const input = wrapper.querySelector(".autocomplete-input");
+    if (!input) return;
+
+    const item = list.find(
+      v => String(v[valueKey]) === String(hidden.value)
+    );
+
+    if (item) {
+      input.value = labelFn(item);
+    }
+  }
+
+  syncSingleAutocomplete(
+    "appByUserId",
+    users,
+    "user_id",
+    u => u.user_name
+  );
+
+  syncSingleAutocomplete(
+    "qaAppByUserId",
+    users,
+    "user_id",
+    u => u.user_name
+  );
+
+  /* ===============================
+   * 4️⃣ 라우팅 행 단위 공정 / 설비
+   * =============================== */
+  document
+    .querySelectorAll("#routingTable tr.routing-row")
+    .forEach(row => {
+
+      /* 공정 */
+      const processHidden = row.querySelector(".process-code");
+      const processInput  = row.querySelector(".process-code-input");
+
+      if (processHidden && processInput && processHidden.value) {
+        const p = processes.find(
+          x => String(x.process_code) === String(processHidden.value)
+        );
+        if (p) {
+          processInput.value = `${p.process_name}`;
+        }
+      }
+
+      /* 설비 */
+      const facilityHidden = row.querySelector(".facility-code");
+      const facilityInput  = row.querySelector(".facility-code-input");
+
+      if (facilityHidden && facilityInput && facilityHidden.value) {
+        const f = facilities.find(
+          x => String(x.facility_code) === String(facilityHidden.value)
+        );
+        if (f) {
+          facilityInput.value = `${f.model}`;
+        }
+      }
+    });
+
+});
 </script>
-
-

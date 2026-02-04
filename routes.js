@@ -253,7 +253,7 @@ import {
 } from "./controllers/basic/routingController.js";
 
 router.get("/routings", getAllRoutings);
-router.get("/routings/:product_code", getRoutingsByProduct);
+// router.get("/routings/:product_code", getRoutingsByProduct);
 router.post("/routings/save", saveRoutingRows);
 
 /* ⚙ 기준정보 - 조립 라우팅정보 */
