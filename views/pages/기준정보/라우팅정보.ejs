@@ -23,10 +23,36 @@
 
   <div class="card p-3 shadow-sm mb-3">
     <form id="searchForm" class="row g-3 align-items-end">
-      <div class="col-md-4">
-        <label class="form-label fw-semibold">Part no</label>
-        <input type="text" id="searchProductCode" class="form-control" placeholder="Part no를 입력하세요" value="<%= product_code || '' %>" />
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Part no</label>
+
+      <div class="autocomplete-wrapper"
+           data-autocomplete
+           data-source="products"
+           data-value-key="product_code"
+           data-label-key="product_code">
+
+        <!-- 화면 표시용 -->
+        <input
+          type="text"
+          class="form-control autocomplete-input"
+          placeholder="Part no를 입력하세요"
+          autocomplete="off"
+          value="<%= product_code || '' %>"
+        />
+
+        <!-- ⭐ GET 파라미터 유지 -->
+        <input
+          type="hidden"
+          id="product_code"
+          name="product_code"
+          class="autocomplete-hidden"
+          value="<%= product_code || '' %>"
+        />
+
+        <div class="autocomplete-list d-none"></div>
       </div>
+    </div>
       <div class="col-md-1 text-end">
         <button type="submit" class="btn btn-primary px-4">
           <i class="bi bi-search me-1"></i> 조회
@@ -262,7 +288,7 @@
     if ( search_form ) {
       search_form.addEventListener( "submit", ( e ) => {
         e.preventDefault();
-        const code = document.getElementById( "searchProductCode" ).value.trim();
+        const code = document.getElementById( "product_code" ).value.trim();
         if ( code ) {
           window.location.href = `/routings?product_code=${encodeURIComponent( code )}`;
         }
@@ -679,3 +705,14 @@
     }
   } );
 </script>
+
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    initAutocompleteAll({
+      products: <%- JSON.stringify(product_all) %>,
+    });
+  });
+</script>
+
+
