@@ -75,20 +75,39 @@ export const getAllRoutings = async (req, res) => {
 
 /** 📦 특정 제품의 라우팅 목록 조회 */
 export const getRoutingsByProduct = async (req, res) => {
-  const { product_code } = req.params;
-  if (!product_code) return res.json({ success: false, message: "Part no 누락" });
+//     console.log("🔥 getRoutingsByProduct called");
+//   const { product_code } = req.params;
+//   if (!product_code) return res.json({ success: false, message: "Part no 누락" });
 
-  const [rows] = await db_query(
-    `
-      SELECT *
-      FROM ${TABLE.TB_PRODUCT_ROUTING}
-      WHERE product_code = ?
-      ORDER BY seq ASC
-      `,
-    [product_code]
-  );
+//   const [routes] = await db_query(
+//     `
+//       SELECT *
+//       FROM ${TABLE.TB_PRODUCT_ROUTING}
+//       WHERE product_code = ?
+//       ORDER BY seq ASC
+//       `,
+//     [product_code]
+//   );
 
-  return res.json({ success: true, routes: rows });
+//   /* 2️⃣ 공정 전체 리스트 (autocomplete 용) */
+//   const [processes_list] = await db_query(
+//     `
+//     SELECT process_code, process_name
+//     FROM ${TABLE.TB_PROCESS}
+//     ORDER BY process_code
+//     `
+//   );
+
+//   /* 3️⃣ 설비 전체 리스트 (autocomplete 용) */
+//   const [facilities_list] = await db_query(
+//     `
+//     SELECT facility_code, model
+//     FROM ${TABLE.TB_FACILITY}
+//     ORDER BY facility_code
+//     `
+//   );
+// console.log(processes_list)
+//   return res.json({ success: true, routes, processes_list, facilities_list });
 };
 
 /** 💾 라우팅 저장 (트랜잭션) */
