@@ -432,10 +432,12 @@ router.get("/pages/:category/:page", (req, res) => {
 import {
   renderPlanPage,
   registerMachiningPlans,
+  cancelMachiningPlans,
   updatePriority,
 } from "./controllers/production/productionPlanController.js";
 router.get("/machining-plans", renderPlanPage);
 router.post("/machining-plans/register", registerMachiningPlans);
+router.post("/machining-plans/cancel", cancelMachiningPlans);
 router.post("/machining-plans/update-priority", updatePriority);
 
 /* 생산관리 > 생산실적등록(다중) */
@@ -473,10 +475,12 @@ router.get("/facility-load-rate", renderFacilityLoadRatePage);
 import {
   renderAssmPlanPage,
   registerAssmMachiningPlans,
+  cancelAssmMachiningPlans,
   updateAssmPriority,
 } from "./controllers/assembly/assmProductionPlanController.js";
 router.get("/assm-machining-plans", renderAssmPlanPage);
 router.post("/assm-machining-plans/register", registerAssmMachiningPlans);
+router.post("/assm-machining-plans/cancel", cancelAssmMachiningPlans);
 router.post("/assm-machining-plans/update-priority", updateAssmPriority);
 
 /* [조립] 생산관리 - 생산실적등록(다중) */
