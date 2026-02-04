@@ -573,13 +573,23 @@ router.get("/sheet1", (req, res) => {
   res.render("pages/가공생산관리/시트1");
 });
 
-// 설비수리이력
+// 설비관리 > 설비수리이력
 import {
   renderFacilityRepairPage,
   insertFacilityCheck,
 } from "./controllers/facilityRepair/facilityRepairController.js";
 router.get("/facility-repair", renderFacilityRepairPage);
 router.post("/api/facility-checks", upload.single("file"), insertFacilityCheck);
+
+
+// 설비관리 > 설비가동현황
+import {
+  renderFacilityreportPage,
+  getFacilityDetail,
+} from "./controllers/facilityRepair/facilityreportController.js";
+router.get("/facility-report", renderFacilityreportPage); // 메인 조회
+router.post("/facility/report/detail", getFacilityDetail); // 상세 현황
+
 
 /* 현장단말기 > [조립] 생산실적등록 */
 import {
@@ -708,6 +718,8 @@ router.post("/assm-outsourcing/receive", registerAssmOutsourceReceive);
 router.get("/assm-outsourcing-status", renderAssmOutsourcingStatusPage);
 router.get("/assm-outsourcing-status/list", fetchAssmOutsourcingStatusList);
 
+
+
 router.get("/customer-summary", (req, res) => {
   res.render("pages/영업관리/고객별매출집계");
 });
@@ -723,4 +735,6 @@ router.get("/worker-performance", (req, res) => {
 router.get("/facility-report", (req, res) => {
   res.render("pages/설비관리/설비가동현황");
 });
+
+
 export default router;
