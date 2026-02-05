@@ -501,7 +501,13 @@ document.addEventListener("DOMContentLoaded", () => {
             if(r.pause_end_dt){ // 일시정지 종료 값이 있으면 재가동
               stateLabel = "진행중";
               badgeClass = "primary";
-            }
+
+              if (r.state_code >= 90) {
+                stateLabel = "완료";
+                badgeClass = "success";
+                rowClass   = "table-light";   // ✅ 완료된 항목만 연한 회색
+              } 
+            }  
           } 
           else if (r.state_code >= 90) {
             stateLabel = "완료";
