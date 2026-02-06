@@ -1,60 +1,222 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
-<div class="main-content d-flex justify-content-center p-4">
-  <div class="content-wrapper" style="width:1000px;">
+<style>
+    .file-icon {
+        font-size: 1.1rem;
+        cursor: pointer;
+    }
+
+    .file-icon:hover {
+        color: #0d6efd;
+    }
+</style>
+
+<div class="main-content p-4">
+    <div class="content-wrapper" style="max-width:1200px; margin:0 auto;">
 
     <!-- 페이지 헤더 -->
-    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-      <div class="d-flex align-items-center gap-2">
-        <i class="bi bi-box-seam fs-4 text-primary"></i>
-        <h2 class="fw-bold mb-0 text-dark">제품정보</h2>
-      </div>
-      <small class="text-secondary fw-semibold">기준정보 ＞ 제품정보</small>
-    </div>
+        <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-box-seam fs-4 text-primary"></i>
+                <h2 class="fw-bold mb-0 text-dark">제품정보 등록</h2>
+            </div>
+            <small class="text-secondary fw-semibold">기준정보 ＞ 제품정보 ＞ 등록</small>
+        </div>
 
-    <div class="card p-4 shadow-sm">
-      <form method="POST" action="/products/ins" class="row g-3">
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">Part no <span class="text-danger">*</span></label>
-          <input type="text" name="product_code" class="form-control form-control-sm" required />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">Part name <span class="text-danger">*</span></label>
-          <input type="text" name="product_name" class="form-control form-control-sm" required />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">사업명</label>
-          <input type="text" name="project_name" class="form-control form-control-sm" />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">단가 <span class="text-danger">*</span></label>
-          <input type="text" name="cost" class="form-control form-control-sm" />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">외주업체</label>
-          <select name="customer_code" class="form-select form-select-sm">
-            <option value="">-- 선택 --</option>
-            <% vendors.forEach(v => { %>
-            <option value="<%= v.customer_code %>"><%= v.vendor_name %></option>
-            <% }) %>
-          </select>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">외주단가</label>
-          <input type="number" name="outsource_price" class="form-control form-control-sm" min="0" placeholder="예: 10000" />
-        </div>
-        <div class="col-md-12">
-          <label class="form-label fw-semibold">비고</label>
-          <textarea name="remark" class="form-control form-control-sm" rows="2" placeholder="비고 입력"></textarea>
-        </div>
-        <div class="col-12 text-end mt-3">
-          <a href="/products" class="btn btn-secondary btn-sm px-4">목록</a>
-          <button type="submit" class="btn btn-success btn-sm px-3">등록</button>
-        </div>
-      </form>
-    </div>
+        <form method="POST" action="/products/ins">
+            <div class="card p-4 shadow-sm mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-info-circle"></i> 기본정보</h5>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Part no <span class="text-danger">*</span></label>
+                        <input type="text" name="product_code" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Part name <span class="text-danger">*</span></label>
+                        <input type="text" name="product_name" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">사업명</label>
+                        <input type="text" name="project_name" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">단가 <span class="text-danger">*</span></label>
+                        <input type="text" name="cost" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">외주업체</label>
+                        <select name="customer_code" class="form-select form-select-sm">
+                            <option value="">-- 선택 --</option>
+                            <% vendors.forEach(v => { %>
+                                <option value="<%= v.customer_code %>"><%= v.vendor_name %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">외주단가</label>
+                        <input type="number" name="outsource_price" class="form-control form-control-sm" min="0" placeholder="예: 10000" />
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label fw-semibold">비고</label>
+                        <textarea name="remark" class="form-control form-control-sm" rows="2" placeholder="비고 입력"></textarea>
+                    </div>
+                </div>
+            </div>
 
-  </div>
+            <div class="card p-4 shadow-sm mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-file-earmark-text"></i> 연결 도면</h5>
+
+                <div class="row g-2 mb-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold mb-1">도면 선택</label>
+                        <select id="drawingSelect" class="form-select form-select-sm">
+                            <option value="">-- 도면 선택 --</option>
+                            <% ( all_drawings || [] ).forEach( drawing => { %>
+                                <option
+                                    value="<%= drawing.id %>"
+                                    data-code="<%= drawing.drawing_code %>"
+                                    data-type="<%= drawing.drawing_type || '' %>"
+                                    data-rev="<%= drawing.rev || '' %>"
+                                    data-name="<%= drawing.drawing_name || '' %>"
+                                    data-zone="<%= drawing.zone || '' %>"
+                                    data-sheet="<%= drawing.sheet || '' %>"
+                                    data-filepath="<%= drawing.file_path || '' %>"
+                                >
+                                    [<%= drawing.drawing_code %>] <%= drawing.drawing_name || '' %> <%= drawing.rev ? '(REV: ' + drawing.rev + ')' : '' %>
+                                </option>
+                            <% }) %>
+                        </select>
+                    </div>
+
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold mb-1">비고</label>
+                        <input type="text" id="drawingRemark" class="form-control form-control-sm" placeholder="비고" />
+                    </div>
+
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-primary btn-sm w-100" onclick="addDrawingRow()">추가</button>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end mb-2">
+                    <button type="button" class="btn btn-danger btn-sm" onclick="removeSelectedDrawings()">선택 삭제</button>
+                </div>
+
+                <table id="linkedDrawingsTable" class="table table-bordered table-hover table-sm align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:40px;"><input type="checkbox" id="checkAllDrawings" /></th>
+                            <th>도면코드</th>
+                            <th>도면유형</th>
+                            <th>REV</th>
+                            <th>ZONE</th>
+                            <th>SHEET</th>
+                            <th>도면명</th>
+                            <th>비고</th>
+                        </tr>
+                    </thead>
+                    <tbody id="drawingsTableBody">
+                        <tr id="noDrawingRow">
+                            <td colspan="8" class="text-center text-muted">추가된 도면이 없습니다.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+                <a href="/products" class="btn btn-secondary btn-sm px-4">목록</a>
+                <button type="submit" class="btn btn-success btn-sm px-4">등록</button>
+            </div>
+        </form>
+
+    </div>
 </div>
 
+<script>
+    let drawing_row_index = 0;
+
+    document.getElementById( 'checkAllDrawings' ).addEventListener( 'change', function() {
+        document.querySelectorAll( '.drawing-check' ).forEach( cb => cb.checked = this.checked );
+    } );
+
+    function addDrawingRow() {
+        const select = document.getElementById( 'drawingSelect' );
+        const option = select.options[ select.selectedIndex ];
+        const drawing_id = select.value;
+        const drawing_remark = document.getElementById( 'drawingRemark' ).value || '';
+
+        if ( !drawing_id ) {
+            alert( '도면을 선택해주세요.' );
+            return;
+        }
+
+        const exist_ids = Array
+            .from( document.querySelectorAll( 'input[name="drawing_ids"]' ) )
+            .map( i => i.value );
+
+        if ( exist_ids.includes( drawing_id ) ) {
+            alert( '이미 추가된 도면입니다.' );
+            return;
+        }
+
+        const drawing_code = option.dataset.code || '';
+        const drawing_type = option.dataset.type || '';
+        const drawing_rev = option.dataset.rev || '';
+        const drawing_name = option.dataset.name || '';
+        const drawing_zone = option.dataset.zone || '';
+        const drawing_sheet = option.dataset.sheet || '';
+
+        const no_row = document.getElementById( 'noDrawingRow' );
+        if ( no_row ) {
+            no_row.remove();
+        }
+
+        const tbody = document.getElementById( 'drawingsTableBody' );
+        const tr = document.createElement( 'tr' );
+
+        tr.innerHTML = `
+            <td><input type="checkbox" class="drawing-check" data-row="${drawing_row_index}" /></td>
+            <td>${drawing_code}</td>
+            <td>${drawing_type}</td>
+            <td>${drawing_rev}</td>
+            <td>${drawing_zone}</td>
+            <td>${drawing_sheet}</td>
+            <td>${drawing_name}</td>
+            <td>${drawing_remark}</td>
+            <input type="hidden" name="drawing_ids" value="${drawing_id}" />
+            <input type="hidden" name="drawing_remarks" value="${drawing_remark}" />
+        `;
+
+        tr.dataset.rowIndex = drawing_row_index;
+        tbody.appendChild( tr );
+
+        select.value = '';
+        document.getElementById( 'drawingRemark' ).value = '';
+        drawing_row_index++;
+    }
+
+    function removeSelectedDrawings() {
+        const checked = document.querySelectorAll( '.drawing-check:checked' );
+
+        if ( checked.length === 0 ) {
+            alert( '삭제할 항목을 선택해주세요.' );
+            return;
+        }
+
+        checked.forEach( cb => {
+            const tr = cb.closest( 'tr' );
+            if ( tr ) {
+                tr.remove();
+            }
+        } );
+
+        const tbody = document.getElementById( 'drawingsTableBody' );
+
+        if ( tbody.children.length === 0 ) {
+            const empty_row = document.createElement( 'tr' );
+            empty_row.id = 'noDrawingRow';
+            empty_row.innerHTML = '<td colspan="8" class="text-center text-muted">추가된 도면이 없습니다.</td>';
+            tbody.appendChild( empty_row );
+        }
+    }
+</script>

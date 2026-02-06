@@ -860,7 +860,7 @@ export const viewOrderSheet = async (req, res) => {
       [order.product_code, order.product_code]
     );
 
-    // process documents
+    // process documents (documents) - KAI용
     let processDocuments = [];
     const processDocumentMap = {};
     if (routings.length > 0) {
@@ -883,6 +883,27 @@ export const viewOrderSheet = async (req, res) => {
       });
     }
 
+    // basic documents (drawings) - DAHER용
+    let basic_documents = [];
+    [basic_documents] = await db_query(
+        `
+        SELECT
+            d.drawing_code AS document_no,
+            d.drawing_type AS type,
+            d.rev AS rev,
+            d.adcn_rev AS adcn_rev,
+            d.zone AS zone,
+            d.sheet AS sheet
+        FROM ${TABLE.TB_PRODUCT_DRAWING} pd
+        JOIN ${TABLE.TB_DRAWINGS} d
+            ON pd.drawing_id = d.id
+        WHERE pd.product_code = ?
+        ORDER BY d.drawing_code ASC, d.id ASC
+        `,
+        [ order.product_code ]
+    );
+
+
     // EJS 데이터 준비
     const cur_date = new Date().toISOString().split("T")[0];
     const item = {
@@ -895,7 +916,7 @@ export const viewOrderSheet = async (req, res) => {
       bom_materials: bomMaterials,
       routings: routings,
 
-      basic_documents: [],
+      basic_documents: basic_documents,
       process_document_list: Object.values(processDocumentMap).flat(),
       process_document_map: processDocumentMap,
     };

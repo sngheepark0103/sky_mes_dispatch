@@ -277,7 +277,7 @@ router.get("/tools/list", getToolList);
 router.get("/processes/list", getProcessList);
 router.get("/facilities/list", getFacilityList);
 
-/* 📄 기술관리 - 도면관리대장 */
+/* 📄 문서관리 - 기술자료 */
 import {
   getAllDocuments,
   renderDocumentInsert,
@@ -297,6 +297,29 @@ router.post("/documents/update/:id", upload.single("file"), updateDocument);
 router.post("/documents/batch-delete", batchDeleteDocuments);
 router.get("/documents/download/:id", downloadDocument);
 router.get("/documents/view/:id", viewDocument);
+
+
+/* 📄 문서관리 - 도면관리대장 */
+import {
+    getAllDrawings,
+    renderDrawingInsert,
+    insertDrawing,
+    renderDrawingUpdate,
+    updateDrawing,
+    batchDeleteDrawings,
+    downloadDrawing,
+    viewDrawing,
+} from "./controllers/basic/drawingController.js";
+
+router.get( "/drawings", getAllDrawings );
+router.get( "/drawings/insert", renderDrawingInsert );
+router.post( "/drawings/insert", upload.single( "file" ), insertDrawing );
+router.get( "/drawings/update/:id", renderDrawingUpdate );
+router.post( "/drawings/update/:id", upload.single( "file" ), updateDrawing );
+router.post( "/drawings/batch-delete", batchDeleteDrawings );
+router.get( "/drawings/download/:id", downloadDrawing );
+router.get( "/drawings/view/:id", viewDrawing );
+
 
 /* ────────────────────────────────
    자재관리

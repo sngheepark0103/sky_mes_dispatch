@@ -52,7 +52,7 @@ export const MENU_GROUPS = [
   {
     title: "문서관리",
     items: [{ label: "기술자료", role: "기술자료", href: "/documents" },
-      { label: "도면관리대장", role: "도면관리대장", href: "/" }
+      { label: "도면관리대장", role: "도면관리대장", href: "/drawings" }
     ],
   },
 
