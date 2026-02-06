@@ -84,6 +84,11 @@
       <h2 class="fw-bold mb-0 text-dark">작업자 실적등록</h2>
     </div>
     <small class="text-secondary fw-semibold">생산관리 ＞ 작업자 실적등록</small>
+     <!-- ❓ Help 버튼 -->
+    <button class="btn btn-outline-secondary btn-sm"
+            id="btnHelpManual">
+      <i class="bi bi-question-circle me-1"></i> 도움말
+    </button>
   </div>
 
 
@@ -374,6 +379,32 @@
 
 
 </div>
+
+
+<div class="modal fade" id="helpManualModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <div class="modal-header bg-light">
+        <h6 class="modal-title fw-bold">
+          <i class="bi bi-journal-text me-1"></i> 작업자 실적등록 매뉴얼
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body p-0" style="height:80vh;">
+        <!-- 📄 매뉴얼 iframe -->
+        <iframe
+          id="helpManualFrame"
+          src=""
+          style="width:100%; height:100%; border:0;">
+        </iframe>
+      </div>
+
+    </div>
+  </div>
+</div>
+
 
   <!-- ───────────────────────────────────────
       ■ 스크립트
@@ -934,6 +965,19 @@
       // DataTable이 초기화된 후 데이터 로드
       // loadWorkPlanStatus();
     });
+
+
+
+
+  document.getElementById("btnHelpManual").addEventListener("click", () => {
+    const iframe = document.getElementById("helpManualFrame");
+
+    // 🔽 서버에 업로드된 매뉴얼 경로
+    iframe.src = "/manuals/현장단말기 메뉴얼.pdf";
+
+    $("#helpManualModal").modal("show");
+  });
+
   </script>
 
 

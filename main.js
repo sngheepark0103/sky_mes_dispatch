@@ -54,6 +54,7 @@ app.use(bodyParser.urlencoded({ extended: true }));
 app.use("/resources", express.static(path.join(__dirname, "resources")));
 app.use("/pages", express.static(path.join(__dirname, "views/pages")));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use("/manuals", express.static(path.join(__dirname, "manuals")));
 
 // EJS 설정
 app.set("view engine", "ejs");
