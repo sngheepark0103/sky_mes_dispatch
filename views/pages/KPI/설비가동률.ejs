@@ -1,0 +1,83 @@
+<%- include("../../layout/header") %>
+<%- include("../../layout/sidebar") %>
+
+<div class="main-content p-4">
+
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold">설비가동률</h3>
+        <span class="text-muted">KPI</span>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted">평균 가동률</h6>
+                    <h3 class="fw-bold text-success">82.5 %</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted">목표 가동률</h6>
+                    <h3 class="fw-bold">85 %</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted">비가동 시간</h6>
+                    <h3 class="fw-bold text-danger">112 h</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-center shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted">대상 설비 수</h6>
+                    <h3 class="fw-bold">24</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3">설비별 가동률</h6>
+            <canvas id="equipment_utilization_chart" height="100"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const chart_ctx = document.getElementById( "equipment_utilization_chart" ).getContext( "2d" );
+
+    new Chart( chart_ctx, {
+        type: "bar",
+        data: {
+            labels: [ "설비 A", "설비 B", "설비 C", "설비 D" ],
+            datasets: [
+                {
+                    label: "가동률 ( % )",
+                    data: [ 88, 79, 83, 70 ]
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    min: 0,
+                    max: 100
+                }
+            }
+        }
+    } );
+</script>

@@ -768,4 +768,15 @@ import {
 router.get("/outsource-summary", renderOutsourceSummaryPage)
 
 
+/* KPI */
+
+router.get("/oee-utilization", (req, res) => {
+  res.render("pages/KPI/설비가동률");
+});
+
+router.get("/production-lead-time", (req, res) => {
+  res.render("pages/KPI/제조리드타임");
+});
+
+
 export default router;

@@ -195,8 +195,8 @@ export const MENU_GROUPS = [
   {
     title: "KPI",
     items: [
-      { label: "설비가동률", role: "설비가동률", href: "/설비가동률", icon: "progress" },
-      { label: "제조리드타임", role: "제조리드타임", href: "/제조리드타임", icon: "progress" },
+      { label: "설비가동률", role: "설비가동률", href: "/oee-utilization"},
+      { label: "제조리드타임", role: "제조리드타임", href: "/production-lead-time"},
     ],
   },
 ];
