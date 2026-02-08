@@ -429,11 +429,10 @@ export const startWork = async (req, res) => {
       ]
     );
 
-    // 3. tb_order 상태 확인 및 업데이트 (첫 공정 작업 시작 시)
-    if (order && order.order_state_code === STATE.생산_지시등록) {
-      // ========== 첫 공정 시작 시 자재 재고 차감 ==========
-      const userId = req?.user?.id ?? "system";
+    const userId = req?.user?.id ?? "system";
 
+    // 3. 현재 공정이 "자재불출"인 경우 자재 재고 차감
+    if (performance.process_code === "자재불출") {
       // 제품의 현재 bom_rev 조회
       const [[productInfo]] = await conn.query(`SELECT bom_rev FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`, [
         order.product_code,
@@ -465,7 +464,7 @@ export const startWork = async (req, res) => {
           }
 
           // KAI 수주가 아닌 오더만 재고 관리
-          if(order.customer_code.toUpperCase() !== "001"){
+          if (order.customer_code.toUpperCase() !== "001") {
             if (materialInfo.qty < deductQty) {
               await conn.rollback();
               conn.release();
@@ -478,7 +477,7 @@ export const startWork = async (req, res) => {
         }
 
         // KAI 수주가 아닌 오더만 재고 관리
-        if(order.customer_code.toUpperCase() !== "001"){
+        if (order.customer_code.toUpperCase() !== "001") {
           // 모든 재고 확인 후 차감 처리
           for (const bomMaterial of bomMaterials) {
             const deductQty = order.qty * bomMaterial.qty;
@@ -490,7 +489,7 @@ export const startWork = async (req, res) => {
             );
 
             // 입출고 이력 기록
-            const remark = `[${order.product_code}] 생산 공정시작으로 인한 출고 / 오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bomMaterial.qty}`;
+            const remark = `[${order.product_code}] 자재불출 공정으로 인한 출고 / 오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bomMaterial.qty}`;
             await conn.query(
               `INSERT INTO ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} (material_code, io_qty, io_dt, order_id, remark, created_user_id) VALUES (?, ?, NOW(), ?, ?, ?)`,
               [bomMaterial.material_code, -deductQty, order_id, remark, userId]
@@ -498,7 +497,10 @@ export const startWork = async (req, res) => {
           }
         }
       } // BOM Rev 체크 블록 종료
+    }
 
+    // 4. 첫 공정 시작 시 tb_order 상태 변경
+    if (order && order.order_state_code === STATE.생산_지시등록) {
       // tb_order 상태를 "생산_공정시작"으로 변경
       await conn.query(
         `UPDATE ${TABLE.TB_ORDER}
@@ -872,9 +874,7 @@ export const getWorkPlanStatus = async (req, res) => {
       FROM ${TABLE.TB_HOLIDAY}
     `);
 
-    const holidaySet = new Set(
-      holidayRows.map(h => h.holiday_date).filter(Boolean)
-    );
+    const holidaySet = new Set(holidayRows.map((h) => h.holiday_date).filter(Boolean));
 
     const subtractBusinessDays = (date, days) => {
       let result = new Date(date);
@@ -884,7 +884,9 @@ export const getWorkPlanStatus = async (req, res) => {
         result.setDate(result.getDate() - 1);
 
         const day = result.getDay();
-        const ymd = `${result.getFullYear()}-${String(result.getMonth() + 1).padStart(2, '0')}-${String(result.getDate()).padStart(2, '0')}`;
+        const ymd = `${result.getFullYear()}-${String(result.getMonth() + 1).padStart(2, "0")}-${String(
+          result.getDate()
+        ).padStart(2, "0")}`;
 
         if (day === 0 || day === 6) continue;
         if (holidaySet.has(ymd)) continue;
@@ -975,13 +977,9 @@ export const getWorkPlanStatus = async (req, res) => {
         [orderId]
       );
 
-      const closingDate = orderData.closing_dt
-        ? new Date(orderData.closing_dt)
-        : null;
+      const closingDate = orderData.closing_dt ? new Date(orderData.closing_dt) : null;
 
-      const lastTargetDate = closingDate
-        ? subtractBusinessDays(closingDate, 2)
-        : null;
+      const lastTargetDate = closingDate ? subtractBusinessDays(closingDate, 2) : null;
 
       const targetDateMap = new Map();
       let prevTargetDate = lastTargetDate;
@@ -994,10 +992,7 @@ export const getWorkPlanStatus = async (req, res) => {
 
         targetDateMap.set(routing.routing_seq, prevTargetDate);
 
-        const leadTime =
-          routing.daily_capacity && routing.daily_capacity > 0
-            ? routing.daily_capacity
-            : 1;
+        const leadTime = routing.daily_capacity && routing.daily_capacity > 0 ? routing.daily_capacity : 1;
 
         prevTargetDate = subtractBusinessDays(prevTargetDate, leadTime);
       }
@@ -1018,15 +1013,12 @@ export const getWorkPlanStatus = async (req, res) => {
           state_code: perf.state_code,
           qty: perf.qty || 0,
           instruction_dt: orderData.instruction_dt,
-          target_dt: targetDate
-            ? targetDate.toISOString().split("T")[0]
-            : null,
+          target_dt: targetDate ? targetDate.toISOString().split("T")[0] : null,
         });
       }
     }
 
     return res.json({ success: true, data: resultList });
-
   } catch (err) {
     console.error("작업 예상 현황 조회 오류:", err);
     return res.json({ success: false, message: "조회 중 오류가 발생했습니다." });

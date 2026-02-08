@@ -414,8 +414,8 @@ export const startAssmWork = async (req, res) => {
 
     const userId = req?.user?.id ?? "system";
 
-    // ========== 첫 공정 시작 시 (order_state_code가 생산_지시등록일 때) 재고 확인 ==========
-    if (order.order_state_code === STATE.생산_지시등록) {
+    // ========== 현재 공정이 "자재불출"인 경우 재고 확인 ==========
+    if (performance.process_code === "자재불출") {
       // 제품의 현재 bom_rev 조회
       const [[productInfo]] = await conn.query(`SELECT bom_rev FROM ${TABLE.TB_ASSM_PRODUCT} WHERE product_code = ?`, [
         order.product_code,
@@ -502,8 +502,8 @@ export const startAssmWork = async (req, res) => {
       ]
     );
 
-    // 2. 첫 공정 시작 시 (order_state_code가 생산_지시등록일 때) 재고 차감 & order 상태 변경
-    if (order.order_state_code === STATE.생산_지시등록) {
+    // 2. 현재 공정이 "자재불출"인 경우 재고 차감
+    if (performance.process_code === "자재불출") {
       // 제품의 현재 bom_rev 조회
       const [[productInfo]] = await conn.query(`SELECT bom_rev FROM ${TABLE.TB_ASSM_PRODUCT} WHERE product_code = ?`, [
         order.product_code,
@@ -542,7 +542,7 @@ export const startAssmWork = async (req, res) => {
                 [deductFromStock, userId, stock.id]
               );
 
-              const remark = `[${order.product_code}] 조립 공정시작으로 인한 출고 / 조립오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bom.bom_qty}`;
+              const remark = `[${order.product_code}] 자재불출 공정으로 인한 출고 / 조립오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bom.bom_qty}`;
               await conn.query(
                 `INSERT INTO ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY} (stock_id, assm_order_id, out_qty, out_dt, remark, created_user_id) VALUES (?, ?, ?, NOW(), ?, ?)`,
                 [stock.id, order_id, deductFromStock, remark, userId]
@@ -555,7 +555,7 @@ export const startAssmWork = async (req, res) => {
               [deductQty, userId, bom.material_code]
             );
 
-            const remark = `[${order.product_code}] 조립 공정시작으로 인한 출고 / 조립오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bom.bom_qty}`;
+            const remark = `[${order.product_code}] 자재불출 공정으로 인한 출고 / 조립오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bom.bom_qty}`;
             await conn.query(
               `INSERT INTO ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} (material_code, io_qty, io_dt, assm_order_id, remark, created_user_id) VALUES (?, ?, NOW(), ?, ?, ?)`,
               [bom.material_code, -deductQty, order_id, remark, userId]
@@ -563,7 +563,10 @@ export const startAssmWork = async (req, res) => {
           }
         }
       }
+    }
 
+    // 3. 첫 공정 시작 시 tb_assm_order 상태 변경
+    if (order.order_state_code === STATE.생산_지시등록) {
       // tb_assm_order 상태를 "생산_공정시작"으로 변경
       await conn.query(
         `UPDATE ${TABLE.TB_ASSM_ORDER}
