@@ -23,36 +23,20 @@
 
   <div class="card p-3 shadow-sm mb-3">
     <form id="searchForm" class="row g-3 align-items-end">
-    <div class="col-md-4">
-      <label class="form-label fw-semibold">Part no</label>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Part no</label>
 
-      <div class="autocomplete-wrapper"
-           data-autocomplete
-           data-source="products"
-           data-value-key="product_code"
-           data-label-key="product_code">
+        <div class="autocomplete-wrapper" data-autocomplete data-source="products" data-value-key="product_code" data-label-key="product_code">
 
-        <!-- 화면 표시용 -->
-        <input
-          type="text"
-          class="form-control autocomplete-input"
-          placeholder="Part no를 입력하세요"
-          autocomplete="off"
-          value="<%= product_code || '' %>"
-        />
+          <!-- 화면 표시용 -->
+          <input type="text" class="form-control autocomplete-input" placeholder="Part no를 입력하세요" autocomplete="off" value="<%= product_code || '' %>" />
 
-        <!-- ⭐ GET 파라미터 유지 -->
-        <input
-          type="hidden"
-          id="product_code"
-          name="product_code"
-          class="autocomplete-hidden"
-          value="<%= product_code || '' %>"
-        />
+          <!-- ⭐ GET 파라미터 유지 -->
+          <input type="hidden" id="product_code" name="product_code" class="autocomplete-hidden" value="<%= product_code || '' %>" />
 
-        <div class="autocomplete-list d-none"></div>
+          <div class="autocomplete-list d-none"></div>
+        </div>
       </div>
-    </div>
       <div class="col-md-1 text-end">
         <button type="submit" class="btn btn-primary px-4">
           <i class="bi bi-search me-1"></i> 조회
@@ -79,11 +63,15 @@
         <label class="form-label fw-semibold mb-1">Part name</label>
         <input type="text" class="form-control form-control-sm" value="<%= product.product_name %>" disabled />
       </div>
-      <div class="col-md-3">
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">적용 Routing Rev</label>
+        <input type="text" class="form-control form-control-sm fw-bold" value="<%= current_routing_rev || '-' %>" disabled />
+      </div>
+      <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">외주업체</label>
         <input type="text" class="form-control form-control-sm" value="<%= product.vendor_name || '미등록' %>" disabled />
       </div>
-      <div class="col-md-3">
+      <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">외주단가</label>
         <input type="text" class="form-control form-control-sm" value="<%= product.outsource_price ? Number(product.outsource_price).toLocaleString() : '0' %>" disabled />
       </div>
@@ -92,8 +80,11 @@
 
   <div class="card p-3 shadow-sm">
     <div class="d-flex justify-content-between align-items-center mb-2">
-      <h6 class="fw-bold mb-0">라우팅 구성</h6>
-      <span id="selectedProductLabel" class="fw-bold text-danger">[Part no : <%= product.product_code %>]</span>
+      <div class="d-flex align-items-center gap-3">
+        <h6 class="fw-bold mb-0">라우팅 구성</h6>
+        <span id="selectedProductLabel" class="fw-bold text-danger">[Part no : <%= product.product_code %>]</span>
+        <select id="revSelect" class="form-select form-select-sm" style="width:140px;"></select>
+      </div>
       <div class="d-flex gap-2">
         <button type="button" id="page_conversion" class="btn btn-outline-secondary btn-sm">페이지전환</button>
         <button type="button" id="btnAddRow" class="btn btn-outline-secondary btn-sm">행추가</button>
@@ -108,29 +99,13 @@
           App. By <span class="text-danger">*</span>
         </label>
 
-        <div class="autocomplete-wrapper"
-            data-autocomplete
-            data-source="users"
-            data-value-key="user_id"
-            data-label-key="user_name">
+        <div class="autocomplete-wrapper" data-autocomplete data-source="users" data-value-key="user_id" data-label-key="user_name">
 
           <!-- 화면 표시용 -->
-          <input
-            type="text"
-            class="form-control form-control-sm autocomplete-input"
-            placeholder="App. By 선택"
-            autocomplete="off"
-            value="<%= routing_list.length > 0 ? (routing_list[0].app_by_user_name || '') : '' %>"
-          />
+          <input type="text" class="form-control form-control-sm autocomplete-input" placeholder="App. By 선택" autocomplete="off" value="<%= routing_list.length > 0 ? (routing_list[0].app_by_user_name || '') : '' %>" />
 
           <!-- ⭐ 기존 JS 호환 (중요) -->
-          <input
-            type="hidden"
-            id="appByUserId"
-            name="app_by_user_id"
-            class="autocomplete-hidden"
-            value="<%= routing_list.length > 0 ? (routing_list[0].app_by_user_id || '') : '' %>"
-          />
+          <input type="hidden" id="appByUserId" name="app_by_user_id" class="autocomplete-hidden" value="<%= routing_list.length > 0 ? (routing_list[0].app_by_user_id || '') : '' %>" />
 
           <div class="autocomplete-list d-none"></div>
         </div>
@@ -138,34 +113,19 @@
 
 
       <div class="col-md-2">
-  <label class="form-label fw-semibold mb-1">
-    QA App. By <span class="text-danger">*</span>
-  </label>
+        <label class="form-label fw-semibold mb-1">
+          QA App. By <span class="text-danger">*</span>
+        </label>
 
-  <div class="autocomplete-wrapper"
-       data-autocomplete
-       data-source="users"
-       data-value-key="user_id"
-       data-label-key="user_name">
+        <div class="autocomplete-wrapper" data-autocomplete data-source="users" data-value-key="user_id" data-label-key="user_name">
 
-    <input
-      type="text"
-      class="form-control form-control-sm autocomplete-input"
-      placeholder="QA App. By 선택"
-      autocomplete="off"
-    />
+          <input type="text" class="form-control form-control-sm autocomplete-input" placeholder="QA App. By 선택" autocomplete="off" />
 
-    <input
-      type="hidden"
-      id="qaAppByUserId"
-      name="qa_app_by_user_id"
-      class="autocomplete-hidden"
-      value="<%= routing_list.length > 0 ? (routing_list[0].qa_app_by_user_id || '') : '' %>"
-    />
+          <input type="hidden" id="qaAppByUserId" name="qa_app_by_user_id" class="autocomplete-hidden" value="<%= routing_list.length > 0 ? (routing_list[0].qa_app_by_user_id || '') : '' %>" />
 
-    <div class="autocomplete-list d-none"></div>
-  </div>
-</div>
+          <div class="autocomplete-list d-none"></div>
+        </div>
+      </div>
 
 
       <div class="col-md-2">
@@ -238,27 +198,13 @@
           </td>
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <div class="autocomplete-wrapper"
-                data-autocomplete
-                data-source="processes"
-                data-value-key="process_code"
-                data-label-key="process_name">
+            <div class="autocomplete-wrapper" data-autocomplete data-source="processes" data-value-key="process_code" data-label-key="process_name">
 
               <!-- 화면 표시용 (JS가 채움) -->
-              <input
-                type="text"
-                class="form-control form-control-sm autocomplete-input process-code-input"
-                placeholder="공정 검색"
-                autocomplete="off"
-              />
+              <input type="text" class="form-control form-control-sm autocomplete-input process-code-input" placeholder="공정 검색" autocomplete="off" />
 
               <!-- 실제 값 -->
-              <input
-                type="hidden"
-                class="autocomplete-hidden process-code"
-                name="process_code"
-                value="<%= r.process_code || '' %>"
-              />
+              <input type="hidden" class="autocomplete-hidden process-code" name="process_code" value="<%= r.process_code || '' %>" />
 
               <div class="autocomplete-list d-none"></div>
             </div>
@@ -267,25 +213,11 @@
 
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <div class="autocomplete-wrapper"
-                data-autocomplete
-                data-source="facilities"
-                data-value-key="facility_code"
-                data-label-key="model">
+            <div class="autocomplete-wrapper" data-autocomplete data-source="facilities" data-value-key="facility_code" data-label-key="model">
 
-              <input
-                type="text"
-                class="form-control form-control-sm autocomplete-input facility-code-input"
-                placeholder="설비 검색"
-                autocomplete="off"
-              />
+              <input type="text" class="form-control form-control-sm autocomplete-input facility-code-input" placeholder="설비 검색" autocomplete="off" />
 
-              <input
-                type="hidden"
-                class="autocomplete-hidden facility-code"
-                name="facility_code"
-                value="<%= r.facility_code || '' %>"
-              />
+              <input type="hidden" class="autocomplete-hidden facility-code" name="facility_code" value="<%= r.facility_code || '' %>" />
 
               <div class="autocomplete-list d-none"></div>
             </div>
@@ -349,58 +281,347 @@
 </div>
 
 <script>
-  document.addEventListener( "DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", () => {
     const product_code = "<%= product ? product.product_code : '' %>";
     const product_customer_code = "<%= product ? ( product.customer_code || '' ) : '' %>";
     const has_vendor = product_customer_code !== '';
 
     const process_list = <%- JSON.stringify(process_list || []) %>;
     const facility_list = <%- JSON.stringify(facility_list || []) %>;
+    const user_list = <%- JSON.stringify(user_list || []) %>;
+    const rev_list = <%- JSON.stringify(rev_list || []) %>;
+    const rev_routing_obj = <%- JSON.stringify(rev_routing_obj || {}) %>;
+    const current_routing_rev = "<%= current_routing_rev || '' %>";
 
-    const search_form = document.getElementById( "searchForm" );
-    if ( search_form ) {
-      search_form.addEventListener( "submit", ( e ) => {
+    const search_form = document.getElementById("searchForm");
+    if (search_form) {
+      search_form.addEventListener("submit", (e) => {
         e.preventDefault();
-        const code = document.getElementById( "product_code" ).value.trim();
-        if ( code ) {
+        const code = document.getElementById("product_code").value.trim();
+        if (code) {
           window.location.href = `/routings?product_code=${encodeURIComponent( code )}`;
         }
-      } );
+      });
     }
 
-    if ( !product_code ) return;
+    if (!product_code) return;
 
-    const routing_table = document.getElementById( "routingTable" );
+    // ========== 필수 DOM 요소 ==========
+    const routing_table = document.getElementById("routingTable");
+    const rev_select = document.getElementById("revSelect");
+
+    // ========== Rev 콤보박스 초기화 ==========
+    if (rev_select) {
+      loadRevCombo();
+    }
+
+    function loadRevCombo() {
+      rev_select.innerHTML = "";
+
+      // 현재 적용중인 Rev 먼저 표시
+      if (current_routing_rev) {
+        rev_select.insertAdjacentHTML(
+          "beforeend",
+          `<option value="${current_routing_rev}">${current_routing_rev} (적용중)</option>`
+        );
+      }
+
+      // 나머지 Rev 표시
+      rev_list.forEach(r => {
+        if (r !== current_routing_rev) {
+          rev_select.insertAdjacentHTML(
+            "beforeend",
+            `<option value="${r}">${r}</option>`
+          );
+        }
+      });
+
+      // 신규 옵션 추가
+      rev_select.insertAdjacentHTML(
+        "beforeend",
+        `<option value="__NEW__">신규</option>`
+      );
+
+      rev_select.value = current_routing_rev || "__NEW__";
+
+      // 초기 라우팅 렌더링
+      if (current_routing_rev && rev_routing_obj[current_routing_rev]) {
+        renderRouting(rev_routing_obj[current_routing_rev]);
+      } else if (rev_list.length > 0) {
+        renderRouting(rev_routing_obj[rev_list[0]] || []);
+      } else {
+        renderRouting([]);
+      }
+    }
+
+    // 필드 초기화 함수
+    function clearRoutingFields() {
+      // App. By, QA App. By 초기화
+      const appByHidden = document.getElementById("appByUserId");
+      const qaAppByHidden = document.getElementById("qaAppByUserId");
+      const appByInput = appByHidden?.closest(".autocomplete-wrapper")?.querySelector(".autocomplete-input");
+      const qaAppByInput = qaAppByHidden?.closest(".autocomplete-wrapper")?.querySelector(".autocomplete-input");
+
+      if (appByHidden) appByHidden.value = "";
+      if (qaAppByHidden) qaAppByHidden.value = "";
+      if (appByInput) appByInput.value = "";
+      if (qaAppByInput) qaAppByInput.value = "";
+
+      // 기타 필드 초기화
+      const orderyType = document.getElementById("orderyType");
+      const tv = document.getElementById("tv");
+      const eff = document.getElementById("eff");
+      const bin = document.getElementById("bin");
+      const kit = document.getElementById("kit");
+      const customerPo = document.getElementById("customerPo");
+      const poItem = document.getElementById("poItem");
+
+      if (orderyType) orderyType.value = "";
+      if (tv) tv.value = "";
+      if (eff) eff.value = "";
+      if (bin) bin.value = "";
+      if (kit) kit.value = "";
+      if (customerPo) customerPo.value = "";
+      if (poItem) poItem.value = "";
+    }
+
+    // 필드 값 설정 함수 (Rev 선택 시)
+    function setRoutingFields(data) {
+      // 먼저 초기화
+      clearRoutingFields();
+
+      if (!data || data.length === 0) return;
+
+      const firstRow = data[0];
+
+      // user_list에서 사용자 이름 조회 함수
+      function getUserName(userId) {
+        if (!userId) return "";
+        const user = user_list.find(u => String(u.user_id) === String(userId));
+        return user ? user.user_name : "";
+      }
+
+      // App. By 설정
+      const appByHidden = document.getElementById("appByUserId");
+      const appByInput = appByHidden?.closest(".autocomplete-wrapper")?.querySelector(".autocomplete-input");
+      if (appByHidden && firstRow.app_by_user_id) {
+        appByHidden.value = firstRow.app_by_user_id;
+        if (appByInput) {
+          // 데이터에 이름이 있으면 사용, 없으면 user_list에서 조회
+          appByInput.value = firstRow.app_by_user_name || getUserName(firstRow.app_by_user_id);
+        }
+      }
+
+      // QA App. By 설정
+      const qaAppByHidden = document.getElementById("qaAppByUserId");
+      const qaAppByInput = qaAppByHidden?.closest(".autocomplete-wrapper")?.querySelector(".autocomplete-input");
+      if (qaAppByHidden && firstRow.qa_app_by_user_id) {
+        qaAppByHidden.value = firstRow.qa_app_by_user_id;
+        if (qaAppByInput) {
+          qaAppByInput.value = firstRow.qa_app_by_user_name || getUserName(firstRow.qa_app_by_user_id);
+        }
+      }
+
+      // 기타 필드 설정
+      const orderyType = document.getElementById("orderyType");
+      const tv = document.getElementById("tv");
+      const eff = document.getElementById("eff");
+      const bin = document.getElementById("bin");
+      const kit = document.getElementById("kit");
+      const customerPo = document.getElementById("customerPo");
+      const poItem = document.getElementById("poItem");
+
+      if (orderyType) orderyType.value = firstRow.ordery_type || "";
+      if (tv) tv.value = firstRow.tv || "";
+      if (eff) eff.value = firstRow.eff || "";
+      if (bin) bin.value = firstRow.bin || "";
+      if (kit) kit.value = firstRow.kit || "";
+      if (customerPo) customerPo.value = firstRow.customer_po || "";
+      if (poItem) poItem.value = firstRow.po_item || "";
+    }
+
+    // Rev 선택 변경 시 라우팅 렌더링
+    rev_select.addEventListener("change", (e) => {
+      const rev = e.target.value;
+
+      if (rev === "__NEW__") {
+        clearRoutingFields();
+        renderRouting([]);
+        return;
+      }
+
+      const data = rev_routing_obj[rev] || [];
+      setRoutingFields(data);
+      renderRouting(data);
+    });
+
+    function renderRouting(data) {
+      routing_table.innerHTML = "";
+
+      if (!data || data.length === 0) {
+        routing_table.innerHTML = `<tr class="empty-row"><td colspan="10" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td></tr>`;
+        return;
+      }
+
+      data.forEach((r, i) => {
+        const isPageBreak = r.process_code === '페이지전환';
+        const hasVendor = has_vendor;
+
+        const rowHtml = `
+          <tr class="routing-row ${isPageBreak ? 'page-break-row' : ''}" data-oper="${r.routing_seq}" data-id="${r.routing_id || ''}">
+            <td>
+              <input type="checkbox" class="row-check" />
+            </td>
+
+            <td style="${isPageBreak ? 'display:none;' : ''}">
+              <input type="number" class="form-control form-control-sm oper-input" value="${r.routing_seq}" style="width:60px;" disabled />
+            </td>
+
+            <td style="${isPageBreak ? 'display:none;' : ''}">
+              <div class="autocomplete-wrapper"
+                  data-autocomplete
+                  data-source="processes"
+                  data-value-key="process_code"
+                  data-label-key="process_name">
+
+                <input
+                  type="text"
+                  class="form-control form-control-sm autocomplete-input process-code-input"
+                  placeholder="공정 검색"
+                  autocomplete="off"
+                />
+
+                <input
+                  type="hidden"
+                  class="autocomplete-hidden process-code"
+                  name="process_code"
+                  value="${r.process_code || ''}"
+                />
+
+                <div class="autocomplete-list d-none"></div>
+              </div>
+            </td>
+
+            <td style="${isPageBreak ? 'display:none;' : ''}">
+              <div class="autocomplete-wrapper"
+                  data-autocomplete
+                  data-source="facilities"
+                  data-value-key="facility_code"
+                  data-label-key="model">
+
+                <input
+                  type="text"
+                  class="form-control form-control-sm autocomplete-input facility-code-input"
+                  placeholder="설비 검색"
+                  autocomplete="off"
+                />
+
+                <input
+                  type="hidden"
+                  class="autocomplete-hidden facility-code"
+                  name="facility_code"
+                  value="${r.facility_code || ''}"
+                />
+
+                <div class="autocomplete-list d-none"></div>
+              </div>
+            </td>
+
+            <td style="${isPageBreak ? 'display:none;' : ''}">
+              <input type="number" class="form-control form-control-sm std-time" value="${r.std_time || 0}" />
+            </td>
+
+            <td style="${isPageBreak ? 'display:none;' : ''}">
+              <select class="form-select form-select-sm work-type" ${!hasVendor ? 'disabled' : ''}>
+                <option value="사내" ${r.work_type === '사내' ? 'selected' : ''}>사내</option>
+                ${hasVendor ? `<option value="외주" ${r.work_type === '외주' ? 'selected' : ''}>외주</option>` : ''}
+              </select>
+            </td>
+
+            <td style="${isPageBreak ? 'display:none;' : ''}">
+              <input type="text" class="form-control form-control-sm ic-input" value="${r.ic || ''}" />
+            </td>
+
+            <td style="${isPageBreak ? 'display:none;' : ''}">
+              <input type="text" class="form-control form-control-sm wc-input" value="${r.wc || ''}" />
+            </td>
+
+            <td style="${isPageBreak ? 'display:none;' : ''}">
+              <input type="text" class="form-control form-control-sm shop-input" value="${r.shop || ''}" />
+            </td>
+
+            <td style="${isPageBreak ? 'display:none;' : ''}">
+              <input type="text" class="form-control form-control-sm insp-input" value="${r.insp || ''}" />
+            </td>
+
+            ${isPageBreak ? `<td colspan="9" class="text-center text-muted py-4">─────────── Page Break ───────────</td>` : ''}
+          </tr>
+        `;
+
+        routing_table.insertAdjacentHTML("beforeend", rowHtml);
+      });
+
+      // autocomplete 초기화 및 값 동기화
+      initAutocompleteAll({
+        processes: process_list,
+        facilities: facility_list,
+      });
+
+      // 공정/설비 값 동기화
+      document.querySelectorAll("#routingTable tr.routing-row").forEach(row => {
+        const processHidden = row.querySelector(".process-code");
+        const processInput = row.querySelector(".process-code-input");
+
+        if (processHidden && processInput && processHidden.value) {
+          const p = process_list.find(x => String(x.process_code) === String(processHidden.value));
+          if (p) {
+            processInput.value = `${p.process_name}`;
+          }
+        }
+
+        const facilityHidden = row.querySelector(".facility-code");
+        const facilityInput = row.querySelector(".facility-code-input");
+
+        if (facilityHidden && facilityInput && facilityHidden.value) {
+          const f = facility_list.find(x => String(x.facility_code) === String(facilityHidden.value));
+          if (f) {
+            facilityInput.value = `${f.model}`;
+          }
+        }
+      });
+
+      updateWorkTypeSelectability();
+    }
 
     function updateWorkTypeSelectability() {
-      if ( !has_vendor ) return;
+      if (!has_vendor) return;
 
-      const all_rows = [ ...routing_table.querySelectorAll( "tr.routing-row" ) ];
-      const normal_rows = all_rows.filter( row => !row.classList.contains( "page-break-row" ) );
+      const all_rows = [...routing_table.querySelectorAll("tr.routing-row")];
+      const normal_rows = all_rows.filter(row => !row.classList.contains("page-break-row"));
 
       const outsource_indices = [];
-      normal_rows.forEach( ( row, idx ) => {
-        const work_type = row.querySelector( ".work-type" )?.value;
-        if ( work_type === "외주" ) {
-          outsource_indices.push( idx );
+      normal_rows.forEach((row, idx) => {
+        const work_type = row.querySelector(".work-type")?.value;
+        if (work_type === "외주") {
+          outsource_indices.push(idx);
         }
-      } );
+      });
 
-      normal_rows.forEach( ( row, idx ) => {
-        const work_type_select = row.querySelector( ".work-type" );
-        if ( !work_type_select ) return;
+      normal_rows.forEach((row, idx) => {
+        const work_type_select = row.querySelector(".work-type");
+        if (!work_type_select) return;
 
         const current_value = work_type_select.value;
         let can_select_outsource = false;
 
-        if ( outsource_indices.length === 0 ) {
+        if (outsource_indices.length === 0) {
           can_select_outsource = true;
         } else {
-          if ( outsource_indices.includes( idx ) ) {
+          if (outsource_indices.includes(idx)) {
             can_select_outsource = true;
           } else {
-            for ( const o_idx of outsource_indices ) {
-              if ( idx === o_idx - 1 || idx === o_idx + 1 ) {
+            for (const o_idx of outsource_indices) {
+              if (idx === o_idx - 1 || idx === o_idx + 1) {
                 can_select_outsource = true;
                 break;
               }
@@ -408,78 +629,78 @@
           }
         }
 
-        const has_outsource_option = [ ...work_type_select.options ].some( opt => opt.value === "외주" );
-        if ( !has_outsource_option ) {
-          const option = document.createElement( "option" );
+        const has_outsource_option = [...work_type_select.options].some(opt => opt.value === "외주");
+        if (!has_outsource_option) {
+          const option = document.createElement("option");
           option.value = "외주";
           option.textContent = "외주";
-          work_type_select.appendChild( option );
+          work_type_select.appendChild(option);
         }
 
-        if ( can_select_outsource ) {
+        if (can_select_outsource) {
           work_type_select.disabled = false;
         } else {
-          if ( current_value === "외주" ) {
+          if (current_value === "외주") {
             work_type_select.value = "사내";
           }
           work_type_select.disabled = true;
         }
-      } );
+      });
     }
 
-    routing_table.addEventListener( "change", ( e ) => {
-      if ( e.target.classList.contains( "work-type" ) ) {
+    routing_table.addEventListener("change", (e) => {
+      if (e.target.classList.contains("work-type")) {
         updateWorkTypeSelectability();
       }
-    } );
+    });
 
     updateWorkTypeSelectability();
 
-    const check_all = document.getElementById( "checkAll" );
-    if ( check_all ) {
-      check_all.addEventListener( "change", ( e ) => {
-        document.querySelectorAll( ".row-check" ).forEach( cb => cb.checked = e.target.checked );
-      } );
+    const check_all = document.getElementById("checkAll");
+    if (check_all) {
+      check_all.addEventListener("change", (e) => {
+        document.querySelectorAll(".row-check").forEach(cb => cb.checked = e.target.checked);
+      });
     }
 
-    document.addEventListener( "change", ( e ) => {
-      if ( e.target.classList.contains( "process-code" ) ) {
-        const row = e.target.closest( "tr" );
-        const selected = process_list.find( p => p.process_code === e.target.value );
-        const process_name_input = row.querySelector( ".process-name" );
-        if ( process_name_input ) {
+    document.addEventListener("change", (e) => {
+      if (e.target.classList.contains("process-code")) {
+        const row = e.target.closest("tr");
+        const selected = process_list.find(p => p.process_code === e.target.value);
+        const process_name_input = row.querySelector(".process-name");
+        if (process_name_input) {
           process_name_input.value = selected ? selected.process_name : "";
         }
       }
 
-      if ( e.target.classList.contains( "facility-code" ) ) {
-        const row = e.target.closest( "tr" );
-        const selected = facility_list.find( f => f.facility_code === e.target.value );
-        const facility_name_input = row.querySelector( ".facility-name" );
-        if ( facility_name_input ) {
+      if (e.target.classList.contains("facility-code")) {
+        const row = e.target.closest("tr");
+        const selected = facility_list.find(f => f.facility_code === e.target.value);
+        const facility_name_input = row.querySelector(".facility-name");
+        if (facility_name_input) {
           facility_name_input.value = selected ? selected.facility_name : "";
         }
       }
-    } );
+    });
 
-    const page_conversion = document.getElementById( "page_conversion" );
-    if ( page_conversion ) {
-      page_conversion.addEventListener( "click", () => {
-        const empty_row = routing_table.querySelector( ".empty-row" );
-        if ( empty_row ) empty_row.remove();
+    const page_conversion = document.getElementById("page_conversion");
+    if (page_conversion) {
+      page_conversion.addEventListener("click", () => {
+        const empty_row = routing_table.querySelector(".empty-row");
+        if (empty_row) empty_row.remove();
 
-        const all_rows = [ ...routing_table.querySelectorAll( "tr.routing-row" ) ];
-        const checked_rows = [ ...routing_table.querySelectorAll( ".row-check:checked" ) ];
+        const all_rows = [...routing_table.querySelectorAll("tr.routing-row")];
+        const checked_rows = [...routing_table.querySelectorAll(".row-check:checked")];
 
         let insert_after_row = null;
         let page_oper = 0;
 
-        if ( checked_rows.length > 0 ) {
-          insert_after_row = checked_rows[ checked_rows.length - 1 ].closest( "tr" );
-          page_oper = parseInt( insert_after_row.querySelector( ".oper-input" )?.value ) + 1;
-        } else if ( all_rows.length > 0 ) {
-          const last_row = all_rows[ all_rows.length - 1 ];
-          page_oper = parseInt( last_row.querySelector( ".oper-input" )?.value ) + 1;
+        if (checked_rows.length > 0) {
+          insert_after_row = checked_rows[checked_rows.length - 1].closest("tr");
+          page_oper = parseInt(insert_after_row.querySelector(".oper-input")?.value) + 1;
+        } else if (all_rows.length > 0) {
+          const last_row = all_rows[all_rows.length - 1];
+          page_oper = parseInt(last_row.querySelector(".oper-input")?.value) + 1;
         } else {
           page_oper = 1;
         }
@@ -540,108 +761,108 @@
           </tr>
         `;
 
-        if ( insert_after_row ) {
-          insert_after_row.insertAdjacentHTML( "afterend", page_row_html );
+        if (insert_after_row) {
+          insert_after_row.insertAdjacentHTML("afterend", page_row_html);
         } else {
-          routing_table.insertAdjacentHTML( "beforeend", page_row_html );
+          routing_table.insertAdjacentHTML("beforeend", page_row_html);
         }
-      } );
+      });
     }
 
-const btn_add_row = document.getElementById("btnAddRow");
-if (btn_add_row) {
-  btn_add_row.addEventListener("click", () => {
-    const empty_row = routing_table.querySelector(".empty-row");
-    if (empty_row) empty_row.remove();
+    const btn_add_row = document.getElementById("btnAddRow");
+    if (btn_add_row) {
+      btn_add_row.addEventListener("click", () => {
+        const empty_row = routing_table.querySelector(".empty-row");
+        if (empty_row) empty_row.remove();
 
-    const normal_rows = [
-      ...routing_table.querySelectorAll("tr.routing-row:not(.page-break-row)")
-    ];
-    const checked_normal_rows = normal_rows.filter(
-      row => row.querySelector(".row-check")?.checked
-    );
+        const normal_rows = [
+          ...routing_table.querySelectorAll("tr.routing-row:not(.page-break-row)")
+        ];
+        const checked_normal_rows = normal_rows.filter(
+          row => row.querySelector(".row-check")?.checked
+        );
 
-    let insert_after_row = null;
-    let new_oper = 10;
-    let oper_cell_html = "";
+        let insert_after_row = null;
+        let new_oper = 10;
+        let oper_cell_html = "";
 
-    /* ─────────────────────────────
-       1️⃣ 첫 행 추가
-    ───────────────────────────── */
-    if (normal_rows.length === 0) {
-      oper_cell_html = `
+        /* ─────────────────────────────
+           1️⃣ 첫 행 추가
+        ───────────────────────────── */
+        if (normal_rows.length === 0) {
+          oper_cell_html = `
        <select class="form-select form-select-sm oper-input" style="width:70px;">
         <option value="5">5</option>
         <option value="10" selected>10</option>
        </select>
 
       `;
-    }
-    /* ─────────────────────────────
-       2️⃣ 두 번째 행부터
-    ───────────────────────────── */
-    else {
-
-      // 
-      const firstRow = normal_rows[0];
-      const operSelect = firstRow?.querySelector(".oper-input");
-      if (operSelect) {
-        operSelect.disabled = true;
-      }
-      // 기준 행 (체크된 행 있으면 그 뒤, 없으면 마지막 행)
-      insert_after_row = checked_normal_rows.length
-        ? checked_normal_rows[checked_normal_rows.length - 1]
-        : normal_rows[normal_rows.length - 1];
-
-      // 첫 행 oper (5 or 10)
-      const first_oper = parseInt(
-        normal_rows[0].querySelector(".oper-input")?.value
-      ) || 10;
-
-      if (normal_rows.length === 1) {
-    new_oper = first_oper === 5 ? 10 : 20;
-  } else {
-    const last_oper = parseInt(
-      normal_rows[normal_rows.length - 1]
-        .querySelector(".oper-input")?.value
-    ) || 10;
-    new_oper = last_oper + 10;
-  }
-
-
-      // ⬇️ 뒤쪽 행들 +10 shift
-      let shift = false;
-      normal_rows.forEach(row => {
-        if (row === insert_after_row) {
-          shift = true;
-          return;
         }
-        if (shift) {
-          const oper_input = row.querySelector(".oper-input");
-          if (oper_input) {
-            oper_input.value = parseInt(oper_input.value) + 10;
+        /* ─────────────────────────────
+           2️⃣ 두 번째 행부터
+        ───────────────────────────── */
+        else {
+
+          // 
+          const firstRow = normal_rows[0];
+          const operSelect = firstRow?.querySelector(".oper-input");
+          if (operSelect) {
+            operSelect.disabled = true;
           }
-        }
-      });
+          // 기준 행 (체크된 행 있으면 그 뒤, 없으면 마지막 행)
+          insert_after_row = checked_normal_rows.length ?
+            checked_normal_rows[checked_normal_rows.length - 1] :
+            normal_rows[normal_rows.length - 1];
 
-      oper_cell_html = `
+          // 첫 행 oper (5 or 10)
+          const first_oper = parseInt(
+            normal_rows[0].querySelector(".oper-input")?.value
+          ) || 10;
+
+          if (normal_rows.length === 1) {
+            new_oper = first_oper === 5 ? 10 : 20;
+          } else {
+            const last_oper = parseInt(
+              normal_rows[normal_rows.length - 1]
+              .querySelector(".oper-input")?.value
+            ) || 10;
+            new_oper = last_oper + 10;
+          }
+
+
+          // ⬇️ 뒤쪽 행들 +10 shift
+          let shift = false;
+          normal_rows.forEach(row => {
+            if (row === insert_after_row) {
+              shift = true;
+              return;
+            }
+            if (shift) {
+              const oper_input = row.querySelector(".oper-input");
+              if (oper_input) {
+                oper_input.value = parseInt(oper_input.value) + 10;
+              }
+            }
+          });
+
+          oper_cell_html = `
         <input type="number"
                class="form-control form-control-sm oper-input"
                value="${new_oper}"
                style="width:60px;"
                disabled />
       `;
-    }
+        }
 
-    const process_options = process_list.map(p =>
-      `<option value="${p.process_code}">${p.process_code} / ${p.process_name}</option>`
-    ).join("");
+        const process_options = process_list.map(p =>
+          `<option value="${p.process_code}">${p.process_code} / ${p.process_name}</option>`
+        ).join("");
 
-    const facility_options = facility_list.map(f =>
-      `<option value="${f.facility_code}">${f.facility_code} / ${f.model}</option>`
-    ).join("");
+        const facility_options = facility_list.map(f =>
+          `<option value="${f.facility_code}">${f.facility_code} / ${f.model}</option>`
+        ).join("");
 
-    const new_row_html = `
+        const new_row_html = `
       <tr class="routing-row" data-oper="${new_oper}" data-id="">
         <td><input type="checkbox" class="row-check" /></td>
         <td>${oper_cell_html}</td>
@@ -706,38 +927,38 @@ if (btn_add_row) {
       </tr>
     `;
 
-    if (insert_after_row) {
-      insert_after_row.insertAdjacentHTML("afterend", new_row_html);
-    } else {
-      routing_table.insertAdjacentHTML("beforeend", new_row_html);
+        if (insert_after_row) {
+          insert_after_row.insertAdjacentHTML("afterend", new_row_html);
+        } else {
+          routing_table.insertAdjacentHTML("beforeend", new_row_html);
+        }
+
+
+        initAutocompleteAll({
+          processes: process_list,
+          facilities: facility_list,
+        });
+
+        updateWorkTypeSelectability();
+      });
     }
 
-    
-    initAutocompleteAll({
-      processes: process_list,
-      facilities: facility_list,
-    });
-
-    updateWorkTypeSelectability();
-  });
-}
-
-    const btn_delete_row = document.getElementById( "btnDeleteRow" );
-    if ( btn_delete_row ) {
-      btn_delete_row.addEventListener( "click", async () => {
-        const checked_rows = document.querySelectorAll( ".row-check:checked" );
-        if ( !checked_rows.length ) {
-          alert( "삭제할 항목을 선택하세요." );
+    const btn_delete_row = document.getElementById("btnDeleteRow");
+    if (btn_delete_row) {
+      btn_delete_row.addEventListener("click", async () => {
+        const checked_rows = document.querySelectorAll(".row-check:checked");
+        if (!checked_rows.length) {
+          alert("삭제할 항목을 선택하세요.");
           return;
         }
 
-        if ( !confirm( "선택한 항목을 삭제하시겠습니까?" ) ) return;
+        if (!confirm("선택한 항목을 삭제하시겠습니까?")) return;
 
-        checked_rows.forEach( cb => {
-          cb.closest( "tr" ).remove();
-        } );
+        checked_rows.forEach(cb => {
+          cb.closest("tr").remove();
+        });
 
-        if ( !routing_table.querySelector( "tr.routing-row" ) ) {
+        if (!routing_table.querySelector("tr.routing-row")) {
           routing_table.innerHTML = `
             <tr class="empty-row">
               <td colspan="10" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td>
@@ -746,59 +967,59 @@ if (btn_add_row) {
         }
 
         updateWorkTypeSelectability();
-      } );
+      });
     }
 
-    const btn_save = document.getElementById( "btnSave" );
-    if ( btn_save ) {
-      btn_save.addEventListener( "click", async () => {
-        const rows = routing_table.querySelectorAll( "tr.routing-row" );
+    const btn_save = document.getElementById("btnSave");
+    if (btn_save) {
+      btn_save.addEventListener("click", async () => {
+        const rows = routing_table.querySelectorAll("tr.routing-row");
         // if ( !rows.length ) {
         //   alert( "저장할 라우팅 정보가 없습니다." );
         //   return;
         // }
 
-        const app_by_user_id = document.getElementById( "appByUserId" )?.value;
-        const qa_app_by_user_id = document.getElementById( "qaAppByUserId" )?.value;
+        const app_by_user_id = document.getElementById("appByUserId")?.value;
+        const qa_app_by_user_id = document.getElementById("qaAppByUserId")?.value;
 
-        if ( !app_by_user_id || !qa_app_by_user_id ) {
-          alert( "App. By와 QA App. By는 필수 입력 항목입니다." );
+        if (!app_by_user_id || !qa_app_by_user_id) {
+          alert("App. By와 QA App. By는 필수 입력 항목입니다.");
           return;
         }
 
         let is_valid = true;
         let error_oper = "10";
 
-        rows.forEach( ( row ) => {
-          if ( row.classList.contains( "page-break-row" ) ) return;
+        rows.forEach((row) => {
+          if (row.classList.contains("page-break-row")) return;
 
-          const process_code = row.querySelector( ".process-code" )?.value;
-          const facility_code = row.querySelector( ".facility-code" )?.value;
+          const process_code = row.querySelector(".process-code")?.value;
+          const facility_code = row.querySelector(".facility-code")?.value;
 
-          if ( !process_code || !facility_code ) {
+          if (!process_code || !facility_code) {
             is_valid = false;
-            error_oper = row.querySelector( ".oper-input" )?.value || "10";
+            error_oper = row.querySelector(".oper-input")?.value || "10";
           }
-        } );
+        });
 
-        if ( !is_valid ) {
-          alert( `${error_oper}번 Oper의 공정코드와 설비코드를 모두 입력해주세요.` );
+        if (!is_valid) {
+          alert(`${error_oper}번 Oper의 공정코드와 설비코드를 모두 입력해주세요.`);
           return;
         }
 
         const routing_list_payload = [];
-        rows.forEach( row => {
-          const routing_seq = parseInt( row.querySelector( ".oper-input" )?.value ) || 0;
-          const process_code = row.querySelector( ".process-code" )?.value || null;
-          const facility_code = row.querySelector( ".facility-code" )?.value || null;
-          const std_time = parseFloat( row.querySelector( ".std-time" )?.value ) || 0;
-          const work_type = row.querySelector( ".work-type" )?.value || "사내";
-          const ic = row.querySelector( ".ic-input" )?.value || null;
-          const wc = row.querySelector( ".wc-input" )?.value || null;
-          const insp = row.querySelector( ".insp-input" )?.value || null;
-          const shop = row.querySelector( ".shop-input" )?.value || null;
+        rows.forEach(row => {
+          const routing_seq = parseInt(row.querySelector(".oper-input")?.value) || 0;
+          const process_code = row.querySelector(".process-code")?.value || null;
+          const facility_code = row.querySelector(".facility-code")?.value || null;
+          const std_time = parseFloat(row.querySelector(".std-time")?.value) || 0;
+          const work_type = row.querySelector(".work-type")?.value || "사내";
+          const ic = row.querySelector(".ic-input")?.value || null;
+          const wc = row.querySelector(".wc-input")?.value || null;
+          const insp = row.querySelector(".insp-input")?.value || null;
+          const shop = row.querySelector(".shop-input")?.value || null;
 
-          routing_list_payload.push( {
+          routing_list_payload.push({
             routing_seq,
             process_code,
             facility_code,
@@ -808,22 +1029,26 @@ if (btn_add_row) {
             wc,
             insp,
             shop
-          } );
-        } );
+          });
+        });
 
-        const ordery_type = document.getElementById( "orderyType" )?.value || null;
-        const tv = document.getElementById( "tv" )?.value || null;
-        const eff = document.getElementById( "eff" )?.value || null;
-        const bin = document.getElementById( "bin" )?.value || null;
-        const kit = document.getElementById( "kit" )?.value || null;
-        const customer_po = document.getElementById( "customerPo" )?.value || null;
-        const po_item = document.getElementById( "poItem" )?.value || null;
+        const ordery_type = document.getElementById("orderyType")?.value || null;
+        const tv = document.getElementById("tv")?.value || null;
+        const eff = document.getElementById("eff")?.value || null;
+        const bin = document.getElementById("bin")?.value || null;
+        const kit = document.getElementById("kit")?.value || null;
+        const customer_po = document.getElementById("customerPo")?.value || null;
+        const po_item = document.getElementById("poItem")?.value || null;
 
         try {
-          const res = await fetch( "/routings/save", {
+          const selected_rev = document.getElementById("revSelect")?.value || "__NEW__";
+
+          const res = await fetch("/routings/save", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify( {
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
               product_code: product_code,
               routing_list: routing_list_payload,
               app_by_user_id: app_by_user_id,
@@ -834,116 +1059,117 @@ if (btn_add_row) {
               bin,
               kit,
               customer_po,
-              po_item
-            } )
-          } );
+              po_item,
+              rev: selected_rev
+            })
+          });
 
           const result = await res.json();
-          if ( result.success ) {
-            alert( "저장되었습니다." );
+          if (result.success) {
+            alert("저장되었습니다.");
             window.location.reload();
           } else {
-            alert( "저장 실패: " + result.message );
+            alert("저장 실패: " + result.message);
           }
-        } catch ( err ) {
-          console.error( "저장 오류:", err );
-          alert( "저장 중 오류가 발생했습니다." );
+        } catch (err) {
+          console.error("저장 오류:", err);
+          alert("저장 중 오류가 발생했습니다.");
         }
-      } );
+      });
     }
-  } );
+  });
 </script>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", () => {
 
-  /* ===============================
-   * 1️⃣ 데이터 준비
-   * =============================== */
-  const users      = <%- JSON.stringify(user_list || []) %>;
-  const products   = <%- JSON.stringify(product_all || []) %>;
-  const processes  = <%- JSON.stringify(process_list || []) %>;
-  const facilities = <%- JSON.stringify(facility_list || []) %>;
+    /* ===============================
+     * 1️⃣ 데이터 준비
+     * =============================== */
+    const users = <%- JSON.stringify(user_list || []) %>;
+    const products = <%- JSON.stringify(product_all || []) %>;
+    const processes = <%- JSON.stringify(process_list || []) %>;
+    const facilities = <%- JSON.stringify(facility_list || []) %>;
 
-  /* ===============================
-   * 2️⃣ autocomplete 초기화
-   * =============================== */
-  initAutocompleteAll({
-    users,
-    products,
-    processes,
-    facilities
-  });
-
-  /* ===============================
-   * 3️⃣ 단일 autocomplete (App By / QA)
-   * =============================== */
-  function syncSingleAutocomplete(hiddenId, list, valueKey, labelFn) {
-    const hidden = document.getElementById(hiddenId);
-    if (!hidden || !hidden.value) return;
-
-    const wrapper = hidden.closest(".autocomplete-wrapper");
-    if (!wrapper) return;
-
-    const input = wrapper.querySelector(".autocomplete-input");
-    if (!input) return;
-
-    const item = list.find(
-      v => String(v[valueKey]) === String(hidden.value)
-    );
-
-    if (item) {
-      input.value = labelFn(item);
-    }
-  }
-
-  syncSingleAutocomplete(
-    "appByUserId",
-    users,
-    "user_id",
-    u => u.user_name
-  );
-
-  syncSingleAutocomplete(
-    "qaAppByUserId",
-    users,
-    "user_id",
-    u => u.user_name
-  );
-
-  /* ===============================
-   * 4️⃣ 라우팅 행 단위 공정 / 설비
-   * =============================== */
-  document
-    .querySelectorAll("#routingTable tr.routing-row")
-    .forEach(row => {
-
-      /* 공정 */
-      const processHidden = row.querySelector(".process-code");
-      const processInput  = row.querySelector(".process-code-input");
-
-      if (processHidden && processInput && processHidden.value) {
-        const p = processes.find(
-          x => String(x.process_code) === String(processHidden.value)
-        );
-        if (p) {
-          processInput.value = `${p.process_name}`;
-        }
-      }
-
-      /* 설비 */
-      const facilityHidden = row.querySelector(".facility-code");
-      const facilityInput  = row.querySelector(".facility-code-input");
-
-      if (facilityHidden && facilityInput && facilityHidden.value) {
-        const f = facilities.find(
-          x => String(x.facility_code) === String(facilityHidden.value)
-        );
-        if (f) {
-          facilityInput.value = `${f.model}`;
-        }
-      }
+    /* ===============================
+     * 2️⃣ autocomplete 초기화
+     * =============================== */
+    initAutocompleteAll({
+      users,
+      products,
+      processes,
+      facilities
     });
 
-});
+    /* ===============================
+     * 3️⃣ 단일 autocomplete (App By / QA)
+     * =============================== */
+    function syncSingleAutocomplete(hiddenId, list, valueKey, labelFn) {
+      const hidden = document.getElementById(hiddenId);
+      if (!hidden || !hidden.value) return;
+
+      const wrapper = hidden.closest(".autocomplete-wrapper");
+      if (!wrapper) return;
+
+      const input = wrapper.querySelector(".autocomplete-input");
+      if (!input) return;
+
+      const item = list.find(
+        v => String(v[valueKey]) === String(hidden.value)
+      );
+
+      if (item) {
+        input.value = labelFn(item);
+      }
+    }
+
+    syncSingleAutocomplete(
+      "appByUserId",
+      users,
+      "user_id",
+      u => u.user_name
+    );
+
+    syncSingleAutocomplete(
+      "qaAppByUserId",
+      users,
+      "user_id",
+      u => u.user_name
+    );
+
+    /* ===============================
+     * 4️⃣ 라우팅 행 단위 공정 / 설비
+     * =============================== */
+    document
+      .querySelectorAll("#routingTable tr.routing-row")
+      .forEach(row => {
+
+        /* 공정 */
+        const processHidden = row.querySelector(".process-code");
+        const processInput = row.querySelector(".process-code-input");
+
+        if (processHidden && processInput && processHidden.value) {
+          const p = processes.find(
+            x => String(x.process_code) === String(processHidden.value)
+          );
+          if (p) {
+            processInput.value = `${p.process_name}`;
+          }
+        }
+
+        /* 설비 */
+        const facilityHidden = row.querySelector(".facility-code");
+        const facilityInput = row.querySelector(".facility-code-input");
+
+        if (facilityHidden && facilityInput && facilityHidden.value) {
+          const f = facilities.find(
+            x => String(x.facility_code) === String(facilityHidden.value)
+          );
+          if (f) {
+            facilityInput.value = `${f.model}`;
+          }
+        }
+      });
+
+  });
 </script>

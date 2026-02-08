@@ -266,6 +266,8 @@ CREATE TABLE
     tb_product_routing (
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
         routing_seq INT UNSIGNED NOT NULL COMMENT '공정 순서',
+        rev VARCHAR(50) NOT NULL DEFAULT 'A' COMMENT 'Rev',
+        rev_used TINYINT (1) NOT NULL DEFAULT 0 COMMENT 'Rev 적용여부',
         process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
         facility_code VARCHAR(100) DEFAULT NULL COMMENT '설비 코드',
         labor INT NOT NULL DEFAULT 0 COMMENT '표준공수(분)',
@@ -283,7 +285,8 @@ CREATE TABLE
         po_item VARCHAR(510) DEFAULT NULL COMMENT 'po_item',
         ic VARCHAR(510) DEFAULT NULL COMMENT 'ic',
         wc VARCHAR(510) DEFAULT NULL COMMENT 'wc',
-        PRIMARY KEY (product_code, routing_seq)
+        PRIMARY KEY (product_code, rev, routing_seq),
+        INDEX idx_rev_used (product_code, rev_used)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '라우팅 정보 (제품-공정 연계)';
 
 -- ##############################################################################################################################
@@ -558,6 +561,8 @@ CREATE TABLE
     tb_assm_product_routing (
         product_code VARCHAR(100) NOT NULL COMMENT '제품 코드',
         routing_seq INT UNSIGNED NOT NULL COMMENT '공정 순서',
+        rev VARCHAR(50) NOT NULL DEFAULT 'A' COMMENT 'Rev',
+        rev_used TINYINT (1) NOT NULL DEFAULT 0 COMMENT 'Rev 적용여부',
         process_code VARCHAR(100) NOT NULL COMMENT '공정 코드',
         tool_code VARCHAR(100) DEFAULT NULL COMMENT '치공구 코드',
         labor INT NOT NULL DEFAULT 0 COMMENT '표준공수(분)',
@@ -575,7 +580,8 @@ CREATE TABLE
         po_item VARCHAR(510) DEFAULT NULL COMMENT 'po_item',
         ic VARCHAR(510) DEFAULT NULL COMMENT 'ic',
         wc VARCHAR(510) DEFAULT NULL COMMENT 'wc',
-        PRIMARY KEY (product_code, routing_seq)
+        PRIMARY KEY (product_code, rev, routing_seq),
+        INDEX idx_assm_rev_used (product_code, rev_used)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '조립 라우팅 정보 (제품-공정 연계)';
 
 -- 조립 수주 생산 실적

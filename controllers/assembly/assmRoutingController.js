@@ -15,6 +15,9 @@ export const getAllAssmRoutings = async (req, res) => {
   let user_list = [];
   let process_obj = {};
   let tool_obj = {};
+  let rev_list = [];
+  let rev_routing_obj = {};
+  let current_routing_rev = null;
 
   // 사용자 목록 조회
   user_list = (await db_query(`SELECT user_id, user_name FROM ${TABLE.TB_USER_INFO}`))[0];
@@ -42,20 +45,50 @@ export const getAllAssmRoutings = async (req, res) => {
         tool_obj[t.tool_code] = t;
       }
 
-      // 조립 라우팅 목록 조회
-      const [rows] = await db_query(
-        `SELECT * FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} WHERE product_code = ? ORDER BY routing_seq ASC`,
+      // Rev 목록 조회 (중복 제거)
+      const [revRows] = await db_query(
+        `SELECT DISTINCT rev FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} WHERE product_code = ? ORDER BY rev ASC`,
         [product_code]
       );
+      rev_list = revRows.map((r) => r.rev);
 
-      routing_list = rows.map((row) => ({
-        ...row,
-        process_name: process_obj[row.process_code]?.process_name || "",
-        tool_number: tool_obj[row.tool_code]?.tool_number || "",
-        tool_property: tool_obj[row.tool_code]?.property || "",
-        std_time: row.labor || 0,
-        work_type: row.work_type === "in" ? "사내" : row.work_type === "out" ? "외주" : row.work_type,
-      }));
+      // 현재 적용중인 Rev 조회 (rev_used = 1인 것 중 MAX)
+      const [[currentRevRow]] = await db_query(
+        `SELECT MAX(rev) as current_rev FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} WHERE product_code = ? AND rev_used = 1`,
+        [product_code]
+      );
+      current_routing_rev = currentRevRow?.current_rev || null;
+
+      // user_obj 생성 (user_id -> user_name 매핑)
+      const user_obj = {};
+      for (const u of user_list) {
+        user_obj[u.user_id] = u.user_name;
+      }
+
+      // 각 Rev별 라우팅 데이터 조회
+      for (const rev of rev_list) {
+        const [rows] = await db_query(
+          `SELECT * FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} WHERE product_code = ? AND rev = ? ORDER BY routing_seq ASC`,
+          [product_code, rev]
+        );
+        rev_routing_obj[rev] = rows.map((row) => ({
+          ...row,
+          process_name: process_obj[row.process_code]?.process_name || "",
+          tool_number: tool_obj[row.tool_code]?.tool_number || "",
+          tool_property: tool_obj[row.tool_code]?.property || "",
+          std_time: row.labor || 0,
+          work_type: row.work_type === "in" ? "사내" : row.work_type === "out" ? "외주" : row.work_type,
+          app_by_user_name: user_obj[row.app_by_user_id] || "",
+          qa_app_by_user_name: user_obj[row.qa_app_by_user_id] || "",
+        }));
+      }
+
+      // 현재 적용 Rev의 라우팅 목록을 기본으로 설정
+      if (current_routing_rev && rev_routing_obj[current_routing_rev]) {
+        routing_list = rev_routing_obj[current_routing_rev];
+      } else if (rev_list.length > 0) {
+        routing_list = rev_routing_obj[rev_list[0]] || [];
+      }
     }
   }
 
@@ -67,6 +100,9 @@ export const getAllAssmRoutings = async (req, res) => {
     process_list: process_list,
     tool_list: tool_list,
     user_list: user_list,
+    rev_list: rev_list,
+    rev_routing_obj: rev_routing_obj,
+    current_routing_rev: current_routing_rev,
   });
 };
 
@@ -97,6 +133,7 @@ export const saveAssmRoutingRows = async (req, res) => {
     kit,
     customer_po,
     po_item,
+    rev,
   } = req.body;
 
   if (!product_code || !Array.isArray(routing_list)) {
@@ -112,10 +149,36 @@ export const saveAssmRoutingRows = async (req, res) => {
   try {
     await connection.beginTransaction();
 
-    // 기존 조립 라우팅 삭제
-    await connection.query(`DELETE FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} WHERE product_code = ?`, [product_code]);
+    let targetRev = rev;
 
-    // 라우팅 데이터 삽입
+    // 신규인 경우 마지막 Rev에서 알파벳 +1
+    if (rev === "__NEW__") {
+      const [[lastRevRow]] = await connection.query(
+        `SELECT MAX(rev) as last_rev FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} WHERE product_code = ?`,
+        [product_code]
+      );
+      const lastRev = lastRevRow?.last_rev || null;
+
+      if (!lastRev) {
+        targetRev = "A";
+      } else {
+        // 마지막 알파벳에서 +1 (A -> B, Z -> AA 등)
+        targetRev = getNextRev(lastRev);
+      }
+    }
+
+    // 기존 같은 Rev 조립 라우팅 삭제
+    await connection.query(`DELETE FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} WHERE product_code = ? AND rev = ?`, [
+      product_code,
+      targetRev,
+    ]);
+
+    // 모든 라우팅의 rev_used를 0으로 설정
+    await connection.query(`UPDATE ${TABLE.TB_ASSM_PRODUCT_ROUTING} SET rev_used = 0 WHERE product_code = ?`, [
+      product_code,
+    ]);
+
+    // 라우팅 데이터 삽입 (현재 저장하는 Rev만 rev_used = 1)
     for (const item of routing_list) {
       // work_type 변환: '사내' -> 'in', '외주' -> 'out'
       let workType = item.work_type;
@@ -124,12 +187,14 @@ export const saveAssmRoutingRows = async (req, res) => {
 
       await connection.query(
         `INSERT INTO ${TABLE.TB_ASSM_PRODUCT_ROUTING} 
-          (product_code, routing_seq, process_code, tool_code, labor, work_type, app_by_user_id, qa_app_by_user_id, ordery_type, tv, eff, bin, kit, 
+          (product_code, routing_seq, rev, rev_used, process_code, tool_code, labor, work_type, app_by_user_id, qa_app_by_user_id, ordery_type, tv, eff, bin, kit, 
           customer_po, po_item, ic, wc, created_user_id, insp, shop)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           product_code,
           item.routing_seq,
+          targetRev,
+          1, // 현재 저장하는 Rev만 rev_used = 1
           item.process_code || null,
           item.tool_code || null,
           item.std_time || 0,
@@ -156,7 +221,8 @@ export const saveAssmRoutingRows = async (req, res) => {
 
     return res.json({
       success: true,
-      message: "조립 라우팅 저장이 완료되었습니다.",
+      message: `조립 라우팅 저장이 완료되었습니다. (Rev: ${targetRev})`,
+      rev: targetRev,
     });
   } catch (error) {
     await connection.rollback();
@@ -169,6 +235,29 @@ export const saveAssmRoutingRows = async (req, res) => {
     connection.release();
   }
 };
+
+/** 알파벳 Rev 증가 함수 (A -> B, Z -> AA 등) */
+function getNextRev(rev) {
+  if (!rev) return "A";
+
+  const chars = rev.split("");
+  let carry = true;
+
+  for (let i = chars.length - 1; i >= 0 && carry; i--) {
+    if (chars[i] === "Z") {
+      chars[i] = "A";
+    } else {
+      chars[i] = String.fromCharCode(chars[i].charCodeAt(0) + 1);
+      carry = false;
+    }
+  }
+
+  if (carry) {
+    chars.unshift("A");
+  }
+
+  return chars.join("");
+}
 
 /** ⚙ 조립 공정목록 조회 (AJAX 콤보박스용) */
 export const getAssmProcessList = async (req, res) => {
