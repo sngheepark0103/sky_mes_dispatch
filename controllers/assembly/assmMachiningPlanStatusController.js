@@ -334,7 +334,7 @@ export const renderAssmProcessStatusPage = async (req, res) => {
     LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
       ON pp.worker_user_id_3 = u3.user_id
     LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS ptr
-      ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq
+      ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq AND ptr.rev_used = 1
   `;
   const params = [process_code];
 

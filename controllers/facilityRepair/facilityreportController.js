@@ -9,7 +9,6 @@ import { logError } from "../../utils/errorLogger.js";
 ========================================================= */
 export const renderFacilityreportPage = async (req, res) => {
   try {
-
     /* =========================================================
        1️⃣ 설비 카드 목록 + 현재 진행중 공정
     ========================================================= */
@@ -39,6 +38,7 @@ export const renderFacilityreportPage = async (req, res) => {
         inner join tb_product_routing d -- 설비코드 가져오기 위한 라우팅정보 테이블
         on b.product_code = d.product_code
         and a.process_code = d.process_code
+        and d.rev_used = 1
         inner join tb_facility e
         on d.facility_code = e.facility_code -- 일시정지 사유 가져오기
         LEFT JOIN (
@@ -62,20 +62,18 @@ export const renderFacilityreportPage = async (req, res) => {
         and start_dt != 'null'
     `);
 
-     const [facility_list] = await db_query(`
+    const [facility_list] = await db_query(`
       select 
         facility_code,
         facility_name
       from tb_facility where facility_code != 'N/A'
     `);
 
-
     res.render("pages/설비관리/설비가동현황", {
       title: "설비가동현황",
       rows,
-      facility_list
+      facility_list,
     });
-
   } catch (err) {
     await logError({
       message: "설비가동현황 오류: " + (err?.message ?? String(err)),
@@ -89,18 +87,16 @@ export const renderFacilityreportPage = async (req, res) => {
   }
 };
 
-
-
 export const getFacilityDetail = async (req, res) => {
   try {
-    
     const { order_id } = req.body;
     const { facility_code } = req.body;
     if (!order_id) {
       return res.status(400).json({ success: false, message: "order_id 누락" });
     }
 
-    const [rows] = await db_query(`
+    const [rows] = await db_query(
+      `
       SELECT
         a.state_code,
         a.order_id,
@@ -127,6 +123,7 @@ export const getFacilityDetail = async (req, res) => {
       INNER JOIN tb_product_routing d
         ON b.product_code = d.product_code
        AND a.process_code = d.process_code
+       AND d.rev_used = 1
       LEFT JOIN (
         SELECT ph1.*
         FROM tb_pause_history ph1
@@ -144,10 +141,11 @@ export const getFacilityDetail = async (req, res) => {
       WHERE a.order_id = ?
       and d.facility_code = ?
       ORDER BY a.routing_seq
-    `, [order_id, facility_code]);
+    `,
+      [order_id, facility_code]
+    );
 
     res.json({ success: true, rows });
-
   } catch (err) {
     await logError({
       message: "설비가동현황 상세 정보 오류: " + (err?.message ?? String(err)),
@@ -160,5 +158,3 @@ export const getFacilityDetail = async (req, res) => {
     res.status(500).json({ success: false });
   }
 };
-
-

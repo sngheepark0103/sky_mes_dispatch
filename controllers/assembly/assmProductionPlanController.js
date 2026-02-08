@@ -87,12 +87,12 @@ export const renderAssmPlanPage = async (req, res) => {
   } catch (err) {
     console.error("조립생산지시 목록 조회 오류:", err);
     await logError({
-            message: "조립 생산지시 목록 조회 오류: " + (err?.message ?? String(err)),
-            url: req.originalUrl,
-            userName: req.user?.name || req.user?.username || null,
-            ip: req.ip,
-            queryText: queryText,
-            stack: err.stack,
+      message: "조립 생산지시 목록 조회 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: queryText,
+      stack: err.stack,
     });
     return res.status(500).send(`<script>alert('조회 중 오류가 발생했습니다.'); history.back();</script>`);
   }
@@ -164,6 +164,7 @@ export const registerAssmMachiningPlans = async (req, res) => {
         JOIN ${TABLE.TB_ASSM_ORDER} o ON pr.product_code = o.product_code
         WHERE o.id = ?
           AND pr.work_type != '페이지전환'
+          AND pr.rev_used = 1
         ORDER BY pr.routing_seq ASC`,
         [userId, order_id]
       );
@@ -178,12 +179,12 @@ export const registerAssmMachiningPlans = async (req, res) => {
     connection.release();
     console.error("조립 생산지시 등록 오류:", err);
     await logError({
-            message: "조립 생산지시 등록 오류: " + (err?.message ?? String(err)),
-            url: req.originalUrl,
-            userName: req.user?.name || req.user?.username || null,
-            ip: req.ip,
-            queryText: queryText,
-            stack: err.stack,
+      message: "조립 생산지시 등록 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: queryText,
+      stack: err.stack,
     });
     return res.status(500).json({ success: false, message: "조립 생산지시 등록 중 오류가 발생했습니다." });
   }
@@ -193,48 +194,48 @@ export const registerAssmMachiningPlans = async (req, res) => {
    조립 생산지시 취소
 ============================================================ */
 export const cancelAssmMachiningPlans = async (req, res) => {
-    const connection = await pool.getConnection();
-    let queryText = "";
+  const connection = await pool.getConnection();
+  let queryText = "";
 
-    try {
-        const { order_ids } = req.body;
+  try {
+    const { order_ids } = req.body;
 
-        if ( !order_ids || !Array.isArray(order_ids) || order_ids.length === 0 ) {
-            connection.release();
-            return res.status(400).json({ success: false, message: "취소할 항목이 없습니다." });
-        }
+    if (!order_ids || !Array.isArray(order_ids) || order_ids.length === 0) {
+      connection.release();
+      return res.status(400).json({ success: false, message: "취소할 항목이 없습니다." });
+    }
 
-        await connection.beginTransaction();
+    await connection.beginTransaction();
 
-        const user_id = req?.user?.id ?? "system";
+    const user_id = req?.user?.id ?? "system";
 
-        for ( const order_id of order_ids ) {
-            queryText = `CANCEL ASSM order_id=${order_id}`;
+    for (const order_id of order_ids) {
+      queryText = `CANCEL ASSM order_id=${order_id}`;
 
-            const [[order_info]] = await connection.query(
-                `SELECT id, order_state_code
+      const [[order_info]] = await connection.query(
+        `SELECT id, order_state_code
                  FROM ${TABLE.TB_ASSM_ORDER}
                  WHERE id = ?
                    AND order_state_code != ${STATE.삭제}`,
-                [order_id]
-            );
+        [order_id]
+      );
 
-            if ( !order_info ) {
-                continue;
-            }
+      if (!order_info) {
+        continue;
+      }
 
-            if ( order_info.order_state_code !== STATE.생산_지시등록 ) {
-                throw new Error("생산지시 상태(200)인 항목만 취소할 수 있습니다.");
-            }
+      if (order_info.order_state_code !== STATE.생산_지시등록) {
+        throw new Error("생산지시 상태(200)인 항목만 취소할 수 있습니다.");
+      }
 
-            await connection.query(
-                `DELETE FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
+      await connection.query(
+        `DELETE FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
                  WHERE order_id = ?`,
-                [order_id]
-            );
+        [order_id]
+      );
 
-            await connection.query(
-                `UPDATE ${TABLE.TB_ASSM_ORDER}
+      await connection.query(
+        `UPDATE ${TABLE.TB_ASSM_ORDER}
                  SET
                    order_state_code = ?,
                    instruction_dt = NULL,
@@ -242,41 +243,40 @@ export const cancelAssmMachiningPlans = async (req, res) => {
                    updated_at = NOW(),
                    updated_user_id = ?
                  WHERE id = ?`,
-                [STATE.일반수주_등록, user_id, order_id]
-            );
+        [STATE.일반수주_등록, user_id, order_id]
+      );
 
-            await connection.query(
-                `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
+      await connection.query(
+        `INSERT INTO ${TABLE.TB_ASSM_ORDER_STATE_HISTORY}
                    (order_id, order_state_code, remark, created_user_id)
                  VALUES (?, ?, ?, ?)`,
-                [order_id, STATE.일반수주_등록, "조립 생산지시 취소", user_id]
-            );
-        }
-
-        await connection.commit();
-        connection.release();
-
-        return res.json({ success: true, message: "조립 생산지시 취소가 완료되었습니다." });
-    } catch (err) {
-        await connection.rollback();
-        connection.release();
-
-        await logError({
-            message: "조립 생산지시 취소 오류: " + (err?.message ?? String(err)),
-            url: req.originalUrl,
-            userName: req.user?.name || req.user?.username || null,
-            ip: req.ip,
-            queryText: queryText,
-            stack: err.stack,
-        });
-
-        return res.status(500).json({
-            success: false,
-            message: err?.message || "조립 생산지시 취소 중 오류가 발생했습니다."
-        });
+        [order_id, STATE.일반수주_등록, "조립 생산지시 취소", user_id]
+      );
     }
-};
 
+    await connection.commit();
+    connection.release();
+
+    return res.json({ success: true, message: "조립 생산지시 취소가 완료되었습니다." });
+  } catch (err) {
+    await connection.rollback();
+    connection.release();
+
+    await logError({
+      message: "조립 생산지시 취소 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      queryText: queryText,
+      stack: err.stack,
+    });
+
+    return res.status(500).json({
+      success: false,
+      message: err?.message || "조립 생산지시 취소 중 오류가 발생했습니다.",
+    });
+  }
+};
 
 /* ============================================================
    📌 조립 긴급도 업데이트

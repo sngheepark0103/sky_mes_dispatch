@@ -8,7 +8,7 @@ export const getAllAssmProducts = async (req, res) => {
 
   let query = `SELECT t1.*, t2.routing_seq, c.customer_name AS vendor_name
     FROM ${TABLE.TB_ASSM_PRODUCT} AS t1
-      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS t2 ON t1.product_code = t2.product_code
+      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS t2 ON t1.product_code = t2.product_code AND t2.rev_used = 1
       LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS c ON t1.customer_code = c.customer_code
     WHERE 1=1`;
   const params = [];
@@ -39,16 +39,16 @@ export const getAllAssmProducts = async (req, res) => {
 
 /** 📝 조립 제품 등록 페이지 렌더링 */
 export const renderAssmProductInsert = async (req, res) => {
-    const [warehouses] = await db_query(`SELECT * FROM ${TABLE.TB_WAREHOUSE}`);
-    const [vendors] = await db_query(
-        `SELECT customer_code, customer_name AS vendor_name
+  const [warehouses] = await db_query(`SELECT * FROM ${TABLE.TB_WAREHOUSE}`);
+  const [vendors] = await db_query(
+    `SELECT customer_code, customer_name AS vendor_name
          FROM ${TABLE.TB_CUSTOMER_INFO}
          WHERE customer_type = '${CUSTOMER_TYPE.외주}'
          ORDER BY customer_name`
-    );
+  );
 
-    const [all_drawings] = await db_query(
-        `SELECT
+  const [all_drawings] = await db_query(
+    `SELECT
             id,
             drawing_code,
             drawing_type,
@@ -60,118 +60,100 @@ export const renderAssmProductInsert = async (req, res) => {
             file_path
          FROM ${TABLE.TB_DRAWINGS}
          ORDER BY drawing_code ASC, id ASC`
-    );
+  );
 
-    return res.render( "pages/기준정보/조립제품정보_INS", {
-        title: "기준정보 - 조립 제품등록",
-        warehouses,
-        vendors,
-        all_drawings,
-    } );
+  return res.render("pages/기준정보/조립제품정보_INS", {
+    title: "기준정보 - 조립 제품등록",
+    warehouses,
+    vendors,
+    all_drawings,
+  });
 };
-
 
 /** 🆕 조립 제품 등록 처리 */
 export const insertAssmProduct = async (req, res) => {
-    try {
-        const {
-            product_code,
-            product_name,
-            project_name,
-            remark,
-            cost,
-            customer_code,
-            outsource_price,
-        } = req.body;
+  try {
+    const { product_code, product_name, project_name, remark, cost, customer_code, outsource_price } = req.body;
 
-        let {drawing_ids, drawing_remarks} = req.body;
+    let { drawing_ids, drawing_remarks } = req.body;
 
-        if (!product_code || !product_name || !cost) {
-            return res.send(`<script>alert('필수 입력 항목이 누락되었습니다.'); history.back();</script>`);
-        }
+    if (!product_code || !product_name || !cost) {
+      return res.send(`<script>alert('필수 입력 항목이 누락되었습니다.'); history.back();</script>`);
+    }
 
-        await db_query(
-            `
+    await db_query(
+      `
             INSERT INTO ${TABLE.TB_ASSM_PRODUCT}
                 (product_code, product_name, project_name, remark, created_user_id, cost, customer_code, outsource_price)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             `,
-            [
-                product_code,
-                product_name,
-                project_name,
-                remark || "",
-                req?.user?.id ?? "system",
-                cost,
-                customer_code || null,
-                outsource_price || 0,
-            ]
-        );
+      [
+        product_code,
+        product_name,
+        project_name,
+        remark || "",
+        req?.user?.id ?? "system",
+        cost,
+        customer_code || null,
+        outsource_price || 0,
+      ]
+    );
 
-        if (drawing_ids) {
-            const drawing_id_array = Array.isArray(drawing_ids) ? drawing_ids : [drawing_ids];
-            const drawing_remark_array = Array.isArray(drawing_remarks) ? drawing_remarks : [drawing_remarks];
+    if (drawing_ids) {
+      const drawing_id_array = Array.isArray(drawing_ids) ? drawing_ids : [drawing_ids];
+      const drawing_remark_array = Array.isArray(drawing_remarks) ? drawing_remarks : [drawing_remarks];
 
-            for ( let i = 0; i < drawing_id_array.length; i++ ) {
-                if ( drawing_id_array[i] ) {
-                    await db_query(
-                        `
+      for (let i = 0; i < drawing_id_array.length; i++) {
+        if (drawing_id_array[i]) {
+          await db_query(
+            `
                         INSERT INTO ${TABLE.TB_ASSM_PRODUCT_DRAWING}
                             (product_code, drawing_id, remark, created_user_id)
                         VALUES ( ?, ?, ?, ? )
                         `,
-                        [
-                            product_code,
-                            drawing_id_array[i],
-                            drawing_remark_array[i] || "",
-                            req?.user?.id ?? "system",
-                        ]
-                    );
-                }
-            }
+            [product_code, drawing_id_array[i], drawing_remark_array[i] || "", req?.user?.id ?? "system"]
+          );
         }
+      }
+    }
 
-        return res.send(`
+    return res.send(`
             <script>
                 alert('✅ 조립 제품이 등록되었습니다.');
                 window.location.href='/assm-products';
             </script>
-        ` );
-    } catch ( err ) {
-        await logError( {
-            message: "조립 제품 등록 오류: " + (err?.message ?? String(err)),
-            url: req.originalUrl,
-            userName: req.user?.name || req.user?.username || null,
-            ip: req.ip,
-            stack: err.stack,
-        } );
-        return res.send(`<script>alert('조립 제품 등록 중 오류가 발생했습니다.'); history.back();</script>`);
-    }
+        `);
+  } catch (err) {
+    await logError({
+      message: "조립 제품 등록 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      stack: err.stack,
+    });
+    return res.send(`<script>alert('조립 제품 등록 중 오류가 발생했습니다.'); history.back();</script>`);
+  }
 };
-
 
 /** ✏️ 조립 제품 수정 페이지 */
 export const renderAssmProductUpdate = async (req, res) => {
-    const {product_id} = req.params;
+  const { product_id } = req.params;
 
-    const [rows] = await db_query(
-        `SELECT * FROM ${TABLE.TB_ASSM_PRODUCT} WHERE id = ?`,
-        [product_id]
-    );
+  const [rows] = await db_query(`SELECT * FROM ${TABLE.TB_ASSM_PRODUCT} WHERE id = ?`, [product_id]);
 
-    if (rows.length === 0) {
-        return res.status(404).send(`<script>alert('해당 조립 제품 정보를 찾을 수 없습니다.'); history.back();</script>`);
-    }
+  if (rows.length === 0) {
+    return res.status(404).send(`<script>alert('해당 조립 제품 정보를 찾을 수 없습니다.'); history.back();</script>`);
+  }
 
-    const [vendors] = await db_query(
-        `SELECT customer_code, customer_name AS vendor_name
+  const [vendors] = await db_query(
+    `SELECT customer_code, customer_name AS vendor_name
          FROM ${TABLE.TB_CUSTOMER_INFO}
          WHERE customer_type = '${CUSTOMER_TYPE.외주}'
          ORDER BY customer_name`
-    );
+  );
 
-    const [all_drawings] = await db_query(
-        `SELECT
+  const [all_drawings] = await db_query(
+    `SELECT
             id,
             drawing_code,
             drawing_type,
@@ -183,12 +165,12 @@ export const renderAssmProductUpdate = async (req, res) => {
             file_path
          FROM ${TABLE.TB_DRAWINGS}
          ORDER BY drawing_code ASC, id ASC`
-    );
+  );
 
-    const product = rows[0];
+  const product = rows[0];
 
-    const [linked_drawings] = await db_query(
-        `SELECT
+  const [linked_drawings] = await db_query(
+    `SELECT
             pd.id AS pivot_id,
             pd.remark AS pivot_remark,
             d.*
@@ -196,150 +178,125 @@ export const renderAssmProductUpdate = async (req, res) => {
          JOIN ${TABLE.TB_DRAWINGS} d ON pd.drawing_id = d.id
          WHERE pd.product_code = ?
          ORDER BY pd.id ASC`,
-        [product.product_code]
-    );
+    [product.product_code]
+  );
 
-    return res.render( "pages/기준정보/조립제품정보_UPD", {
-        title: "기준정보 - 조립 제품수정",
-        product,
-        vendors,
-        all_drawings,
-        linked_drawings,
-    });
+  return res.render("pages/기준정보/조립제품정보_UPD", {
+    title: "기준정보 - 조립 제품수정",
+    product,
+    vendors,
+    all_drawings,
+    linked_drawings,
+  });
 };
-
 
 /** ✏️ 조립 제품 수정 처리 */
 export const updateAssmProduct = async (req, res) => {
-    try {
-        const {product_id} = req.params;
+  try {
+    const { product_id } = req.params;
 
-        const {
-            product_name,
-            project_name,
-            remark,
-            cost,
-            customer_code,
-            outsource_price,
-        } = req.body;
+    const { product_name, project_name, remark, cost, customer_code, outsource_price } = req.body;
 
-        let {drawing_ids, drawing_remarks} = req.body;
+    let { drawing_ids, drawing_remarks } = req.body;
 
-        await db_query(
-            `
+    await db_query(
+      `
             UPDATE ${TABLE.TB_ASSM_PRODUCT}
             SET product_name=?, project_name=?, remark=?, updated_user_id=?, cost=?, customer_code=?, outsource_price=?
             WHERE id=?
             `,
-            [
-                product_name,
-                project_name,
-                remark || "",
-                req?.user?.id ?? "system",
-                cost,
-                customer_code || null,
-                outsource_price || 0,
-                product_id,
-            ]
-        );
+      [
+        product_name,
+        project_name,
+        remark || "",
+        req?.user?.id ?? "system",
+        cost,
+        customer_code || null,
+        outsource_price || 0,
+        product_id,
+      ]
+    );
 
-        const [product_rows] = await db_query(
-            `SELECT product_code FROM ${TABLE.TB_ASSM_PRODUCT} WHERE id = ?`,
-            [product_id]
-        );
+    const [product_rows] = await db_query(`SELECT product_code FROM ${TABLE.TB_ASSM_PRODUCT} WHERE id = ?`, [
+      product_id,
+    ]);
 
-        const product_code = product_rows.length > 0 ? product_rows[0].product_code : null;
+    const product_code = product_rows.length > 0 ? product_rows[0].product_code : null;
 
-        if (product_code) {
-            const drawing_id_array = drawing_ids
-                ? ( Array.isArray(drawing_ids) ? drawing_ids : [drawing_ids])
-                : [];
+    if (product_code) {
+      const drawing_id_array = drawing_ids ? (Array.isArray(drawing_ids) ? drawing_ids : [drawing_ids]) : [];
 
-            const drawing_remark_array = drawing_remarks
-                ? ( Array.isArray(drawing_remarks) ? drawing_remarks : [drawing_remarks])
-                : [];
+      const drawing_remark_array = drawing_remarks
+        ? Array.isArray(drawing_remarks)
+          ? drawing_remarks
+          : [drawing_remarks]
+        : [];
 
-            await db_query(
-                `DELETE FROM ${TABLE.TB_ASSM_PRODUCT_DRAWING} WHERE product_code = ?`,
-                [product_code]
-            );
+      await db_query(`DELETE FROM ${TABLE.TB_ASSM_PRODUCT_DRAWING} WHERE product_code = ?`, [product_code]);
 
-            for (let i = 0; i < drawing_id_array.length; i++) {
-                if (drawing_id_array[i]) {
-                    await db_query(
-                        `
+      for (let i = 0; i < drawing_id_array.length; i++) {
+        if (drawing_id_array[i]) {
+          await db_query(
+            `
                         INSERT INTO ${TABLE.TB_ASSM_PRODUCT_DRAWING}
                             (product_code, drawing_id, remark, created_user_id)
                         VALUES ( ?, ?, ?, ? )
                         `,
-                        [
-                            product_code,
-                            drawing_id_array[i],
-                            drawing_remark_array[i] || "",
-                            req?.user?.id ?? "system",
-                        ]
-                    );
-                }
-            }
+            [product_code, drawing_id_array[i], drawing_remark_array[i] || "", req?.user?.id ?? "system"]
+          );
         }
+      }
+    }
 
-        return res.send(`
+    return res.send(`
             <script>
                 alert('✅ 수정 완료');
                 window.location.href='/assm-products';
             </script>
         `);
-    } catch (err) {
-        await logError( {
-            message: "조립 제품 수정 오류: " + (err?.message ?? String(err)),
-            url: req.originalUrl,
-            userName: req.user?.name || req.user?.username || null,
-            ip: req.ip,
-            stack: err.stack,
-        });
-        return res.send(`<script>alert('조립 제품 수정 중 오류가 발생했습니다.'); history.back();</script>`);
-    }
+  } catch (err) {
+    await logError({
+      message: "조립 제품 수정 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      stack: err.stack,
+    });
+    return res.send(`<script>alert('조립 제품 수정 중 오류가 발생했습니다.'); history.back();</script>`);
+  }
 };
-
 
 /** 🗑 조립 제품 삭제 */
 export const batchDeleteAssmProducts = async (req, res) => {
-    try {
-        const ids = req.body.delete_ids || [];
-        const id_array = Array.isArray( ids ) ? ids : [ ids ];
+  try {
+    const ids = req.body.delete_ids || [];
+    const id_array = Array.isArray(ids) ? ids : [ids];
 
-        if (id_array.length > 0) {
-            const [products] = await db_query(
-                `SELECT product_code FROM ${TABLE.TB_ASSM_PRODUCT} WHERE id IN (?)`,
-                [id_array]
-            );
+    if (id_array.length > 0) {
+      const [products] = await db_query(`SELECT product_code FROM ${TABLE.TB_ASSM_PRODUCT} WHERE id IN (?)`, [
+        id_array,
+      ]);
 
-            const product_code_array = products.map(p => p.product_code);
+      const product_code_array = products.map((p) => p.product_code);
 
-            if (product_code_array.length > 0) {
-                await db_query(
-                    `DELETE FROM ${TABLE.TB_ASSM_PRODUCT_DRAWING} WHERE product_code IN (?)`,
-                    [product_code_array]
-                );
-            }
+      if (product_code_array.length > 0) {
+        await db_query(`DELETE FROM ${TABLE.TB_ASSM_PRODUCT_DRAWING} WHERE product_code IN (?)`, [product_code_array]);
+      }
 
-            await db_query(
-                `DELETE FROM ${TABLE.TB_ASSM_PRODUCT} WHERE id IN (?)`,
-                [id_array]
-            );
-        }
-
-        return res.send(
-            `<script>alert('선택된 조립 제품이 삭제되었습니다.'); window.location.href='/assm-products';</script>`
-        );
-    } catch (err) {
-        await logError( {
-            message: "조립 제품 삭제 오류: " + (err?.message ?? String(err)),
-            url: req.originalUrl,
-            userName: req.user?.name || req.user?.username || null,
-            ip: req.ip,
-            stack: err.stack,
-        });
-        return res.send(`<script>alert('조립 제품 삭제 중 오류가 발생했습니다.'); history.back();</script>`);
+      await db_query(`DELETE FROM ${TABLE.TB_ASSM_PRODUCT} WHERE id IN (?)`, [id_array]);
     }
+
+    return res.send(
+      `<script>alert('선택된 조립 제품이 삭제되었습니다.'); window.location.href='/assm-products';</script>`
+    );
+  } catch (err) {
+    await logError({
+      message: "조립 제품 삭제 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      stack: err.stack,
+    });
+    return res.send(`<script>alert('조립 제품 삭제 중 오류가 발생했습니다.'); history.back();</script>`);
+  }
 };

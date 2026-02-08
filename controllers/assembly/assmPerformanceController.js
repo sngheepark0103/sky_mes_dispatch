@@ -81,7 +81,7 @@ export const searchAssmByOrderId = async (req, res) => {
               u3.user_name AS worker_user_name_3
        FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
        LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
-       LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON r.product_code = ? AND r.routing_seq = pp.routing_seq
+       LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON r.product_code = ? AND r.routing_seq = pp.routing_seq AND r.rev_used = 1
        LEFT JOIN ${TABLE.TB_TOOL} t ON r.tool_code = t.tool_code
        LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON pp.worker_user_id_1 = u1.user_id
        LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON pp.worker_user_id_2 = u2.user_id
@@ -177,7 +177,7 @@ export const searchAssmByOrderIdAndRoutingSeq = async (req, res) => {
               u3.user_name AS worker_user_name_3
        FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
        LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
-       LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON r.product_code = ? AND r.routing_seq = pp.routing_seq
+       LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON r.product_code = ? AND r.routing_seq = pp.routing_seq AND r.rev_used = 1
        LEFT JOIN ${TABLE.TB_TOOL} t ON r.tool_code = t.tool_code
        LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON pp.worker_user_id_1 = u1.user_id
        LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON pp.worker_user_id_2 = u2.user_id
@@ -968,12 +968,12 @@ export const getAssmWorkPlanStatus = async (req, res) => {
         r.tool_code,
         r.labor,
         t.tool_number,
-        (SELECT MAX(r2.routing_seq) FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} r2 WHERE r2.product_code = o.product_code) AS max_routing_seq
+        (SELECT MAX(r2.routing_seq) FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} r2 WHERE r2.product_code = o.product_code AND r2.rev_used = 1) AS max_routing_seq
       FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
       INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
       LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
-      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON r.product_code = o.product_code AND r.routing_seq = pp.routing_seq
+      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON r.product_code = o.product_code AND r.routing_seq = pp.routing_seq AND r.rev_used = 1
       LEFT JOIN ${TABLE.TB_TOOL} t ON r.tool_code = t.tool_code
       WHERE ${whereConditions}
         AND o.order_state_code >= ${STATE.생산_지시등록}
@@ -1008,7 +1008,7 @@ export const getAssmWorkPlanStatus = async (req, res) => {
         `SELECT r.routing_seq, r.labor
          FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING} r
          INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON r.product_code = o.product_code
-         WHERE o.id = ?
+         WHERE o.id = ? AND r.rev_used = 1
          ORDER BY r.routing_seq DESC`,
         [orderId]
       );

@@ -104,7 +104,7 @@ export const searchAssmPerformanceByOrderId = async (req, res) => {
       LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON pp.worker_user_id_2 = u2.user_id
       LEFT JOIN ${TABLE.TB_USER_INFO} u3 ON pp.worker_user_id_3 = u3.user_id
       LEFT JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
-      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} rt ON o.product_code = rt.product_code AND pp.routing_seq = rt.routing_seq
+      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} rt ON o.product_code = rt.product_code AND pp.routing_seq = rt.routing_seq AND rt.rev_used = 1
       LEFT JOIN ${TABLE.TB_TOOL} t ON rt.tool_code = t.tool_code
       WHERE pp.order_id = ?
       ORDER BY pp.routing_seq ASC
@@ -236,7 +236,7 @@ export const startAssmMultipleWork = async (req, res) => {
     // 현재 공정 작업시작 처리 (routing의 work_type 확인)
     const [[routing]] = await conn.query(
       `SELECT work_type FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING}
-       WHERE product_code = ? AND routing_seq = ?`,
+       WHERE product_code = ? AND routing_seq = ? AND rev_used = 1`,
       [order.product_code, routing_seq]
     );
     const isOutsourcing = routing && routing.work_type === "out";
@@ -479,7 +479,7 @@ export const rollbackAssmWork = async (req, res) => {
     // routing 정보 조회 (work_type 확인)
     const [[routing]] = await conn.query(
       `SELECT work_type FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING}
-       WHERE product_code = ? AND routing_seq = ?`,
+       WHERE product_code = ? AND routing_seq = ? AND rev_used = 1`,
       [order.product_code, routingSeqNum]
     );
     const isOutsourcing = routing && routing.work_type === "out";
@@ -520,7 +520,7 @@ export const rollbackAssmWork = async (req, res) => {
       for (const nextPerf of nextPerformances) {
         const [[nextRouting]] = await conn.query(
           `SELECT work_type FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING}
-           WHERE product_code = ? AND routing_seq = ?`,
+           WHERE product_code = ? AND routing_seq = ? AND rev_used = 1`,
           [order.product_code, nextPerf.routing_seq]
         );
         const nextIsOutsourcing = nextRouting && nextRouting.work_type === "out";

@@ -189,7 +189,7 @@ export const renderOrderInsert = async (req, res) => {
       SELECT t1.*
       FROM ${TABLE.TB_PRODUCT} AS t1
       LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS t2
-        ON t1.product_code = t2.product_code
+        ON t1.product_code = t2.product_code AND t2.rev_used = 1
       WHERE t2.routing_seq IS NOT NULL
       GROUP BY t1.id
     `);
@@ -837,6 +837,7 @@ export const viewOrderSheet = async (req, res) => {
         LEFT JOIN ${TABLE.TB_FACILITY} f 
           ON r.facility_code = f.facility_code
         WHERE r.product_code = ?
+          AND r.rev_used = 1
 
         UNION ALL
 
@@ -854,6 +855,7 @@ export const viewOrderSheet = async (req, res) => {
         FROM ${TABLE.TB_PRODUCT_ROUTING} r
         WHERE r.product_code = ?
           AND r.process_code = '페이지전환'
+          AND r.rev_used = 1
       ) t
       ORDER BY routing_seq ASC
       `,
@@ -886,7 +888,7 @@ export const viewOrderSheet = async (req, res) => {
     // basic documents (drawings) - DAHER용
     let basic_documents = [];
     [basic_documents] = await db_query(
-        `
+      `
         SELECT
             d.drawing_code AS document_no,
             d.drawing_type AS type,
@@ -900,9 +902,8 @@ export const viewOrderSheet = async (req, res) => {
         WHERE pd.product_code = ?
         ORDER BY d.drawing_code ASC, d.id ASC
         `,
-        [ order.product_code ]
+      [order.product_code]
     );
-
 
     // EJS 데이터 준비
     const cur_date = new Date().toISOString().split("T")[0];

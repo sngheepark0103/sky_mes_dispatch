@@ -189,7 +189,7 @@ export const renderAssmOrderInsert = async (req, res) => {
       SELECT t1.*
       FROM ${TABLE.TB_ASSM_PRODUCT} AS t1
       LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS t2
-        ON t1.product_code = t2.product_code
+        ON t1.product_code = t2.product_code AND t2.rev_used = 1
       WHERE t2.routing_seq IS NOT NULL
       GROUP BY t1.id
     `);

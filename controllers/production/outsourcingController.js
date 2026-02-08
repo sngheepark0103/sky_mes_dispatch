@@ -102,7 +102,7 @@ export const fetchOutsourcingStatusList = async (req, res) => {
       FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
       INNER JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
       INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
-      INNER JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq
+      INNER JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq AND r.rev_used = 1
       LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code
       ${whereClause}
       GROUP BY pp.order_id
@@ -166,7 +166,7 @@ export const fetchOutsourcingList = async (req, res) => {
       FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
       INNER JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
       INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
-      INNER JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq
+      INNER JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq AND r.rev_used = 1
       LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
       LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code
       WHERE r.work_type = 'out'

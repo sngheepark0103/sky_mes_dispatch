@@ -81,7 +81,7 @@ export const searchByOrderId = async (req, res) => {
               u2.user_name AS sub_worker_user_name
        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
        LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
-       LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON pp.order_id = ? AND r.product_code = ? AND r.routing_seq = pp.routing_seq
+       LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON pp.order_id = ? AND r.product_code = ? AND r.routing_seq = pp.routing_seq AND r.rev_used = 1
        LEFT JOIN ${TABLE.TB_FACILITY} f ON r.facility_code = f.facility_code
        LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON pp.worker_user_id = u1.user_id
        LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON pp.sub_worker_user_id = u2.user_id
@@ -174,7 +174,7 @@ export const searchByOrderIdAndRoutingSeq = async (req, res) => {
               u2.user_name AS sub_worker_user_name
        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
        LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
-       LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON pp.order_id = ? AND r.product_code = ? AND r.routing_seq = pp.routing_seq
+       LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON pp.order_id = ? AND r.product_code = ? AND r.routing_seq = pp.routing_seq AND r.rev_used = 1
        LEFT JOIN ${TABLE.TB_FACILITY} f ON r.facility_code = f.facility_code
        LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON pp.worker_user_id = u1.user_id
        LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON pp.sub_worker_user_id = u2.user_id
@@ -929,7 +929,7 @@ export const getWorkPlanStatus = async (req, res) => {
         (
           SELECT MAX(r2.routing_seq)
           FROM ${TABLE.TB_PRODUCT_ROUTING} r2
-          WHERE r2.product_code = o.product_code
+          WHERE r2.product_code = o.product_code AND r2.rev_used = 1
         ) AS max_routing_seq
       FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
       INNER JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
@@ -938,6 +938,7 @@ export const getWorkPlanStatus = async (req, res) => {
       LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r 
         ON r.product_code = o.product_code 
        AND r.routing_seq = pp.routing_seq
+       AND r.rev_used = 1
       LEFT JOIN ${TABLE.TB_FACILITY} f ON r.facility_code = f.facility_code
       WHERE ${whereConditions}
         AND o.order_state_code >= ${STATE.생산_지시등록}
@@ -971,7 +972,7 @@ export const getWorkPlanStatus = async (req, res) => {
         FROM ${TABLE.TB_PRODUCT_ROUTING} r
         INNER JOIN ${TABLE.TB_ORDER} o ON r.product_code = o.product_code
         INNER JOIN ${TABLE.TB_PROCESS} pr ON r.process_code = pr.process_code
-        WHERE o.id = ?
+        WHERE o.id = ? AND r.rev_used = 1
         ORDER BY r.routing_seq DESC
         `,
         [orderId]

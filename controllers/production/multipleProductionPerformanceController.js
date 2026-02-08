@@ -238,7 +238,7 @@ export const startMultipleWork = async (req, res) => {
     // routing 정보 조회
     const [[routing]] = await conn.query(
       `SELECT work_type FROM ${TABLE.TB_PRODUCT_ROUTING}
-       WHERE product_code = ? AND routing_seq = ?`,
+       WHERE product_code = ? AND routing_seq = ? AND rev_used = 1`,
       [order.product_code, routingSeqNum]
     );
     const isOutsourcing = routing && routing.work_type === "out";
@@ -552,7 +552,7 @@ export const rollbackWork = async (req, res) => {
     // routing 정보 조회 (work_type 확인)
     const [[routing]] = await conn.query(
       `SELECT work_type FROM ${TABLE.TB_PRODUCT_ROUTING}
-       WHERE product_code = ? AND routing_seq = ?`,
+       WHERE product_code = ? AND routing_seq = ? AND rev_used = 1`,
       [order.product_code, routingSeqNum]
     );
     const isOutsourcing = routing && routing.work_type === "out";
@@ -593,7 +593,7 @@ export const rollbackWork = async (req, res) => {
       for (const nextPerf of nextPerformances) {
         const [[nextRouting]] = await conn.query(
           `SELECT work_type FROM ${TABLE.TB_PRODUCT_ROUTING}
-           WHERE product_code = ? AND routing_seq = ?`,
+           WHERE product_code = ? AND routing_seq = ? AND rev_used = 1`,
           [order.product_code, nextPerf.routing_seq]
         );
         const nextIsOutsourcing = nextRouting && nextRouting.work_type === "out";

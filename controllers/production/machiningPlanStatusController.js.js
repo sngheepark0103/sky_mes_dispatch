@@ -379,7 +379,7 @@ export const renderProcessStatusPage = async (req, res) => {
     LEFT JOIN ${TABLE.TB_USER_INFO} AS u
       ON pp.worker_user_id = u.user_id
     LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr
-      ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq
+      ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq AND ptr.rev_used = 1
    
   `;
   const params = [process_code];
@@ -589,9 +589,6 @@ export const renderProcessSalesStatPage = async (req, res) => {
   });
 };
 
-
-
-
 /**
  * 설비 부하율 조회 페이지
  * - 각 설비별 총 지시수량, 1일 처리능력, 금일/금주/금월 표준공수 및 부하율 계산
@@ -659,6 +656,7 @@ export const renderFacilityLoadRatePage = async (req, res) => {
       INNER JOIN ${TABLE.TB_ORDER} AS o
         ON ptr.product_code = o.product_code
       WHERE o.order_state_code >= ${STATE.일반수주_등록} AND o.order_state_code < ${STATE.생산_공정완료}
+        AND ptr.rev_used = 1
       GROUP BY ptr.facility_code
     ) AS labor ON f.facility_code = labor.facility_code
     
