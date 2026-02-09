@@ -58,8 +58,8 @@ export const renderFacilityreportPage = async (req, res) => {
         ) f
           ON a.order_id     = f.order_no
         AND a.process_code = f.process_code 
-        where state_code < 90 -- 전체 완료된 것 제외
-        and start_dt != 'null'
+        where a.state_code < 90 -- 전체 완료된 것 제외
+        AND a.start_dt IS NOT NULL
     `);
 
     const [facility_list] = await db_query(`
