@@ -34,7 +34,7 @@
       background-color: #ff9800;
     }
 
-    /* 일시중지 */
+    /* 일시정지 */
     .status-ng {
       background-color: #dc3545;
     }
@@ -415,7 +415,7 @@
       if (stateCode === PERFORMANCE_STATE.작업_대기_외주) return '<span class="status-badge status-wait">대기(외주)</span>';
       if (stateCode === PERFORMANCE_STATE.작업_시작) return '<span class="status-badge status-run">작업중</span>';
       if (stateCode === PERFORMANCE_STATE.작업_시작_외주반출) return '<span class="status-badge status-run">작업중(외주_반출완료)</span>';
-      if (stateCode === PERFORMANCE_STATE.작업_일시정지) return '<span class="status-badge status-hold">일시중지</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_일시정지) return '<span class="status-badge status-hold">일시정지</span>';
       if (stateCode === PERFORMANCE_STATE.작업_완료) return '<span class="status-badge status-end">완료</span>';
       if (stateCode === PERFORMANCE_STATE.작업_완료_외주반입) return '<span class="status-badge status-end">완료(외주_반입완료)</span>';
       if (stateCode === PERFORMANCE_STATE.작업_강제완료) return '<span class="status-badge status-end">완료(강제)</span>';
@@ -882,7 +882,7 @@
       if (stateCode === PERFORMANCE_STATE.작업_대기_외주) return '<span class="status-badge status-wait">대기(외주)</span>';
       if (stateCode === PERFORMANCE_STATE.작업_시작) return '<span class="status-badge status-run">작업중</span>';
       if (stateCode === PERFORMANCE_STATE.작업_시작_외주반출) return '<span class="status-badge status-run">작업중(외주_반출완료)</span>';
-      if (stateCode === PERFORMANCE_STATE.작업_일시정지) return '<span class="status-badge status-hold">일시중지</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_일시정지) return '<span class="status-badge status-hold">일시정지</span>';
       if (stateCode === PERFORMANCE_STATE.작업_완료) return '<span class="status-badge status-end">완료</span>';
       if (stateCode === PERFORMANCE_STATE.작업_완료_외주반입) return '<span class="status-badge status-end">완료(외주_반입완료)</span>';
       if (stateCode === PERFORMANCE_STATE.작업_강제완료) return '<span class="status-badge status-end">완료(강제)</span>';
