@@ -286,7 +286,15 @@
       </div>
     </div>
     <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
-
+      <%
+          const column_oper_list =
+              [5].concat(
+                  Array.from({length: 20}, (_, index) => (index + 1) * 10)
+              );
+          const base_col_count = 7; 
+          const tail_col_count = 4; 
+          const total_colspan = base_col_count + column_oper_list.length + tail_col_count;
+      %>
       <thead class="table-light">
         <tr>
           <th style="width:40px"><input type="checkbox" id="checkAll"></th>
@@ -296,11 +304,11 @@
           <th>전체공정수</th>
           <th>완료공정</th>
           <th>진행률(%)</th>
-
-          <% for (let i = 1; i <= 20; i++) { %>
-            <th><%= i * 10 %></th>
-          <% } %>
-
+          <% column_oper_list.forEach((col_oper) => { %>
+            <th>
+                <%= col_oper === 5 ? "05" : col_oper %>
+            </th>
+          <%})%>
           <th>현재공정명</th>
           <th>작업자</th>
           <th>긴급도</th>
@@ -327,35 +335,61 @@
           <td><%= totalProcesses %></td>
           <td><%= completedProcesses %></td>
           <td><%= progressRate %>%</td>
+          <%
+            const proc_map = {};
+            item.processes.forEach((proc_item) => {
+                const oper_key = Number(proc_item.oper);
+                if (Number.isNaN(oper_key)) {return;}
+                proc_map[oper_key] = proc_item;
+            });
+          %>
+          <%
+            const first_proc = item.processes[0];
+            const first_oper_raw = first_proc?.oper ?? first_proc?.routing_seq ?? first_proc?.oper_seq ?? null;
+            const first_oper = first_oper_raw !== null ? parseInt(String(first_oper_raw), 10) : null;
+            const has_oper_5 = (first_oper === 5);
+          %>
 
-          <% for (let i = 0; i < 20; i++) { 
-                const proc = item.processes[i];
-                let procClass = 'proc-none';
-                let procName = '-';
-                
-                if (proc) {
+          <% 
+              column_oper_list.forEach((col_oper) => { 
+              let proc = null;
+
+              if (col_oper === 5) {
+                  proc = has_oper_5 ? item.processes[0] : null;
+              } else {
+                  const base_index = has_oper_5 ? 1 : 0;
+                  const col_index = (col_oper / 10) - 1;
+                  const proc_index = base_index + col_index;
+
+                  proc = item.processes[proc_index] || null;
+              }
+
+              let procClass = "proc-none";
+              let procName = '-';
+
+              if (proc) {
                   procName = proc.process_name || proc.process_code;
                   if (proc.performance_state === performance_state_map.작업_대기) {
-                    procClass = 'proc-none'; // 대기
+                      procClass = 'proc-none'; // 대기
                   } else if (proc.performance_state === performance_state_map.작업_대기_외주) {
-                    procClass = 'proc-outsource'; // 대기(외주)
+                      procClass = 'proc-outsource'; // 대기(외주)
                   } else if (proc.performance_state === performance_state_map.작업_시작) {
-                    procClass = 'proc-running'; // 작업중
+                      procClass = 'proc-running'; // 작업중
                   } else if (proc.performance_state === performance_state_map.작업_시작_외주반출) {
-                    procClass = 'proc-outsource-out'; // 반출완료
+                      procClass = 'proc-outsource-out'; // 반출완료
                   } else if (proc.performance_state === performance_state_map.작업_일시정지) {
-                    procClass = 'proc-hold'; // 일시정지
+                      procClass = 'proc-hold'; // 일시정지
                   } else if (proc.performance_state === performance_state_map.작업_강제완료) {
-                    procClass = 'proc-force-done'; // 강제완료
+                      procClass = 'proc-force-done'; // 강제완료
                   } else if (proc.performance_state === performance_state_map.작업_완료) {
-                    procClass = 'proc-done'; // 완료
+                      procClass = 'proc-done'; // 완료
                   } else if (proc.performance_state === performance_state_map.작업_완료_외주반입) {
-                    procClass = 'proc-outsource-in'; // 반입완료
+                      procClass = 'proc-outsource-in'; // 반입완료
                   }
-                }
-              %>
-          <td class="<%= procClass %>"><%= procName %></td>
-          <% } %>
+              }
+          %>
+              <td class="<%= procClass %>"><%= procName %></td>
+          <% }) %>
 
           <td><%= currentProcess ? (currentProcess.process_name || currentProcess.process_code) : '-' %></td>
           <td><%= currentProcess ? (currentProcess.worker_name || '-') : '-' %></td>
@@ -375,7 +409,7 @@
         <% }) %>
         <% } else { %>
         <tr>
-          <td colspan="21" class="text-center">조회된 데이터가 없습니다.</td>
+          <td colspan="<%= total_colspan %>" class="text-center">조회된 데이터가 없습니다.</td>
         </tr>
         <% } %>
 
