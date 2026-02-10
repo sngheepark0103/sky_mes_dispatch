@@ -241,6 +241,9 @@ export const saveRoutingRows = async (req, res) => {
       );
     }
 
+    // tb_product 테이블 rev 업데이트
+    await connection.query(`UPDATE ${TABLE.TB_PRODUCT} SET routing_rev = ? WHERE product_code = ?`,[targetRev, product_code]);
+
     await connection.commit();
 
     return res.json({

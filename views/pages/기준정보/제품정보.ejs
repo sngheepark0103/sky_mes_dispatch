@@ -72,7 +72,7 @@
             <th>외주업체</th>
             <th>외주단가</th>
             <th>적용 BOM Rev</th>
-            <th>Routing 등록 여부 (Y/N)</th>
+            <th>적용 라우팅 Rev</th>
             <th>등록일</th>
           </tr>
         </thead>
@@ -90,7 +90,7 @@
             <td><%= p.vendor_name || '' %></td>
             <td><%= p.outsource_price ? Number(p.outsource_price).toLocaleString() : 0 %></td>
             <td><%= p.bom_rev || '-' %></td>
-            <td><%= p.routing_seq ? 'Y' : 'N' %></td>
+            <td><%= p.routing_rev || '-' %></td>
             <td><%= p.created_at || '' %></td>
           </tr>
           <% }) %>
