@@ -129,7 +129,8 @@
             <th>발생공정</th>
             <th>발생일시</th>
             <th>조치내용</th>
-            <th>등록자</th>
+            <th>작업자</th>
+            <th>보조작업자</th>
             <th>관리</th>
           </tr>
         </thead>
@@ -366,7 +367,7 @@
     const tbody = document.getElementById('defectHistoryBody');
 
     if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">조회된 이력이 없습니다.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted">조회된 이력이 없습니다.</td></tr>';
       return;
     }
 
@@ -379,7 +380,8 @@
         <td>${row.process_name || row.process_code || '-'}</td>
         <td class="text-center">${row.created_at ? new Date(row.created_at).toLocaleString('ko-KR') : '-'}</td>
         <td>${row.action_content || '-'}</td>
-        <td>${row.created_user_id}</td>
+        <td>${row.worker_user_name || '-'}</td>
+        <td>${row.sub_worker_user_name || '-'}</td>
         <td class="text-center">
           <button type="button" class="btn btn-outline-primary btn-sm btn-edit-defect" 
             data-id="${row.id}"

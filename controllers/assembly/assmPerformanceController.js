@@ -852,21 +852,27 @@ export const registerAssmDefect = async (req, res) => {
       });
     }
 
+    const created_user_id = performance.worker_user_id_1 || null;
+    const created_user_id_2 = performance.worker_user_id_2 || null;
+    const created_user_id_3 = performance.worker_user_id_3 || null;
+
+
     // 트랜잭션 시작
     await conn.beginTransaction();
 
     // 2. tb_assm_order_defect_history에 불량 이력 추가
     await conn.query(
       `INSERT INTO ${TABLE.TB_ASSM_ORDER_DEFECT_HISTORY}
-        (order_id, routing_seq, process_code, defect_qty, defect_type_code, created_user_id)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+        (order_id, production_performance_id, defect_qty, defect_type_code, created_user_id, created_user_id_2, created_user_id_3)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         orderIdStr,
-        routingSeqNum,
-        performance.process_code,
+        performance.id,
         defectQtyNum,
         defect_type_code.trim(),
-        req?.user?.id ?? "system",
+        created_user_id,
+        created_user_id_2,
+        created_user_id_3,
       ]
     );
 
@@ -932,21 +938,23 @@ function subtractBusinessDays(date, days) {
 
 export const getAssmWorkPlanStatus = async (req, res) => {
   try {
-    const { dateType, dateFrom, dateTo, processCode, toolCode } = req.query;
+    const { dateType, dateFrom, dateTo, processName, toolCode } = req.query;
 
     // 작업 대기, 작업 시작, 작업 일시정지 상태인 항목 조회
-    let whereConditions = `pp.state_code < ${PERFORMANCE_STATE.작업_완료}`;
+    let where_conditions = `pp.state_code < ${PERFORMANCE_STATE.작업_완료}`;
     const params = [];
+    
+    const process_name = (processName || '').trim();
 
     // 공정 필터
-    if (processCode && processCode !== "all") {
-      whereConditions += ` AND pp.process_code = ?`;
-      params.push(processCode);
+     if (process_name) {
+        where_conditions += ` AND pr.process_name LIKE ?`;
+        params.push( `%${process_name}%` );
     }
 
     // 치공구 필터
     if (toolCode && toolCode !== "all") {
-      whereConditions += ` AND r.tool_code = ?`;
+      where_conditions += ` AND r.tool_code = ?`;
       params.push(toolCode);
     }
 
@@ -975,7 +983,7 @@ export const getAssmWorkPlanStatus = async (req, res) => {
       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
       LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} r ON r.product_code = o.product_code AND r.routing_seq = pp.routing_seq AND r.rev_used = 1
       LEFT JOIN ${TABLE.TB_TOOL} t ON r.tool_code = t.tool_code
-      WHERE ${whereConditions}
+      WHERE ${where_conditions}
         AND o.order_state_code >= ${STATE.생산_지시등록}
         AND o.order_state_code < ${STATE.출하_등록}
       ORDER BY pp.order_id, pp.routing_seq

@@ -115,6 +115,7 @@
 
               <!-- 화면에 보이는 입력 -->
               <input type="text"
+                    id="worker_input"
                     class="form-control form-control-sm autocomplete-input"
                     placeholder="작업자 입력"
                     autocomplete="off" />
@@ -142,6 +143,7 @@
 
               <!-- 화면 표시용 입력 -->
               <input type="text"
+                    id="assistant_worker_input"
                     class="form-control form-control-sm autocomplete-input"
                     placeholder="보조작업자 입력"
                     autocomplete="off" />
@@ -254,12 +256,12 @@
         <span class="fw-bold">~</span>
         <input type="date" id="planDateTo" class="form-control form-control-sm" style="width:150px;">
 
-        <select id="planProcessCode" class="form-select form-select-sm" style="width:130px;">
-          <option value="all">공정 전체</option>
-          <% (processList || []).forEach(p => { %>
-          <option value="<%= p.process_code %>"><%= p.process_name %></option>
-          <% }); %>
-        </select>
+        <input
+          type="text"
+          id="planProcessName"
+          class="form-control form-control-sm"
+          style="width:180px;"
+          placeholder="공정명 입력" />
         <select id="planFacilityCode" class="form-select form-select-sm" style="width:130px;">
           <option value="all">설비 전체</option>
           <% (facilityList || []).forEach(f => { %>
@@ -439,6 +441,53 @@
       return `${year}.${month}.${day} ${hour}:${min}:${sec}`;
     }
 
+    // 작업중일 경우 상단 작업자/보조작업자 비활성화 + 값 주입
+    function updateWorkerInputs(performance) {
+      const worker_input = document.getElementById('worker_input');
+      const assistant_worker_input = document.getElementById('assistant_worker_input');
+      const worker_select = document.getElementById('workerSelect');
+      const worker_select_sub = document.getElementById('workerSelectSub');
+
+      if (!worker_input || !assistant_worker_input) return;
+
+      if (!performance) {
+        worker_input.value = '';
+        assistant_worker_input.value = '';
+
+        if (worker_select) worker_select.value = '';
+        if (worker_select_sub) worker_select_sub.value = '';
+
+        worker_input.disabled = false;
+        assistant_worker_input.disabled = false;
+
+        worker_input.classList.remove('bg-light');
+        assistant_worker_input.classList.remove('bg-light');
+
+        return;
+      }
+
+      const is_working =
+        performance.state_code === PERFORMANCE_STATE.작업_시작 ||
+        performance.state_code === PERFORMANCE_STATE.작업_시작_외주반출;
+
+      worker_input.value = performance.worker_user_name || '';
+      assistant_worker_input.value = performance.sub_worker_user_name || '';
+
+      if (worker_select && performance.worker_user_id) {
+        worker_select.value = performance.worker_user_id;
+      }
+
+      if (worker_select_sub && performance.sub_worker_user_id) {
+        worker_select_sub.value = performance.sub_worker_user_id;
+      }
+
+      worker_input.disabled = is_working;
+      assistant_worker_input.disabled = is_working;
+
+      worker_input.classList.toggle('bg-light', is_working);
+      assistant_worker_input.classList.toggle('bg-light', is_working);
+    }
+
     // 현재 조회된 실적 데이터 저장
     let currentPerformance = null;
 
@@ -450,12 +499,14 @@
         tbody.innerHTML = '<tr><td colspan="16" class="text-center text-muted">데이터가 없습니다.</td></tr>';
         currentPerformance = null;
         updateButtonState(null);
+        updateWorkerInputs(null);
         return;
       }
 
       // 1건만 저장
       const p = performances[0];
       currentPerformance = p;
+      updateWorkerInputs(p);
 
       const isHighlight = p.state_code === PERFORMANCE_STATE.작업_시작 ? 'highlight-row' : '';
 
@@ -505,7 +556,7 @@
       // 상태에 따른 버튼 활성화
       if (stateCode === PERFORMANCE_STATE.작업_대기) {
         btnStart.disabled = false;
-      } else if (stateCode === PERFORMANCE_STATE.작업_시작) {
+      } else if (stateCode === PERFORMANCE_STATE.작업_시작 || stateCode === PERFORMANCE_STATE.작업_시작_외주반출) {
         btnEnd.disabled = false;
         btnPause.disabled = false;
         btnNg.disabled = false;
@@ -531,6 +582,7 @@
         tbody.innerHTML = '';
         currentPerformance = null;
         updateButtonState(null);
+        updateWorkerInputs(null);
         return;
       }
 
@@ -541,6 +593,7 @@
         tbody.innerHTML = '';
         currentPerformance = null;
         updateButtonState(null);
+        updateWorkerInputs(null);
         return;
       }
 
@@ -555,6 +608,7 @@
         tbody.innerHTML = '';
         currentPerformance = null;
         updateButtonState(null);
+        updateWorkerInputs(null);
         return;
       }
 
@@ -565,6 +619,7 @@
         tbody.innerHTML = '';
         currentPerformance = null;
         updateButtonState(null);
+        updateWorkerInputs(null);
         return;
       }
 
@@ -580,6 +635,7 @@
           tbody.innerHTML = '';
           currentPerformance = null;
           updateButtonState(null);
+          updateWorkerInputs(null);
           return;
         }
 
@@ -591,6 +647,7 @@
         tbody.innerHTML = '';
         currentPerformance = null;
         updateButtonState(null);
+        updateWorkerInputs(null);
       }
     }
 
@@ -611,11 +668,18 @@
         alert('⚠ 조회된 데이터가 없습니다.');
         return;
       }
+
+      const worker_user_id = $("#workerSelect").val();
+      const sub_worker_user_id = $("#workerSelectSub").val();
+
+
       $("#ngModal").data("orderId", currentPerformance.order_id);
       $("#ngModal").data("routingSeq", currentPerformance.routing_seq);
       $("#ngModal").data("performanceId", currentPerformance.performance_id);
       $("#ngModal").data("requestQty", currentPerformance.qty);
       $("#ngModal").data("currentDefectQty", currentPerformance.defect_qty);
+      $("#ngModal").data( "workerUserId", currentPerformance.worker_user_id || null );
+      $("#ngModal").data( "subWorkerUserId", currentPerformance.sub_worker_user_id || null );
       $("#ngModal").modal("show");
     });
 
@@ -650,7 +714,7 @@
             order_id: orderId,
             routing_seq: routingSeq,
             worker_user_id: workerId,
-            sub_worker_user_id: subWorkerId || null
+            sub_worker_user_id: subWorkerId || null,
           })
         });
         const json = await res.json();
@@ -819,6 +883,9 @@
         alert("불량유형을 선택해주세요.");
         return;
       }
+      
+      const worker_user_id = $("#ngModal").data("workerUserId") || null;
+      const sub_worker_user_id = $("#ngModal").data("subWorkerUserId") || null;
 
       try {
         const res = await fetch('/performance/defect', {
@@ -830,7 +897,9 @@
             order_id: orderId,
             routing_seq: routingSeq,
             defect_qty: qty,
-            defect_type_code: defectTypeCode
+            defect_type_code: defectTypeCode,
+            worker_user_id: worker_user_id,
+            sub_worker_user_id: sub_worker_user_id
           })
         });
         const json = await res.json();
@@ -895,7 +964,7 @@
       const dateType = document.getElementById('planDateType').value;
       const dateFrom = document.getElementById('planDateFrom').value;
       const dateTo = document.getElementById('planDateTo').value;
-      const processCode = document.getElementById('planProcessCode').value;
+      const process_name  = (document.getElementById('planProcessName')?.value || '').trim();
       const facilityCode = document.getElementById('planFacilityCode').value;
 
       // datatables.js에서 이미 초기화된 DataTable 인스턴스 가져오기
@@ -910,7 +979,7 @@
         if (dateType) params.append('dateType', dateType);
         if (dateFrom) params.append('dateFrom', dateFrom);
         if (dateTo) params.append('dateTo', dateTo);
-        if (processCode && processCode !== 'all') params.append('processCode', processCode);
+        if (process_name) params.append('processName', process_name)
         if (facilityCode && facilityCode !== 'all') params.append('facilityCode', facilityCode);
 
         const res = await fetch('/performance/work-plan-status?' + params.toString());
