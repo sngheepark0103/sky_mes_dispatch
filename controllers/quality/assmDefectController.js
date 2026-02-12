@@ -181,12 +181,18 @@ export const getAssmProductDefectHistory = async (req, res) => {
         pc.process_name,
         dh.created_at,
         dh.action_content,
-        dh.created_user_id
+        dh.created_user_id,
+        u1.user_name AS created_user_name,
+        u2.user_name AS created_user_name_2,
+        u3.user_name AS created_user_name_3
       FROM ${TABLE.TB_ASSM_ORDER_DEFECT_HISTORY} dh
       INNER JOIN ${TABLE.TB_ASSM_ORDER} o ON dh.order_id = o.id
       INNER JOIN ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pr ON dh.production_performance_id = pr.id
       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pc ON pr.process_code = pc.process_code
       LEFT JOIN ${TABLE.TB_ASSM_DEFECT_TYPE} dt ON dh.defect_type_code = dt.defect_type_code
+      LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON dh.created_user_id = u1.user_id
+      LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON dh.created_user_id_2 = u2.user_id
+      LEFT JOIN ${TABLE.TB_USER_INFO} u3 ON dh.created_user_id_3 = u3.user_id
       WHERE o.product_code = ?
       ORDER BY dh.created_at DESC
     `,

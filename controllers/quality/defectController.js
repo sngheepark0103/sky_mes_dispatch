@@ -170,35 +170,47 @@ export const getProductDefectHistory = async (req, res) => {
   const { product_code } = req.params;
 
   try {
-    const [rows] = await connection.query(
-      `
-      SELECT 
-        dh.id,
-        dh.order_id,
-        dt.defect_type_name,
-        dh.defect_type_code,
-        dh.defect_qty,
-        pr.process_code,
-        pc.process_name,
-        dh.created_at,
-        dh.action_content,
-        dh.created_user_id
-      FROM ${TABLE.TB_ORDER_DEFECT_HISTORY} dh
-      INNER JOIN ${TABLE.TB_ORDER} o ON dh.order_id = o.id
-      INNER JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pr ON dh.production_performance_id = pr.id
-      LEFT JOIN ${TABLE.TB_PROCESS} pc ON pr.process_code = pc.process_code
-      LEFT JOIN ${TABLE.TB_DEFECT_TYPE} dt ON dh.defect_type_code = dt.defect_type_code
-      WHERE o.product_code = ? AND dh.defect_qty > 0
-      ORDER BY dh.created_at DESC
-    `,
-      [product_code]
-    );
+        const [rows] = await connection.query(
+            `
+            SELECT 
+                dh.id,
+                dh.order_id,
+                dt.defect_type_name,
+                dh.defect_type_code,
+                dh.defect_qty,
+                pr.process_code,
+                pc.process_name,
+                dh.created_at,
+                dh.action_content,
+                pr.worker_user_id,
+                pr.sub_worker_user_id,
+                u1.user_name AS worker_user_name,
+                u2.user_name AS sub_worker_user_name
+            FROM ${TABLE.TB_ORDER_DEFECT_HISTORY} dh
+            INNER JOIN ${TABLE.TB_ORDER} o 
+                ON dh.order_id = o.id
+            INNER JOIN ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pr 
+                ON dh.production_performance_id = pr.id
+            LEFT JOIN ${TABLE.TB_PROCESS} pc 
+                ON pr.process_code = pc.process_code
+            LEFT JOIN ${TABLE.TB_DEFECT_TYPE} dt 
+                ON dh.defect_type_code = dt.defect_type_code
 
-    res.json({ success: true, data: rows });
-  } catch (err) {
-    console.error("제품별 불량 이력 조회 오류:", err);
-    res.status(500).json({ success: false, message: "조회 실패" });
-  }
+            LEFT JOIN ${TABLE.TB_USER_INFO} u1
+                ON pr.worker_user_id = u1.user_id
+            LEFT JOIN ${TABLE.TB_USER_INFO} u2
+                ON pr.sub_worker_user_id = u2.user_id
+            WHERE o.product_code = ?
+                AND dh.defect_qty > 0
+            ORDER BY dh.created_at DESC
+            `,
+            [product_code]
+        );
+        return res.json({ success: true, data: rows } );
+    } catch ( err ) {
+        console.error("제품별 불량 이력 조회 오류:", err);
+        return res.status(500).json({success: false, message: "조회 실패"});
+    }
 };
 
 // 불량 이력 수정

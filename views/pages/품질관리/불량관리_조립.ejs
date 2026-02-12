@@ -130,7 +130,9 @@
             <th>발생공정</th>
             <th>발생일시</th>
             <th>조치내용</th>
-            <th>등록자</th>
+            <th>작업자1</th>
+            <th>작업자2</th>
+            <th>작업자3</th>
             <th>관리</th>
           </tr>
         </thead>
@@ -367,7 +369,7 @@
     const tbody = document.getElementById('defectHistoryBody');
 
     if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">조회된 이력이 없습니다.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted">조회된 이력이 없습니다.</td></tr>';
       return;
     }
 
@@ -380,7 +382,9 @@
         <td>${row.process_name || row.process_code || '-'}</td>
         <td class="text-center">${row.created_at ? new Date(row.created_at).toLocaleString('ko-KR') : '-'}</td>
         <td>${row.action_content || '-'}</td>
-        <td>${row.created_user_id}</td>
+        <td>${row.created_user_name || row.created_user_id || '-'}</td>
+        <td>${row.created_user_name_2 || row.created_user_id_2 || '-'}</td>
+        <td>${row.created_user_name_3 || row.created_user_id_3 || '-'}</td>
         <td class="text-center">
           <button type="button" class="btn btn-outline-success btn-sm btn-edit-defect" 
             data-id="${row.id}"

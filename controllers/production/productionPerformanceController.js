@@ -732,7 +732,7 @@ export const registerDefect = async (req, res) => {
   const conn = await pool.getConnection();
 
   try {
-    const { order_id, routing_seq, defect_qty, defect_type_code } = req.body;
+    const { order_id, routing_seq, defect_qty, defect_type_code, worker_user_id, sub_worker_user_id } = req.body;
 
     if (!order_id || !routing_seq) {
       conn.release();
@@ -795,12 +795,23 @@ export const registerDefect = async (req, res) => {
     // 트랜잭션 시작
     await conn.beginTransaction();
 
+    const created_user_id =
+      worker_user_id
+        ? String(worker_user_id)
+            : (performance.worker_user_id ? String(performance.worker_user_id) : null);
+
+  const defect_sub_worker_user_id =
+      sub_worker_user_id
+          ? String(sub_worker_user_id)
+            : (performance.sub_worker_user_id ? String(performance.sub_worker_user_id) : null);
+
+
     // 2. tb_order_defect_history에 불량 이력 추가
     await conn.query(
       `INSERT INTO ${TABLE.TB_ORDER_DEFECT_HISTORY}
-        (order_id, production_performance_id, defect_qty, defect_type_code, created_user_id)
-       VALUES (?, ?, ?, ?, ?)`,
-      [orderIdStr, performance.id, defectQtyNum, defect_type_code.trim(), req?.user?.id ?? "system"]
+        (order_id, production_performance_id, defect_qty, defect_type_code, created_user_id, sub_worker_user_id)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [orderIdStr, performance.id, defectQtyNum, defect_type_code.trim(), created_user_id, defect_sub_worker_user_id,]
     );
 
     // 3. tb_order_production_performance의 defect_qty 증가
@@ -866,7 +877,7 @@ function subtractBusinessDays(date, days) {
 // 예상작업현황
 export const getWorkPlanStatus = async (req, res) => {
   try {
-    const { dateType, dateFrom, dateTo, processCode, facilityCode } = req.query;
+    const { dateType, dateFrom, dateTo, processName, facilityCode } = req.query;
 
     /* 1. 공휴일 로딩 */
     const [holidayRows] = await db_query(`
@@ -897,16 +908,18 @@ export const getWorkPlanStatus = async (req, res) => {
     };
 
     /* 2. 조회 */
-    let whereConditions = `pp.state_code < ${PERFORMANCE_STATE.작업_완료}`;
+    let where_conditions = `pp.state_code < ${PERFORMANCE_STATE.작업_완료}`;
     const params = [];
 
-    if (processCode && processCode !== "all") {
-      whereConditions += ` AND pp.process_code = ?`;
-      params.push(processCode);
+    const process_name = (processName || '').trim();
+
+    if (process_name) {
+        where_conditions += ` AND pr.process_name LIKE ?`;
+        params.push(`%${process_name}%`);
     }
 
     if (facilityCode && facilityCode !== "all") {
-      whereConditions += ` AND r.facility_code = ?`;
+      where_conditions  += ` AND r.facility_code = ?`;
       params.push(facilityCode);
     }
 
@@ -940,7 +953,7 @@ export const getWorkPlanStatus = async (req, res) => {
        AND r.routing_seq = pp.routing_seq
        AND r.rev_used = 1
       LEFT JOIN ${TABLE.TB_FACILITY} f ON r.facility_code = f.facility_code
-      WHERE ${whereConditions}
+      WHERE ${where_conditions}
         AND o.order_state_code >= ${STATE.생산_지시등록}
         AND o.order_state_code < ${STATE.출하_등록}
       ORDER BY pp.order_id, pp.routing_seq

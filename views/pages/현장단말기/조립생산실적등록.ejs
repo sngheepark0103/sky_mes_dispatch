@@ -99,7 +99,7 @@
       <div class="d-flex align-items-center gap-3">
 
                   <div>
-            <label class="fw-semibold me-1">작업자</label>
+            <label class="fw-semibold me-1">작업자1</label>
 
             <div class="autocomplete-wrapper"
                 data-autocomplete
@@ -110,6 +110,7 @@
 
               <!-- 화면에 보이는 입력 -->
               <input type="text"
+                    id="worker_input_1"
                     class="form-control form-control-sm autocomplete-input"
                     placeholder="작업자 입력"
                     autocomplete="off" />
@@ -126,7 +127,7 @@
           </div>
 
                     <div>
-            <label class="fw-semibold me-1">작업자</label>
+            <label class="fw-semibold me-1">작업자2</label>
 
             <div class="autocomplete-wrapper"
                 data-autocomplete
@@ -137,6 +138,7 @@
 
               <!-- 화면에 보이는 입력 -->
               <input type="text"
+                    id="worker_input_2"
                     class="form-control form-control-sm autocomplete-input"
                     placeholder="작업자 입력"
                     autocomplete="off" />
@@ -153,7 +155,7 @@
           </div>
 
                     <div>
-            <label class="fw-semibold me-1">작업자</label>
+            <label class="fw-semibold me-1">작업자3</label>
 
             <div class="autocomplete-wrapper"
                 data-autocomplete
@@ -164,6 +166,7 @@
 
               <!-- 화면에 보이는 입력 -->
               <input type="text"
+                    id="worker_input_3"
                     class="form-control form-control-sm autocomplete-input"
                     placeholder="작업자 입력"
                     autocomplete="off" />
@@ -277,12 +280,12 @@
         <span class="fw-bold">~</span>
         <input type="date" id="planDateTo" class="form-control form-control-sm" style="width:150px;">
 
-        <select id="planProcessCode" class="form-select form-select-sm" style="width:130px;">
-          <option value="all">공정 전체</option>
-          <% (processList || []).forEach(p => { %>
-          <option value="<%= p.process_code %>"><%= p.process_name %></option>
-          <% }); %>
-        </select>
+        <input
+          type="text"
+          id="planProcessName"
+          class="form-control form-control-sm"
+          style="width:180px;"
+          placeholder="공정명 입력" />
         <select id="planToolCode" class="form-select form-select-sm" style="width:130px;">
           <option value="all">치공구 전체</option>
           <% (toolList || []).forEach(t => { %>
@@ -435,6 +438,66 @@
       return `${year}.${month}.${day} ${hour}:${min}:${sec}`;
     }
 
+    // 작업중일 경우 상단 작업자/보조작업자 비활성화 + 값 주입
+    function updateWorkerInputsAssm( performance ) {
+      const worker_input_1 = document.getElementById("worker_input_1");
+      const worker_input_2 = document.getElementById("worker_input_2");
+      const worker_input_3 = document.getElementById("worker_input_3");
+      const worker_select_1 = document.getElementById("workerSelect1");
+      const worker_select_2 = document.getElementById("workerSelect2");
+      const worker_select_3 = document.getElementById("workerSelect3");
+
+      if (!worker_input_1 || !worker_input_2 || !worker_input_3) {
+          return;
+      }
+
+      if (!performance) {
+          worker_input_1.value = "";
+          worker_input_2.value = "";
+          worker_input_3.value = "";
+
+          if (worker_select_1) worker_select_1.value = "";
+          if (worker_select_2) worker_select_2.value = "";
+          if (worker_select_3) worker_select_3.value = "";
+
+          worker_input_1.disabled = false;
+          worker_input_2.disabled = false;
+          worker_input_3.disabled = false;
+
+          worker_input_1.classList.remove("bg-light");
+          worker_input_2.classList.remove("bg-light");
+          worker_input_3.classList.remove("bg-light");
+
+          return;
+      }
+
+      const is_working =
+          performance.state_code === PERFORMANCE_STATE.작업_시작 ||
+          performance.state_code === PERFORMANCE_STATE.작업_시작_외주반출;
+
+      worker_input_1.value = performance.worker_user_name_1 || "";
+      worker_input_2.value = performance.worker_user_name_2 || "";
+      worker_input_3.value = performance.worker_user_name_3 || "";
+
+      if (worker_select_1 && performance.worker_user_id_1) {
+          worker_select_1.value = performance.worker_user_id_1;
+      }
+      if (worker_select_2 && performance.worker_user_id_2) {
+          worker_select_2.value = performance.worker_user_id_2;
+      }
+      if (worker_select_3 && performance.worker_user_id_3) {
+          worker_select_3.value = performance.worker_user_id_3;
+      }
+
+      worker_input_1.disabled = is_working;
+      worker_input_2.disabled = is_working;
+      worker_input_3.disabled = is_working;
+
+      worker_input_1.classList.toggle("bg-light", is_working);
+      worker_input_2.classList.toggle("bg-light", is_working);
+      worker_input_3.classList.toggle("bg-light", is_working);
+  }
+
     // 현재 조회된 실적 데이터 저장
     let currentPerformance = null;
 
@@ -452,6 +515,7 @@
       // 1건만 저장
       const p = performances[0];
       currentPerformance = p;
+      updateWorkerInputsAssm(p);
 
       const isHighlight = p.state_code === PERFORMANCE_STATE.작업_시작 ? 'highlight-row' : '';
 
@@ -613,6 +677,9 @@
       $("#ngModal").data("performanceId", currentPerformance.performance_id);
       $("#ngModal").data("requestQty", currentPerformance.qty);
       $("#ngModal").data("currentDefectQty", currentPerformance.defect_qty);
+      $( "#ngModal" ).data( "workerUserId1", currentPerformance.worker_user_id_1 || null );
+      $( "#ngModal" ).data( "workerUserId2", currentPerformance.worker_user_id_2 || null );
+      $( "#ngModal" ).data( "workerUserId3", currentPerformance.worker_user_id_3 || null );
       $("#ngModal").modal("show");
     });
 
@@ -819,6 +886,10 @@
         return;
       }
 
+      const worker_user_id_1 = $( "#ngModal" ).data( "workerUserId1" ) || null;
+      const worker_user_id_2 = $( "#ngModal" ).data( "workerUserId2" ) || null;
+      const worker_user_id_3 = $( "#ngModal" ).data( "workerUserId3" ) || null;
+
       try {
         const res = await fetch('/assm-performance/defect', {
           method: 'POST',
@@ -829,7 +900,10 @@
             order_id: orderId,
             routing_seq: routingSeq,
             defect_qty: qty,
-            defect_type_code: defectTypeCode
+            defect_type_code: defectTypeCode,
+            worker_user_id_1: worker_user_id_1,
+            worker_user_id_2: worker_user_id_2,
+            worker_user_id_3: worker_user_id_3
           })
         });
         const json = await res.json();
@@ -894,7 +968,7 @@
       const dateType = document.getElementById('planDateType').value;
       const dateFrom = document.getElementById('planDateFrom').value;
       const dateTo = document.getElementById('planDateTo').value;
-      const processCode = document.getElementById('planProcessCode').value;
+      const process_name = (document.getElementById('planProcessName')?.value || '').trim();
       const toolCode = document.getElementById('planToolCode').value;
 
       // datatables.js에서 이미 초기화된 DataTable 인스턴스 가져오기
@@ -909,7 +983,7 @@
         if (dateType) params.append('dateType', dateType);
         if (dateFrom) params.append('dateFrom', dateFrom);
         if (dateTo) params.append('dateTo', dateTo);
-        if (processCode && processCode !== 'all') params.append('processCode', processCode);
+        if (process_name) params.append('processName', process_name)
         if (toolCode && toolCode !== 'all') params.append('toolCode', toolCode);
 
         const res = await fetch('/assm-performance/work-plan-status?' + params.toString());
