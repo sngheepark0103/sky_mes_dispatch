@@ -315,36 +315,25 @@ export const renderProductProcessStatusPage = async (req, res) => {
  * - 특정 공정을 선택하면 해당 공정에 해당하는 수주들의 진행 상태 표시
  */
 export const renderProcessStatusPage = async (req, res) => {
-  const { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+  const { order_no_list, process_name, process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
 
   /* ------------------------------------------------------
      📌 공정 목록 조회 (콤보박스용)
     ------------------------------------------------------ */
-  const [processList] = await db_query(`
-    SELECT process_code, process_name 
-    FROM ${TABLE.TB_PROCESS} 
-    ORDER BY process_name ASC
-  `);
+  const [process_list] = await db_query(
+        `
+        SELECT process_code, process_name
+        FROM ${TABLE.TB_PROCESS}
+        ORDER BY process_name ASC
+        `,
+        []
+  );
 
-  /* ------------------------------------------------------
-     📌 선택된 공정이 없으면 빈 배열 반환
-    ------------------------------------------------------ */
-  if (!process_code) {
-    return res.render("pages/가공생산관리/공정별진행현황", {
-      title: "가공생산관리 - 공정별진행현황",
-      items: [],
-      processList,
-      selectedProcess: null,
-      filters: { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
-      state_map: STATE,
-      performance_state_map: PERFORMANCE_STATE,
-    });
-  }
 
   /* ------------------------------------------------------
      📌 선택된 공정 정보 조회
     ------------------------------------------------------ */
-  const selectedProcess = processList.find((p) => p.process_code === process_code) || null;
+  const selectedProcess = null;
 
   /* ------------------------------------------------------
      📌 기본 쿼리: 해당 공정에 대한 수주별 실적 조회
@@ -382,17 +371,16 @@ export const renderProcessStatusPage = async (req, res) => {
       ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq AND ptr.rev_used = 1
    
   `;
-  const params = [process_code];
+  const params = [];
 
   //전체 공정 조회시
-  if (selectedProcess == null) {
-    query += `WHERE 1=1
+  query += `WHERE 1=1
                AND o.order_state_code >= ${STATE.생산_지시등록}
                AND o.order_state_code < ${STATE.출하_등록}`;
-  } else {
-    query += `WHERE pp.process_code = ?
-               AND o.order_state_code >= ${STATE.생산_지시등록}
-               AND o.order_state_code < ${STATE.출하_등록}`;
+
+  if (process_name && process_name.trim()) {
+    query += ` AND pr.process_name LIKE ?`;
+    params.push(`%${process_name.trim()}%`);
   }
 
   /* ------------------------------------------------------
@@ -452,13 +440,15 @@ export const renderProcessStatusPage = async (req, res) => {
   return res.render("pages/가공생산관리/공정별진행현황", {
     title: "가공생산관리 - 공정별진행현황",
     items: rows,
-    processList,
+    processList: process_list,
     selectedProcess,
-    filters: { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+    filters: { order_no_list, process_name, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
   });
 };
+
+
 
 /**
  * 공정별 생산매출통계 조회 페이지

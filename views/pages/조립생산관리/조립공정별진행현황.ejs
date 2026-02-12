@@ -74,17 +74,11 @@
 
       <!-- 🔥 공정선택 (첫 위치 추가) -->
       <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">공정선택</label>
-        <select name="process_code" class="form-select form-select-sm">
-          <option value="">공정 선택</option>
-          <option value="all">전체 공정</option>
-          <% if (processList && processList.length > 0) { %>
-          <% processList.forEach(proc => { %>
-          <option value="<%= proc.process_code %>" <%= filters?.process_code === proc.process_code ? 'selected' : '' %>><%= proc.process_code %>/<%= proc.process_name %></option>
-          <% }) %>
-          <% } %>
-        </select>
+        <label class="form-label fw-semibold mb-1">공정검색</label>
+        <input type="text" name="process_name" class="form-control form-control-sm" placeholder="공정명 입력" value="<%= filters?.process_name || '' %>">
       </div>
+
+
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
@@ -134,7 +128,7 @@
     <div class="d-flex align-items-center mb-3">
       <h6 class="fw-bold mb-0">조립 공정별 진행현황 목록</h6>
       <span class="process-title-right">
-        [<%= selectedProcess?.process_name || '전체공정' %>]
+        [<%= (filters?.process_name && filters.process_name.trim()) ? filters.process_name : '전체공정' %>]
       </span>
     </div>
 
@@ -221,11 +215,7 @@
         <% } else { %>
         <tr>
           <td colspan="19" class="text-center">
-            <% if (!filters?.process_code) { %>
-            공정을 선택해 주세요.
-            <% } else { %>
             조회된 데이터가 없습니다.
-            <% } %>
           </td>
         </tr>
         <% } %>
