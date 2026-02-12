@@ -121,6 +121,10 @@
 
       <div class="d-flex gap-2">
 
+        <button class="btn btn-outline-primary btn-sm px-3" id="printMultiBtn">
+          <i class="bi bi-file-earmark-text me-1"></i> 지시서 조회
+        </button>
+
         <button class="btn btn-success btn-sm px-3" id="addPlanBtn">
           <i class="bi bi-check2-square me-1"></i> 생산지시 등록
         </button>
@@ -430,4 +434,28 @@
       location.reload();
     });
   });
+  
+
+  /* ==========================================================
+   🖨 지시서 일괄 조회
+========================================================== */
+document.getElementById("printMultiBtn").addEventListener("click", () => {
+
+  const checkedRows = document.querySelectorAll(".row-check:checked");
+
+  if (checkedRows.length === 0) {
+    alert("지시서를 조회할 항목을 선택하세요.");
+    return;
+  }
+
+  const orderIds = Array.from(checkedRows).map(chk =>
+    chk.closest("tr").dataset.orderid
+  );
+
+  window.open(
+    `/orders/sheet-print?ids=${orderIds.join(",")}`,
+    "_blank"
+  );
+});
+
 </script>

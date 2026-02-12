@@ -311,3 +311,225 @@ export const updatePriority = async (req, res) => {
     return res.status(500).json({ success: false, message: "긴급도 업데이트 중 오류가 발생했습니다." });
   }
 };
+
+// 지시서 다중 조회
+export const viewOrderSheetMulti = async (req, res) => {
+  try {
+    const ids = (req.query.ids || "")
+      .split(",")
+      .map(id => id.trim())
+      .filter(id => id);
+
+    if (ids.length === 0) {
+      return res.status(400).send("주문 ID가 필요합니다.");
+    }
+
+    const items = [];
+
+    for (const orderId of ids) {
+
+      /* ===============================
+         1️⃣ 주문 조회
+      =============================== */
+      const [orders] = await db_query(
+        `SELECT o.*,
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} 
+           WHERE user_id = o.issue_user_id) AS issue_user_name
+         FROM ${TABLE.TB_ORDER} o
+         WHERE o.id = ?
+           AND o.order_state_code != ${STATE.삭제}`,
+        [orderId]
+      );
+
+      if (orders.length === 0) continue;
+
+      const order = orders[0];
+
+      /* ===============================
+         변수 초기화
+      =============================== */
+      let bom = {};
+      let bomMaterials = [];
+      let routings = [];
+      let basic_documents = [];
+      let processDocuments = [];
+      let processDocumentMap = {};
+
+      /* ===============================
+         2️⃣ 제품
+      =============================== */
+      const [products] = await db_query(
+        `SELECT * FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`,
+        [order.product_code]
+      );
+      const product = products[0] || {};
+
+      /* ===============================
+         3️⃣ 거래처
+      =============================== */
+      const [customers] = await db_query(
+        `SELECT * FROM ${TABLE.TB_CUSTOMER_INFO} WHERE customer_code = ?`,
+        [order.customer_code]
+      );
+      const customer = customers[0] || {};
+
+      /* ===============================
+         4️⃣ 창고
+      =============================== */
+      const [warehouses] = await db_query(
+        `SELECT * FROM ${TABLE.TB_WAREHOUSE} WHERE warehouse_code = ?`,
+        [order.warehouse_code]
+      );
+      const warehouse = warehouses[0] || {};
+
+      /* ===============================
+         5️⃣ BOM
+      =============================== */
+      const [boms] = await db_query(
+        `SELECT *
+         FROM ${TABLE.TB_BOM}
+         WHERE product_code = ?
+         ORDER BY bom_rev DESC
+         LIMIT 1`,
+        [order.product_code]
+      );
+
+      if (boms.length > 0) {
+        bom = boms[0];
+
+        [bomMaterials] = await db_query(
+          `SELECT *
+           FROM ${TABLE.TB_BOM_MATERIAL}
+           JOIN ${TABLE.TB_MATERIAL}
+             ON ${TABLE.TB_BOM_MATERIAL}.material_code = ${TABLE.TB_MATERIAL}.material_code
+           WHERE product_code = ?
+             AND bom_rev = ?
+           ORDER BY bom_seq ASC`,
+          [bom.product_code, bom.bom_rev]
+        );
+      }
+
+      /* ===============================
+         6️⃣ ROUTING (Instructions 핵심)
+      =============================== */
+      [routings] = await db_query(
+        `
+        SELECT *
+        FROM (
+          SELECT 
+            r.*,
+            p.process_name,
+            p.description AS process_description,
+            f.facility_name,
+            f.facility_type,
+            f.location,
+            f.manufacturer,
+            f.model,
+            (SELECT user_name FROM TB_USER_INFO WHERE user_id = r.app_by_user_id) AS app_by_user_name,
+            (SELECT user_name FROM TB_USER_INFO WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
+          FROM ${TABLE.TB_PRODUCT_ROUTING} r
+          JOIN ${TABLE.TB_PROCESS} p 
+            ON r.process_code = p.process_code
+          LEFT JOIN ${TABLE.TB_FACILITY} f 
+            ON r.facility_code = f.facility_code
+          WHERE r.product_code = ?
+            AND r.rev_used = 1
+
+          UNION ALL
+
+          SELECT
+            r.*,
+            '페이지전환' AS process_name,
+            '-' AS process_description,
+            '-' AS facility_name,
+            '-' AS facility_type,
+            '-' AS location,
+            '-' AS manufacturer,
+            '-' AS model,
+            (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.app_by_user_id) AS app_by_user_name,
+            (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
+          FROM ${TABLE.TB_PRODUCT_ROUTING} r
+          WHERE r.product_code = ?
+            AND r.process_code = '페이지전환'
+            AND r.rev_used = 1
+        ) t
+        ORDER BY routing_seq ASC
+        `,
+        [order.product_code, order.product_code]
+      );
+
+      /* ===============================
+         7️⃣ 공정 문서
+      =============================== */
+      if (routings.length > 0) {
+        [processDocuments] = await db_query(
+          `
+          SELECT pd.*, d.document_code, d.document_type, d.rev, 
+                 d.adcn_rev, d.document_name, d.remark
+          FROM ${TABLE.TB_PROCESS_DOCUMENT} pd
+          JOIN ${TABLE.TB_DOCUMENT} d ON pd.document_id = d.id
+          WHERE pd.process_code IN (?)
+          `,
+          [routings.map(r => r.process_code)]
+        );
+
+        processDocuments.forEach(doc => {
+          if (!processDocumentMap[doc.process_code]) {
+            processDocumentMap[doc.process_code] = [];
+          }
+          processDocumentMap[doc.process_code].push(doc);
+        });
+      }
+
+      /* ===============================
+         8️⃣ 기본 도면
+      =============================== */
+      [basic_documents] = await db_query(
+        `
+        SELECT
+          d.drawing_code AS document_no,
+          d.drawing_type AS type,
+          d.rev,
+          d.adcn_rev,
+          d.zone,
+          d.sheet
+        FROM ${TABLE.TB_PRODUCT_DRAWING} pd
+        JOIN ${TABLE.TB_DRAWINGS} d
+          ON pd.drawing_id = d.id
+        WHERE pd.product_code = ?
+        ORDER BY d.drawing_code ASC, d.id ASC
+        `,
+        [order.product_code]
+      );
+
+      /* ===============================
+         9️⃣ items push
+      =============================== */
+      const cur_date = new Date().toISOString().split("T")[0];
+
+      items.push({
+        id: order.id, 
+        cur_date,
+        order,
+        product,
+        customer,
+        warehouse,
+        bom,
+        bom_materials: bomMaterials,
+        routings,
+        basic_documents,
+        process_document_list: Object.values(processDocumentMap).flat(),
+        process_document_map: processDocumentMap,
+      });
+    }
+
+    return res.render(
+      "pages/가공생산관리/지시서다중출력레이아웃",
+      { items }
+    );
+
+  } catch (err) {
+    console.error(err);
+    return res.status(500).send("지시서 조회 오류");
+  }
+};

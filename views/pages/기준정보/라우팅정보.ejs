@@ -86,6 +86,9 @@
         <select id="revSelect" class="form-select form-select-sm" style="width:140px;"></select>
       </div>
       <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.open('/routings/sheet/<%= product.product_code %>', '_blank')">
+          지시서 미리보기
+        </button>
         <button type="button" id="page_conversion" class="btn btn-outline-secondary btn-sm">페이지전환</button>
         <button type="button" id="btnAddRow" class="btn btn-outline-secondary btn-sm">행추가</button>
         <button type="button" id="btnDeleteRow" class="btn btn-danger btn-sm">삭제</button>
@@ -111,7 +114,7 @@
         </div>
       </div>
 
-
+ 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">
           QA App. By <span class="text-danger">*</span>
