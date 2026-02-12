@@ -20,12 +20,21 @@ export const renderAssmPerformancePage = async (req, res) => {
       `SELECT defect_type_code, defect_type_name FROM ${TABLE.TB_ASSM_DEFECT_TYPE} WHERE is_active = 1 ORDER BY defect_type_name`
     );
 
+    // 일시정지 유형 목록 조회 (공통 테이블 사용)
+    const [pauseTypes] = await db_query(
+            `SELECT pause_type_code, pause_type_name
+             FROM ${TABLE.TB_ASSM_PAUSE_TYPE}
+             WHERE is_active = 1
+             ORDER BY pause_type_name`
+    );
+
     res.render("pages/현장단말기/조립생산실적등록", {
       title: "[조립] 현장단말기 - 생산실적등록",
       users,
       processList,
       toolList,
       defectTypes,
+      pauseTypes,
       STATE,
       PERFORMANCE_STATE,
     });
@@ -600,41 +609,76 @@ export const pauseAssmWork = async (req, res) => {
   const conn = await pool.getConnection();
 
   try {
-    const { order_id, routing_seq, pause_reason } = req.body;
+    const { order_id, routing_seq, pause_type_code } = req.body;
 
     if (!order_id || !routing_seq) {
       conn.release();
       return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
     }
 
-    if (!pause_reason || !pause_reason.trim()) {
+    if (!pause_type_code || !String(pause_type_code).trim()) {
       conn.release();
-      return res.json({ success: false, message: "일시정지 사유를 입력해주세요." });
+      return res.json({ success: false, message: "일시정지 사유를 선택해주세요." });
     }
 
     const orderIdStr = String(order_id);
     const routingSeqNum = Number(routing_seq);
+    const pauseTypeCodeStr = String(pause_type_code).trim();
 
-    // 이전 공정 완료 여부 체크
+    /* ------------------------------------------------------
+       📌 일시정지 유형 조회
+    ------------------------------------------------------ */
+    const [[pauseType]] = await conn.query(
+      `
+      SELECT pause_type_name
+      FROM ${TABLE.TB_ASSM_PAUSE_TYPE}
+      WHERE pause_type_code = ?
+        AND is_active = 1
+      LIMIT 1
+      `,
+      [pauseTypeCodeStr]
+    );
+
+    if (!pauseType) {
+      conn.release();
+      return res.json({ success: false, message: "존재하지 않거나 비활성화된 일시정지 유형입니다." });
+    }
+
+    const pauseReasonStr = String(pauseType.pause_type_name || "").trim();
+
+    /* ------------------------------------------------------
+       📌 이전 공정 완료 여부 체크
+    ------------------------------------------------------ */
     const [prevPerformances] = await conn.query(
-      `SELECT routing_seq, state_code FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} 
-       WHERE order_id = ? AND routing_seq < ?`,
+      `
+      SELECT routing_seq, state_code
+      FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
+      WHERE order_id = ? AND routing_seq < ?
+      `,
       [orderIdStr, routingSeqNum]
     );
-    const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
+
+    const hasIncompletePrev = prevPerformances.some(
+      (p) => p.state_code < PERFORMANCE_STATE.작업_완료
+    );
+
     if (hasIncompletePrev) {
       conn.release();
       return res.json({ success: false, message: "이전 공정을 완료해야 가능합니다." });
     }
 
-    // 1. 현재 실적 상태 확인
+    /* ------------------------------------------------------
+       📌 현재 실적 상태 확인
+    ------------------------------------------------------ */
     const [[performance]] = await conn.query(
-      `SELECT pp.*, o.product_code, p.product_name, pr.process_name
-       FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
-       LEFT JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
-       LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
-       LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
-       WHERE pp.order_id = ? AND pp.routing_seq = ?`,
+      `
+      SELECT pp.*, o.product_code, p.product_name, pr.process_name
+      FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} pp
+      LEFT JOIN ${TABLE.TB_ASSM_ORDER} o ON pp.order_id = o.id
+      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
+      LEFT JOIN ${TABLE.TB_ASSM_PROCESS} pr ON pp.process_code = pr.process_code
+      WHERE pp.order_id = ? AND pp.routing_seq = ?
+      `,
       [orderIdStr, routingSeqNum]
     );
 
@@ -648,27 +692,34 @@ export const pauseAssmWork = async (req, res) => {
       return res.json({ success: false, message: "작업 중 상태에서만 일시정지할 수 있습니다." });
     }
 
-    const pauseReasonStr = pause_reason.trim();
-
     // 트랜잭션 시작
     await conn.beginTransaction();
 
     // 2. tb_assm_order_production_performance 업데이트
     await conn.query(
-      `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
-       SET state_code = ?,
-           updated_at = NOW(),
-           updated_user_id = ?
-       WHERE order_id = ? AND routing_seq = ?`,
-      [PERFORMANCE_STATE.작업_일시정지, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+      `
+      UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
+      SET state_code = ?,
+          updated_at = NOW(),
+          updated_user_id = ?
+      WHERE order_id = ? AND routing_seq = ?
+      `,
+      [
+        PERFORMANCE_STATE.작업_일시정지,
+        req?.user?.id ?? "system",
+        orderIdStr,
+        routingSeqNum,
+      ]
     );
 
     // 3. tb_pause_history에 일시정지 이력 INSERT
     await conn.query(
-      `INSERT INTO ${TABLE.TB_PAUSE_HISTORY}
+      `
+      INSERT INTO ${TABLE.TB_PAUSE_HISTORY}
         (work_type, order_no, product_code, product_name, process_code, process_name,
          pause_start_dt, pause_reason, worker_1, worker_2, worker_3)
-       VALUES (?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?)`,
+      VALUES (?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?)
+      `,
       [
         "ASSEMBLY",
         orderIdStr,

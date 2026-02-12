@@ -7,9 +7,22 @@ import { db_query } from "../../database/connection.js";
  * - Order No 다중검색 + 검색유형 콤보박스 지원
  */
 export const renderproductionPauseHistoryPage = async (req, res) => {
-  const { work_type = "PRODUCTION", order_no_list, filter_type, filter_keyword } = req.query;
+  const { work_type = "PRODUCTION", order_no_list, filter_type, filter_keyword, pause_type_code } = req.query;
 
   try {
+    /* ------------------------------------------------------
+       📌 일시정지 유형 버튼 데이터
+    ------------------------------------------------------ */
+    const [pause_types_rows] = await db_query(
+      `
+      SELECT pause_type_code, pause_type_name
+      FROM ${TABLE.TB_PAUSE_TYPE}
+      WHERE is_active = 1
+      ORDER BY id ASC
+      `,
+      []
+    );
+
     /* ------------------------------------------------------
        📌 기본 쿼리 - 관련 테이블 JOIN
     ------------------------------------------------------ */
@@ -108,6 +121,45 @@ export const renderproductionPauseHistoryPage = async (req, res) => {
       }
     }
 
+    // 일시정지 유형 필터 (code -> name 매핑 후 pause_reason로 조회)
+    if (pause_type_code && String( pause_type_code ).trim()) {
+            const pause_type_code_str = String( pause_type_code ).trim();
+
+            const [pause_type_name_rows] = await db_query(
+                `
+                SELECT pause_type_name
+                FROM ${TABLE.TB_PAUSE_TYPE}
+                WHERE pause_type_code = ?
+                  AND is_active = 1
+                LIMIT 1
+                `,
+                [pause_type_code_str]
+            );
+
+            const pause_type_name =
+                (pause_type_name_rows && pause_type_name_rows[0] && pause_type_name_rows[0].pause_type_name)
+                    ? String( pause_type_name_rows[0].pause_type_name ).trim()
+                    : "";
+
+            if (pause_type_name) {
+                query += ` AND TRIM( ph.pause_reason ) = ?`;
+                params.push(pause_type_name);
+            } else {
+                return res.render("pages/가공생산관리/생산일시정지현황", {
+                    title: "가공생산관리 - 생산 일시정지 현황",
+                    items: [],
+                    pause_types: pause_types_rows,
+                    filters: {
+                        work_type,
+                        order_no_list,
+                        filter_type,
+                        filter_keyword,
+                        pause_type_code,
+                    },
+                } );
+            }
+    }    
+
     query += ` ORDER BY ph.pause_start_dt DESC, ph.pause_id DESC`;
 
     /* ------------------------------------------------------
@@ -121,11 +173,13 @@ export const renderproductionPauseHistoryPage = async (req, res) => {
     return res.render("pages/가공생산관리/생산일시정지현황", {
       title: "가공생산관리 - 생산 일시정지 현황",
       items: rows,
+      pause_types: pause_types_rows,
       filters: {
         work_type,
         order_no_list,
         filter_type,
         filter_keyword,
+        pause_type_code,
       },
     });
   } catch (err) {
@@ -138,9 +192,6 @@ export const renderproductionPauseHistoryPage = async (req, res) => {
       error: err,
     });
 
-    return res.status(500).render("error/error", {
-      message: "일시정지 이력 조회 중 오류가 발생했습니다.",
-      error: err,
-    });
+    return res.status(500).send("일시정지 이력 조회 중 오류가 발생했습니다.");
   }
 };

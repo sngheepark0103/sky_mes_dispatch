@@ -640,12 +640,38 @@ router.post("/assm-performance/defect", registerAssmDefect);
 router.post("/assm-performance/end", endAssmWork);
 router.get("/assm-performance/work-plan-status", getAssmWorkPlanStatus);
 
-/* 생산관리 > 생산 일시정지 이력 */
+// ==================== 생산관리 - 생산 일시정지 ====================
 import { renderproductionPauseHistoryPage } from "./controllers/production/productionpauseHistoryController.js";
 router.get("/production-pause-history", renderproductionPauseHistoryPage);
 
+import {
+    getPauseTypes,
+    insertPauseType,
+    togglePauseTypeActive,
+    deletePauseType
+} from "./controllers/production/productionPauseController.js";
+
+router.get( "/pause/types", getPauseTypes );
+router.post( "/pause/types/insert", insertPauseType );
+router.post( "/pause/types/toggle", togglePauseTypeActive );
+router.post( "/pause/types/delete", deletePauseType );
+
+// ==================== 생산관리 - 조립 일시정지 ====================
 import { renderassemblyPauseHistoryPage } from "./controllers/assembly/assemblypauseHistoryController.js";
 router.get("/assembly-pause-history", renderassemblyPauseHistoryPage);
+
+import {
+    getAssmPauseTypes,
+    insertAssmPauseType,
+    toggleAssmPauseTypeActive,
+    deleteAssmPauseType
+} from "./controllers/assembly/assemblyPauseController.js";
+
+router.get( "/assm/pause/types", getAssmPauseTypes );
+router.post( "/assm/pause/types/insert", insertAssmPauseType );
+router.post( "/assm/pause/types/toggle", toggleAssmPauseTypeActive );
+router.post( "/assm/pause/types/delete", deleteAssmPauseType );
+
 
 // ==================== 품질관리 - 생산 불량관리 ====================
 import {

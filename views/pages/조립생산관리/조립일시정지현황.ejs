@@ -1,6 +1,18 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
+<%
+    const pause_types_data =
+        ( typeof pause_types !== "undefined" && Array.isArray( pause_types ) )
+            ? pause_types
+            : [];
+
+    const filters_data =
+        ( typeof filters !== "undefined" && filters )
+            ? filters
+            : {};
+%>
+
 <style>
   .pause-title-right {
     font-size: 15px;
@@ -61,11 +73,11 @@
           <div class="col-md-2">
             <div
               id="multiAddResultMsg"
-              class="small fw-semibold <%= filters?.order_no_list ? 'text-success' : '' %>"
-              style="<%= filters?.order_no_list ? '' : 'display:none;' %>"
+              class="small fw-semibold <%= filters_data?.order_no_list ? 'text-success' : '' %>"
+              style="<%= filters_data?.order_no_list ? '' : 'display:none;' %>"
             >
-              <% if (filters?.order_no_list) { %>
-                다중검색 적용중 (<%= filters.order_no_list.split(' ').length %>건)
+              <% if (filters_data?.order_no_list) { %>
+                다중검색 적용중 (<%= filters_data.order_no_list.split(' ').length %>건)
               <% } %>
             </div>
           </div>
@@ -76,7 +88,7 @@
           type="hidden"
           name="order_no_list"
           id="orderNoList"
-          value="<%= filters?.order_no_list || '' %>"
+          value="<%= filters_data?.order_no_list || '' %>"
         >
       </div>
 
@@ -87,10 +99,10 @@
           <label class="form-label fw-semibold mb-1">검색유형</label>
           <select name="filter_type" class="form-select form-select-sm">
             <option value="">선택</option>
-            <option value="product_code" <%= filters?.filter_type === 'product_code' ? 'selected' : '' %>>Part no</option>
-            <option value="product_name" <%= filters?.filter_type === 'product_name' ? 'selected' : '' %>>Part name</option>
-            <option value="process" <%= filters?.filter_type === 'process' ? 'selected' : '' %>>공정</option>
-            <option value="worker" <%= filters?.filter_type === 'worker' ? 'selected' : '' %>>작업자</option>
+            <option value="product_code" <%= filters_data?.filter_type === 'product_code' ? 'selected' : '' %>>Part no</option>
+            <option value="product_name" <%= filters_data?.filter_type === 'product_name' ? 'selected' : '' %>>Part name</option>
+            <option value="process" <%= filters_data?.filter_type === 'process' ? 'selected' : '' %>>공정</option>
+            <option value="worker" <%= filters_data?.filter_type === 'worker' ? 'selected' : '' %>>작업자</option>
           </select>
         </div>
 
@@ -100,7 +112,7 @@
             type="text"
             name="filter_keyword"
             class="form-control form-control-sm"
-            value="<%= filters?.filter_keyword || '' %>"
+            value="<%= filters_data?.filter_keyword || '' %>"
           >
         </div>
         <div class="col-md-1 text-end">
@@ -110,6 +122,28 @@
       </div>
 
       </div>
+
+      <!-- 일시정지 유형 -->
+      <div class="row g-2 align-items-end mt-3">
+          <div class="col-md-12">
+              <label class="form-label fw-semibold mb-1">일시정지 유형</label>
+              <div class="d-flex flex-wrap gap-1" id="pauseTypeButtons">
+                <button type="button" class="btn btn-outline-warning btn-sm pause-type-btn <%= ( !filters_data?.pause_type_code ? 'active' : '' ) %>" data-code="">전체</button>
+                <% ( pause_types_data || [] ).forEach( pt => { %>
+                    <button
+                        type="button"
+                        class="btn btn-outline-warning btn-sm pause-type-btn <%= ( filters_data?.pause_type_code === pt.pause_type_code ? 'active' : '' ) %>"
+                        data-code="<%= pt.pause_type_code %>"
+                    ><%= pt.pause_type_name %></button>
+                <% } ); %>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnPauseTypeManage">
+                    <i class="bi bi-gear-fill"></i>
+                </button>
+            </div>
+          </div>
+      </div>
+      <input type="hidden" name="pause_type_code" id="pauseTypeCode" value="<%= filters_data?.pause_type_code || '' %>">
+
     </form>
   </div>
 
@@ -148,9 +182,9 @@
               <td><%= item.pause_end_dt || '-' %></td>
               <td><%= item.pause_minutes || '-' %></td>
               <td><%= item.pause_reason %></td>
-              <td><%= item.worker_1 || '-' %></td>
-              <td><%= item.worker_2 || '-' %></td>
-              <td><%= item.worker_3 || '-' %></td>
+              <td><%= item.worker_1_name || '-' %></td>
+              <td><%= item.worker_2_name || '-' %></td>
+              <td><%= item.worker_3_name || '-' %></td>
             </tr>
           <% }) %>
         <% } else { %>
@@ -166,6 +200,57 @@
 
 </div>
 
+<!-- 일시정지 유형 MODAL -->
+<div class="modal fade" id="pauseTypeManageModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">조립 일시정지 유형 기준정보 관리</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="card p-3 mb-3">
+                    <h6 class="fw-bold mb-2">조립 일시정지 유형 등록</h6>
+
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold mb-1">유형 코드</label>
+                            <input type="text" class="form-control form-control-sm" id="newPauseTypeCode">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold mb-1">유형 명</label>
+                            <input type="text" class="form-control form-control-sm" id="newPauseTypeName">
+                        </div>
+
+                        <div class="col-md-4 text-end">
+                            <button type="button" class="btn btn-warning btn-sm px-3" id="btnAddPauseType">추가</button>
+                        </div>
+                    </div>
+                </div>
+
+                <table class="table table-bordered table-hover align-middle" id="pauseTypeTable">
+                    <thead class="table-light text-center">
+                        <tr>
+                            <th>No</th>
+                            <th>유형 코드</th>
+                            <th>유형 명</th>
+                            <th>사용여부</th>
+                            <th>관리</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pauseTypeBody"></tbody>
+                </table>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">닫기</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
 <script>
     window.disableRowSelect = true;
 
@@ -175,4 +260,161 @@
     addBtnId: "multiAddBtn",
     msgId: "multiAddResultMsg"
   });
+</script>
+
+<script>
+    let selected_pause_type_code = "";
+    document.addEventListener("DOMContentLoaded", () => {
+        selected_pause_type_code = document.getElementById("pauseTypeCode")?.value || "";
+
+        document.querySelectorAll(".pause-type-btn").forEach(btn => {
+            if (btn.dataset.code === selected_pause_type_code) {
+                document.querySelectorAll(".pause-type-btn").forEach( b => b.classList.remove("active"));
+                btn.classList.add("active");
+            }
+        } );
+
+        if ( !selected_pause_type_code ) {
+            const all_btn = document.querySelector('.pause-type-btn[data-code=""]');
+            if ( all_btn ) { all_btn.classList.add("active"); }
+        }
+    } );
+
+    document.getElementById("pauseTypeButtons" )?.addEventListener( "click", (e) => {
+        if ( e.target.classList.contains("pause-type-btn")) {
+            document.querySelectorAll(".pause-type-btn").forEach(btn => btn.classList.remove("active"));
+            e.target.classList.add("active");
+
+            selected_pause_type_code = e.target.dataset.code || "";
+            document.getElementById("pauseTypeCode").value = selected_pause_type_code;
+
+            const form_el = document.querySelector('form[action="/assembly-pause-history"]');
+            if ( form_el ) { form_el.submit(); }
+        }
+    } );
+
+    document.getElementById("btnPauseTypeManage")?.addEventListener("click", () => {
+        loadPauseTypeList();
+        const modal = new bootstrap.Modal( document.getElementById("pauseTypeManageModal"));
+        modal.show();
+    } );
+
+    async function loadPauseTypeList() {
+        try {
+            const res = await fetch("/assm/pause/types");
+            const data = await res.json();
+
+            if ( data.success ) {
+                renderPauseTypeTable(data.data);
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    function renderPauseTypeTable(rows) {
+        const tbody = document.getElementById("pauseTypeBody");
+
+        tbody.innerHTML = rows.map((row, idx) => `
+            <tr>
+                <td class="text-center">${idx + 1}</td>
+                <td>${row.pause_type_code}</td>
+                <td>${row.pause_type_name}</td>
+                <td class="text-center">
+                    <button type="button"
+                        class="btn btn-sm btn-toggle-use ${row.is_active ? "btn-success" : "btn-secondary"}"
+                        data-id="${row.id}"
+                        data-active="${row.is_active}">
+                        ${row.is_active ? "사용" : "미사용"}
+                    </button>
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline-danger btn-sm btn-delete-type" data-id="${row.id}">
+                        삭제
+                    </button>
+                </td>
+            </tr>
+        ` ).join( "" );
+
+        document.querySelectorAll(".btn-toggle-use").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                const id = btn.dataset.id;
+                const new_active = btn.dataset.active === "1" ? 0 : 1;
+
+                try {
+                    const res = await fetch("/assm/pause/types/toggle", {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({id, is_active: new_active})
+                    } );
+
+                    const data = await res.json();
+
+                    if (data.success) {
+                        loadPauseTypeList();
+                    } else {
+                        alert(data.message);
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+            } );
+        } );
+
+        document.querySelectorAll(".btn-delete-type").forEach(btn => {
+            btn.addEventListener( "click", async () => {
+                if ( confirm("정말 삭제하시겠습니까?" ) === false ) { return; }
+
+                try {
+                    const res = await fetch("/assm/pause/types/delete", {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({id: btn.dataset.id})
+                    });
+
+                    const data = await res.json();
+
+                    if (data.success) {
+                        loadPauseTypeList();
+                    } else {
+                        alert(data.message);
+                    }
+                } catch (err) {
+                    console.error(err);
+                }
+            } );
+        } );
+    }
+
+    document.getElementById( "btnAddPauseType" )?.addEventListener( "click", async () => {
+        const pause_type_code = document.getElementById( "newPauseTypeCode" ).value.trim();
+        const pause_type_name = document.getElementById( "newPauseTypeName" ).value.trim();
+
+        if ( !pause_type_code || !pause_type_name ) {
+            alert( "유형 코드와 명을 입력해주세요." );
+            return;
+        }
+
+        try {
+            const res = await fetch("/assm/pause/types/insert", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({pause_type_code, pause_type_name})
+            } );
+
+            const data = await res.json();
+
+            if ( data.success ) {
+                alert( data.message );
+                document.getElementById("newPauseTypeCode").value = "";
+                document.getElementById("newPauseTypeName").value = "";
+                loadPauseTypeList();
+            } else {
+                alert(data.message);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("등록 중 오류가 발생했습니다.");
+        }
+    });
 </script>
