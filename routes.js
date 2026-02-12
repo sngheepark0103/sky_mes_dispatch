@@ -250,11 +250,15 @@ import {
   saveRoutingRows,
   getProcessList,
   getFacilityList,
+  viewOrderSheetPreview,
 } from "./controllers/basic/routingController.js";
 
 router.get("/routings", getAllRoutings);
 // router.get("/routings/:product_code", getRoutingsByProduct);
 router.post("/routings/save", saveRoutingRows);
+// PDF 지시서 조회/다운로드
+router.get("/routings/sheet/:product_code", viewOrderSheetPreview);
+
 
 /* ⚙ 기준정보 - 조립 라우팅정보 */
 import {

@@ -303,3 +303,153 @@ export const getFacilityList = async (req, res) => {
     `);
   return res.json({ facilities: rows });
 };
+
+// 라우팅정보 > 지시서 미리보기 
+export const viewOrderSheetPreview = async (req, res) => {
+  try {
+    const { product_code } = req.params;
+
+    // 제품 정보 조회
+    const [products] = await db_query(
+      `SELECT *
+      FROM ${TABLE.TB_PRODUCT} WHERE product_code = ?`,
+      [product_code]
+    );
+    const product = products[0] || {};
+
+  
+
+    // bom
+    let bom = {};
+    let bomMaterials = [];
+    const [boms] = await db_query(
+      `
+      SELECT *,
+        (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = created_user_id) AS created_user_name,
+        (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = updated_user_id) AS updated_user_name
+      FROM ${TABLE.TB_BOM}
+      WHERE product_code = ?
+      ORDER BY bom_rev DESC
+      LIMIT 1
+    `,
+      [product_code]
+    );
+    if (boms.length > 0) {
+      bom = boms[0];
+      // bom material
+      [bomMaterials] = await db_query(
+        `
+      SELECT *
+      FROM ${TABLE.TB_BOM_MATERIAL}
+        JOIN ${TABLE.TB_MATERIAL} ON ${TABLE.TB_BOM_MATERIAL}.material_code = ${TABLE.TB_MATERIAL}.material_code
+      WHERE product_code = ?
+        AND bom_rev = ?
+      ORDER BY bom_seq ASC
+    `,
+        [bom.product_code, bom.bom_rev]
+      );
+    }
+
+    // routing
+    const [routings] = await db_query(
+      `
+      SELECT *
+      FROM (
+        SELECT 
+          r.*,
+          p.process_name,
+          p.description AS process_description,
+          f.facility_name,
+          f.facility_type,
+          f.location,
+          f.manufacturer,
+          f.model,
+          (SELECT user_name FROM TB_USER_INFO WHERE user_id = r.app_by_user_id) AS app_by_user_name,
+          (SELECT user_name FROM TB_USER_INFO WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
+        FROM ${TABLE.TB_PRODUCT_ROUTING} r
+        JOIN ${TABLE.TB_PROCESS} p 
+          ON r.process_code = p.process_code
+        LEFT JOIN ${TABLE.TB_FACILITY} f 
+          ON r.facility_code = f.facility_code
+        WHERE r.product_code = ?
+          AND r.rev_used = 1
+
+        UNION ALL
+
+        SELECT
+          r.*,
+          '페이지전환' AS process_name,
+          '-' AS process_description,
+          '-' AS facility_name,
+          '-' AS facility_type,
+          '-' AS location,
+          '-' AS manufacturer,
+          '-' AS model,
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.app_by_user_id) AS app_by_user_name,
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
+        FROM ${TABLE.TB_PRODUCT_ROUTING} r
+        WHERE r.product_code = ?
+          AND r.process_code = '페이지전환'
+          AND r.rev_used = 1
+      ) t
+      ORDER BY routing_seq ASC
+      `,
+      [product_code, product_code]
+    );
+
+    // process documents (documents) - KAI용
+    let processDocuments = [];
+    const processDocumentMap = {};
+    if (routings.length > 0) {
+      [processDocuments] = await db_query(
+        `
+      SELECT pd.*, d.document_code, d.document_type, d.rev, d.adcn_rev, d.document_name, d.remark
+      FROM ${TABLE.TB_PROCESS_DOCUMENT} as pd
+      JOIN ${TABLE.TB_DOCUMENT} d ON pd.document_id = d.id
+      WHERE pd.process_code IN (?)
+    `,
+        [routings.map((r) => r.process_code)]
+      );
+
+      // 공정별로 문서 묶기
+      processDocuments.forEach((doc) => {
+        if (!processDocumentMap[doc.process_code]) {
+          processDocumentMap[doc.process_code] = [];
+        }
+        processDocumentMap[doc.process_code].push(doc);
+      });
+    }
+
+    const order = {
+      product_code: product_code   // DB에서 가져온 값
+    };
+    
+    // EJS 데이터 준비
+    const cur_date = new Date().toISOString().split("T")[0];
+    const item = {
+      id: '',
+      order: order,
+      product: product,
+      customer: '',
+      warehouse: '',
+      bom: bom,
+      bom_materials: bomMaterials,
+      routings: routings,
+
+      basic_documents: '',
+      process_document_list: Object.values(processDocumentMap).flat(),
+      process_document_map: processDocumentMap,
+    };
+
+    return res.render("pages/가공생산관리/지시서_KAI", { cur_date, item });
+  } catch (err) {
+    await logError({
+      message: "지시서 조회 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      stack: err.stack,
+    });
+    return res.status(500).json({ success: false, message: "지시서 조회 중 오류가 발생했습니다." });
+  }
+};
