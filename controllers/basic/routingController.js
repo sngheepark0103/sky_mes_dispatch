@@ -76,6 +76,7 @@ export const getAllRoutings = async (req, res) => {
         );
         rev_routing_obj[rev] = rows.map((row) => ({
           ...row,
+          remark: row.remark || "",
           process_name: process_obj[row.process_code]?.process_name || "",
           facility_name: facility_obj[row.facility_code]?.facility_name || "",
           std_time: row.labor || 0,
@@ -212,8 +213,8 @@ export const saveRoutingRows = async (req, res) => {
       await connection.query(
         `INSERT INTO ${TABLE.TB_PRODUCT_ROUTING} 
           (product_code, routing_seq, rev, rev_used, process_code, facility_code, labor, work_type, app_by_user_id, 
-          qa_app_by_user_id, ordery_type, tv, eff, bin, kit, customer_po, po_item, ic, wc, created_user_id, insp, shop)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          qa_app_by_user_id, ordery_type, tv, eff, bin, kit, customer_po, po_item, ic, wc, created_user_id, insp, shop, remark)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           product_code,
           item.routing_seq,
@@ -237,6 +238,7 @@ export const saveRoutingRows = async (req, res) => {
           req?.user?.id ?? "system",
           item.insp || null,
           item.shop || null,
+          item.remark || null,
         ]
       );
     }

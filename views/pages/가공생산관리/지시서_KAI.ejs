@@ -192,6 +192,12 @@
             border: none !important;
         }
 
+        .remark-section {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #000;
+        }
+
         /* 인쇄 시 스타일 */
         @media print {
             body {
@@ -760,6 +766,10 @@
 
                                     <!-- ✅ 여기서 \n 또는 \\n 둘 다 줄바꿈 되도록 처리 -->
                                     <h4 class="process-desc"><%= ( routing.process_description || '' ).replace( /\\n/g, '\n' ) %></h4>
+
+                                    <div class="remark-section">
+                                        <div class="instruction-text"><%= ( routing.remark || '' ).replace( /\\n/g, '\n' ) %></div>
+                                    </div>
                                 </div>
                                 <% } %>
 
