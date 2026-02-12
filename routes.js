@@ -461,11 +461,13 @@ import {
   registerMachiningPlans,
   cancelMachiningPlans,
   updatePriority,
+  viewOrderSheetMulti,
 } from "./controllers/production/productionPlanController.js";
 router.get("/machining-plans", renderPlanPage);
 router.post("/machining-plans/register", registerMachiningPlans);
 router.post("/machining-plans/cancel", cancelMachiningPlans);
 router.post("/machining-plans/update-priority", updatePriority);
+router.get("/orders/sheet-print", viewOrderSheetMulti);
 
 /* 생산관리 > 생산실적등록(다중) */
 import {
