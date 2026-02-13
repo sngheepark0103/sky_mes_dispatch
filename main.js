@@ -66,6 +66,9 @@ app.use("/", router);
 // 글로벌에러 로깅 미들웨어
 app.use(expressHandler);
 
+// 정적파일
+app.use(express.static("public"));
+
 // ── 서버 시작 ─────────────────────────────────────────
 app.listen(PORT, () => {
   console.log(`✅ MES server running at http://localhost:${PORT}`);
