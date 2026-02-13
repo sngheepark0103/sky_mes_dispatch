@@ -43,7 +43,7 @@ export const renderShipPage = async (req, res) => {
     LEFT JOIN ${TABLE.TB_USER_INFO} u
         ON o.issue_user_id = u.user_id
     WHERE o.order_state_code >= ${STATE.생산_지시등록}
-    AND o.order_state_code <= ${STATE.출하_마감_등록}
+    AND o.order_state_code < ${STATE.출하_마감_등록}
 `;
 
 
