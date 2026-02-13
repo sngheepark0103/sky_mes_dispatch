@@ -267,8 +267,18 @@ export const renderShipListPage = async (req, res) => {
       o.*,
       p.product_name,
       c.customer_name,
-      u.user_name AS issue_user_name
+      u.user_name AS issue_user_name,
+      IFNULL( d.total_defect_qty, 0 ) AS defect_qty,
+      GREATEST( o.qty - IFNULL( d.total_defect_qty, 0 ), 0 ) AS shipment_qty
     FROM ${TABLE.TB_ORDER} o
+    LEFT JOIN (
+            SELECT
+                order_id,
+                SUM( IFNULL( defect_qty, 0 ) ) AS total_defect_qty
+            FROM ${TABLE.TB_ORDER_DEFECT_HISTORY}
+            GROUP BY order_id
+        ) d
+            ON o.id = d.order_id
     LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
     LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
     LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
@@ -448,8 +458,18 @@ export const renderShipClosedPage = async (req, res) => {
       o.*,
       p.product_name,
       c.customer_name,
-      u.user_name AS issue_user_name
+      u.user_name AS issue_user_name,
+      IFNULL( d.total_defect_qty, 0 ) AS defect_qty,
+      GREATEST( o.qty - IFNULL( d.total_defect_qty, 0 ), 0 ) AS shipment_qty
     FROM ${TABLE.TB_ORDER} o
+    LEFT JOIN (
+        SELECT
+            order_id,
+            SUM( IFNULL( defect_qty, 0 ) ) AS total_defect_qty
+        FROM ${TABLE.TB_ORDER_DEFECT_HISTORY}
+        GROUP BY order_id
+    ) d
+        ON o.id = d.order_id
     LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
     LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
     LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id

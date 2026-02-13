@@ -153,9 +153,9 @@
           <td><%= item.product_name || '' %></td>
           <td><%= item.customer_name || '' %></td>
           <td><span class="badge bg-success">마감완료</span></td>
-          <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
+          <td class="text-end"><%= item.shipment_qty ? item.shipment_qty.toLocaleString() : '0' %></td>
           <td class="text-end"><%= item.price ? item.price.toLocaleString() : '0' %></td>
-          <td class="text-end"><%= (item.qty && item.price) ? (item.qty * item.price).toLocaleString() : '0' %></td>
+          <td class="text-end"><%= (item.shipment_qty && item.price) ? (item.shipment_qty * item.price).toLocaleString() : '0' %></td>
           <td><%= item.issue_dt || '' %></td>
           <td><%= item.closing_dt || '' %></td>
           <td><%= formatDateOnly(item.shipped_at) %></td>

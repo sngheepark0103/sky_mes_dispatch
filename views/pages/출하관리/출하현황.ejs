@@ -214,7 +214,7 @@
               const [label, badgeClass] = stateLabelMap[item.order_state_code] || [item.order_state_code, 'bg-danger'];
               %>
           <td><span class="badge <%= badgeClass %>"><%= label %></span></td>
-          <td class="text-end"><%= item.qty ? item.qty.toLocaleString() : '0' %></td>
+          <td class="text-end"><%= item.shipment_qty ? item.shipment_qty.toLocaleString() : '0' %></td>
           <td><%= item.issue_dt ||'' %></td>
           <td><%= item.closing_dt || '' %></td>
           <td><%= formatDateOnly(item.shipped_at) %></td>
