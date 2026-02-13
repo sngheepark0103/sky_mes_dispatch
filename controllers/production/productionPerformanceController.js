@@ -21,12 +21,23 @@ export const renderPerformancePage = async (req, res) => {
       `SELECT defect_type_code, defect_type_name FROM ${TABLE.TB_DEFECT_TYPE} WHERE is_active = 1 ORDER BY defect_type_name`
     );
 
+    // 일시정지 유형 조회
+    const [ pauseTypes ] = await db_query(
+            `
+            SELECT pause_type_code, pause_type_name
+            FROM ${TABLE.TB_PAUSE_TYPE}
+            WHERE is_active = 1
+            ORDER BY id ASC
+            `
+    );
+
     res.render("pages/현장단말기/생산실적등록", {
       title: "현장단말기 - 생산실적등록",
       users,
       processList,
       facilityList,
       defectTypes,
+      pauseTypes,
       STATE,
       PERFORMANCE_STATE,
     });
@@ -539,103 +550,121 @@ export const startWork = async (req, res) => {
    작업 일시정지 API
 ========================================================== */
 export const pauseWork = async (req, res) => {
-  const conn = await pool.getConnection();
+    const conn = await pool.getConnection();
 
-  try {
-    const { order_id, routing_seq, pause_reason } = req.body;
+    try {
+        const { order_id, routing_seq, pause_type_code } = req.body;
 
-    if (!order_id || !routing_seq) {
-      conn.release();
-      return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
-    }
+        if (!order_id || !routing_seq) {
+            conn.release();
+            return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
+        }
 
-    if (!pause_reason || !pause_reason.trim()) {
-      conn.release();
-      return res.json({ success: false, message: "일시정지 사유를 입력해주세요." });
-    }
+        if (!pause_type_code || !String(pause_type_code).trim()) {
+            conn.release();
+            return res.json({ success: false, message: "일시정지 사유를 선택해주세요." });
+        }
 
-    const orderIdStr = String(order_id);
-    const routingSeqNum = Number(routing_seq);
-    const pauseReasonStr = pause_reason.trim();
+        const orderIdStr = String(order_id);
+        const routingSeqNum = Number(routing_seq);
+        const pauseTypeCodeStr = String(pause_type_code).trim();
 
-    // 이전 공정 완료 여부 체크
-    const [prevPerformances] = await conn.query(
-      `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
+        const [[pause_type]] = await conn.query(
+            `
+            SELECT pause_type_name
+            FROM ${TABLE.TB_PAUSE_TYPE}
+            WHERE pause_type_code = ?
+              AND is_active = 1
+            LIMIT 1
+            `,
+            [pauseTypeCodeStr]
+        );
+
+        if (!pause_type) {
+            conn.release();
+            return res.json({ success: false, message: "존재하지 않거나 비활성화된 일시정지 유형입니다." });
+        }
+
+        const pause_reason_str = String(pause_type.pause_type_name || "").trim();
+
+        // 이전 공정 완료 여부 체크
+        const [prevPerformances] = await conn.query(
+            `SELECT routing_seq, state_code FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
        WHERE order_id = ? AND routing_seq < ?`,
-      [orderIdStr, routingSeqNum]
-    );
-    const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
-    if (hasIncompletePrev) {
-      conn.release();
-      return res.json({ success: false, message: "이전 공정을 완료해야 가능합니다." });
-    }
+            [orderIdStr, routingSeqNum]
+        );
+        const hasIncompletePrev = prevPerformances.some((p) => p.state_code < PERFORMANCE_STATE.작업_완료);
+        if (hasIncompletePrev) {
+            conn.release();
+            return res.json({ success: false, message: "이전 공정을 완료해야 가능합니다." });
+        }
 
-    // 1. 현재 실적 상태 확인
-    const [[performance]] = await conn.query(
-      `SELECT pp.*, o.product_code, p.product_name, pr.process_name
+        // 1. 현재 실적 상태 확인
+        const [[performance]] = await conn.query(
+            `SELECT pp.*, o.product_code, p.product_name, pr.process_name
        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
        LEFT JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
        LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
        LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
        WHERE pp.order_id = ? AND pp.routing_seq = ?`,
-      [orderIdStr, routingSeqNum]
-    );
+            [orderIdStr, routingSeqNum]
+        );
 
-    if (!performance) {
-      conn.release();
-      return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
-    }
+        if (!performance) {
+            conn.release();
+            return res.json({ success: false, message: "실적 정보를 찾을 수 없습니다." });
+        }
 
-    if (performance.state_code !== PERFORMANCE_STATE.작업_시작) {
-      conn.release();
-      return res.json({ success: false, message: "작업 중 상태에서만 일시정지할 수 있습니다." });
-    }
+        if (performance.state_code !== PERFORMANCE_STATE.작업_시작) {
+            conn.release();
+            return res.json({ success: false, message: "작업 중 상태에서만 일시정지할 수 있습니다." });
+        }
 
-    // 트랜잭션 시작
-    await conn.beginTransaction();
+        // 트랜잭션 시작
+        await conn.beginTransaction();
 
-    // 2. tb_order_production_performance 업데이트
-    await conn.query(
-      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+        // 2. tb_order_production_performance 업데이트
+        await conn.query(
+            `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?,
            updated_at = NOW(),
            updated_user_id = ?
        WHERE order_id = ? AND routing_seq = ?`,
-      [PERFORMANCE_STATE.작업_일시정지, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
-    );
+            [PERFORMANCE_STATE.작업_일시정지, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+        );
 
-    // 3. tb_pause_history에 일시정지 이력 INSERT
-    await conn.query(
-      `INSERT INTO ${TABLE.TB_PAUSE_HISTORY}
+        // 3. tb_pause_history에 일시정지 이력 INSERT
+        await conn.query(
+            `INSERT INTO ${TABLE.TB_PAUSE_HISTORY}
         (work_type, order_no, product_code, product_name, process_code, process_name,
          pause_start_dt, pause_reason, worker_1, worker_2)
        VALUES (?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?)`,
-      [
-        "PRODUCTION",
-        orderIdStr,
-        performance.product_code || "",
-        performance.product_name || "",
-        performance.process_code || "",
-        performance.process_name || "",
-        pauseReasonStr,
-        performance.worker_user_id || null,
-        performance.sub_worker_user_id || null,
-      ]
-    );
+            [
+                "PRODUCTION",
+                orderIdStr,
+                performance.product_code || "",
+                performance.product_name || "",
+                performance.process_code || "",
+                performance.process_name || "",
+                pause_reason_str,
+                performance.worker_user_id || null,
+                performance.sub_worker_user_id || null,
+            ]
+        );
 
-    // 트랜잭션 커밋
-    await conn.commit();
-    conn.release();
+        // 트랜잭션 커밋
+        await conn.commit();
+        conn.release();
 
-    return res.json({ success: true, message: "작업이 일시정지되었습니다." });
-  } catch (err) {
-    // 트랜잭션 롤백
-    await conn.rollback();
-    conn.release();
+        return res.json({ success: true, message: "작업이 일시정지되었습니다." });
+    } catch (err) {
+        // 트랜잭션 롤백
+        await conn.rollback();
+        conn.release();
 
-    console.error("작업 일시정지 오류:", err);
-    return res.json({ success: false, message: "작업 일시정지 중 오류가 발생했습니다." });
-  }
+        console.error("작업 일시정지 오류:", err);
+        return res.json({ success: false, message: "작업 일시정지 중 오류가 발생했습니다." });
+    }
 };
 
 /* ==========================================================

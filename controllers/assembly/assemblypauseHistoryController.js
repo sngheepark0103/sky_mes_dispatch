@@ -7,9 +7,22 @@ import { db_query } from "../../database/connection.js";
  * - Order No 다중검색 + 검색유형 콤보박스 지원
  */
 export const renderassemblyPauseHistoryPage = async (req, res) => {
-  const { work_type = "ASSEMBLY", order_no_list, filter_type, filter_keyword } = req.query;
+  const { work_type = "ASSEMBLY", order_no_list, filter_type, filter_keyword, pause_type_code } = req.query;
 
   try {
+    /* ------------------------------------------------------
+       📌 일시정지 유형 버튼 데이터
+    ------------------------------------------------------ */
+    const [pause_types_rows] = await db_query(
+      `
+      SELECT pause_type_code, pause_type_name
+      FROM ${TABLE.TB_ASSM_PAUSE_TYPE}
+      WHERE is_active = 1
+      ORDER BY id ASC
+      `,
+      []
+    );
+
     /* ------------------------------------------------------
        📌 기본 쿼리 - 관련 테이블 JOIN
     ------------------------------------------------------ */
@@ -24,7 +37,7 @@ export const renderassemblyPauseHistoryPage = async (req, res) => {
         COALESCE(pr.process_name, ph.process_name) AS process_name,
         DATE_FORMAT(ph.pause_start_dt, '%Y-%m-%d %H:%i') AS pause_start_dt,
         DATE_FORMAT(ph.pause_end_dt, '%Y-%m-%d %H:%i')   AS pause_end_dt,
-        CASE 
+        CASE
           WHEN ph.pause_minutes IS NOT NULL THEN CONCAT(ph.pause_minutes, '분')
           ELSE NULL
         END AS pause_minutes,
@@ -111,6 +124,45 @@ export const renderassemblyPauseHistoryPage = async (req, res) => {
       }
     }
 
+    // 일시정지 유형 필터: code -> name 매핑 후 pause_reason로 필터
+    if (pause_type_code && String(pause_type_code ).trim()) {
+            const pause_type_code_str = String(pause_type_code).trim();
+
+            const [pause_type_name_rows] = await db_query(
+                `
+                SELECT pause_type_name
+                FROM ${TABLE.TB_ASSM_PAUSE_TYPE}
+                WHERE pause_type_code = ?
+                  AND is_active = 1
+                LIMIT 1
+                `,
+                [pause_type_code_str]
+            );
+
+            const pause_type_name =
+                (pause_type_name_rows && pause_type_name_rows[0] && pause_type_name_rows[0].pause_type_name)
+                    ? String(pause_type_name_rows[0].pause_type_name).trim()
+                    : "";
+
+            if ( pause_type_name ) {
+                query += ` AND TRIM( ph.pause_reason ) = ?`;
+                params.push( pause_type_name );
+            } else {
+                return res.render("pages/조립생산관리/조립일시정지현황", {
+                    title: "조립생산관리 - 조립 일시정지 현황",
+                    items: [],
+                    pause_types: pause_types_rows,
+                    filters: {
+                        work_type,
+                        order_no_list,
+                        filter_type,
+                        filter_keyword,
+                        pause_type_code,
+                    },
+                } );
+            }
+    }
+
     query += ` ORDER BY ph.pause_start_dt DESC, ph.pause_id DESC`;
 
     /* ------------------------------------------------------
@@ -124,11 +176,13 @@ export const renderassemblyPauseHistoryPage = async (req, res) => {
     return res.render("pages/조립생산관리/조립일시정지현황", {
       title: "조립생산관리 - 조립 일시정지 현황",
       items: rows,
+      pause_types: pause_types_rows,
       filters: {
         work_type,
         order_no_list,
         filter_type,
         filter_keyword,
+        pause_type_code,
       },
     });
   } catch (err) {
@@ -141,9 +195,6 @@ export const renderassemblyPauseHistoryPage = async (req, res) => {
       error: err,
     });
 
-    return res.status(500).render("error/error", {
-      message: "일시정지 이력 조회 중 오류가 발생했습니다.",
-      error: err,
-    });
+    return res.status(500).send("일시정지 이력 조회 중 오류가 발생했습니다.");
   }
 };

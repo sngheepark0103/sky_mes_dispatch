@@ -73,6 +73,7 @@ export const getAllAssmRoutings = async (req, res) => {
         );
         rev_routing_obj[rev] = rows.map((row) => ({
           ...row,
+          remark: row.remark || "",
           process_name: process_obj[row.process_code]?.process_name || "",
           tool_number: tool_obj[row.tool_code]?.tool_number || "",
           tool_property: tool_obj[row.tool_code]?.property || "",
@@ -188,8 +189,8 @@ export const saveAssmRoutingRows = async (req, res) => {
       await connection.query(
         `INSERT INTO ${TABLE.TB_ASSM_PRODUCT_ROUTING} 
           (product_code, routing_seq, rev, rev_used, process_code, tool_code, labor, work_type, app_by_user_id, qa_app_by_user_id, ordery_type, tv, eff, bin, kit, 
-          customer_po, po_item, ic, wc, created_user_id, insp, shop)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          customer_po, po_item, ic, wc, created_user_id, insp, shop, remark)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           product_code,
           item.routing_seq,
@@ -213,6 +214,7 @@ export const saveAssmRoutingRows = async (req, res) => {
           req?.user?.id ?? "system",
           item.insp || null,
           item.shop || null,
+          item.remark || null
         ]
       );
     }

@@ -275,7 +275,7 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
  * 조립 공정별 진행현황 조회 페이지
  */
 export const renderAssmProcessStatusPage = async (req, res) => {
-  const { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+  const { order_no_list, process_name, process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
 
   const [processList] = await db_query(`
     SELECT process_code, process_name 
@@ -283,19 +283,7 @@ export const renderAssmProcessStatusPage = async (req, res) => {
     ORDER BY process_name ASC
   `);
 
-  if (!process_code) {
-    return res.render("pages/조립생산관리/조립공정별진행현황", {
-      title: "조립 생산관리 - 공정별진행현황",
-      items: [],
-      processList,
-      selectedProcess: null,
-      filters: { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
-      state_map: STATE,
-      performance_state_map: PERFORMANCE_STATE,
-    });
-  }
-
-  const selectedProcess = processList.find((p) => p.process_code === process_code) || null;
+  const selectedProcess = null;
 
   let query = `
     SELECT
@@ -336,16 +324,15 @@ export const renderAssmProcessStatusPage = async (req, res) => {
     LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS ptr
       ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq AND ptr.rev_used = 1
   `;
-  const params = [process_code];
+  const params = [];
 
-  if (selectedProcess == null) {
-    query += `WHERE 1=1
+  query += `WHERE 1=1
                AND o.order_state_code >= ${STATE.생산_지시등록}
                AND o.order_state_code < ${STATE.출하_등록}`;
-  } else {
-    query += `WHERE pp.process_code = ?
-               AND o.order_state_code >= ${STATE.생산_지시등록}
-               AND o.order_state_code < ${STATE.출하_등록}`;
+
+  if (process_name && process_name.trim()) {
+    query += ` AND pr.process_name LIKE ?`;
+    params.push(`%${process_name.trim()}%`);
   }
 
   /* ------------------------------------------------------
@@ -395,7 +382,7 @@ export const renderAssmProcessStatusPage = async (req, res) => {
     items: rows,
     processList,
     selectedProcess,
-    filters: { order_no_list, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+    filters: { order_no_list, process_name, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
   });

@@ -317,16 +317,9 @@
                   <label class="form-label fw-bold mb-1">일시정지 사유</label>
                   <select id="pauseReason" class="form-select">
                       <option value="">-- 사유 선택 --</option>
-                      <option value="세팅 변경 / 작업 전환">세팅 변경 / 작업 전환</option>
-                      <option value="자재 부족">자재 부족</option>
-                      <option value="치공구 교체">치공구 교체</option>
-                      <option value="설비 이상">설비 이상</option>
-                      <option value="품질 검사 대기">품질 검사 대기</option>
-                      <option value="도면 / 작업지시 확인">도면 / 작업지시 확인</option>
-                      <option value="이전 공정 대기">이전 공정 대기</option>
-                      <option value="작업자 이탈 / 교대">작업자 이탈 / 교대</option>
-                      <option value="시스템 오류 (MES, 전산)">시스템 오류 (MES, 전산)</option>
-                      <option value="기타">기타</option>
+                      <% (pauseTypes || []).forEach( pt => { %>
+                          <option value="<%= pt.pause_type_code %>"><%= pt.pause_type_name %></option>
+                      <% }); %>
                   </select>
               </div>
 
@@ -787,7 +780,7 @@
     $("#savePause").on("click", async function() {
       const orderId = $("#pauseModal").data("orderId");
       const routingSeq = $("#pauseModal").data("routingSeq");
-      const pauseReason = $("#pauseReason").val().trim();
+      const pause_type_code = $("#pauseReason").val();
 
       if (!pauseReason) {
         alert('⚠ 일시정지 사유를 입력해주세요.');
@@ -804,7 +797,7 @@
           body: JSON.stringify({
             order_id: orderId,
             routing_seq: routingSeq,
-            pause_reason: pauseReason
+            pause_type_code: pause_type_code
           })
         });
         const json = await res.json();
@@ -1042,7 +1035,7 @@
     const iframe = document.getElementById("helpManualFrame");
 
     // 🔽 서버에 업로드된 매뉴얼 경로
-    iframe.src = "/manuals/현장단말기 메뉴얼.pdf";
+    iframe.src = "/manuals/현장단말기 메뉴얼_v2.pdf";
 
     $("#helpManualModal").modal("show");
   });

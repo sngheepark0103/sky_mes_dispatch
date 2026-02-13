@@ -38,6 +38,9 @@ export const TABLE = {
   TB_PRODUCT_STOCK: "tb_product_stock", // 제품 재고
   TB_PRODUCT_STOCK_OUT_HISTORY: "tb_product_stock_out_history", // 제품 재고 출고 이력
 
+  TB_PAUSE_HISTORY: "tb_pause_history", // 일시정지 현황
+  TB_PAUSE_TYPE: "tb_pause_type", // 일시정지 유형
+
   // 조립(Assembly) 테이블
   TB_ASSM_ORDER: "tb_assm_order", // 조립 수주 정보
   TB_ASSM_ORDER_STATE_HISTORY: "tb_assm_order_state_history", // 조립 수주 상태 변경 이력
@@ -54,7 +57,7 @@ export const TABLE = {
   TB_ASSM_PRODUCT_STOCK: "tb_assm_product_stock", // 조립 제품 재고
   TB_ASSM_PRODUCT_STOCK_OUT_HISTORY: "tb_assm_product_stock_out_history", // 조립 제품 재고 출고 이력
   TB_FACILITY_REPAIR_CHECK: "tb_facility_repair_check", // 설비수리점검이력
-  TB_PAUSE_HISTORY: "tb_pause_history", // 일시정지 현황
+  TB_ASSM_PAUSE_TYPE: "tb_assm_pause_type", // 조립 일시정지 유형
 
   TB_TOOL: "tb_tool", // 치공구 정보
   TB_HOLIDAY: "tb_holiday", // 공휴일 관리

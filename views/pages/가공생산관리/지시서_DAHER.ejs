@@ -165,6 +165,12 @@
             overflow-wrap: anywhere;
         }
 
+        .remark-section {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #000;
+        }
+
         /* Page middle border box */
         .page-middle {
             padding: 8px;
@@ -277,6 +283,7 @@
                 display: none !important;
             }
         }
+    
     </style>
 </head>
 
@@ -739,11 +746,14 @@
                                         </table>
 
                                         <div class="instruction-text"><%= _docDesc %></div>
-
                                     </div>
 
                                     <!-- ✅ 여기서 \n 또는 \\n 둘 다 줄바꿈 되도록 처리 -->
                                     <h4 class="process-desc"><%= ( routing.process_description || '' ).replace( /\\n/g, '\n' ) %></h4>
+
+                                    <div class="remark-section">
+                                        <div class="instruction-text"><%= ( routing.remark || '' ).replace( /\\n/g, '\n' ) %></div>
+                                    </div>
                                 </div>
                                 <% } %>
 

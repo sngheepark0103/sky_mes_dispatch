@@ -37,11 +37,13 @@
           <div class="autocomplete-list d-none"></div>
         </div>
       </div>
-      <div class="col-md-1 text-end">
-        <button type="submit" class="btn btn-primary px-4">
-          <i class="bi bi-search me-1"></i> 조회
-        </button>
-      </div>
+      <div class="col-12 col-lg-2">
+        <div class="report_filter_actions">
+            <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-search me-1"></i> 조회
+            </button>
+        </div>
+    </div>
     </form>
   </div>
 
@@ -182,6 +184,7 @@
           <th>WC</th>
           <th>SHOP</th>
           <th>INSP</th>
+          <th>비고</th>
         </tr>
       </thead>
 
@@ -262,7 +265,7 @@
           </td>
 
           <% if (isPageBreak) { %>
-          <td colspan="9" class="text-center text-muted py-4">
+          <td colspan="11" class="text-center text-muted py-4">
             ─────────── Page Break ───────────
           </td>
           <% } %>
@@ -271,7 +274,7 @@
         <% }) %>
         <% } else { %>
         <tr class="empty-row">
-          <td colspan="10" class="text-center text-muted">
+          <td colspan="11" class="text-center text-muted">
             등록된 라우팅 정보가 없습니다.
           </td>
         </tr>
@@ -462,7 +465,7 @@
       routing_table.innerHTML = "";
 
       if (!data || data.length === 0) {
-        routing_table.innerHTML = `<tr class="empty-row"><td colspan="10" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td></tr>`;
+        routing_table.innerHTML = `<tr class="empty-row"><td colspan="11" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td></tr>`;
         return;
       }
 
@@ -557,7 +560,11 @@
               <input type="text" class="form-control form-control-sm insp-input" value="${r.insp || ''}" />
             </td>
 
-            ${isPageBreak ? `<td colspan="9" class="text-center text-muted py-4">─────────── Page Break ───────────</td>` : ''}
+            <td style="${isPageBreak ? 'display:none;' : ''}">
+              <input type="text" class="form-control form-control-sm remark-input" value="${r.remark || ''}" />
+            </td>
+
+            ${isPageBreak ? `<td colspan="11" class="text-center text-muted py-4">─────────── Page Break ───────────</td>` : ''}
           </tr>
         `;
 
@@ -711,7 +718,7 @@
         const page_row_html = `
           <tr class="routing-row page-break-row" data-oper="${page_oper}">
             <td><input type="checkbox" class="row-check" /></td>
-            <td colspan="9" class="text-center text-muted py-4">
+            <td colspan="11" class="text-center text-muted py-4">
               ─────────── Page Break ───────────
             </td>
 
@@ -755,11 +762,15 @@
             </td>
 
             <td style="display: none;">
+              <input type="text" class="form-control form-control-sm shop-input" value="" />
+            </td>
+
+            <td style="display: none;">
               <input type="text" class="form-control form-control-sm insp-input" value="" />
             </td>
 
             <td style="display: none;">
-              <input type="text" class="form-control form-control-sm shop-input" value="" />
+              <input type="text" class="form-control form-control-sm remark-input" value="" />
             </td>
           </tr>
         `;
@@ -925,8 +936,9 @@
         </td>
         <td><input type="text" class="form-control form-control-sm ic-input" /></td>
         <td><input type="text" class="form-control form-control-sm wc-input" /></td>
-        <td><input type="text" class="form-control form-control-sm insp-input" /></td>
         <td><input type="text" class="form-control form-control-sm shop-input" /></td>
+        <td><input type="text" class="form-control form-control-sm insp-input" /></td>
+        <td><input type="text" class="form-control form-control-sm remark-input" /></td>
       </tr>
     `;
 
@@ -964,7 +976,7 @@
         if (!routing_table.querySelector("tr.routing-row")) {
           routing_table.innerHTML = `
             <tr class="empty-row">
-              <td colspan="10" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td>
+              <td colspan="11" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td>
             </tr>
           `;
         }
@@ -1021,6 +1033,7 @@
           const wc = row.querySelector(".wc-input")?.value || null;
           const insp = row.querySelector(".insp-input")?.value || null;
           const shop = row.querySelector(".shop-input")?.value || null;
+          const remark = row.querySelector(".remark-input")?.value || null;
 
           routing_list_payload.push({
             routing_seq,
@@ -1031,7 +1044,8 @@
             ic,
             wc,
             insp,
-            shop
+            shop,
+            remark
           });
         });
 
