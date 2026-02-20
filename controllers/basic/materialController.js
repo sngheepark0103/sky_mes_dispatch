@@ -123,15 +123,19 @@ export const insertMaterial = async (req, res) => {
 
     // 중복 체크 
     const [existing] = await db_query(
-        `SELECT id FROM ${TABLE.TB_MATERIAL} WHERE material_code = ? LIMIT 1`,
+        `SELECT material_type
+        FROM ${TABLE.TB_MATERIAL}
+        WHERE material_code = ?
+        LIMIT 1`,
         [material_code]
     );
 
-    if ( existing.length > 0 ) {
+    if (existing.length > 0) {
+        const existing_type = existing[0].material_type;
         return res.send(`
           <script>
-             alert('이미 등록된 자재코드입니다. (${material_code})');
-              history.back();
+            alert('이미 ${existing_type}에 등록된 자재코드입니다. (${material_code})');
+            history.back();
           </script>
       `);
     }
