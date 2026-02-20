@@ -164,7 +164,7 @@
         <% }); %>
         <% } else { %>
         <tr>
-          <td colspan="14" class="text-center">조회된 데이터가 없습니다.</td>
+          <td colspan="13" class="text-center">조회된 데이터가 없습니다.</td>
         </tr>
         <% } %>
 
@@ -174,7 +174,7 @@
         <tr>
           <td colspan="8" class="text-end fw-bold">총합계금액(₩)</td>
           <td id="totalSum" class="text-end fw-bold">0</td>
-          <td colspan="6"></td>
+          <td colspan="4"></td>
         </tr>
       </tfoot>
 
@@ -184,7 +184,6 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-
     // 총금액 합계 계산
     const rows = document.querySelectorAll("#closeTable tbody tr");
     let total = 0;
@@ -207,7 +206,6 @@
 </script>
 
 <!-- Order No 다중 검색 스크립트 -->
-
 <script>
   document.addEventListener("DOMContentLoaded", () => {
     if (typeof initOrderMultiSearch === "function") {
