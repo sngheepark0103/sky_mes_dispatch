@@ -27,9 +27,29 @@
   <div class="card p-3 shadow-sm mb-3">
     <form method="GET" action="/assm-boms" class="row g-3 align-items-end">
       <div class="col-md-4">
-        <label for="product_code" class="form-label fw-semibold">Part no</label>
-        <input type="text" class="form-control" id="product_code" name="product_code" placeholder="Part no를 입력하세요" value="<%= product_code || '' %>">
-      </div>
+        <label class="form-label fw-semibold">Part no</label>
+        <div class="autocomplete-wrapper"
+            data-autocomplete
+            data-source="products"
+            data-value-key="product_code"
+            data-label-key="product_code">
+            <input
+                type="text"
+                class="form-control autocomplete-input"
+                placeholder="Part no를 입력하세요"
+                autocomplete="off"
+                value="<%= product_code || '' %>"
+            />
+            <input
+                type="hidden"
+                id="product_code"
+                name="product_code"
+                class="autocomplete-hidden"
+                value="<%= product_code || '' %>"
+            />
+            <div class="autocomplete-list d-none"></div>
+        </div>
+    </div>
       
       <div class="col-md-12 col-lg-2">
         <div class="report_filter_actions">
@@ -506,4 +526,12 @@
         alert( "서버 통신 중 오류가 발생했습니다." );
     } );
 } );
+</script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    initAutocompleteAll({
+      products: <%- JSON.stringify(product_all) %>,
+    });
+  });
 </script>

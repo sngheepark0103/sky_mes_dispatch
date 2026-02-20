@@ -10,6 +10,9 @@ export const getAllAssmBoms = async (req, res) => {
   let bom_list = null;
   let combined_list = []; // 제품재고 + 자재 통합 목록
   let rev_material_obj = {};
+  
+  // 오토컴플릿 용
+  const [productRows] = await db_query(`SELECT * FROM ${TABLE.TB_ASSM_PRODUCT}`);
 
   // 조립 제품 조회
   product = await db_query(`SELECT * FROM ${TABLE.TB_ASSM_PRODUCT} WHERE product_code = ?`, [product_code]);
@@ -89,6 +92,7 @@ export const getAllAssmBoms = async (req, res) => {
     combined_list: combined_list, // 제품재고 + 자재 통합 목록
     rev_material_obj: rev_material_obj,
     ASSEMBLY_BOM_MATERIAL_TYPE: ASSEMBLY_BOM_MATERIAL_TYPE,
+    product_all: productRows,
   });
 };
 
