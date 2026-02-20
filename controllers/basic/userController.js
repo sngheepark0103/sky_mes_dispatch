@@ -153,35 +153,71 @@ export const renderUserInsert = (req, res) => {
 
 /** 사용자 등록 처리 */
 export const insertUser = async (req, res) => {
-  const { user_id, user_name, department, position, phone, email, password } = req.body;
+    const { user_id, user_name, department, position, phone, email, password } = req.body;
 
-  if (!user_id || !user_name) {
-    return res.send(`
-        <script>
-          alert('사용자 ID와 사용자명은 필수 입력입니다.');
-          history.back();
-        </script>
-      `);
-  }
+    if (!user_id || !user_name) {
+        return res.send(`
+            <script>
+                alert('사용자 ID와 사용자명은 필수 입력입니다.');
+                history.back();
+            </script>
+        `);
+    }
 
-  const rawPassword = password?.trim() || "123456";
-  const hashedPassword = await hashPassword(rawPassword);
+    const trimmed_user_id = String(user_id).trim();
 
-  let query = `
-      INSERT INTO ${TABLE.TB_USER_INFO} 
-        (user_id, user_name, department, position, phone, email, password, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
-      `;
-  const params = [user_id, user_name, department, position, phone, email, hashedPassword];
+    try {
+        const [dup_rows] = await db_query(
+            `SELECT 1 FROM ${TABLE.TB_USER_INFO} WHERE user_id = ? LIMIT 1`,
+            [trimmed_user_id]
+        );
 
-  await db_query(query, params);
+        if (dup_rows.length > 0) {
+            return res.send( `
+                <script>
+                    alert('이미 사용 중인 사용자 ID입니다.');
+                    history.back();
+                </script>
+            `);
+        }
 
-  return res.send(`
-      <script>
-        alert('사용자 등록 완료');
-        window.location.href='/users';
-      </script>
-    `);
+        const rawPassword = password?.trim() || "123456";
+        const hashedPassword = await hashPassword(rawPassword);
+
+        let query = `
+            INSERT INTO ${TABLE.TB_USER_INFO}
+                (user_id, user_name, department, position, phone, email, password, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+        `;
+        const params = [trimmed_user_id, user_name, department, position, phone, email, hashedPassword];
+
+        await db_query(query, params);
+
+        return res.send(`
+            <script>
+                alert('사용자 등록 완료');
+                window.location.href='/users';
+            </script>
+        `);
+    } catch (err) {
+        // MySQL duplicate key error
+        if (err && err.code === "ER_DUP_ENTRY") {
+            return res.send( `
+                <script>
+                    alert('이미 사용 중인 사용자 ID입니다.');
+                    history.back();
+                </script>
+            `);
+        }
+
+        console.error("insertUser error:", err);
+        return res.status(500).send( `
+            <script>
+                alert('사용자 등록 중 오류가 발생했습니다.');
+                history.back();
+            </script>
+        `);
+    }
 };
 
 /** 사용자 수정 페이지 */
