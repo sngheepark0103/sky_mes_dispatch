@@ -143,9 +143,13 @@ export const updateTool = async (req, res) => {
 
 /** 🗑️ 일괄 삭제 */
 export const batchDeleteTools = async (req, res) => {
-  const { ids } = req.body;
+  let { ids } = req.body;
 
-  if (!ids || !Array.isArray(ids) || ids.length === 0) {
+  if (ids && !Array.isArray(ids) ) {
+        ids = [ids];
+  }
+
+  if (!ids || ids.length === 0) {
     return res.send(`
       <script>
         alert('삭제할 항목을 선택하세요.');
