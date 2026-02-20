@@ -167,7 +167,7 @@
         if ( product_bom_rev ) {
             select.insertAdjacentHTML(
                 "beforeend",
-                `<option value="${product_bom_rev}">${product_bom_rev}</option>`
+                `<option value="${product_bom_rev}">${product_bom_rev} (적용중)</option>`
             );
 
             const current_rev_data = bom_rev_list.find( b => b.bom_rev === product_bom_rev );
