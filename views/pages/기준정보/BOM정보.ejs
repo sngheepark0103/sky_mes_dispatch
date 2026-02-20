@@ -371,12 +371,42 @@
     document.getElementById( "btnRegister" ).addEventListener( "click", ( e ) => {
         e.preventDefault();
 
+
+        const rev_select = document.getElementById( "revSelect" );
         const rows = document.querySelectorAll( "#bomTable tr" );
+        const invalid_row_numbers = [];
         const new_list = [];
 
-        rows.forEach( r => {
-            const hidden = r.querySelector( ".autocomplete-hidden" );
-            if ( !hidden || !hidden.value ) return;
+        rows.forEach( (r, idx )=> {
+            const hidden = r.querySelector(".autocomplete-hidden");
+            const qty_value = r.querySelector(".qty-input")?.value;
+            const unit_value = r.querySelector(".unit-input")?.value;
+            const start_value = r.querySelector(".start-condition")?.value;
+            const finish_value = r.querySelector(".finish-condition")?.value;
+
+            const row_has_any_input =
+                (hidden && String( hidden.value || "" ).trim() !== "") ||
+                (qty_value !== undefined && String(qty_value ).trim() !== "") ||
+                (unit_value !== undefined && String(unit_value ).trim() !== "") ||
+                (start_value !== undefined && String(start_value ).trim() !== "") ||
+                (finish_value !== undefined && String(finish_value ).trim() !== "");
+
+            if (!row_has_any_input) {
+                return;
+            }
+
+            const material_code = String( hidden?.value || "" ).trim();
+
+            if (material_code === "") {
+                invalid_row_numbers.push( idx + 1 );
+                return;
+            }
+
+            const qty_num = Number( qty_value );
+            if ( Number.isNaN(qty_num) || qty_num <= 0) {
+                invalid_row_numbers.push(idx + 1);
+                return;
+            }
 
             new_list.push( {
                 material_code: hidden.value,
@@ -387,6 +417,11 @@
                 finish_condition: r.querySelector( ".finish-condition" )?.value || ""
             } );
         } );
+
+        if (invalid_row_numbers.length > 0 ) {
+            alert(`${invalid_row_numbers.join( ", " )}번 행의 자재코드(및 수량)를 확인해주세요.`);
+            return;
+        }
 
         if ( !new_list.length ) {
             alert( "등록할 BOM 데이터가 없습니다" );

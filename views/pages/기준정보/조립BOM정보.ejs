@@ -401,80 +401,109 @@
     } );
 
     document.getElementById( "btnRegister" ).addEventListener( "click", ( e ) => {
-        e.preventDefault();
+    e.preventDefault();
 
-        if ( !current_product ) {
-            alert( "제품을 먼저 검색하세요" );
+    if ( !current_product ) {
+        alert( "제품을 먼저 검색하세요" );
+        return;
+    }
+
+    const rev_select = document.getElementById( "revSelect" );
+    const selected_rev = rev_select ? rev_select.value : "__NEW__";
+    const rows = document.querySelectorAll( "#bomTable tr" );
+    const invalid_row_numbers = [];
+
+    const new_list = [];
+    rows.forEach(( r, idx ) => {
+        const code_select = r.querySelector( ".code-select" );
+        const qty_input = r.querySelector( ".qty-input" );
+        const unit_input = r.querySelector( ".unit-input" );
+        const start_input = r.querySelector( ".start-condition" );
+        const finish_input = r.querySelector( ".finish-condition" );
+
+        if ( !code_select || !qty_input || !unit_input ) {
             return;
         }
 
-        const selected_rev = document.getElementById( "revSelect" ).value;
-        const rows = document.querySelectorAll( "#bomTable tr" );
+        const material_code = String(code_select.value || "").trim();
+        const option = code_select.options[code_select.selectedIndex];
+        const bom_material_type = String(option?.dataset?.bomMaterialType || "").trim();
 
-        const new_list = [];
-        rows.forEach( r => {
-            const code_select = r.querySelector( ".code-select" );
-            const qty_input = r.querySelector( ".qty-input" );
-            const unit_input = r.querySelector( ".unit-input" );
-            const start_input = r.querySelector( ".start-condition" );
-            const finish_input = r.querySelector( ".finish-condition" );
+        const qty_value = String(qty_input.value || "").trim();
+        const unit_value = String(unit_input.value || "").trim();
+        const start_value = String(start_input?.value || "").trim();
+        const finish_value = String(finish_input?.value || "").trim();
 
-            if ( !code_select || !qty_input || !unit_input ) return;
+        const row_has_any_input =
+            material_code !== "" ||
+            qty_value !== "" ||
+            unit_value !== "" ||
+            start_value !== "" ||
+            finish_value !== "";
 
-            const option = code_select.options[code_select.selectedIndex];
-            const material_code = code_select.value;
-            const bom_material_type = option?.dataset?.bomMaterialType || "";
-            const qty = qty_input.value;
-            const unit = unit_input.value;
-
-            const start_condition = start_input ? start_input.value : "";
-            const finish_condition = finish_input ? finish_input.value : "";
-
-            if ( material_code && bom_material_type ) {
-                new_list.push( {
-                    bom_material_type: bom_material_type,
-                    material_code: material_code,
-                    qty: qty,
-                    unit: unit,
-                    start_condition: start_condition,
-                    finish_condition: finish_condition
-                } );
-            }
-        } );
-
-        if ( new_list.length === 0 ) {
-            alert( "등록할 BOM 데이터가 없습니다" );
+        if (!row_has_any_input) {
             return;
         }
 
-        const bom_info = {
-            swbs: document.getElementById( "bomSwbs" ).value,
-            tr: document.getElementById( "bomTr" ).value,
-            ir: document.getElementById( "bomIr" ).value,
-            efc: document.getElementById( "bomEfc" ).value,
-            mfc: document.getElementById( "bomMfc" ).value
-        };
+        if (material_code === "" || bom_material_type === "") {
+            invalid_row_numbers.push( idx + 1 );
+            return;
+        }
 
-        fetch( "/assm-boms/save", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify( {
-                product_code: current_product,
-                rev: selected_rev,
-                bom_info: bom_info,
-                bom_list: new_list
-            } )
-        } )
-        .then( r => r.json() )
-        .then( d => {
-            alert( d.message );
-            if ( d.success ) {
-                location.reload();
-            }
-        } )
-        .catch( err => {
-            console.error( err );
-            alert( "서버 통신 중 오류가 발생했습니다." );
+        const qty_num = Number(qty_value);
+        if (Number.isNaN(qty_num) || qty_num <= 0) {
+            invalid_row_numbers.push(idx + 1);
+            return;
+        }
+
+        new_list.push( {
+            bom_material_type: bom_material_type,
+            material_code: material_code,
+            qty: qty_num,
+            unit: unit_value,
+            start_condition: start_value,
+            finish_condition: finish_value
         } );
     } );
+
+    if (invalid_row_numbers.length > 0) {
+        alert(`${invalid_row_numbers.join( ", " )}번 행의 코드 선택 및 수량을 확인해주세요.`);
+        return;
+    }
+
+    if ( new_list.length === 0 ) {
+        alert( "등록할 BOM 데이터가 없습니다" );
+        return;
+    }
+
+    const bom_info = {
+        swbs: document.getElementById( "bomSwbs" ).value,
+        tr: document.getElementById( "bomTr" ).value,
+        ir: document.getElementById( "bomIr" ).value,
+        efc: document.getElementById( "bomEfc" ).value,
+        mfc: document.getElementById( "bomMfc" ).value
+    };
+
+    fetch( "/assm-boms/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify( {
+            product_code: current_product,
+            rev: selected_rev,
+            bom_info: bom_info,
+            bom_list: new_list
+        } )
+    } )
+    .then( r => r.json() )
+    .then( d => {
+        alert( d.message );
+        if ( d.success ) {
+            location.reload();
+        }
+    } )
+    .catch( err => {
+        console.error( err );
+        alert( "서버 통신 중 오류가 발생했습니다." );
+    } );
+} );
 </script>
