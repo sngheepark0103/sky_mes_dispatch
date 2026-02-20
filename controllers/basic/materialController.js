@@ -109,6 +109,7 @@ export const insertMaterial = async (req, res) => {
     remark,
   } = req.body;
 
+
   if (!material_code || !material_name) {
     return res.send(`
             <script>
@@ -119,6 +120,22 @@ export const insertMaterial = async (req, res) => {
   }
 
   try {
+
+    // 중복 체크 (자재코드는 보통 전체 타입에서 유니크로 보는 편이 많습니다)
+    const [existing] = await db_query(
+        `SELECT id FROM ${TABLE.TB_MATERIAL} WHERE material_code = ? LIMIT 1`,
+        [material_code]
+    );
+
+    if ( existing.length > 0 ) {
+        return res.send(`
+          <script>
+             alert('이미 등록된 자재코드입니다. (${material_code})');
+              history.back();
+          </script>
+      `);
+    }
+
     await db_query(
       `
             INSERT INTO ${TABLE.TB_MATERIAL} (
@@ -190,6 +207,7 @@ export const insertMaterial = async (req, res) => {
         `);
   } catch (err) {
     logError(err);
+    
     return res.send(`
             <script>
                 alert('❌ 자재 등록 중 오류가 발생했습니다.');
