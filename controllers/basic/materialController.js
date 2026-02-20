@@ -121,7 +121,7 @@ export const insertMaterial = async (req, res) => {
 
   try {
 
-    // 중복 체크 (자재코드는 보통 전체 타입에서 유니크로 보는 편이 많습니다)
+    // 중복 체크 
     const [existing] = await db_query(
         `SELECT id FROM ${TABLE.TB_MATERIAL} WHERE material_code = ? LIMIT 1`,
         [material_code]
