@@ -294,7 +294,7 @@ export const startAssmMultipleWork = async (req, res) => {
 
             const remark = `[${order.product_code}] 자재불출 공정으로 인한 출고 / 조립오더ID: ${order_id} / 오더수량: ${order.qty} / 오더 1개당 필요 수량: ${bom.bom_qty}`;
             await conn.query(
-              `INSERT INTO ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} (material_code, io_qty, io_dt, assm_order_id, remark, created_user_id) VALUES (?, ?, NOW(), ?, ?, ?)`,
+              `INSERT INTO ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} (material_code, io_qty, io_dt, order_id, remark, created_user_id) VALUES (?, ?, NOW(), ?, ?, ?)`,
               [bom.material_code, -deductQty, order_id, remark, userId]
             );
           }
@@ -615,9 +615,9 @@ export const rollbackAssmWork = async (req, res) => {
         // 제품재고 출고 이력 삭제
         await conn.query(`DELETE FROM ${TABLE.TB_PRODUCT_STOCK_OUT_HISTORY} WHERE assm_order_id = ?`, [orderIdStr]);
 
-        // 2. 자재 재고 원복 (tb_material_in_out_history에서 해당 assm_order_id로 출고된 이력 조회)
+        // 2. 자재 재고 원복 (tb_material_in_out_history에서 해당 order_id로 출고된 이력 조회)
         const [materialOutHistories] = await conn.query(
-          `SELECT id, material_code, io_qty FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE assm_order_id = ?`,
+          `SELECT id, material_code, io_qty FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE order_id = ?`,
           [orderIdStr]
         );
 
@@ -629,7 +629,7 @@ export const rollbackAssmWork = async (req, res) => {
         }
 
         // 자재 출고 이력 삭제
-        await conn.query(`DELETE FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE assm_order_id = ?`, [orderIdStr]);
+        await conn.query(`DELETE FROM ${TABLE.TB_MATERIAL_IN_OUT_HISTORY} WHERE order_id = ?`, [orderIdStr]);
       }
 
       // ========== 첫 공정 롤백 시 생산_지시등록으로 변경 ==========
