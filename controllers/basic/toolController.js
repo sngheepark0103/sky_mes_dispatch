@@ -145,7 +145,7 @@ export const updateTool = async (req, res) => {
 export const batchDeleteTools = async (req, res) => {
   let { ids } = req.body;
 
-  if (ids && !Array.isArray(ids) ) {
+  if (ids && !Array.isArray(ids)) {
         ids = [ids];
   }
 
