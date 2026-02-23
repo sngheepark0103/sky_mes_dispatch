@@ -72,13 +72,31 @@
         <input type="hidden" name="order_no_list" id="orderNoList" value="<%= (typeof filters !== 'undefined' && filters.order_no_list) ? filters.order_no_list : '' %>">
       </div>
 
-      <!-- 🔥 공정선택 (첫 위치 추가) -->
+      <!-- 🔥 공정선택 -->
       <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">공정검색</label>
-        <input type="text" name="process_name" class="form-control form-control-sm" placeholder="공정명 입력" value="<%= filters?.process_name || '' %>">
+          <label class="form-label fw-semibold mb-1">공정검색</label>
+          <div class="autocomplete-wrapper"
+              data-autocomplete
+              data-source="processes"
+              data-value-key="process_name"
+              data-label-key="process_name">
+              <input
+                  type="text"
+                  class="form-control form-control-sm autocomplete-input"
+                  placeholder="공정명 입력"
+                  autocomplete="off"
+                  value="<%= filters?.process_name || '' %>"
+              >
+              <input
+                  type="hidden"
+                  id="process_name"
+                  name="process_name"
+                  class="autocomplete-hidden"
+                  value="<%= filters?.process_name || '' %>"
+              >
+              <div class="autocomplete-list d-none"></div>
+          </div>
       </div>
-
-
 
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">검색유형</label>
@@ -244,4 +262,12 @@
       });
     }
   });
+</script>
+
+<script>
+    document.addEventListener( "DOMContentLoaded", () => {
+        initAutocompleteAll( {
+            processes: <%- JSON.stringify( processList || [] ) %>
+        } );
+    } );
 </script>
