@@ -466,7 +466,8 @@
 
       const is_working =
           performance.state_code === PERFORMANCE_STATE.작업_시작 ||
-          performance.state_code === PERFORMANCE_STATE.작업_시작_외주반출;
+          performance.state_code === PERFORMANCE_STATE.작업_시작_외주반출 ||
+          performance.state_code === PERFORMANCE_STATE.작업_일시정지;
 
       worker_input_1.value = performance.worker_user_name_1 || "";
       worker_input_2.value = performance.worker_user_name_2 || "";
