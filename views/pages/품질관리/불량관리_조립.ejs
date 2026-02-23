@@ -26,21 +26,6 @@
             <option value="product_name">Part Name</option>
           </select>
         </div>
-
-        <!-- 불량유형 버튼 -->
-        <div class="col-md-6">
-          <label class="form-label fw-semibold mb-1">불량유형</label>
-          <div class="d-flex flex-wrap gap-1" id="defectTypeButtons">
-            <button type="button" class="btn btn-outline-success btn-sm defect-type-btn active" data-code="">전체</button>
-            <% defectTypes.forEach(dt => { %>
-            <button type="button" class="btn btn-outline-success btn-sm defect-type-btn" data-code="<%= dt.defect_type_code %>"><%= dt.defect_type_name %></button>
-            <% }); %>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnDefectTypeManage">
-              <i class="bi bi-gear-fill"></i>
-            </button>
-          </div>
-        </div>
-
       </div>
 
       <!-- 🔹 2번째 줄 : 검색 실행 -->
@@ -69,6 +54,43 @@
           </button>
         </div>
 
+      </div>
+
+      <!-- 🔹 3번째 줄 : 불량유형  -->
+      <div class="row g-2 mt-2">
+          <div class="col-12">
+              <label class="form-label fw-semibold mb-1">불량유형</label>
+
+              <div class="d-flex align-items-center gap-1" style="min-width: 0;">
+                  <div class="d-flex flex-wrap gap-1" id="defectTypeButtons" style="min-width: 0;">
+
+                      <button type="button"
+                          class="btn btn-outline-success btn-sm defect-type-btn active"
+                          data-code=""
+                          style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                      >전체</button>
+
+                      <% defectTypes.forEach(dt => { %>
+                          <button type="button"
+                              class="btn btn-outline-success btn-sm defect-type-btn"
+                              data-code="<%= dt.defect_type_code %>"
+                              title="<%= dt.defect_type_name %>"
+                              style="max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                          ><%= dt.defect_type_name %></button>
+                      <% }); %>
+
+                  </div>
+
+                  <button type="button"
+                      class="btn btn-outline-secondary btn-sm flex-shrink-0"
+                      id="btnDefectTypeManage"
+                      title="불량유형 관리"
+                  >
+                      <i class="bi bi-gear-fill"></i>
+                  </button>
+              </div>
+
+          </div>
       </div>
 
     </form>
@@ -231,20 +253,22 @@
         </div>
 
         <!-- 불량유형 목록 -->
-        <table class="table table-bordered table-hover align-middle" id="defectTypeTable">
-          <thead class="table-light text-center">
-            <tr>
-              <th>No</th>
-              <th>불량유형 코드</th>
-              <th>불량유형 명</th>
-              <th>사용여부</th>
-              <th>관리</th>
-            </tr>
-          </thead>
-          <tbody id="defectTypeBody">
-            <!-- 동적 로드 -->
-          </tbody>
-        </table>
+        <div class="overflow-auto border rounded" style="max-height: calc( 100vh - 340px );">
+          <table class="table table-bordered table-hover align-middle" id="defectTypeTable">
+            <thead class="table-light text-center">
+              <tr>
+                <th>No</th>
+                <th>불량유형 코드</th>
+                <th>불량유형 명</th>
+                <th>사용여부</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="defectTypeBody">
+              <!-- 동적 로드 -->
+            </tbody>
+          </table>
+        </div>
 
       </div>
 

@@ -123,26 +123,42 @@
 
       </div>
 
-      <!-- 일시정지 유형 -->
-      <div class="row g-2 align-items-end mt-3">
-          <div class="col-md-12">
-              <label class="form-label fw-semibold mb-1">일시정지 유형</label>
-              <div class="d-flex flex-wrap gap-1" id="pauseTypeButtons">
-                <button type="button" class="btn btn-outline-warning btn-sm pause-type-btn <%= ( !filters_data?.pause_type_code ? 'active' : '' ) %>" data-code="">전체</button>
+    <!-- 일시정지 유형 -->
+    <div class="row g-2 align-items-end mt-3">
+        <div class="col-md-12">
+            <label class="form-label fw-semibold mb-1">일시정지 유형</label>
+
+            <div class="d-flex flex-wrap gap-1" id="pauseTypeButtons" style="min-width: 0;">
+
+                <button type="button"
+                    class="btn btn-outline-warning btn-sm pause-type-btn <%= ( !filters_data?.pause_type_code ? 'active' : '' ) %>"
+                    data-code=""
+                    title="전체"
+                    style="max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                >전체</button>
+
                 <% ( pause_types_data || [] ).forEach( pt => { %>
                     <button
                         type="button"
                         class="btn btn-outline-warning btn-sm pause-type-btn <%= ( filters_data?.pause_type_code === pt.pause_type_code ? 'active' : '' ) %>"
                         data-code="<%= pt.pause_type_code %>"
+                        title="<%= pt.pause_type_name %>"
+                        style="max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
                     ><%= pt.pause_type_name %></button>
                 <% } ); %>
-                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnPauseTypeManage">
+
+                <button type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    id="btnPauseTypeManage"
+                    title="일시정지 유형 관리"
+                >
                     <i class="bi bi-gear-fill"></i>
                 </button>
+
             </div>
-          </div>
-      </div>
-      <input type="hidden" name="pause_type_code" id="pauseTypeCode" value="<%= filters_data?.pause_type_code || '' %>">
+        </div>
+    </div>
+    <input type="hidden" name="pause_type_code" id="pauseTypeCode" value="<%= filters_data?.pause_type_code || '' %>">
 
     </form>
   </div>
@@ -229,18 +245,20 @@
                     </div>
                 </div>
 
-                <table class="table table-bordered table-hover align-middle" id="pauseTypeTable">
-                    <thead class="table-light text-center">
-                        <tr>
-                            <th>No</th>
-                            <th>유형 코드</th>
-                            <th>유형 명</th>
-                            <th>사용여부</th>
-                            <th>관리</th>
-                        </tr>
-                    </thead>
-                    <tbody id="pauseTypeBody"></tbody>
-                </table>
+                <div class="overflow-auto border rounded" style="max-height: calc( 100vh - 340px );">
+                    <table class="table table-bordered table-hover align-middle" id="pauseTypeTable">
+                        <thead class="table-light text-center">
+                            <tr>
+                                <th>No</th>
+                                <th>유형 코드</th>
+                                <th>유형 명</th>
+                                <th>사용여부</th>
+                                <th>관리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pauseTypeBody"></tbody>
+                    </table>
+                </div>
 
             </div>
             <div class="modal-footer">
