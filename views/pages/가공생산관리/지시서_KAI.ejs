@@ -312,7 +312,7 @@
             <div class="header-title">Operation Sheet</div>
             <div style="text-align:center;">
                 <!-- 바코드 SVG -->
-                <svg id="barcode"></svg>
+                <svg id="barcode-<%= item.id %>"></svg>
             </div>
             <div class="top-info">
                 <div>Print Date : <%= cur_date %> </div>
@@ -322,15 +322,14 @@
         </div>
 
         <script>
-            // 페이지 로드 후 바코드 생성
-            JsBarcode( "#barcode", "<%= item.id %>", {
+            JsBarcode("#barcode-<%= item.id %>", "<%= item.id %>", {
                 format: "CODE128",
                 width: 2,
                 height: 40,
                 displayValue: true,
                 fontSize: 12,
                 margin: 5
-            } );
+            });
         </script>
 
         <div class="page-middle">
@@ -630,7 +629,7 @@
                                             <span class="op-number"><%= routing.routing_seq %></span>
 
                                             <!-- 바코드 SVG -->
-                                            <svg id="barcode_<%= routing.routing_seq %>"></svg>
+                                            <svg id="barcode_<%= item.id %>_<%= routing.routing_seq %>"></svg>
                                             <table style="width: 300px; margin-left: auto;">
                                                 <tr>
                                                     <th class="col-header" colspan="2">project</th>
@@ -649,15 +648,18 @@
                                             </table>
 
                                             <script>
-                                                // 페이지 로드 후 바코드 생성
-                                                JsBarcode( "#barcode_<%= routing.routing_seq %>", "<%= `${item.id}-${routing.routing_seq}` %>", {
-                                                    format: "CODE128",
-                                                    width: 2,
-                                                    height: 40,
-                                                    displayValue: true,
-                                                    fontSize: 12,
-                                                    margin: 5
-                                                } );
+                                               JsBarcode(
+                                                "#barcode_<%= item.id %>_<%= routing.routing_seq %>",
+                                                "<%= item.id %>-<%= routing.routing_seq %>",
+                                                    {
+                                                        format: "CODE128",
+                                                        width: 2,
+                                                        height: 40,
+                                                        displayValue: true,
+                                                        fontSize: 12,
+                                                        margin: 5
+                                                    }
+                                                );
                                             </script>
                                         </div>
 
@@ -696,7 +698,7 @@
 
                                         <% if(idx === 0) { %>
                                         <table style="width:100%; font-size:10px; margin-top:5px;">
-                                            <tr style="background-color:#333; color:#fff;">
+                                            <tr>
                                                 <td colspan="6" style="padding:2px;">- Component List</td>
                                             </tr>
                                             <tr style="background-color:#f2f2f2;">
