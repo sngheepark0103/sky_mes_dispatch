@@ -507,8 +507,6 @@ export const viewOrderSheetMulti = async (req, res) => {
       =============================== */
       const cur_date = new Date().toISOString().split("T")[0];
       
-      
-
       items.push({
         id: order.id, 
         cur_date,
@@ -524,7 +522,6 @@ export const viewOrderSheetMulti = async (req, res) => {
         process_document_map: processDocumentMap,
       });
     }
-console.log(items)
     return res.render(
       "pages/가공생산관리/지시서다중출력레이아웃",
       { items }
