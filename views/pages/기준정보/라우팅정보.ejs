@@ -180,8 +180,6 @@
           <th>설비코드 / 설비명</th>
           <th>표준공수(분)</th>
           <th>구분</th>
-          <th>IC</th>
-          <th>WC</th>
           <th>SHOP</th>
           <th>INSP</th>
           <th>비고</th>
@@ -246,14 +244,6 @@
               <option value="페이지전환" selected>페이지전환</option>
               <% } %>
             </select>
-          </td>
-
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <input type="text" class="form-control form-control-sm ic-input" value="<%= r.ic || '' %>" />
-          </td>
-
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <input type="text" class="form-control form-control-sm wc-input" value="<%= r.wc || '' %>" />
           </td>
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
@@ -545,14 +535,6 @@
             </td>
 
             <td style="${isPageBreak ? 'display:none;' : ''}">
-              <input type="text" class="form-control form-control-sm ic-input" value="${r.ic || ''}" />
-            </td>
-
-            <td style="${isPageBreak ? 'display:none;' : ''}">
-              <input type="text" class="form-control form-control-sm wc-input" value="${r.wc || ''}" />
-            </td>
-
-            <td style="${isPageBreak ? 'display:none;' : ''}">
               <input type="text" class="form-control form-control-sm shop-input" value="${r.shop || ''}" />
             </td>
 
@@ -753,13 +735,6 @@
               </select>
             </td>
 
-            <td style="display: none;">
-              <input type="text" class="form-control form-control-sm ic-input" value="" />
-            </td>
-
-            <td style="display: none;">
-              <input type="text" class="form-control form-control-sm wc-input" value="" />
-            </td>
 
             <td style="display: none;">
               <input type="text" class="form-control form-control-sm shop-input" value="" />
@@ -934,8 +909,6 @@
             ${has_vendor ? "<option value='외주'>외주</option>" : ""}
           </select>
         </td>
-        <td><input type="text" class="form-control form-control-sm ic-input" /></td>
-        <td><input type="text" class="form-control form-control-sm wc-input" /></td>
         <td><input type="text" class="form-control form-control-sm shop-input" /></td>
         <td><input type="text" class="form-control form-control-sm insp-input" /></td>
         <td><input type="text" class="form-control form-control-sm remark-input" /></td>
@@ -1029,8 +1002,6 @@
           const facility_code = row.querySelector(".facility-code")?.value || null;
           const std_time = parseFloat(row.querySelector(".std-time")?.value) || 0;
           const work_type = row.querySelector(".work-type")?.value || "사내";
-          const ic = row.querySelector(".ic-input")?.value || null;
-          const wc = row.querySelector(".wc-input")?.value || null;
           const insp = row.querySelector(".insp-input")?.value || null;
           const shop = row.querySelector(".shop-input")?.value || null;
           const remark = row.querySelector(".remark-input")?.value || null;
@@ -1041,8 +1012,6 @@
             facility_code,
             std_time,
             work_type,
-            ic,
-            wc,
             insp,
             shop,
             remark
