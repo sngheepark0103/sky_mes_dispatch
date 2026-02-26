@@ -195,62 +195,130 @@
      상태 배지
   -------------------------- */
   function getStateBadge(state) {
-    if (state = STATE.생산_지시등록) return `<span class="badge bg-warning text-dark">생산지시</span>`;
+    if (state === STATE.생산_지시등록) return `<span class="badge bg-warning text-dark">생산지시</span>`;
     if (state >= STATE.생산_공정시작 && state < STATE.생산_공정완료) return `<span class="badge bg-primary">공정 작업중</span>`;
-    if (state = STATE.생산_공정완료) return `<span class="badge bg-success">공정 완료</span>`;
+    if (state === STATE.생산_공정완료) return `<span class="badge bg-success">공정 완료</span>`;
     return `<span class="badge bg-success">상태코드 : ${state}</span>`;
   }
 
 
   document.addEventListener('DOMContentLoaded', function() {
+    
+    // 렌더링 초기화 방지
+    let selected_order_id = null;
+    function restoreMainSelection() {
+        if ( !selected_order_id ) { return; }
+
+        const main_rows = document.querySelectorAll( "#mainTbody .main-row" );
+        main_rows.forEach( r => r.classList.remove( "table-active" ) );
+
+        const target_row = document.querySelector( `#mainTbody .main-row[data-orderid="${selected_order_id}"]` );
+        if ( target_row ) {
+            target_row.classList.add( "table-active" );
+        }
+    }
 
     const mainTable = document.querySelector('#mainTable');
+    let detail_dt = null;
+
+    if ( typeof $ !== "undefined" ) {
+        const detail_table_el = document.getElementById( "detailTable" );
+        if ( detail_table_el && $.fn && $.fn.dataTable && $.fn.dataTable.isDataTable( detail_table_el ) ) {
+            detail_dt = $( detail_table_el ).DataTable();
+        }
+    }
 
 
     // 조회 버튼 클릭 이벤트 (각 행의 버튼)
     document.getElementById("mainTbody").addEventListener("click", async function(e) {
-      const btn = e.target.closest(".btn-view-detail");
-      if (!btn) return;
+        const btn = e.target.closest(".btn-view-detail");
+        if (!btn) return; 
 
-      const row = btn.closest("tr");
-      if (!row) return;
+        const row = btn.closest("tr");
+        if (!row) return; 
 
-      const orderId = row.dataset.orderid;
-      await loadDetailForOrder(orderId);
+        const orderId = row.dataset.orderid;
 
-      // 선택 표시
-      document.querySelectorAll("#mainTbody .main-row").forEach(r => r.classList.remove("table-active"));
-      row.classList.add("table-active");
+        selected_order_id = orderId;
+
+        await loadDetailForOrder(orderId);
+
+        restoreMainSelection();
     });
 
     // 단일 주문에 대한 세부 공정 조회
     async function loadDetailForOrder(orderId) {
       const detailTbody = document.getElementById("detailTbody");
-      detailTbody.innerHTML = "";
+
+      const detail_table_el = document.getElementById( "detailTable" );
+      let detail_dt = null;
+
+      if ( typeof $ !== "undefined" && $.fn && $.fn.dataTable && $.fn.dataTable.isDataTable( detail_table_el ) ) {
+          detail_dt = $( detail_table_el ).DataTable();
+      }
+
+      if ( detail_dt ) {
+          detail_dt.clear().draw();
+      } else {
+          detailTbody.innerHTML = "";
+      }
 
       try {
         const res = await fetch(`/performance/search?order_id=${encodeURIComponent(orderId)}`);
         const json = await res.json();
         if (json.success && Array.isArray(json.performances)) {
-          json.performances.forEach((p, idx) => {
-            detailTbody.innerHTML += `
-              <tr class="detail-row" data-order_id="${p.order_id}" data-part_code="${p.product_code}" data-routing_seq="${p.routing_seq}">
-                <td><input type="radio" name="detailSelect" class="row-radio"></td>
-                <td>${p.order_id}</td>
-                <td>${p.product_code}</td>
-                <td>${p.routing_seq}</td>
-                <td>${p.process_name}</td>
-                <td>${p.facility_name}</td>
-                <td>${p.labor}</td>
-                <td>${getPerfBadge(p.state_code)}</td>
-                <td>${p.worker_user_name}</td>
-                <td>${p.sub_worker_user_name}</td>
-                <td>${formatDateTime(p.start_dt)}</td>
-                <td>${formatDateTime(p.end_dt)}</td>
-                <td>${p.qty}</td>
-              </tr>
-            `;
-          });
+
+                    if ( detail_dt ) {
+
+            json.performances.forEach((p, idx) => {
+              const added_row = detail_dt.row.add( [
+                `<input type="radio" name="detailSelect" class="row-radio">`,
+                `${p.order_id}`,
+                `${p.product_code}`,
+                `${p.routing_seq}`,
+                `${p.process_name}`,
+                `${p.facility_name}`,
+                `${p.labor}`,
+                `${getPerfBadge(p.state_code)}`,
+                `${p.worker_user_name}`,
+                `${p.sub_worker_user_name}`,
+                `${formatDateTime(p.start_dt)}`,
+                `${formatDateTime(p.end_dt)}`,
+                `${p.qty}`
+              ] ).node();
+
+              if ( added_row ) {
+                  added_row.classList.add( "detail-row" );
+                  added_row.setAttribute( "data-order_id", p.order_id );
+                  added_row.setAttribute( "data-part_code", p.product_code );
+                  added_row.setAttribute( "data-routing_seq", p.routing_seq );
+              }
+            });
+
+            detail_dt.draw();
+
+          } else {
+
+            json.performances.forEach((p, idx) => {
+              detailTbody.innerHTML += `
+                <tr class="detail-row" data-order_id="${p.order_id}" data-part_code="${p.product_code}" data-routing_seq="${p.routing_seq}">
+                  <td><input type="radio" name="detailSelect" class="row-radio"></td>
+                  <td>${p.order_id}</td>
+                  <td>${p.product_code}</td>
+                  <td>${p.routing_seq}</td>
+                  <td>${p.process_name}</td>
+                  <td>${p.facility_name}</td>
+                  <td>${p.labor}</td>
+                  <td>${getPerfBadge(p.state_code)}</td>
+                  <td>${p.worker_user_name}</td>
+                  <td>${p.sub_worker_user_name}</td>
+                  <td>${formatDateTime(p.start_dt)}</td>
+                  <td>${formatDateTime(p.end_dt)}</td>
+                  <td>${p.qty}</td>
+                </tr>
+              `;
+            });
+          }
         }
       } catch (err) {
         console.error('상세공정 조회 오류:', err);
@@ -434,6 +502,35 @@
       const sec = String(d.getSeconds()).padStart(2, '0');
       return `${year}.${month}.${day} ${hour}:${min}:${sec}`;
     }
+
+    function bindDetailTableRedrawRestore() {
+      const detail_table_el = document.getElementById( "detailTable" );
+      if ( !detail_table_el ) { return; }
+
+      if ( typeof $ === "undefined" ) { return; }
+      if ( !$.fn || !$.fn.dataTable ) { return; }
+      if ( !$.fn.dataTable.isDataTable( detail_table_el ) ) { return; }
+
+      const detail_dt = $( detail_table_el ).DataTable();
+
+      detail_dt.on( "draw", function() {
+          restoreMainSelection();
+      } );
+
+      detail_dt.on( "order", function() {
+          restoreMainSelection();
+      } );
+
+      detail_dt.on( "search", function() {
+          restoreMainSelection();
+      } );
+
+      detail_dt.on( "page", function() {
+          restoreMainSelection();
+      } );
+    }
+
+    bindDetailTableRedrawRestore();
   });
 </script>
 
