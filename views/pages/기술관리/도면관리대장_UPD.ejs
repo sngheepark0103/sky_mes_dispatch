@@ -28,7 +28,8 @@
       <div class="row mb-3">
         <div class="col-md-3">
           <label class="form-label fw-semibold mb-1">REV</label>
-          <input type="text" class="form-control form-control-sm" name="rev" maxlength="20" value="<%= drawing.rev || '' %>" placeholder="예: A, B, 1, 2" />
+          <input type="text" class="form-control form-control-sm bg-light" name="rev" maxlength="20" value="<%= drawing.rev || '' %>" placeholder="예: A, B, 1, 2" readonly/>
+          <small class="text-muted">REV는 수정할 수 없습니다.</small>
         </div>
         <div class="col-md-3">
           <label class="form-label fw-semibold mb-1">ADCN REV</label>
@@ -36,7 +37,7 @@
         </div>
         <div class="col-md-3">
           <label class="form-label fw-semibold mb-1">ZONE</label>
-          <input type="text" class="form-control form-control-sm" name="zone" maxlength="50" value="<%= drawing.zone || '' %>" placeholder="예: Z1, A구역" />
+          <input type="text" class="form-control form-control-sm bg-light" name="zone" maxlength="50" value="<%= drawing.zone || '' %>" placeholder="예: Z1, A구역" />
         </div>
         <div class="col-md-3">
           <label class="form-label fw-semibold mb-1">SHEET</label>
@@ -69,8 +70,8 @@
       <div class="row mb-3">
         <div class="col-md-12">
           <label class="form-label fw-semibold mb-1">새 파일 업로드 (기존 파일 대체)</label>
-          <input type="file" class="form-control form-control-sm" name="file" accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.txt" />
-          <small class="text-muted">새 파일을 업로드하면 기존 파일이 삭제됩니다. (최대 5MB)</small>
+          <input type="file" class="form-control form-control-sm" name="file" accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.txt" disabled/>
+          <small class="text-muted">업로드된 파일은 수정할 수 없습니다.</small>
         </div>
       </div>
 

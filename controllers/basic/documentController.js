@@ -36,7 +36,7 @@ export const getAllDocuments = async (req, res) => {
     params.push(`%${document_name.trim()}%`);
   }
 
-  query += " ORDER BY created_at DESC";
+  query += " ORDER BY created_at DESC, id DESC, rev DESC";
 
   const [rows] = await db_query(query, params);
 
@@ -65,13 +65,19 @@ export const insertDocument = async (req, res) => {
       return res.send(`<script>alert('문서코드는 필수 입력 항목입니다.'); history.back();</script>`);
     }
 
-    // 중복 체크
-    const [existRows] = await db_query(
-      `SELECT id FROM ${TABLE.TB_DOCUMENT} WHERE document_code = ?`,
-      [document_code]
-    );
-    if (existRows.length > 0) {
-      return res.send(`<script>alert('이미 사용 중인 문서코드입니다.'); history.back();</script>`);
+    // rev 필수
+    if (!rev || !rev.trim()) {
+      return res.send( `<script>alert('REV는 필수 입력 항목입니다.'); history.back();</script>` );
+    }
+
+    // (document_code + rev) 중복 체크
+    const [exist_rows] = await db_query(
+      `SELECT id FROM ${TABLE.TB_DOCUMENT} WHERE document_code = ? AND IFNULL(rev,'') = IFNULL(?, '')`,
+      [ document_code, rev ]
+      );
+    
+      if ( exist_rows.length > 0 ) {
+        return res.send( `<script>alert('이미 등록된 도면코드 + REV 조합입니다.'); history.back();</script>` );
     }
 
     let filePath = null;
