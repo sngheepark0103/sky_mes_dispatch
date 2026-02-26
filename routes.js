@@ -709,6 +709,27 @@ router.post("/defect/types/insert", insertDefectType);
 router.post("/defect/types/toggle", toggleDefectTypeActive);
 router.post("/defect/types/delete", deleteDefectType);
 
+/* 📄 품질관리 - 품질문서관리 */
+import {
+  getAllQualityDocuments,
+  renderQualityDocumentInsert,
+  insertQualityDocument,
+  renderQualityDocumentUpdate,
+  updateQualityDocument,
+  batchDeleteQualityDocuments,
+  downloadQualityDocument,
+  viewQualityDocument,
+} from "./controllers/quality/qualityDocument.js";
+
+router.get("/quality-document", getAllQualityDocuments);
+router.get("/quality-document/insert", renderQualityDocumentInsert);
+router.post("/quality-document/insert", upload.single("file"), insertQualityDocument);
+router.get("/quality-document/update/:id", renderQualityDocumentUpdate);
+router.post("/quality-document/update/:id", upload.single("file"), updateQualityDocument);
+router.post("/quality-document/batch-delete", batchDeleteQualityDocuments);
+router.get("/quality-document/download/:id", downloadQualityDocument);
+router.get("/quality-document/view/:id", viewQualityDocument);
+
 // ==================== 품질관리 - 조립 불량관리 ====================
 import {
   renderAssmDefectManagePage,

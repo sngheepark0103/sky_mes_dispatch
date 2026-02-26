@@ -59,6 +59,8 @@ export const TABLE = {
   TB_FACILITY_REPAIR_CHECK: "tb_facility_repair_check", // 설비수리점검이력
   TB_ASSM_PAUSE_TYPE: "tb_assm_pause_type", // 조립 일시정지 유형
 
+  
+  TB_QUALITY_DOCUMENT: "tb_quality_document", // 품질문서관리 테이블
   TB_TOOL: "tb_tool", // 치공구 정보
   TB_HOLIDAY: "tb_holiday", // 공휴일 관리
 };
