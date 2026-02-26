@@ -269,13 +269,29 @@
                 chart.update();
             },
             scales: {
-                y: { beginAtZero: true },
-                y1: {
-                    beginAtZero: true,
-                    position: "right",
-                    grid: { drawOnChartArea: false }
+                    y: {
+                        beginAtZero: true,
+                        position: "left",
+                        grace: "20%",
+                        ticks: {
+                            padding: 6
+                        }
+                    },
+                    y1: {
+                        beginAtZero: true,
+                        position: "right",
+                        grace: "20%",
+                        grid: {
+                            drawOnChartArea: false
+                        },
+                        ticks: {
+                            padding: 6,
+                            callback: function ( value ) {
+                                return Number( value || 0 ).toLocaleString();
+                            }
+                        }
+                    }
                 }
-            }
         }
     } );
 </script>
