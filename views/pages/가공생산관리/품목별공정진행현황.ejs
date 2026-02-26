@@ -291,7 +291,7 @@
               [5].concat(
                   Array.from({length: 20}, (_, index) => (index + 1) * 10)
               );
-          const base_col_count = 7; 
+          const base_col_count = 8; 
           const tail_col_count = 4; 
           const total_colspan = base_col_count + column_oper_list.length + tail_col_count;
       %>
@@ -301,6 +301,7 @@
           <th>Order no</th>
           <th>Part no</th>
           <th>Part name</th>
+          <th>수량</th>
           <th>전체공정수</th>
           <th>완료공정</th>
           <th>진행률(%)</th>
@@ -332,6 +333,7 @@
           <td><span class="order-link" data-orderno="<%= item.order_id %>"><%= item.order_id %></span></td>
           <td><%= item.product_code %></td>
           <td><%= item.product_name %></td>
+          <td><%= item.qty %></td>
           <td><%= totalProcesses %></td>
           <td><%= completedProcesses %></td>
           <td><%= progressRate %>%</td>
