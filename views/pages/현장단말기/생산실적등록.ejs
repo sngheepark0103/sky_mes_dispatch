@@ -27,6 +27,11 @@
   .status-hold {
     background-color: #ff9800;
   }
+  
+  /* 준비 */
+  .status-ready {
+    background-color: #2e7d32;
+  }
 
   /* 일시정지 */
   .status-ng {
@@ -286,6 +291,7 @@
             <th>공정명</th>
             <th>설비</th>
             <th>리드타임(일)</th>
+            <th>현상태</th>
             <th>상태</th>
             <th>작업수량</th>
             <th>지시일</th>
@@ -941,15 +947,16 @@
     }
 
     // 상태 배지 생성
-    function getPlanStatusBadge(stateCode) {
-      if (stateCode === PERFORMANCE_STATE.작업_대기) return '<span class="status-badge status-wait">대기</span>';
-      if (stateCode === PERFORMANCE_STATE.작업_대기_외주) return '<span class="status-badge status-wait">대기(외주)</span>';
+    function getPlanStatusBadge(stateCode, current_routing_seq , routing_seq ) {
       if (stateCode === PERFORMANCE_STATE.작업_시작) return '<span class="status-badge status-run">작업중</span>';
       if (stateCode === PERFORMANCE_STATE.작업_시작_외주반출) return '<span class="status-badge status-run">작업중(외주_반출완료)</span>';
       if (stateCode === PERFORMANCE_STATE.작업_일시정지) return '<span class="status-badge status-hold">일시정지</span>';
       if (stateCode === PERFORMANCE_STATE.작업_완료) return '<span class="status-badge status-end">완료</span>';
       if (stateCode === PERFORMANCE_STATE.작업_완료_외주반입) return '<span class="status-badge status-end">완료(외주_반입완료)</span>';
       if (stateCode === PERFORMANCE_STATE.작업_강제완료) return '<span class="status-badge status-end">완료(강제)</span>';
+      if (current_routing_seq != null && Number(routing_seq) === Number(current_routing_seq)) return '<span class="status-badge status-ready">준비</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_대기) return '<span class="status-badge status-wait">대기</span>';
+      if (stateCode === PERFORMANCE_STATE.작업_대기_외주) return '<span class="status-badge status-wait">대기(외주)</span>';
       return `<span class="status-badge status-wait">${stateCode}</span>`;
     }
 
@@ -998,7 +1005,8 @@
           row.process_name || '-',
           row.facility_name || '-',
           row.lead_time_days != null ? row.lead_time_days : '-',
-          getPlanStatusBadge(row.state_code),
+          row.current_routing_seq || '-',  
+          getPlanStatusBadge(row.state_code, row.current_routing_seq, row.routing_seq),  // 준비 처리
           row.qty || '-',
           formatDate(row.instruction_dt),
           formatDate(row.target_dt),
