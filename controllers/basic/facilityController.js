@@ -241,7 +241,7 @@ export const getDailyCapacity = async (req, res) => {
 export const saveDailyCapacity = async (req, res) => {
   try {
     const { work_date, facilities } = req.body;
-    // facilities = [{ facility_code, start_hour, end_hour }, ...]
+    // facilities = [{ facility_code, start_hour, end_hour, work_hours }, ...]
 
     if (
       !work_date ||
@@ -257,10 +257,13 @@ export const saveDailyCapacity = async (req, res) => {
     const userId = req?.user?.id ?? "system";
 
     for (const fac of facilities) {
-      const { facility_code, start_hour, end_hour } = fac;
+      const { facility_code, start_hour, end_hour, work_hours } = fac;
 
-      const work_hours =
-        Number(end_hour ?? 0) - Number(start_hour ?? 0);
+      const start_hour_val = start_hour == null ? 0 : Number(start_hour);
+      const end_hour_val = end_hour == null ? 0 : Number(end_hour);
+
+      const work_hours_val =
+        work_hours != null ? Number(work_hours) : Number(end_hour_val ?? 0) - Number(start_hour_val ?? 0);
 
       await db_query(
         `
@@ -276,9 +279,9 @@ export const saveDailyCapacity = async (req, res) => {
         [
           facility_code,
           work_date,
-          start_hour,
-          end_hour,
-          work_hours,
+          start_hour_val,
+          end_hour_val,
+          work_hours_val,
           userId,
           userId,
         ]
