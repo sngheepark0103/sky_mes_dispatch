@@ -235,8 +235,12 @@
             <input type="text" class="form-control form-control-sm insp-input" value="<%= r.insp || '' %>" />
           </td>
 
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <input type="text" class="form-control form-control-sm remark-input" value="<%= r.remark || '' %>" />
+          <td>
+              <textarea
+                  class="form-control form-control-sm remark-input"
+                  rows="1"
+                  style="min-height: 31px; resize: none; overflow: hidden;"
+              ><%= ( r.remark || '' ) %></textarea>
           </td>
 
           <% if (isPageBreak) { %>
@@ -273,6 +277,22 @@
     const revList = <%- JSON.stringify( rev_list || [] ) %>;
     const revRoutingObj = <%- JSON.stringify( rev_routing_obj || {} ) %>;
     const currentRoutingRev = "<%= current_routing_rev || '' %>";
+
+    // ========== 비고란 필수 DOM 요소 ==========
+    function escapeHtml(text) {
+        return String(text)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+    }
+
+    document.addEventListener("input", (e) => {
+        if ( e.target && e.target.classList.contains("remark-input") ) {
+            autoSizeTextarea( e.target );
+        }
+    });
 
     const searchForm = document.getElementById("searchForm");
     if (searchForm) {
@@ -451,7 +471,7 @@
       routingTable.innerHTML = "";
 
       if (!data || data.length === 0) {
-        routingTable.innerHTML = `<tr class="empty-row"><td colspan="11" class="text-center text-muted">등록된 조립 라우팅 정보가 없습니다.</td></tr>`;
+        routingTable.innerHTML = `<tr class="empty-row"><td colspan="10" class="text-center text-muted">등록된 조립 라우팅 정보가 없습니다.</td></tr>`;
         return;
       }
 
@@ -520,7 +540,7 @@
                         </td>
 
                         <td style="${isPageBreak ? 'display:none;' : ''}">
-                            <input type="text" class="form-control form-control-sm remark-input" value="${r.remark || ''}" />
+                          <textarea class="form-control form-control-sm remark-input" rows="1" style="min-height: 31px; resize: none; overflow: hidden;">${escapeHtml( r.remark || "" )}</textarea>
                         </td>
                         
                         ${isPageBreak ? `<td colspan="10" class="text-center text-muted py-4">─────────── Page Break ───────────</td>` : ''}
@@ -529,6 +549,8 @@
 
         routingTable.insertAdjacentHTML("beforeend", rowHtml);
       });
+      routingTable.querySelectorAll("textarea.remark-input").forEach(t => autoSizeTextarea( t ));
+
 
       document.querySelectorAll("#routingTable tr.routing-row").forEach(row => {
         if (row.classList.contains("page-break-row")) return;
@@ -698,6 +720,14 @@
       });
     }
 
+    // autosize 적용 Enter 입력 시 자동 높이 증가
+    function autoSizeTextarea(textarea) {
+        if ( !textarea ) return;
+
+        textarea.style.height = "auto";
+        textarea.style.height = `${textarea.scrollHeight}px`;
+    }
+
     const btnAddRow = document.getElementById("btnAddRow");
     if (btnAddRow) {
       btnAddRow.addEventListener("click", () => {
@@ -795,7 +825,11 @@
                         </td>
 
                         <td>
-                            <input type="text" class="form-control form-control-sm remark-input" value="" />
+                            <textarea
+                                class="form-control form-control-sm remark-input"
+                                rows="1"
+                                style="min-height: 31px; resize: none; overflow: hidden;"
+                            ></textarea>
                         </td>
                     </tr>
                 `;
@@ -807,6 +841,9 @@
         }
 
         updateWorkTypeSelectability();
+
+        const last_textarea = routingTable.querySelector("tr.routing-row:last-child textarea.remark-input");
+        autoSizeTextarea(last_textarea);
       });
     }
 

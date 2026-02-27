@@ -195,23 +195,23 @@
 
         <% if (isPageBreak) { %>
         <tr class="routing-row page-break-row" data-oper="<%= r.routing_seq %>" data-id="<%= r.routing_id || '' %>">
-          <td>
-            <input type="checkbox" class="row-check" />
-          </td>
+            <td>
+                <input type="checkbox" class="row-check" />
+            </td>
 
-          <td colspan="9" class="text-center text-muted py-4">
-            ─────────── Page Break ───────────
+            <td colspan="9" class="text-center text-muted py-4">
+                ─────────── Page Break ───────────
 
-            <input type="hidden" class="oper-input" value="<%= r.routing_seq %>" />
-            <input type="hidden" class="process-code" name="process_code" value="페이지전환" />
-            <input type="hidden" class="facility-code" name="facility_code" value="페이지전환" />
-            <input type="hidden" class="std-time" value="0" />
-            <input type="hidden" class="work-type" value="페이지전환" />
-            <input type="hidden" class="lead-time-input" value="<%= r.lead_time || 0 %>" />
-            <input type="hidden" class="shop-input" value="<%= r.shop || '' %>" />
-            <input type="hidden" class="insp-input" value="<%= r.insp || '' %>" />
-            <input type="hidden" class="remark-input" value="<%= r.remark || '' %>" />
-          </td>
+                <input type="hidden" class="oper-input" value="<%= r.routing_seq %>" />
+                <input type="hidden" class="process-code" name="process_code" value="페이지전환" />
+                <input type="hidden" class="facility-code" name="facility_code" value="페이지전환" />
+                <input type="hidden" class="std-time" value="0" />
+                <input type="hidden" class="work-type" value="페이지전환" />
+                <input type="hidden" class="lead-time-input" value="<%= r.lead_time || 0 %>" />
+                <input type="hidden" class="shop-input" value="<%= r.shop || '' %>" />
+                <input type="hidden" class="insp-input" value="<%= r.insp || '' %>" />
+                <input type="hidden" class="remark-input" value="<%= r.remark || '' %>" />
+            </td>
         </tr>
         <% } else { %>
 
@@ -278,7 +278,11 @@
           </td>
 
           <td>
-            <input type="text" class="form-control form-control-sm remark-input" value="<%= r.remark || '' %>" />
+              <textarea
+                  class="form-control form-control-sm remark-input"
+                  rows="1"
+                  style="min-height: 31px; resize: none; overflow: hidden;"
+              ><%= ( r.remark || '' ) %></textarea>
           </td>
         </tr>
 
@@ -311,6 +315,22 @@
     const rev_list = <%- JSON.stringify(rev_list || []) %>;
     const rev_routing_obj = <%- JSON.stringify(rev_routing_obj || {}) %>;
     const current_routing_rev = "<%= current_routing_rev || '' %>";
+
+    // ========== 비고란 필수 DOM 요소 ==========
+    function escapeHtml(text) {
+        return String(text)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+    }
+
+    document.addEventListener("input", (e) => {
+        if ( e.target && e.target.classList.contains("remark-input") ) {
+            autoSizeTextarea( e.target );
+        }
+    });
 
     const search_form = document.getElementById("searchForm");
     if (search_form) {
@@ -528,7 +548,7 @@
                 <input type="hidden" class="lead-time-input" value="${r.lead_time || 0}" />
                 <input type="hidden" class="shop-input" value="${r.shop || ''}" />
                 <input type="hidden" class="insp-input" value="${r.insp || ''}" />
-                <input type="hidden" class="remark-input" value="${r.remark || ''}" />
+                <input type="hidden" class="remark-input" value="${escapeHtml( r.remark || "" )}" />
               </td>
             </tr>
           `;
@@ -624,13 +644,14 @@
             </td>
 
             <td>
-              <input type="text" class="form-control form-control-sm remark-input" value="${r.remark || ''}" />
+              <textarea class="form-control form-control-sm remark-input" rows="1" style="min-height: 31px; resize: none; overflow: hidden;">${escapeHtml( r.remark || "" )}</textarea>
             </td>
           </tr>
         `;
-
+        
         routing_table.insertAdjacentHTML("beforeend", rowHtml);
       });
+      routing_table.querySelectorAll("textarea.remark-input").forEach(t => autoSizeTextarea( t ));
 
       // autocomplete 초기화 및 값 동기화
       initAutocompleteAll({
@@ -813,6 +834,14 @@
           routing_table.insertAdjacentHTML("beforeend", page_row_html);
         }
       });
+    }
+
+    // autosize 적용 Enter 입력 시 자동 높이 증가
+    function autoSizeTextarea(textarea) {
+        if ( !textarea ) return;
+
+        textarea.style.height = "auto";
+        textarea.style.height = `${textarea.scrollHeight}px`;
     }
 
     const btn_add_row = document.getElementById("btnAddRow");
@@ -1004,7 +1033,13 @@
         </td>
         <td><input type="text" class="form-control form-control-sm shop-input" /></td>
         <td><input type="text" class="form-control form-control-sm insp-input" /></td>
-        <td><input type="text" class="form-control form-control-sm remark-input" /></td>
+        <td>
+            <textarea
+                class="form-control form-control-sm remark-input"
+                rows="1"
+                style="min-height: 31px; resize: none; overflow: hidden;"
+            ></textarea>
+        </td>
       </tr>
     `;
 
@@ -1021,6 +1056,9 @@
         });
 
         updateWorkTypeSelectability();
+
+        const last_textarea = routing_table.querySelector("tr.routing-row:last-child textarea.remark-input");
+        autoSizeTextarea(last_textarea);
       });
     }
 
