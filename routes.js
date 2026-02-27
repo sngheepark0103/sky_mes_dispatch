@@ -259,6 +259,28 @@ router.post("/routings/save", saveRoutingRows);
 // PDF 지시서 조회/다운로드
 router.get("/routings/sheet/:product_code", viewOrderSheetPreview);
 
+/* 기준정보 - 공지사항 */
+import {
+  getAllNoticeList,
+  getAllNoticeViewById,  
+  insertNotice,
+  renderNoticeInsert,
+  batchDeleteNotice,
+  renderNoticeUpdate,
+  updateNotice
+} from "./controllers/basic/noticeController.js";
+
+// 조회
+router.get("/notice", getAllNoticeList);
+router.get("/notice/ins", renderNoticeInsert);
+router.get("/notice/:id", getAllNoticeViewById);
+router.get("/notice/upd/:id", renderNoticeUpdate);
+
+// 등록/수정/삭제
+router.post("/notice/ins", insertNotice);
+router.post("/notice/delete", batchDeleteNotice);
+router.post("/notice/upd/:id", updateNotice);
+
 
 /* ⚙ 기준정보 - 조립 라우팅정보 */
 import {

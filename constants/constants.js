@@ -41,6 +41,8 @@ export const TABLE = {
   TB_PAUSE_HISTORY: "tb_pause_history", // 일시정지 현황
   TB_PAUSE_TYPE: "tb_pause_type", // 일시정지 유형
 
+  TB_NOTICE: "tb_notice", // 공지사항 정보
+
   // 조립(Assembly) 테이블
   TB_ASSM_ORDER: "tb_assm_order", // 조립 수주 정보
   TB_ASSM_ORDER_STATE_HISTORY: "tb_assm_order_state_history", // 조립 수주 상태 변경 이력

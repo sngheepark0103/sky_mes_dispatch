@@ -25,6 +25,7 @@ export const MENU_GROUPS = [
       { label: "치공구정보", role: "치공구정보", href: "/tools" },
       { label: "권한관리", role: "권한관리", href: "/permissions" },
       { label: "표준공수관리", role: "표준공수관리", href: "/daily-capacity" },
+      { label: "공지사항", role: "공지사항", href: "/notice", icon: "done" },
     ],
   },
 
