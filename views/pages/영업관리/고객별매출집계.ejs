@@ -208,21 +208,38 @@
                 applyChartData( buildChartData() );
             },
             scales: {
-                x: {
-                    ticks: {
-                        minRotation: 0,
-                        maxRotation: 0,
-                        autoSkip: true,
-                        maxTicksLimit: 12
+                        x: {
+                            ticks: {
+                                minRotation: 0,
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 12,
+                                padding: 6
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            position: "left",
+                            grace: "20%",
+                            ticks: {
+                                padding: 6
+                            }
+                        },
+                        y1: {
+                            beginAtZero: true,
+                            position: "right",
+                            grace: "20%",
+                            grid: {
+                                drawOnChartArea: false
+                            },
+                            ticks: {
+                                padding: 6,
+                                callback: function ( value ) {
+                                    return formatNumber( value );
+                                }
+                            }
+                        }
                     }
-                },
-                y: { beginAtZero: true },
-                y1: {
-                    beginAtZero: true,
-                    position: "right",
-                    grid: { drawOnChartArea: false }
-                }
-            }
         }
     } );
 

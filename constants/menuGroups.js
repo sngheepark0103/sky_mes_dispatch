@@ -165,6 +165,7 @@ export const MENU_GROUPS = [
     items: [
       { label: "[생산] 불량관리", role: "생산불량관리", href: "/defect", labelType: "machining" },
       { label: "[생산] 불량현황", role: "생산불량현황", href: "/defect-status", labelType: "machining" },
+      { label: "품질문서관리", role: "품질문서관리", href: "/quality-document", labelType: "machining" },
       { label: "[조립] 불량관리", role: "조립불량관리", href: "/assm-defect", labelType: "assembly" },
       { label: "[조립] 불량현황", role: "조립불량현황", href: "/assm-defect-status", labelType: "assembly" },
     ],

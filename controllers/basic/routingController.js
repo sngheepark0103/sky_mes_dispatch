@@ -80,6 +80,7 @@ export const getAllRoutings = async (req, res) => {
           process_name: process_obj[row.process_code]?.process_name || "",
           facility_name: facility_obj[row.facility_code]?.facility_name || "",
           std_time: row.labor || 0,
+          lead_time: process_obj[row.process_code]?.daily_capacity || 0,
           work_type: row.work_type === "in" ? "사내" : row.work_type === "out" ? "외주" : row.work_type,
           app_by_user_name: user_obj[row.app_by_user_id] || "",
           qa_app_by_user_name: user_obj[row.qa_app_by_user_id] || "",

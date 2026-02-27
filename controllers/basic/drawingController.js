@@ -62,7 +62,7 @@ export const getAllDrawings = async ( req, res ) => {
         params.push( `%${sheet.trim()}%` );
     }
 
-    query += " ORDER BY created_at DESC, id DESC";
+    query += " ORDER BY created_at DESC, id DESC, rev DESC";
 
     const [rows] = await db_query( query, params );
 
@@ -108,16 +108,21 @@ export const insertDrawing = async ( req, res ) => {
             return res.send( `<script>alert('도면유형은 필수 입력 항목입니다.'); history.back();</script>` );
         }
 
-        // (drawing_code) 중복 체크
+        // rev 필수
+        if (!rev || !rev.trim()) {
+            return res.send( `<script>alert('REV는 필수 입력 항목입니다.'); history.back();</script>` );
+        }
+
+
+        // (drawing_code + rev) 중복 체크
         const [exist_rows] = await db_query(
-            `SELECT id FROM ${getTableName()} WHERE drawing_code = ?`,
-            [ drawing_code ]
+            `SELECT id FROM ${getTableName()} WHERE drawing_code = ? AND IFNULL(rev,'') = IFNULL(?, '')`,
+            [ drawing_code, rev ]
         );
 
         if ( exist_rows.length > 0 ) {
-            return res.send( `<script>alert('이미 사용 중인 도면코드입니다.'); history.back();</script>` );
+            return res.send( `<script>alert('이미 등록된 도면코드 + REV 조합입니다.'); history.back();</script>` );
         }
-
 
         let file_path = null;
         let file_name = null;

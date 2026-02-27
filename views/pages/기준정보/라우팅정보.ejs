@@ -180,8 +180,7 @@
           <th>설비코드 / 설비명</th>
           <th>표준공수(분)</th>
           <th>구분</th>
-          <th>IC</th>
-          <th>WC</th>
+          <th>리드타임</th>
           <th>SHOP</th>
           <th>INSP</th>
           <th>비고</th>
@@ -194,16 +193,38 @@
               const isPageBreak = r.process_code === '페이지전환';
           %>
 
-        <tr class="routing-row <%= isPageBreak ? 'page-break-row' : '' %>" data-oper="<%= r.routing_seq %>" data-id="<%= r.routing_id || '' %>">
+        <% if (isPageBreak) { %>
+        <tr class="routing-row page-break-row" data-oper="<%= r.routing_seq %>" data-id="<%= r.routing_id || '' %>">
+            <td>
+                <input type="checkbox" class="row-check" />
+            </td>
+
+            <td colspan="9" class="text-center text-muted py-4">
+                ─────────── Page Break ───────────
+
+                <input type="hidden" class="oper-input" value="<%= r.routing_seq %>" />
+                <input type="hidden" class="process-code" name="process_code" value="페이지전환" />
+                <input type="hidden" class="facility-code" name="facility_code" value="페이지전환" />
+                <input type="hidden" class="std-time" value="0" />
+                <input type="hidden" class="work-type" value="페이지전환" />
+                <input type="hidden" class="lead-time-input" value="<%= r.lead_time || 0 %>" />
+                <input type="hidden" class="shop-input" value="<%= r.shop || '' %>" />
+                <input type="hidden" class="insp-input" value="<%= r.insp || '' %>" />
+                <input type="hidden" class="remark-input" value="<%= r.remark || '' %>" />
+            </td>
+        </tr>
+        <% } else { %>
+
+        <tr class="routing-row" data-oper="<%= r.routing_seq %>" data-id="<%= r.routing_id || '' %>">
           <td>
             <input type="checkbox" class="row-check" />
           </td>
 
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+          <td>
             <input type="number" class="form-control form-control-sm oper-input" value="<%= r.routing_seq %>" style="width:60px;" disabled />
           </td>
 
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+          <td>
             <div class="autocomplete-wrapper" data-autocomplete data-source="processes" data-value-key="process_code" data-label-key="process_name">
 
               <!-- 화면 표시용 (JS가 채움) -->
@@ -216,9 +237,7 @@
             </div>
           </td>
 
-
-
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+          <td>
             <div class="autocomplete-wrapper" data-autocomplete data-source="facilities" data-value-key="facility_code" data-label-key="model">
 
               <input type="text" class="form-control form-control-sm autocomplete-input facility-code-input" placeholder="설비 검색" autocomplete="off" />
@@ -229,52 +248,50 @@
             </div>
           </td>
 
-
-
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+          <td>
             <input type="number" class="form-control form-control-sm std-time" value="<%= r.std_time %>" />
           </td>
 
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+          <td>
             <% const hasVendor = product && product.customer_code; %>
             <select class="form-select form-select-sm work-type" <%= !hasVendor ? 'disabled' : '' %>>
               <option value="사내" <%= r.work_type === '사내' ? 'selected' : '' %>>사내</option>
               <% if (hasVendor) { %>
               <option value="외주" <%= r.work_type === '외주' ? 'selected' : '' %>>외주</option>
               <% } %>
-              <% if (isPageBreak) { %>
-              <option value="페이지전환" selected>페이지전환</option>
-              <% } %>
             </select>
           </td>
 
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <input type="text" class="form-control form-control-sm ic-input" value="<%= r.ic || '' %>" />
+          <td>
+            <input type="number"
+                  class="form-control form-control-sm lead-time-input"
+                  value="<%= r.lead_time || 0 %>"
+                  readonly />
           </td>
 
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <input type="text" class="form-control form-control-sm wc-input" value="<%= r.wc || '' %>" />
-          </td>
-
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+          <td>
             <input type="text" class="form-control form-control-sm shop-input" value="<%= r.shop || '' %>" />
           </td>
 
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+          <td>
             <input type="text" class="form-control form-control-sm insp-input" value="<%= r.insp || '' %>" />
           </td>
 
-          <% if (isPageBreak) { %>
-          <td colspan="11" class="text-center text-muted py-4">
-            ─────────── Page Break ───────────
+          <td>
+              <textarea
+                  class="form-control form-control-sm remark-input"
+                  rows="1"
+                  style="min-height: 31px; resize: none; overflow: hidden;"
+              ><%= ( r.remark || '' ) %></textarea>
           </td>
-          <% } %>
         </tr>
+
+        <% } %>
 
         <% }) %>
         <% } else { %>
         <tr class="empty-row">
-          <td colspan="11" class="text-center text-muted">
+          <td colspan="10" class="text-center text-muted">
             등록된 라우팅 정보가 없습니다.
           </td>
         </tr>
@@ -299,6 +316,22 @@
     const rev_routing_obj = <%- JSON.stringify(rev_routing_obj || {}) %>;
     const current_routing_rev = "<%= current_routing_rev || '' %>";
 
+    // ========== 비고란 필수 DOM 요소 ==========
+    function escapeHtml(text) {
+        return String(text)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+    }
+
+    document.addEventListener("input", (e) => {
+        if ( e.target && e.target.classList.contains("remark-input") ) {
+            autoSizeTextarea( e.target );
+        }
+    });
+
     const search_form = document.getElementById("searchForm");
     if (search_form) {
       search_form.addEventListener("submit", (e) => {
@@ -315,6 +348,27 @@
     // ========== 필수 DOM 요소 ==========
     const routing_table = document.getElementById("routingTable");
     const rev_select = document.getElementById("revSelect");
+
+    function getLeadTimeValue(process_code) {
+      const selected = process_list.find(p => String(p.process_code) === String(process_code));
+      if (!selected) return 0;
+
+      if (selected.lead_time !== undefined && selected.lead_time !== null) {
+        return Number(selected.lead_time) || 0;
+      }
+
+      if (selected.daily_capacity !== undefined && selected.daily_capacity !== null) {
+        return Number(selected.daily_capacity) || 0;
+      }
+
+      return 0;
+    }
+
+    function setLeadTimeByProcessCode(row, process_code) {
+      const lead_time_input = row.querySelector(".lead-time-input");
+      if (!lead_time_input) return;
+      lead_time_input.value = getLeadTimeValue(process_code);
+    }
 
     // ========== Rev 콤보박스 초기화 ==========
     if (rev_select) {
@@ -352,10 +406,13 @@
 
       // 초기 라우팅 렌더링
       if (current_routing_rev && rev_routing_obj[current_routing_rev]) {
+        setRoutingFields(rev_routing_obj[current_routing_rev]);
         renderRouting(rev_routing_obj[current_routing_rev]);
       } else if (rev_list.length > 0) {
+        setRoutingFields(rev_routing_obj[rev_list[0]] || []);
         renderRouting(rev_routing_obj[rev_list[0]] || []);
       } else {
+        clearRoutingFields();
         renderRouting([]);
       }
     }
@@ -465,7 +522,7 @@
       routing_table.innerHTML = "";
 
       if (!data || data.length === 0) {
-        routing_table.innerHTML = `<tr class="empty-row"><td colspan="11" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td></tr>`;
+        routing_table.innerHTML = `<tr class="empty-row"><td colspan="10" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td></tr>`;
         return;
       }
 
@@ -473,17 +530,44 @@
         const isPageBreak = r.process_code === '페이지전환';
         const hasVendor = has_vendor;
 
+        if (isPageBreak) {
+          const pageBreakHtml = `
+            <tr class="routing-row page-break-row" data-oper="${r.routing_seq}" data-id="${r.routing_id || ''}">
+              <td>
+                <input type="checkbox" class="row-check" />
+              </td>
+
+              <td colspan="9" class="text-center text-muted py-4">
+                ─────────── Page Break ───────────
+
+                <input type="hidden" class="oper-input" value="${r.routing_seq}" />
+                <input type="hidden" class="process-code" value="페이지전환" />
+                <input type="hidden" class="facility-code" value="페이지전환" />
+                <input type="hidden" class="std-time" value="0" />
+                <input type="hidden" class="work-type" value="페이지전환" />
+                <input type="hidden" class="lead-time-input" value="${r.lead_time || 0}" />
+                <input type="hidden" class="shop-input" value="${r.shop || ''}" />
+                <input type="hidden" class="insp-input" value="${r.insp || ''}" />
+                <input type="hidden" class="remark-input" value="${escapeHtml( r.remark || "" )}" />
+              </td>
+            </tr>
+          `;
+
+          routing_table.insertAdjacentHTML("beforeend", pageBreakHtml);
+          return;
+        }
+
         const rowHtml = `
-          <tr class="routing-row ${isPageBreak ? 'page-break-row' : ''}" data-oper="${r.routing_seq}" data-id="${r.routing_id || ''}">
+          <tr class="routing-row" data-oper="${r.routing_seq}" data-id="${r.routing_id || ''}">
             <td>
               <input type="checkbox" class="row-check" />
             </td>
 
-            <td style="${isPageBreak ? 'display:none;' : ''}">
+            <td>
               <input type="number" class="form-control form-control-sm oper-input" value="${r.routing_seq}" style="width:60px;" disabled />
             </td>
 
-            <td style="${isPageBreak ? 'display:none;' : ''}">
+            <td>
               <div class="autocomplete-wrapper"
                   data-autocomplete
                   data-source="processes"
@@ -508,7 +592,7 @@
               </div>
             </td>
 
-            <td style="${isPageBreak ? 'display:none;' : ''}">
+            <td>
               <div class="autocomplete-wrapper"
                   data-autocomplete
                   data-source="facilities"
@@ -533,43 +617,41 @@
               </div>
             </td>
 
-            <td style="${isPageBreak ? 'display:none;' : ''}">
+            <td>
               <input type="number" class="form-control form-control-sm std-time" value="${r.std_time || 0}" />
             </td>
 
-            <td style="${isPageBreak ? 'display:none;' : ''}">
+            <td>
               <select class="form-select form-select-sm work-type" ${!hasVendor ? 'disabled' : ''}>
                 <option value="사내" ${r.work_type === '사내' ? 'selected' : ''}>사내</option>
                 ${hasVendor ? `<option value="외주" ${r.work_type === '외주' ? 'selected' : ''}>외주</option>` : ''}
               </select>
             </td>
 
-            <td style="${isPageBreak ? 'display:none;' : ''}">
-              <input type="text" class="form-control form-control-sm ic-input" value="${r.ic || ''}" />
+            <td>
+              <input type="number"
+                    class="form-control form-control-sm lead-time-input"
+                    value="${r.lead_time || 0}"
+                    readonly />
             </td>
 
-            <td style="${isPageBreak ? 'display:none;' : ''}">
-              <input type="text" class="form-control form-control-sm wc-input" value="${r.wc || ''}" />
-            </td>
-
-            <td style="${isPageBreak ? 'display:none;' : ''}">
+            <td>
               <input type="text" class="form-control form-control-sm shop-input" value="${r.shop || ''}" />
             </td>
 
-            <td style="${isPageBreak ? 'display:none;' : ''}">
+            <td>
               <input type="text" class="form-control form-control-sm insp-input" value="${r.insp || ''}" />
             </td>
 
-            <td style="${isPageBreak ? 'display:none;' : ''}">
-              <input type="text" class="form-control form-control-sm remark-input" value="${r.remark || ''}" />
+            <td>
+              <textarea class="form-control form-control-sm remark-input" rows="1" style="min-height: 31px; resize: none; overflow: hidden;">${escapeHtml( r.remark || "" )}</textarea>
             </td>
-
-            ${isPageBreak ? `<td colspan="11" class="text-center text-muted py-4">─────────── Page Break ───────────</td>` : ''}
           </tr>
         `;
-
+        
         routing_table.insertAdjacentHTML("beforeend", rowHtml);
       });
+      routing_table.querySelectorAll("textarea.remark-input").forEach(t => autoSizeTextarea( t ));
 
       // autocomplete 초기화 및 값 동기화
       initAutocompleteAll({
@@ -579,6 +661,8 @@
 
       // 공정/설비 값 동기화
       document.querySelectorAll("#routingTable tr.routing-row").forEach(row => {
+        if (row.classList.contains("page-break-row")) return;
+
         const processHidden = row.querySelector(".process-code");
         const processInput = row.querySelector(".process-code-input");
 
@@ -597,6 +681,10 @@
           if (f) {
             facilityInput.value = `${f.model}`;
           }
+        }
+
+        if (processHidden && processHidden.value) {
+          setLeadTimeByProcessCode(row, processHidden.value);
         }
       });
 
@@ -676,21 +764,26 @@
     document.addEventListener("change", (e) => {
       if (e.target.classList.contains("process-code")) {
         const row = e.target.closest("tr");
-        const selected = process_list.find(p => p.process_code === e.target.value);
-        const process_name_input = row.querySelector(".process-name");
-        if (process_name_input) {
-          process_name_input.value = selected ? selected.process_name : "";
-        }
-      }
+        if (!row) return;
+        if (row.classList.contains("page-break-row")) return;
 
-      if (e.target.classList.contains("facility-code")) {
-        const row = e.target.closest("tr");
-        const selected = facility_list.find(f => f.facility_code === e.target.value);
-        const facility_name_input = row.querySelector(".facility-name");
-        if (facility_name_input) {
-          facility_name_input.value = selected ? selected.facility_name : "";
-        }
+        setLeadTimeByProcessCode(row, e.target.value);
       }
+    });
+
+    document.addEventListener("click", (e) => {
+      const list = e.target.closest(".autocomplete-list");
+      if (!list) return;
+
+      const wrapper = list.closest(".autocomplete-wrapper");
+      if (!wrapper) return;
+
+      const hidden = wrapper.querySelector(".autocomplete-hidden");
+      if (!hidden) return;
+
+      setTimeout(() => {
+        hidden.dispatchEvent(new Event("change", { bubbles: true }));
+      }, 0);
     });
 
     const page_conversion = document.getElementById("page_conversion");
@@ -716,63 +809,23 @@
         }
 
         const page_row_html = `
-          <tr class="routing-row page-break-row" data-oper="${page_oper}">
-            <td><input type="checkbox" class="row-check" /></td>
-            <td colspan="11" class="text-center text-muted py-4">
-              ─────────── Page Break ───────────
-            </td>
+            <tr class="routing-row page-break-row" data-oper="${page_oper}">
+                <td><input type="checkbox" class="row-check" /></td>
 
-            <td style="display: none;">
-              <input type="number"
-                    class="form-control form-control-sm oper-input"
-                    value="${page_oper}"
-                    style="width:60px;" disabled />
-            </td>
+                <td colspan="9" class="text-center text-muted py-4">
+                    ─────────── Page Break ───────────
 
-            <td style="display: none;">
-              <select class="form-select form-select-sm process-code">
-                <option value="페이지전환" selected></option>
-              </select>
-            </td>
-
-            <td style="display: none;">
-              <select class="form-select form-select-sm facility-code">
-                <option value="페이지전환" selected></option>
-              </select>
-            </td>
-
-            <td style="display: none;">
-              <input type="number"
-                    class="form-control form-control-sm std-time"
-                    value="0" />
-            </td>
-
-            <td style="display: none;">
-              <select class="form-select form-select-sm work-type">
-                <option value="페이지전환" selected></option>
-              </select>
-            </td>
-
-            <td style="display: none;">
-              <input type="text" class="form-control form-control-sm ic-input" value="" />
-            </td>
-
-            <td style="display: none;">
-              <input type="text" class="form-control form-control-sm wc-input" value="" />
-            </td>
-
-            <td style="display: none;">
-              <input type="text" class="form-control form-control-sm shop-input" value="" />
-            </td>
-
-            <td style="display: none;">
-              <input type="text" class="form-control form-control-sm insp-input" value="" />
-            </td>
-
-            <td style="display: none;">
-              <input type="text" class="form-control form-control-sm remark-input" value="" />
-            </td>
-          </tr>
+                    <input type="hidden" class="oper-input" value="${page_oper}" />
+                    <input type="hidden" class="process-code" value="페이지전환" />
+                    <input type="hidden" class="facility-code" value="페이지전환" />
+                    <input type="hidden" class="std-time" value="0" />
+                    <input type="hidden" class="work-type" value="페이지전환" />
+                    <input type="hidden" class="lead-time-input" value="0" />
+                    <input type="hidden" class="shop-input" value="" />
+                    <input type="hidden" class="insp-input" value="" />
+                    <input type="hidden" class="remark-input" value="" />
+                </td>
+            </tr>
         `;
 
         if (insert_after_row) {
@@ -781,6 +834,14 @@
           routing_table.insertAdjacentHTML("beforeend", page_row_html);
         }
       });
+    }
+
+    // autosize 적용 Enter 입력 시 자동 높이 증가
+    function autoSizeTextarea(textarea) {
+        if ( !textarea ) return;
+
+        textarea.style.height = "auto";
+        textarea.style.height = `${textarea.scrollHeight}px`;
     }
 
     const btn_add_row = document.getElementById("btnAddRow");
@@ -823,35 +884,65 @@
           if (operSelect) {
             operSelect.disabled = true;
           }
-          // 기준 행 (체크된 행 있으면 그 뒤, 없으면 마지막 행)
-          insert_after_row = checked_normal_rows.length ?
-            checked_normal_rows[checked_normal_rows.length - 1] :
-            normal_rows[normal_rows.length - 1];
+
+          const all_rows = [ ...routing_table.querySelectorAll("tr.routing-row") ];
+          const checked_rows = [ ...routing_table.querySelectorAll(".row-check:checked") ];
+
+          // 기준 행 (체크된 행 있으면 그 뒤, 없으면 마지막 행)  // 페이지전환 포함
+          insert_after_row = checked_rows.length ?
+            checked_rows[checked_rows.length - 1].closest("tr") :
+            (all_rows.length ? all_rows[all_rows.length - 1] : null);
 
           // 첫 행 oper (5 or 10)
           const first_oper = parseInt(
             normal_rows[0].querySelector(".oper-input")?.value
           ) || 10;
 
-          if (normal_rows.length === 1) {
-            new_oper = first_oper === 5 ? 10 : 20;
-          } else {
-            const last_oper = parseInt(
-              normal_rows[normal_rows.length - 1]
-              .querySelector(".oper-input")?.value
-            ) || 10;
-            new_oper = last_oper + 10;
+          // insert_after_row 기준으로 new_oper 계산 (page-break면 바로 위 normal 기준)
+          let base_oper = 0;
+
+          if ( insert_after_row ) {
+            if ( insert_after_row.classList.contains("page-break-row") ) {
+              let found = false;
+              for ( let i = all_rows.length - 1; i >= 0; i-- ) {
+                if ( all_rows[i] === insert_after_row ) {
+                  found = true;
+                  continue;
+                }
+                if ( found ) {
+                  if ( all_rows[i].classList.contains("page-break-row") ) continue;
+                  base_oper = parseInt( all_rows[i].querySelector(".oper-input")?.value ) || 0;
+                  break;
+                }
+              }
+            } else {
+              base_oper = parseInt( insert_after_row.querySelector(".oper-input")?.value ) || 0;
+            }
           }
 
+          if ( normal_rows.length === 1 ) {
+            new_oper = first_oper === 5 ? 10 : 20;
+          } else {
+            if ( base_oper > 0 ) {
+              new_oper = base_oper + 10;
+            } else {
+              const last_oper = parseInt(
+                normal_rows[normal_rows.length - 1]
+                .querySelector(".oper-input")?.value
+              ) || 10;
+              new_oper = last_oper + 10;
+            }
+          }
 
-          // ⬇️ 뒤쪽 행들 +10 shift
+          // ⬇️ insert_after_row 뒤쪽 normal row들만 +10 shift (page-break 제외)
           let shift = false;
-          normal_rows.forEach(row => {
+          all_rows.forEach(row => {
             if (row === insert_after_row) {
               shift = true;
               return;
             }
             if (shift) {
+              if (row.classList.contains("page-break-row")) return;
               const oper_input = row.querySelector(".oper-input");
               if (oper_input) {
                 oper_input.value = parseInt(oper_input.value) + 10;
@@ -934,11 +1025,21 @@
             ${has_vendor ? "<option value='외주'>외주</option>" : ""}
           </select>
         </td>
-        <td><input type="text" class="form-control form-control-sm ic-input" /></td>
-        <td><input type="text" class="form-control form-control-sm wc-input" /></td>
+        <td>
+          <input type="number"
+                class="form-control form-control-sm lead-time-input"
+                value="0"
+                readonly />
+        </td>
         <td><input type="text" class="form-control form-control-sm shop-input" /></td>
         <td><input type="text" class="form-control form-control-sm insp-input" /></td>
-        <td><input type="text" class="form-control form-control-sm remark-input" /></td>
+        <td>
+            <textarea
+                class="form-control form-control-sm remark-input"
+                rows="1"
+                style="min-height: 31px; resize: none; overflow: hidden;"
+            ></textarea>
+        </td>
       </tr>
     `;
 
@@ -955,6 +1056,9 @@
         });
 
         updateWorkTypeSelectability();
+
+        const last_textarea = routing_table.querySelector("tr.routing-row:last-child textarea.remark-input");
+        autoSizeTextarea(last_textarea);
       });
     }
 
@@ -976,7 +1080,7 @@
         if (!routing_table.querySelector("tr.routing-row")) {
           routing_table.innerHTML = `
             <tr class="empty-row">
-              <td colspan="11" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td>
+              <td colspan="10" class="text-center text-muted">등록된 라우팅 정보가 없습니다.</td>
             </tr>
           `;
         }
@@ -1029,8 +1133,7 @@
           const facility_code = row.querySelector(".facility-code")?.value || null;
           const std_time = parseFloat(row.querySelector(".std-time")?.value) || 0;
           const work_type = row.querySelector(".work-type")?.value || "사내";
-          const ic = row.querySelector(".ic-input")?.value || null;
-          const wc = row.querySelector(".wc-input")?.value || null;
+          const lead_time = parseFloat(row.querySelector(".lead-time-input")?.value) || 0;
           const insp = row.querySelector(".insp-input")?.value || null;
           const shop = row.querySelector(".shop-input")?.value || null;
           const remark = row.querySelector(".remark-input")?.value || null;
@@ -1041,8 +1144,7 @@
             facility_code,
             std_time,
             work_type,
-            ic,
-            wc,
+            lead_time,
             insp,
             shop,
             remark
@@ -1160,6 +1262,8 @@
     document
       .querySelectorAll("#routingTable tr.routing-row")
       .forEach(row => {
+
+        if (row.classList.contains("page-break-row")) return;
 
         /* 공정 */
         const processHidden = row.querySelector(".process-code");

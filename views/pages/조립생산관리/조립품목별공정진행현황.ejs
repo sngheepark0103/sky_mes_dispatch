@@ -288,6 +288,7 @@
           <th>Order no</th>
           <th>Part no</th>
           <th>Part name</th>
+          <th>수량</th>
           <th>전체공정수</th>
           <th>완료공정</th>
           <th>진행률(%)</th>
@@ -321,11 +322,12 @@
           <td><span class="order-link" data-orderno="<%= item.order_id %>"><%= item.order_id %></span></td>
           <td><%= item.product_code %></td>
           <td><%= item.product_name %></td>
+          <td><%= item.qty %></td>
           <td><%= totalProcesses %></td>
           <td><%= completedProcesses %></td>
           <td><%= progressRate %>%</td>
 
-          <% for (let i = 0; i < 10; i++) { 
+          <% for (let i = 0; i < 20; i++) { 
                 const proc = item.processes[i];
                 let procClass = 'proc-none';
                 let procName = '-';
@@ -374,7 +376,7 @@
         <% }) %>
         <% } else { %>
         <tr>
-          <td colspan="21" class="text-center">조회된 데이터가 없습니다.</td>
+          <td colspan="34" class="text-center">조회된 데이터가 없습니다.</td>
         </tr>
         <% } %>
 

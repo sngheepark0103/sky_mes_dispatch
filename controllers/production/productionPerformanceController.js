@@ -941,6 +941,9 @@ export const getWorkPlanStatus = async (req, res) => {
     const params = [];
 
     const process_name = (processName || '').trim();
+    const date_type = (dateType || '').trim();
+    const date_from = (dateFrom || '').trim();
+    const date_to = (dateTo || '').trim();
 
     if (process_name) {
         where_conditions += ` AND pr.process_name LIKE ?`;
@@ -950,6 +953,18 @@ export const getWorkPlanStatus = async (req, res) => {
     if (facilityCode && facilityCode !== "all") {
       where_conditions  += ` AND r.facility_code = ?`;
       params.push(facilityCode);
+    }
+
+    // 지시일 기준 필터 (dateType === "start")
+    if (date_type === "start") {
+      if (date_from) {
+        where_conditions += ` AND DATE(o.instruction_dt) >= ?`;
+        params.push(date_from);
+      }
+      if (date_to) {
+        where_conditions += ` AND DATE(o.instruction_dt) <= ?`;
+        params.push(date_to);
+      }
     }
 
     const [rows] = await db_query(
@@ -1004,6 +1019,18 @@ export const getWorkPlanStatus = async (req, res) => {
       orderMap.get(row.order_id).performances.push(row);
     }
 
+    /* 3.5. 현공정 계산 */
+    for (const [orderId, orderData] of orderMap) {
+      const notDoneList = orderData.performances
+        .filter((p) => Number(p.state_code) < PERFORMANCE_STATE.작업_완료)
+        .sort((a, b) => Number(a.routing_seq) - Number(b.routing_seq));
+
+      const currentPerf = notDoneList.length > 0 ? notDoneList[0] : null;
+
+      orderData.current_state_code = currentPerf ? currentPerf.state_code : null;
+      orderData.current_routing_seq = currentPerf ? currentPerf.routing_seq : null;
+    }
+
     /* 4. 목표일 계산 */
     const resultList = [];
 
@@ -1022,7 +1049,8 @@ export const getWorkPlanStatus = async (req, res) => {
 
       const closingDate = orderData.closing_dt ? new Date(orderData.closing_dt) : null;
 
-      const lastTargetDate = closingDate ? subtractBusinessDays(closingDate, 2) : null;
+      // 목표일 -1 일 
+      const lastTargetDate = closingDate ? subtractBusinessDays(closingDate, 3) : null;
 
       const targetDateMap = new Map();
       let prevTargetDate = lastTargetDate;
@@ -1054,11 +1082,25 @@ export const getWorkPlanStatus = async (req, res) => {
           facility_name: perf.facility_name || "",
           lead_time_days: perf.daily_capacity || 1,
           state_code: perf.state_code,
+          current_state_code: orderData.current_state_code,
+          current_routing_seq: orderData.current_routing_seq,
           qty: perf.qty || 0,
           instruction_dt: orderData.instruction_dt,
           target_dt: targetDate ? targetDate.toISOString().split("T")[0] : null,
         });
       }
+    }
+
+    // 목표일 기준 필터 (dateType === "target")
+    if (date_type === "target") {
+      const filteredList = resultList.filter((r) => {
+        if (!r.target_dt) return false;
+        if (date_from && r.target_dt < date_from) return false;
+        if (date_to && r.target_dt > date_to) return false;
+        return true;
+      });
+
+      return res.json({ success: true, data: filteredList });
     }
 
     return res.json({ success: true, data: resultList });
