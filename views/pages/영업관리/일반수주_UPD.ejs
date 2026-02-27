@@ -92,6 +92,12 @@
               <input type="date" name="closing_dt" class="form-control form-control-sm" value="<%= formatDate(order.closing_dt) %>" required>
             </div>
 
+            <!-- 비고 -->
+            <div class="col-md-12">
+              <label class="form-label fw-semibold">비고</label>
+              <textarea name="remark" class="form-control form-control-sm" rows="2"><%= order.remark || "" %></textarea>
+            </div>
+
           </div>
 
           <!-- 버튼 -->

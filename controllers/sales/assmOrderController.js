@@ -317,6 +317,7 @@ export const renderAssmOrderUpdate = async (req, res) => {
         a.issue_dt,
         a.closing_dt,
         a.customer_code,
+        a.remark,
         b.user_name 
       FROM ${TABLE.TB_ASSM_ORDER} a
       INNER JOIN ${TABLE.TB_USER_INFO} b
@@ -347,7 +348,7 @@ export const renderAssmOrderUpdate = async (req, res) => {
 --------------------------------------------------------- */
 export const updateAssmOrder = async (req, res) => {
   try {
-    const { id, product_code, customer_code, qty, price, issue_dt, closing_dt } = req.body;
+    const { id, product_code, customer_code, qty, price, issue_dt, closing_dt, remark } = req.body;
 
     const cleanQty = Number(qty) || 0;
     const cleanPrice = Number(price) || 0;
@@ -375,11 +376,12 @@ export const updateAssmOrder = async (req, res) => {
         price          = ?,
         issue_dt       = ?,
         closing_dt     = ?,
+        remark          = ?,
         updated_user_id = ?,
         updated_at     = NOW()
       WHERE id = ?
     `,
-      [product_code, customer_code || null, cleanQty, cleanPrice, issue_dt, closing_dt, req?.user?.id ?? "system", id]
+      [product_code, customer_code || null, cleanQty, cleanPrice, issue_dt, closing_dt, remark || "", req?.user?.id ?? "system", id]
     );
 
     return res.redirect("/assm-orders");

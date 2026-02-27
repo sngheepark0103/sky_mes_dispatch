@@ -317,6 +317,7 @@ export const renderOrderUpdate = async (req, res) => {
         a.issue_dt,
         a.closing_dt,
         a.customer_code,
+        a.remark,
         b.user_name 
         from ${TABLE.TB_ORDER} a
         inner join ${TABLE.TB_USER_INFO} b
@@ -352,7 +353,7 @@ export const renderOrderUpdate = async (req, res) => {
 --------------------------------------------------------- */
 export const updateOrder = async (req, res) => {
   try {
-    const { id, product_code, customer_code, qty, price, issue_dt, closing_dt } = req.body;
+    const { id, product_code, customer_code, qty, price, issue_dt, closing_dt, remark } = req.body;
 
     const cleanQty = Number(qty) || 0;
     const cleanPrice = Number(price) || 0;
@@ -380,11 +381,12 @@ export const updateOrder = async (req, res) => {
         price          = ?,
         issue_dt       = ?,
         closing_dt     = ?,
+        remark          = ?,
         updated_user_id = ?,
         updated_at     = NOW()
       WHERE id = ?
     `,
-      [product_code, customer_code || null, cleanQty, cleanPrice, issue_dt, closing_dt, req?.user?.id ?? "system", id]
+      [product_code, customer_code || null, cleanQty, cleanPrice, issue_dt, closing_dt, remark || "", req?.user?.id ?? "system", id]
     );
 
     return res.redirect("/orders");
@@ -490,12 +492,13 @@ export const uploadOrdersExcel = async (req, res) => {
     const workbook = XLSX.read(file.buffer, {
       type: "buffer",
       cellDates: true, // 🔥 핵심
+      raw: false,
     });
     const sheetName = workbook.SheetNames[0];
     const sheet = workbook.Sheets[sheetName];
 
     // 시트 데이터를 JSON으로 변환 (header 첫 줄 사용)
-    const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+    const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
 
     if (rows.length === 0) {
       conn.release();
