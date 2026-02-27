@@ -1,0 +1,183 @@
+<%- include('../layout/header.ejs') %>
+<%- include('../layout/sidebar.ejs') %>
+
+<%
+  let bgImage = '';
+  let cleanedContent = main_content?.content || '';
+
+  // 첫 번째 <img ...> 전체 태그 추출
+  const imgTagMatch = cleanedContent.match(/<img[^>]*>/i);
+
+  if (imgTagMatch) {
+    const imgTag = imgTagMatch[0];
+
+    // src 추출
+    const srcMatch = imgTag.match(/src="([^"]+)"/i);
+    if (srcMatch) {
+      bgImage = srcMatch[1];
+    }
+
+    // img 태그 전체 제거
+    cleanedContent = cleanedContent.replace(imgTag, '');
+  }
+%>
+
+<style>
+
+/* =========================
+   main-content 전체 배경 적용
+========================= */
+.main-content {
+  border: 1px solid #495057;   /* 기본 라인 */
+  position: relative;
+  padding: 60px 40px;
+  background-image: url('<%= bgImage %>');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* 오버레이 */
+.main-content::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+
+  z-index: 0;
+}
+
+/* 내부 컨텐츠 위로 */
+.main-content > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* =========================
+   최근글 카드
+========================= */
+.recent-card {
+  border: 1px solid #343a40;
+  border-radius: 14px;
+  padding: 22px;
+  height: 180px;
+
+  background: #343a40;   /* ✅ 기본 배경색 */
+  transition: transform 0.25s ease;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* 호버는 위치 이동만 */
+.recent-card:hover {
+  transform: translateY(-5px);
+  border-color: #ffffff;
+}
+
+
+
+.recent-title {
+  font-weight: 700;
+  font-size: 20px;
+  color: #ffffff;   /* 흰색 */
+  margin-bottom: 10px;
+}
+
+.recent-content {
+  font-size: 16px;
+  color: #ffffff;   /* 흰색 */
+  line-height: 1.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.recent-date {
+  font-size: 14px;
+  color: #ffffff;   /* 흰색 */
+}
+
+/* =========================
+   메인 텍스트 영역
+========================= */
+.main-hero-content {
+  max-width: 1000px;
+  margin: 80px auto 0 auto;
+  text-align: center;
+  color: #ffffff;
+}
+
+.main-hero-content h1,
+.main-hero-content h2,
+.main-hero-content h3,
+.main-hero-content h4 {
+  color: #ffffff !important;
+}
+
+.main-hero-content p {
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+/* 혹시 남아있는 img 완전 제거 */
+.main-hero-content img {
+  display: none !important;
+}
+
+/* 반응형 */
+@media (max-width: 768px) {
+  .main-content {
+    padding: 40px 20px;
+  }
+
+  .main-hero-content {
+    margin-top: 40px;
+  }
+}
+
+</style>
+
+<div class="main-content">
+
+  <!-- 상단 최근글 -->
+  <div class="row g-4">
+    <% notice_list.slice(0,4).forEach(n => { %>
+      <div class="col-md-6">
+        <div class="recent-card">
+
+          <div>
+            <div class="recent-title">
+              <%= n.title %>
+            </div>
+
+            <div class="recent-content">
+              <%- (n.content || '')
+                    .replace(/<[^>]*>?/gm, '')
+                    .substring(0,120) %>
+            </div>
+          </div>
+
+          <div class="recent-date">
+            <%= new Date(n.created_at).toLocaleDateString('ko-KR') %>
+            &nbsp;|&nbsp;
+            <%= n.user_name || '-' %>
+          </div>
+
+        </div>
+      </div>
+    <% }) %>
+  </div>
+
+  <!-- 메인 텍스트 -->
+  <% if (main_content) { %>
+    <div class="main-hero-content">
+      <%- cleanedContent %>
+    </div>
+  <% } %>
+
+</div>

@@ -1,0 +1,139 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<style>
+.ck-editor__editable {
+  min-height: 400px !important;
+}
+.main-content {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.main-content img {
+  max-width: 100% !important;
+  height: auto !important;
+  display: block;
+}
+
+.main-content figure {
+  max-width: 100% !important;
+  margin: 0;
+}
+
+.main-content table {
+  max-width: 100%;
+  display: block;
+  overflow-x: auto;
+}
+</style>
+
+<div class="main-content p-4">
+  <div class="content-wrapper" style="max-width:900px; margin:0 auto;">
+
+    <!-- 페이지 헤더 -->
+    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-megaphone fs-4 text-primary"></i>
+        <h2 class="fw-bold mb-0 text-dark">메인관리 수정</h2>
+      </div>
+      <small class="text-secondary fw-semibold">기준정보 ＞ 메인관리 ＞ 수정</small>
+    </div>
+
+    <form id="mainForm" method="POST" action="/main/upd/<%= main.id %>">
+      <div class="card p-4 shadow-sm mb-4 bg-light">
+
+        <!-- 제목 -->
+        <input 
+          type="text" 
+          name="title" 
+          class="form-control form-control-sm fw-bold fs-6 mb-2 bg-white" 
+          value="<%= main.title %>" 
+          required 
+          placeholder="제목을 입력하세요" />
+
+          <!-- 메인 적용 여부 -->
+          <div class="mb-3 d-flex align-items-center">
+            <label class="form-label fw-semibold mb-0 me-3">
+              메인 적용 여부
+            </label>
+
+            <div class="form-check m-0">
+              <input 
+                class="form-check-input" 
+                type="checkbox" 
+                name="use_yn" 
+                value="Y" 
+                id="useYnCheck"
+                <%= main.use_yn === 'Y' ? 'checked' : '' %>
+              >
+            </div>
+          </div>
+        <!-- 메타 -->
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+          <span class="text-secondary small">
+            <i class="bi bi-person-circle me-1"></i>
+            작성자: <%= main.user_name || '-' %>
+          </span>
+          <small class="text-secondary text-nowrap">
+            <%= main.created_at ? new Date(main.created_at).toLocaleDateString('ko-KR') : '-' %>
+            &nbsp;|&nbsp;
+            조회수 : <%= main.view_count ?? 0 %>
+          </small>
+        </div>
+
+        <!-- 내용 -->
+        <div class="col-12">
+          <label class="form-label fw-semibold">
+            내용 <span class="text-danger">*</span>
+          </label>
+          <!-- 기존 내용 반드시 넣어야 함 -->
+          <div class="main-content-view">
+            <textarea name="content" id="editor"><%- main.content %></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 버튼 -->
+      <div class="d-flex justify-content-end gap-2">
+        <a href="/main" class="btn btn-secondary btn-sm px-4">목록</a>
+        <a href="/main/<%= main.id %>" class="btn btn-warning btn-sm px-4">수정취소</a>
+        <button type="submit" class="btn btn-success btn-sm px-4">수정</button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<script>
+  let editorInstance;
+
+  ClassicEditor
+    .create(document.querySelector('#editor'), {
+      toolbar: [
+        'heading', '|',
+        'bold', 'italic', 'underline', '|',
+        'link', 'insertTable', '|',
+        'bulletedList', 'numberedList', '|',
+        'undo', 'redo'
+      ]
+    })
+    .then(editor => {
+      editorInstance = editor;
+    })
+    .catch(error => console.error(error));
+
+  // 제출 시 내용 검증
+  document.getElementById('mainForm').addEventListener('submit', function(e) {
+    const content = editorInstance.getData().trim();
+
+    if (!content) {
+      alert("내용을 입력하세요.");
+      e.preventDefault();
+      return;
+    }
+  });
+</script>

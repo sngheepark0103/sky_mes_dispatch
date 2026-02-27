@@ -122,9 +122,9 @@
 .top-nav {
   position: fixed;
   top: 0;
-  left: 230px;
+  left: 231px;
   width: calc(100% - 230px);
-  height: 70px;
+  height: 67px;
   background: #e6e8ea;
   display: flex;
   align-items: center;

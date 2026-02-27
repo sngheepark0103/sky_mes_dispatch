@@ -10,9 +10,8 @@ const router = express.Router();
 
 router.use(isLoggedIn); // 모든 라우트에 로그인 체크 미들웨어 적용
 
-router.get("/", (req, res) => {
-  res.render("pages/메인");
-});
+import { renderHome } from "./controllers/home/homeController.js";
+router.get("/", renderHome);
 
 /* 기준정보 - 자재정보*/
 import {
@@ -280,6 +279,26 @@ router.get("/notice/upd/:id", renderNoticeUpdate);
 router.post("/notice/ins", insertNotice);
 router.post("/notice/delete", batchDeleteNotice);
 router.post("/notice/upd/:id", updateNotice);
+
+/* 기준정보 - 메인화면관리 */
+import {
+  getAllMainList,
+  getAllMainViewById,  
+  insertMain,
+  renderMainInsert,
+  batchDeleteMain,
+  renderMainUpdate,
+  updateMain
+} from "./controllers/basic/mainController.js";
+router.get("/main", getAllMainList);
+router.get("/main/ins", renderMainInsert);
+router.get("/main/:id", getAllMainViewById);
+router.get("/main/upd/:id", renderMainUpdate);
+router.post("/main/ins", insertMain);
+router.post("/main/delete", batchDeleteMain);
+router.post("/main/upd/:id", updateMain);
+
+
 
 
 /* ⚙ 기준정보 - 조립 라우팅정보 */
