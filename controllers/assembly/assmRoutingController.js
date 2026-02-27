@@ -78,6 +78,7 @@ export const getAllAssmRoutings = async (req, res) => {
           tool_number: tool_obj[row.tool_code]?.tool_number || "",
           tool_property: tool_obj[row.tool_code]?.property || "",
           std_time: row.labor || 0,
+          lead_time: process_obj[row.process_code]?.daily_capacity || 0,
           work_type: row.work_type === "in" ? "사내" : row.work_type === "out" ? "외주" : row.work_type,
           app_by_user_name: user_obj[row.app_by_user_id] || "",
           qa_app_by_user_name: user_obj[row.qa_app_by_user_id] || "",

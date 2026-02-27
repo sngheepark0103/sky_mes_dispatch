@@ -154,6 +154,7 @@
           <th>치공구코드 / Tool Number</th>
           <th>표준공수(분)</th>
           <th>구분</th>
+          <th>리드타임</th>
           <th>SHOP</th>
           <th>INSP</th>
           <th>비고</th>
@@ -220,6 +221,13 @@
           </td>
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
+            <input type="number"
+                  class="form-control form-control-sm lead-time-input"
+                  value="<%= r.lead_time || 0 %>"
+                  readonly />
+          </td>
+
+          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
             <input type="text" class="form-control form-control-sm shop-input" value="<%= r.shop || '' %>" />
           </td>
 
@@ -283,6 +291,27 @@
     const routingTable = document.getElementById("routingTable");
     const revSelect = document.getElementById("revSelect");
 
+    function getLeadTimeValue(process_code) {
+      const selected = processList.find(p => String(p.process_code) === String(process_code));
+      if (!selected) return 0;
+
+      if (selected.lead_time !== undefined && selected.lead_time !== null) {
+        return Number(selected.lead_time) || 0;
+      }
+
+      if (selected.daily_capacity !== undefined && selected.daily_capacity !== null) {
+        return Number(selected.daily_capacity) || 0;
+      }
+
+      return 0;
+    }
+
+    function setLeadTimeByProcessCode(row, process_code) {
+      const lead_time_input = row.querySelector(".lead-time-input");
+      if (!lead_time_input) return;
+      lead_time_input.value = getLeadTimeValue(process_code);
+    }
+
     // ========== Rev 콤보박스 초기화 ==========
     if (revSelect) {
       loadRevCombo();
@@ -319,10 +348,13 @@
 
       // 초기 라우팅 렌더링
       if (currentRoutingRev && revRoutingObj[currentRoutingRev]) {
+        setRoutingFields(revRoutingObj[currentRoutingRev]);
         renderRouting(revRoutingObj[currentRoutingRev]);
       } else if (revList.length > 0) {
+        setRoutingFields(revRoutingObj[revList[0]] || []);
         renderRouting(revRoutingObj[revList[0]] || []);
       } else {
+        clearRoutingFields();
         renderRouting([]);
       }
     }
@@ -468,7 +500,15 @@
                             <select class="form-select form-select-sm work-type" ${!hasVendor ? 'disabled' : ''}>
                                 <option value="사내" ${r.work_type === '사내' ? 'selected' : ''}>사내</option>
                                 ${hasVendor ? `<option value="외주" ${r.work_type === '외주' ? 'selected' : ''}>외주</option>` : ''}
+                                ${isPageBreak ? '<option value="페이지전환" selected>페이지전환</option>' : ''}
                             </select>
+                        </td>
+
+                        <td style="${isPageBreak ? 'display:none;' : ''}">
+                            <input type="number"
+                                  class="form-control form-control-sm lead-time-input"
+                                  value="${r.lead_time || 0}"
+                                  readonly />
                         </td>
 
                         <td style="${isPageBreak ? 'display:none;' : ''}">
@@ -488,6 +528,15 @@
                 `;
 
         routingTable.insertAdjacentHTML("beforeend", rowHtml);
+      });
+
+      document.querySelectorAll("#routingTable tr.routing-row").forEach(row => {
+        if (row.classList.contains("page-break-row")) return;
+
+        const processSelect = row.querySelector(".process-code");
+        if (processSelect && processSelect.value) {
+          setLeadTimeByProcessCode(row, processSelect.value);
+        }
       });
 
       updateWorkTypeSelectability();
@@ -554,6 +603,16 @@
       }
     });
 
+    document.addEventListener("change", (e) => {
+      if (e.target.classList.contains("process-code")) {
+        const row = e.target.closest("tr");
+        if (!row) return;
+        if (row.classList.contains("page-break-row")) return;
+
+        setLeadTimeByProcessCode(row, e.target.value);
+      }
+    });
+
     updateWorkTypeSelectability();
 
     const checkAll = document.getElementById("checkAll");
@@ -608,49 +667,25 @@
         const pageRowHtml = `
                     <tr class="routing-row page-break-row" data-oper="${pageOper}">
                         <td><input type="checkbox" class="row-check" /></td>
+
                         <td colspan="10" class="text-center text-muted py-4">
                             ─────────── Page Break ───────────
-                        </td>
 
-                        <td style="display: none;">
-                            <input type="number"
-                                class="form-control form-control-sm oper-input"
-                                value="${pageOper}"
-                                style="width:60px;" disabled />
-                        </td>
-
-                        <td style="display: none;">
-                            <select class="form-select form-select-sm process-code">
-                                <option value="페이지전환" selected></option>
+                            <input type="hidden" class="oper-input" value="${pageOper}" />
+                            <select class="process-code" style="display:none;">
+                              <option value="페이지전환" selected>페이지전환</option>
                             </select>
-                        </td>
-
-                        <td style="display: none;">
-                            <select class="form-select form-select-sm tool-code">
-                                <option value="페이지전환" selected></option>
+                            <select class="tool-code" style="display:none;">
+                              <option value="페이지전환" selected>페이지전환</option>
                             </select>
-                        </td>
-
-                        <td style="display: none;">
-                            <input type="number" class="form-control form-control-sm std-time" value="0" />
-                        </td>
-
-                        <td style="display: none;">
-                            <select class="form-select form-select-sm work-type">
-                                <option value="페이지전환" selected></option>
+                            <input type="hidden" class="std-time" value="0" />
+                            <select class="work-type" style="display:none;">
+                              <option value="페이지전환" selected>페이지전환</option>
                             </select>
-                        </td>
-
-                        <td style="display: none;">
-                            <input type="text" class="form-control form-control-sm shop-input" value="" />
-                        </td>
-
-                        <td style="display: none;">
-                            <input type="text" class="form-control form-control-sm insp-input" value="" />
-                        </td>
-
-                         <td style="display: none;">
-                            <input type="text" class="form-control form-control-sm remark-input" value="" />
+                            <input type="hidden" class="lead-time-input" value="0" />
+                            <input type="hidden" class="shop-input" value="" />
+                            <input type="hidden" class="insp-input" value="" />
+                            <input type="hidden" class="remark-input" value="" />
                         </td>
                     </tr>
                 `;
@@ -742,6 +777,13 @@
                                 <option value="사내" selected>사내</option>
                                 ${hasVendor ? '<option value="외주">외주</option>' : ''}
                             </select>
+                        </td>
+
+                        <td>
+                            <input type="number"
+                                  class="form-control form-control-sm lead-time-input"
+                                  value="0"
+                                  readonly />
                         </td>
 
                         <td>
@@ -839,6 +881,7 @@
           const tool_code = row.querySelector(".tool-code")?.value || null;
           const std_time = parseFloat(row.querySelector(".std-time")?.value) || 0;
           const work_type = row.querySelector(".work-type")?.value || '사내';
+          const lead_time = parseFloat(row.querySelector(".lead-time-input")?.value) || 0;
           const insp = row.querySelector(".insp-input")?.value || null;
           const shop = row.querySelector(".shop-input")?.value || null;
           const remark = row.querySelector(".remark-input")?.value || null;
@@ -849,6 +892,7 @@
             tool_code,
             std_time,
             work_type,
+            lead_time,
             insp,
             shop,
             remark
