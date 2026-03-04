@@ -2,6 +2,10 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <style>
+.ck-editor__editable {
+  min-height: 400px !important;
+}
+
 .notice-content {
   width: 100%;
   max-width: 100%;
@@ -103,7 +107,6 @@
     })
     .then(editor => {
       editorInstance = editor;
-      editor.ui.view.editable.element.style.minHeight = '400px';
     })
     .catch(error => console.error(error));
 
