@@ -32,13 +32,11 @@
                 <input type="text"
                        name="custom_order_id"
                        id="customOrderId"
-                       class="form-control form-control-sm bg-light"
-                       placeholder="거래처 KAI 선택 시 입력 가능"
-                       readonly />
+                       class="form-control form-control-sm"
+                       placeholder="미입력 시 자동채번 (예: E00000001)" />
                 <button type="button"
                         id="checkOrderIdBtn"
-                        class="btn btn-outline-secondary"
-                        disabled>
+                        class="btn btn-outline-secondary">
                   중복확인
                 </button>
               </div>
@@ -224,24 +222,66 @@ document.addEventListener("DOMContentLoaded", () => {
   let isOrderIdValid = false;
 
   customerSelect.addEventListener('change', function () {
-    const isKAI = this.value.toUpperCase() === '001';
+    customOrderId.readOnly = false;
+    customOrderId.classList.remove('bg-light');
+    customOrderId.placeholder = '미입력 시 자동채번 (예: E00000001)';
+    checkOrderIdBtn.disabled = false;
+    orderNoRequired.style.display = 'none';
+    customOrderId.required = false;
+  });
 
-    if (isKAI) {
-      customOrderId.readOnly = false;
-      customOrderId.classList.remove('bg-light');
-      checkOrderIdBtn.disabled = false;
-      orderNoRequired.style.display = 'inline';
-      customOrderId.required = true;
-    } else {
-      customOrderId.readOnly = true;
-      customOrderId.classList.add('bg-light');
-      customOrderId.value = '';
-      checkOrderIdBtn.disabled = true;
-      orderNoRequired.style.display = 'none';
-      customOrderId.required = false;
-      orderIdFeedback.textContent = '';
+  customOrderId.readOnly = false;
+  customOrderId.classList.remove('bg-light');
+  customOrderId.placeholder = '미입력 시 자동채번 (예: E00000001)';
+  checkOrderIdBtn.disabled = false;
+  orderNoRequired.style.display = 'none';
+  customOrderId.required = false;
+
+  checkOrderIdBtn.addEventListener('click', async function () {
+    const orderId = customOrderId.value.trim().toUpperCase();
+
+    if (!orderId) {
+      orderIdFeedback.textContent = 'Order no를 입력하지 않으면 자동채번됩니다.';
+      orderIdFeedback.className = 'form-text text-secondary';
+      isOrderIdValid = false;
+      return;
+    }
+
+    const formatRegex = /^[A-Z0-9]{9}$/;
+    if (!formatRegex.test(orderId)) {
+      orderIdFeedback.textContent = 'Order no는 영문/숫자 포함 9자리 형식이어야 합니다. (예: E00000001)';
+      orderIdFeedback.className = 'form-text text-warning';
+      isOrderIdValid = false;
+      return;
+    }
+
+    try {
+      const res = await fetch(`/assm-orders/api/check-id?id=${encodeURIComponent(orderId)}`);
+      const json = await res.json();
+
+      if (json.exists) {
+        orderIdFeedback.textContent = '이미 사용중인 Order no입니다. 다른 값을 입력해주세요.';
+        orderIdFeedback.className = 'form-text text-danger';
+        isOrderIdValid = false;
+      } else {
+        orderIdFeedback.textContent = '사용 가능한 Order no입니다.';
+        orderIdFeedback.className = 'form-text text-success';
+        isOrderIdValid = true;
+        customOrderId.value = orderId;
+      }
+    } catch (err) {
+      console.error('Order no 중복확인 오류:', err);
+      orderIdFeedback.textContent = '중복확인 중 오류가 발생했습니다.';
+      orderIdFeedback.className = 'form-text text-danger';
       isOrderIdValid = false;
     }
+  });
+
+  customOrderId.addEventListener('input', function () {
+    this.value = this.value.toUpperCase();
+    orderIdFeedback.textContent = '';
+    orderIdFeedback.className = 'form-text';
+    isOrderIdValid = false;
   });
 
   const qty   = document.getElementById("qty");
@@ -260,6 +300,26 @@ document.addEventListener("DOMContentLoaded", () => {
     const product = productsData.find(p => p.product_code === this.value);
     price.value = product?.cost ?? "";
     calc();
+  });
+
+  document.querySelector('form').addEventListener('submit', function(e) {
+    const orderId = customOrderId.value.trim().toUpperCase();
+
+    if (orderId) {
+      const formatRegex = /^[A-Z0-9]{9}$/;
+
+      if (!formatRegex.test(orderId)) {
+        e.preventDefault();
+        alert('Order no는 9자리로 입력해주세요.');
+        return false;
+      }
+
+      if (!isOrderIdValid) {
+        e.preventDefault();
+        alert('Order no 중복확인을 진행해주세요.');
+        return false;
+      }
+    }
   });
 
   document.getElementById("issueDt").value =

@@ -6,38 +6,25 @@ import path from "path";
 import { fileURLToPath } from "url";
 import XLSX from "xlsx";
 
-const generateOrderId = async (customerCode, offset = 0) => {
-  const upperCustomerCode = (customerCode || "").toUpperCase();
+const generateOrderId = async (offset = 0) => {
+  const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id REGEXP '^E[0-9]{8}$' ORDER BY id DESC LIMIT 1`);
 
-  if (upperCustomerCode === "001") {
-    // KAI: 년도 + 5자리 시퀀스
-    const year = String(new Date().getFullYear());
-
-    const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id LIKE ? ORDER BY id DESC LIMIT 1`, [
-      `${year}%`,
-    ]);
-
-    let seq = 1;
-    if (rows.length > 0) {
-      const lastId = rows[0].id;
-      const lastSeq = parseInt(lastId.slice(-5), 10);
-      seq = lastSeq + 1;
-    }
-
-    return `${year}${String(seq + offset).padStart(5, "0")}`;
-  } else {
-    // 그 외: E + 8자리 시퀀스 (총 9자리)
-    const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id LIKE 'E%' ORDER BY id DESC LIMIT 1`);
-
-    let seq = 1;
-    if (rows.length > 0) {
-      const lastId = rows[0].id;
-      const lastSeq = parseInt(lastId.slice(1), 10); // "E" 이후 8자리 추출
-      seq = lastSeq + 1;
-    }
-
-    return `E${String(seq + offset).padStart(8, "0")}`;
+  let seq = 1;
+  if (rows.length > 0) {
+    const lastId = rows[0].id;
+    const lastSeq = parseInt(lastId.slice(1), 10);
+    seq = lastSeq + 1;
   }
+
+  return `E${String(seq + offset).padStart(8, "0")}`;
+};
+
+const normalizeOrderId = (id) => {
+  return String(id || "").trim().toUpperCase();
+};
+
+const isValidManualOrderId = (id) => {
+  return /^[A-Z0-9]{9}$/.test(normalizeOrderId(id));
 };
 
 /* ---------------------------------------------------------
@@ -80,7 +67,8 @@ export const checkOrderIdExists = async (req, res) => {
       return res.json({ success: false, message: "ID가 필요합니다." });
     }
 
-    const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id = ?`, [id.trim()]);
+    const normalizedId = normalizeOrderId(id);
+    const [rows] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE UPPER(id) = ?`, [normalizedId]);
 
     res.json({ success: true, exists: rows.length > 0 });
   } catch (err) {
@@ -253,12 +241,19 @@ export const insertOrder = async (req, res) => {
     }
 
     let orderId;
+    const normalizedCustomOrderId = normalizeOrderId(custom_order_id);
 
-    // KAI 거래처이고 custom_order_id가 있으면 해당 ID 사용
-    const upperCustomerCode = (customer_code || "").toUpperCase();
-    if (upperCustomerCode === "001" && custom_order_id && custom_order_id.trim()) {
-      // 중복 확인
-      const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id = ?`, [custom_order_id.trim()]);
+    if (normalizedCustomOrderId) {
+      if (!isValidManualOrderId(normalizedCustomOrderId)) {
+        return res.send(`
+          <script>
+            alert("Order no는 9자리로 입력해주세요.");
+            history.back();
+          </script>
+        `);
+      }
+
+      const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE UPPER(id) = ?`, [normalizedCustomOrderId]);
       if (existing.length > 0) {
         return res.send(`
           <script>
@@ -267,10 +262,10 @@ export const insertOrder = async (req, res) => {
           </script>
         `);
       }
-      orderId = custom_order_id.trim();
+      orderId = normalizedCustomOrderId;
     } else {
       // 기존 자동 생성 로직 사용
-      orderId = await generateOrderId(customer_code);
+      orderId = await generateOrderId();
     }
 
     // 저장
@@ -546,7 +541,7 @@ export const uploadOrdersExcel = async (req, res) => {
 
     // 열 매핑 (새로운 헤더 기준)
     const parsed = rows.map((r, idx) => {
-      const order_no = String(r["Order No"] ?? "").trim();
+      const order_no = normalizeOrderId(r["Order No"]);
       const product_code = String(r["Part no"] ?? "").trim();
       const customer_code = String(r["거래처코드"] ?? "").trim();
       const qty = Number(String(r["수량"] ?? "0").replace(/[,]/g, "")) || 0;
@@ -571,8 +566,8 @@ export const uploadOrdersExcel = async (req, res) => {
     // 유효성 검사 오류 목록
     const errors = [];
 
-    // KAI Order No 중복 체크용 Set (엑셀 내 중복 방지)
-    const kaiOrderNoSet = new Set();
+    // Order No 중복 체크용 Set (엑셀 내 중복 방지)
+    const manualOrderNoSet = new Set();
 
     // 1단계: 유효성 검사 (전체 데이터) - ID 생성 전에 수행
     for (const p of parsed) {
@@ -622,22 +617,19 @@ export const uploadOrdersExcel = async (req, res) => {
       }
       p.issue_user_id = validUser[0].user_id;
 
-      // KAI 거래처인 경우 Order No 유효성 체크
-      const upperCustomerCode = p.customer_code.toUpperCase();
-      if (upperCustomerCode === "001") {
-        if (!p.order_no || p.order_no.length < 6) {
+      if (p.order_no) {
+        if (!isValidManualOrderId(p.order_no)) {
           errors.push({ row: p.row_index, reason: `올바르지 않은 Order No입니다. (${p.order_no})` });
           continue;
         }
-        // 엑셀 내 중복 체크
-        if (kaiOrderNoSet.has(p.order_no)) {
+
+        if (manualOrderNoSet.has(p.order_no)) {
           errors.push({ row: p.row_index, reason: `엑셀 내 중복된 Order No입니다. (${p.order_no})` });
           continue;
         }
-        kaiOrderNoSet.add(p.order_no);
+        manualOrderNoSet.add(p.order_no);
 
-        // DB 중복 확인
-        const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE id = ?`, [p.order_no]);
+        const [existing] = await db_query(`SELECT id FROM ${TABLE.TB_ORDER} WHERE UPPER(id) = ?`, [p.order_no]);
         if (existing.length > 0) {
           errors.push({ row: p.row_index, reason: `이미 존재하는 Order No입니다. (${p.order_no})` });
           continue;
@@ -665,13 +657,10 @@ export const uploadOrdersExcel = async (req, res) => {
     // 2단계: Order ID 생성 (E~~ 패턴용 offset 관리)
     let eOffset = 0;
     for (const p of validItems) {
-      const upperCustomerCode = p.customer_code.toUpperCase();
-      if (upperCustomerCode === "001") {
-        // KAI는 입력받은 Order No 사용
+      if (p.order_no) {
         p.generated_order_id = p.order_no;
       } else {
-        // E 패턴: offset을 사용하여 순차적으로 ID 생성
-        p.generated_order_id = await generateOrderId(p.customer_code, eOffset);
+        p.generated_order_id = await generateOrderId(eOffset);
         eOffset++;
       }
     }
