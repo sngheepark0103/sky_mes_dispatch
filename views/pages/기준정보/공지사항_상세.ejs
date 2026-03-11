@@ -58,10 +58,12 @@
        </div>
     </div>
 
+    <% if ( String(loginUser?.auth_level || '') !== '1' ) { %>
     <div class="d-flex justify-content-end gap-2">
       <a href="/notice" class="btn btn-secondary btn-sm px-4">목록</a>
       <a href="/notice/upd/<%= notice.id %>/" class="btn btn-success btn-sm px-4">수정</a>
-    </div>
+    </div>  
+    <% } %>
 
   </div>
 </div>

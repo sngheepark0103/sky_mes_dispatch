@@ -64,7 +64,7 @@ export const getAllNoticeViewById = async (req, res) => {
   return res.render("pages/기준정보/공지사항_상세", {
     title: "기준정보 - 공지사항 상세",
     notice: rows[0],
-
+    loginUser: req.session.user,
   });
 };
 
