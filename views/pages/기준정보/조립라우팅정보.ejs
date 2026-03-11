@@ -24,9 +24,28 @@
 
   <div class="card p-3 shadow-sm mb-3 ">
     <form id="searchForm" class="row g-3 align-items-end">
-      <div class="col-md-4">
-        <label class="form-label fw-semibold">Part no</label>
-        <input type="text" id="searchProductCode" class="form-control" placeholder="Part no를 입력하세요" value="<%= product_code || '' %>" />
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Part no</label>
+          <div
+              class="autocomplete-wrapper"
+              data-autocomplete
+              data-source="products"
+              data-value-key="product_code"
+              data-label-key="product_code">
+              <input
+                  type="text"
+                  class="form-control autocomplete-input"
+                  placeholder="Part no를 입력하세요"
+                  autocomplete="off"
+                  value="<%= product_code || '' %>"/>
+              <input
+                  type="hidden"
+                  id="product_code"
+                  name="product_code"
+                  class="autocomplete-hidden"
+                  value="<%= product_code || '' %>"/>
+              <div class="autocomplete-list d-none"></div>
+          </div>
       </div>
       <div class="col-12 col-lg-2">
           <div class="search_btn_wrap">

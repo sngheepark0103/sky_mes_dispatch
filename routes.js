@@ -262,7 +262,6 @@ router.get("/routings/sheet/:product_code", viewOrderSheetPreview);
 import {
   getAllNoticeList,
   getAllNoticeViewById,
-  getAllNoticeDetailViewById,  
   insertNotice,
   renderNoticeInsert,
   batchDeleteNotice,
@@ -275,7 +274,6 @@ router.get("/notice", getAllNoticeList);
 router.get("/notice", getAllNoticeList);
 router.get("/notice/ins", renderNoticeInsert);
 router.get("/notice/:id", getAllNoticeViewById);
-router.get("/notice/detail/:id", getAllNoticeDetailViewById);
 router.get("/notice/upd/:id", renderNoticeUpdate);
 
 // 등록/수정/삭제

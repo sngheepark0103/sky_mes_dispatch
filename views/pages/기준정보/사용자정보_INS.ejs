@@ -2,51 +2,129 @@
 <%- include('../../layout/sidebar.ejs') %>
 
 <div class="main-content d-flex justify-content-center p-4">
-  <div class="content-wrapper" style="width:1000px;">
+    <div class="content-wrapper" style="width:1000px;">
 
-    <!-- 📘 페이지 헤더 -->
-    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
-      <div class="d-flex align-items-center gap-2">
-        <i class="bi bi-gear-wide-connected fs-4 text-primary"></i>
-        <h2 class="fw-bold mb-0 text-dark">사용자정보</h2>
-      </div>
-      <small class="text-secondary fw-semibold">기준정보 ＞ 사용자정보</small>
+        <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-gear-wide-connected fs-4 text-primary"></i>
+                <h2 class="fw-bold mb-0 text-dark">사용자정보</h2>
+            </div>
+            <small class="text-secondary fw-semibold">기준정보 ＞ 사용자정보</small>
+        </div>
+
+        <div class="card p-4 shadow-sm">
+            <form id="userForm" method="POST" action="/users/ins" class="row g-3" autocomplete="off">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">사용자ID</label>
+                    <input type="text" name="user_id" class="form-control form-control-sm" required placeholder="예: admin" autocomplete="off" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">사용자명</label>
+                    <input type="text" name="user_name" class="form-control form-control-sm" required placeholder="예: 홍길동" autocomplete="off" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">부서명</label>
+                    <input type="text" name="department" class="form-control form-control-sm" required placeholder="예: 생산팀" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">직급</label>
+                    <input type="text" name="position" class="form-control form-control-sm" required placeholder="예: 대리" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">연락처</label>
+                    <input
+                        type="text"
+                        id="phone"
+                        name="phone"
+                        class="form-control form-control-sm"
+                        required
+                        placeholder="예: 010-1234-5678"
+                        maxlength="13"
+                    />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">이메일</label>
+                    <input type="email" name="email" class="form-control form-control-sm" required placeholder="예: test@example.com" />
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">비밀번호</label>
+                    <input type="password" name="password" class="form-control form-control-sm" placeholder="미입력 시 123456" autocomplete="new-password" />
+                </div>
+
+                <% if ( String( loginUser?.auth_level || '' ) === '0' ) { %>
+                    <div class="col-12 mt-2">
+                        <label class="form-label fw-semibold d-block mb-2">권한</label>
+
+                        <div class="border rounded px-3 py-2 bg-light-subtle">
+                            <div class="d-flex flex-wrap gap-4">
+                                <div class="form-check mb-0">
+                                    <input
+                                        class="form-check-input"
+                                        type="radio"
+                                        name="auth_level"
+                                        id="auth_level_1"
+                                        value="1"
+                                        checked
+                                    />
+                                    <label class="form-check-label" for="auth_level_1">권한1</label>
+                                </div>
+
+                                <div class="form-check mb-0">
+                                    <input
+                                        class="form-check-input"
+                                        type="radio"
+                                        name="auth_level"
+                                        id="auth_level_2"
+                                        value="2"
+                                    />
+                                    <label class="form-check-label" for="auth_level_2">권한2</label>
+                                </div>
+
+                                <div class="form-check mb-0">
+                                    <input
+                                        class="form-check-input"
+                                        type="radio"
+                                        name="auth_level"
+                                        id="auth_level_3"
+                                        value="3"
+                                    />
+                                    <label class="form-check-label" for="auth_level_3">권한3</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <% } %>
+
+                <div class="col-12 text-end mt-3">
+                    <a href="/users" class="btn btn-secondary btn-sm px-4">목록</a>
+                    <button type="submit" class="btn btn-success btn-sm px-3">등록</button>
+                </div>
+            </form>
+        </div>
     </div>
-    <div class="card p-4 shadow-sm">
-      <form method="POST" action="/users/ins" class="row g-3" autocomplete="off">
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">사용자ID</label>
-          <input type="text" name="user_id" class="form-control form-control-sm" required placeholder="예: admin" autocomplete="off" />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">사용자명</label>
-          <input type="text" name="user_name" class="form-control form-control-sm" required placeholder="예: 홍길동" autocomplete="off" />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">부서명</label>
-          <input type="text" name="department" class="form-control form-control-sm" required placeholder="예: 생산팀" />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">직급</label>
-          <input type="text" name="position" class="form-control form-control-sm" required placeholder="예: 대리" />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">연락처</label>
-          <input type="text" name="phone" class="form-control form-control-sm" required placeholder="예: 010-1234-5678" />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">이메일</label>
-          <input type="email" name="email" class="form-control form-control-sm" required placeholder="예: test@example.com" />
-        </div>
-        <div class="col-md-4">
-          <label class="form-label fw-semibold">password</label>
-          <input type="password" name="password" class="form-control form-control-sm" placeholder="미입력 시 123456" autocomplete="new-password" />
-        </div>
-        <div class="col-12 text-end mt-3">
-          <a href="/users" class="btn btn-secondary btn-sm px-4">목록</a>
-          <button type="submit" class="btn btn-success btn-sm px-3">등록</button>
-        </div>
-      </form>
-    </div>
-  </div>
 </div>
+
+<script>
+    const phone_input = document.getElementById( 'phone' );
+
+    function formatPhoneNumber( value ) {
+        const numbers = value.replace( /\D/g, '' );
+
+        if ( numbers.length < 4 ) return numbers;
+        if ( numbers.length < 8 ) {
+            return numbers.replace( /(\d{3})(\d+)/, '$1-$2' );
+        }
+
+        return numbers.replace( /(\d{3})(\d{4})(\d+)/, '$1-$2-$3' );
+    }
+
+    phone_input.addEventListener( 'input', () => {
+        phone_input.value = formatPhoneNumber( phone_input.value );
+    } );
+</script>

@@ -56,8 +56,9 @@ export const authLogin = async (req, res) => {
     department: user.department,
     position: user.position,
     menu_permissions: user.menu_permissions,
+    auth_level: user.auth_level,
   };
-
+  
   await insertLoginLog(user.user_id, ACTION.로그인, req.ip);
 
   return res.redirect("/");
@@ -76,7 +77,7 @@ export const renderPermissionPage = async (req, res) => {
   const { search_field, keyword } = req.query;
 
   let query = `
-    SELECT user_id, user_name, department, position, email, menu_permissions
+    SELECT user_id, user_name, department, position, email, menu_permissions, auth_level
     FROM ${TABLE.TB_USER_INFO}
     WHERE 1=1
   `;
@@ -250,7 +251,7 @@ export const renderUserUpdate = async (req, res) => {
 /** 사용자 수정 처리 */
 export const updateUser = async (req, res) => {
   const { user_id } = req.params;
-  const { user_name, department, position, phone, email, password } = req.body;
+  const { user_name, department, position, phone, email, password, auth_level } = req.body;
 
   // 🔐 보안: 로그인 체크
   if (!req.session.user) {
@@ -268,6 +269,10 @@ export const updateUser = async (req, res) => {
     hashedPassword = await hashPassword(password);
   }
 
+  const is_super_admin = String( req.session.user.auth_level || '' ) === '0';
+  const auth_level_value = [ '1', '2', '3' ].includes( String( auth_level ) ) ? String( auth_level ) : null;
+
+
   // UPDATE 쿼리 동적 구성 (비밀번호 선택 수정)
   let query = `
     UPDATE ${TABLE.TB_USER_INFO}
@@ -277,10 +282,20 @@ export const updateUser = async (req, res) => {
         phone=?,
         email=?
         ${hashedPassword ? ", password=?" : ""}
+        ${is_super_admin && auth_level_value ? ", auth_level = ?" : ""}
     WHERE user_id=?
   `;
 
-  const params = [user_name, department, position, phone, email, ...(hashedPassword ? [hashedPassword] : []), user_id];
+  const params = [
+      user_name,
+      department,
+      position,
+      phone,
+      email,
+      ...( hashedPassword ? [ hashedPassword ] : [] ),
+      ...( is_super_admin && auth_level_value ? [ auth_level_value ] : [] ),
+      user_id
+  ];
 
   await db_query(query, params);
 
