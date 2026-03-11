@@ -261,7 +261,8 @@ router.get("/routings/sheet/:product_code", viewOrderSheetPreview);
 /* 기준정보 - 공지사항 */
 import {
   getAllNoticeList,
-  getAllNoticeViewById,  
+  getAllNoticeViewById,
+  getAllNoticeDetailViewById,  
   insertNotice,
   renderNoticeInsert,
   batchDeleteNotice,
@@ -271,8 +272,10 @@ import {
 
 // 조회
 router.get("/notice", getAllNoticeList);
+router.get("/notice", getAllNoticeList);
 router.get("/notice/ins", renderNoticeInsert);
 router.get("/notice/:id", getAllNoticeViewById);
+router.get("/notice/detail/:id", getAllNoticeDetailViewById);
 router.get("/notice/upd/:id", renderNoticeUpdate);
 
 // 등록/수정/삭제

@@ -67,6 +67,32 @@ export const getAllNoticeViewById = async (req, res) => {
   });
 };
 
+/** 공지사항 상세정보 조회 메인전용 */
+export const getAllNoticeDetailViewById = async (req, res) => {
+
+  // 조회수 증가
+  await db_query(`UPDATE ${TABLE.TB_NOTICE} SET view_count = view_count + 1 WHERE id = ?`, [req.params.id]);
+
+  let query = `select 
+                a.id,
+                a.title,
+                a.content,
+                a.view_count,
+                a.created_at,
+                b.user_name as user_name
+            from ${TABLE.TB_NOTICE} a
+            inner join ${TABLE.TB_USER_INFO} b
+            on a.created_user_id = b.user_id
+            where a.id = ?
+        `;
+  const [rows] = await db_query(query, [req.params.id]);
+
+  return res.render("pages/기준정보/공지사항_메인", {
+    title: "기준정보 - 공지사항 메인",
+    notice: rows[0],
+  });
+};
+
 /** 공지사항 등록 */
 export const renderNoticeInsert = async (req, res) => {
 
