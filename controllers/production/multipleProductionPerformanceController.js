@@ -409,11 +409,18 @@ export const endMultipleWork = async (req, res) => {
       }
       // 그 외의 상태는 작업_강제완료로 변경
       await conn.query(
-        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-         SET state_code = ?, start_dt = IFNULL(start_dt, NOW()), end_dt = NOW(), updated_at = NOW(),
-             worker_user_id = IFNULL(worker_user_id, 'system'), sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'), updated_user_id = ?
-         WHERE order_id = ? AND routing_seq = ?`,
-        [PERFORMANCE_STATE.작업_강제완료, req?.user?.id ?? "system", orderIdStr, prev.routing_seq]
+          `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+          SET state_code = ?,
+              start_dt = IFNULL(start_dt, NOW()),
+              end_dt = NOW(),
+              start_qty = qty,
+              good_qty = GREATEST( qty - defect_qty, 0 ),
+              worker_user_id = IFNULL(worker_user_id, 'system'),
+              sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'),
+              updated_at = NOW(),
+              updated_user_id = ?
+          WHERE order_id = ? AND routing_seq = ?`,
+          [PERFORMANCE_STATE.작업_강제완료, req?.session?.user?.id ?? "system", orderIdStr, prev.routing_seq]
       );
     }
 
@@ -436,11 +443,18 @@ export const endMultipleWork = async (req, res) => {
 
     // 4. 선택된 항목을 작업_강제완료 상태로 변경
     await conn.query(
-      `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-       SET state_code = ?, start_dt = IFNULL(start_dt, NOW()), end_dt = NOW(), updated_at = NOW(),
-           worker_user_id = IFNULL(worker_user_id, 'system'), sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'), updated_user_id = ?
-       WHERE order_id = ? AND routing_seq = ?`,
-      [PERFORMANCE_STATE.작업_강제완료, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+        SET state_code = ?,
+            start_dt = IFNULL(start_dt, NOW()),
+            end_dt = NOW(),
+            start_qty = qty,
+            good_qty = GREATEST( qty - defect_qty, 0 ),
+            worker_user_id = IFNULL(worker_user_id, 'system'),
+            sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'),
+            updated_at = NOW(),
+            updated_user_id = ?
+        WHERE order_id = ? AND routing_seq = ?`,
+        [PERFORMANCE_STATE.작업_강제완료, req?.session?.user?.id ?? "system", orderIdStr, routingSeqNum]
     );
 
     // 5. 해당 order_id의 모든 실적 state_code를 확인하여 전체 완료 여부 판단
@@ -469,12 +483,18 @@ export const endMultipleWork = async (req, res) => {
       // customer_code가 KAI가 아니면 제품 재고 등록
       if (order.customer_code && order.customer_code.toUpperCase() !== "001") {
         // 마지막 공정(routing_seq가 가장 큰)의 qty - defect_qty 조회
-        const [[lastPerformance]] = await conn.query(
-          `SELECT qty, defect_qty FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-           WHERE order_id = ? ORDER BY routing_seq DESC LIMIT 1`,
-          [orderIdStr]
+       const [[lastPerformance]] = await conn.query(
+            `SELECT good_qty
+            FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+            WHERE order_id = ?
+            ORDER BY routing_seq DESC
+            LIMIT 1`,
+            [orderIdStr]
         );
-        const finalQty = lastPerformance ? (lastPerformance.qty || 0) - (lastPerformance.defect_qty || 0) : order.qty;
+
+        const finalQty = lastPerformance
+            ? Math.max( 0, Number( lastPerformance.good_qty || 0 ) )
+            : 0;
 
         await conn.query(
           `INSERT INTO ${TABLE.TB_PRODUCT_STOCK}
@@ -608,6 +628,7 @@ export const rollbackWork = async (req, res) => {
                 start_dt = NULL,
                 end_dt = NULL,
                 qty = ?,
+                start_qty = 0,
                 good_qty = 0,
                 defect_qty = 0,
                 worker_user_id = NULL,
@@ -638,6 +659,7 @@ export const rollbackWork = async (req, res) => {
           SET state_code = ?,
               start_dt = NULL,
               end_dt = NULL,
+              start_qty = 0,
               good_qty = 0,
               defect_qty = 0,
               worker_user_id = NULL,

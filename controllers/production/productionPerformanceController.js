@@ -117,6 +117,7 @@ export const searchByOrderId = async (req, res) => {
         end_dt: p.end_dt || null,
         order_qty: p.qty || 0,
         qty: p.qty || 0,
+        start_qty: p.start_qty || 0,
         good_qty: p.good_qty || 0,
         defect_qty: p.defect_qty || 0,
         performance_id: p.id || null,
@@ -217,6 +218,7 @@ export const searchByOrderIdAndRoutingSeq = async (req, res) => {
       end_dt: p.end_dt || null,
       order_qty: p.qty || 0,
       qty: p.qty || 0,
+      start_qty: p.start_qty || 0,
       good_qty: p.good_qty || 0,
       defect_qty: p.defect_qty || 0,
       performance_id: p.id || null,
@@ -296,16 +298,30 @@ export const endWork = async (req, res) => {
       return res.json({ success: false, message: "작업 중인 실적이 없습니다." });
     }
 
-    const instructionQty = Number(performance.qty || 0);
-    const currentWorkQty = Number(performance.good_qty || 0);
+    const instruction_qty = Number( performance.qty || 0 );
+    const start_qty = Number( performance.start_qty || 0 );
+    const good_qty = Number( performance.good_qty || 0 );
+    const defect_qty = Number( performance.defect_qty || 0 );
 
-    if (currentWorkQty <= 0) {
-      conn.release();
-      return res.json({ success: false, message: "작업수량이 없습니다. 먼저 작업 시작 시 수량을 입력해주세요." });
+    if ( start_qty <= 0 ) {
+        conn.release();
+        return res.json( { success: false, message: "작업수량이 없습니다. 먼저 작업 시작 시 수량을 입력해주세요." } );
     }
 
+    const current_session_good_qty = start_qty - good_qty - defect_qty;
+
+    if ( current_session_good_qty < 0 ) {
+            conn.release();
+            return res.json( { success: false, message: "양품 계산 중 데이터 정합성 오류가 발생했습니다." } );
+    }
+
+    const updated_good_qty = good_qty + current_session_good_qty;
+    const completed_qty = updated_good_qty + defect_qty;
+
+
+
     const nextStateCode =
-      currentWorkQty >= instructionQty
+      completed_qty >= instruction_qty
         ? PERFORMANCE_STATE.작업_완료
         : PERFORMANCE_STATE.작업_대기;
 
@@ -315,9 +331,9 @@ export const endWork = async (req, res) => {
     // 1. 해당 실적의 상태를 작업_완료 또는 작업_대기로 변경
     await conn.query(
       `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-       SET state_code = ?, end_dt = NOW(), updated_at = NOW(), updated_user_id = ?
+       SET state_code = ?, end_dt = NOW(), good_qty = ?, updated_at = NOW(), updated_user_id = ?
        WHERE order_id = ? AND routing_seq = ?`,
-      [nextStateCode, req?.session?.user?.id ?? "system", orderIdStr, routingSeqNum]
+      [nextStateCode, updated_good_qty, req?.session?.user?.id ?? "system", orderIdStr, routingSeqNum]
     );
 
     // 2. 해당 order_id의 모든 실적 state_code를 받아서 반복문으로 작업완료 상태인지 판단
@@ -346,13 +362,16 @@ export const endWork = async (req, res) => {
       if (order.customer_code && order.customer_code.toUpperCase() !== "001") {
         // 마지막 공정(routing_seq가 가장 큰)의 good_qty - defect_qty 조회
         const [[lastPerformance]] = await conn.query(
-          `SELECT good_qty, defect_qty FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-           WHERE order_id = ? ORDER BY routing_seq DESC LIMIT 1`,
+           `SELECT good_qty
+                     FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+                     WHERE order_id = ?
+                     ORDER BY routing_seq DESC
+                     LIMIT 1`,
           [orderIdStr]
         );
         const finalQty = lastPerformance
-          ? Math.max(0, Number(lastPerformance.good_qty || 0) - Number(lastPerformance.defect_qty || 0))
-          : 0;
+                    ? Math.max( 0, Number( lastPerformance.good_qty || 0 ) )
+                    : 0;
 
         await conn.query(
           `INSERT INTO ${TABLE.TB_PRODUCT_STOCK}
@@ -450,13 +469,13 @@ export const startWork = async (req, res) => {
       return res.json({ success: false, message: "작업 대기 상태가 아닙니다." });
     }
 
-    const instructionQty = Number(performance.qty || 0);
-    const currentWorkQty = Number(performance.good_qty || 0);
-    const remainQty = instructionQty - currentWorkQty;
+    const instruction_qty = Number( performance.qty || 0 );
+    const current_start_qty = Number( performance.start_qty || 0 );
+    const remain_qty = instruction_qty - current_start_qty;
 
-    if (inputQtyNum > remainQty) {
-      conn.release();
-      return res.json({ success: false, message: `남은 작업수량(${remainQty}) 이하로 입력해주세요.` });
+    if ( inputQtyNum > remain_qty ) {
+        conn.release();
+        return res.json( { success: false, message: `남은 작업수량(${remain_qty}) 이하로 입력해주세요.` } );
     }
 
     // 트랜잭션 시작
@@ -467,7 +486,7 @@ export const startWork = async (req, res) => {
       `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?,
            start_dt = NOW(),
-           good_qty = good_qty + ?,
+           start_qty = start_qty + ?,
            worker_user_id = ?,
            sub_worker_user_id = ?,
            updated_at = NOW(),
@@ -855,14 +874,25 @@ export const registerDefect = async (req, res) => {
     }
 
     // 요청수량 초과 불가 체크
-    const requestQty = Number(performance.good_qty ?? 0);
-    const currentDefectQty = Number(performance.defect_qty ?? 0);
-    if (defectQtyNum + currentDefectQty > requestQty) {
-      conn.release();
-      return res.json({
-        success: false,
-        message: `불량수량 합계가 해당 공정 작업수량(${requestQty})을 초과할 수 없습니다.`,
-      });
+    const start_qty = Number( performance.start_qty || 0 );
+    const good_qty = Number( performance.good_qty || 0 );
+    const current_defect_qty = Number( performance.defect_qty || 0 );
+    const current_session_qty = start_qty - good_qty - current_defect_qty;
+
+    if ( current_session_qty <= 0 ) {
+        conn.release();
+        return res.json( {
+            success: false,
+            message: "현재 차수에서 등록 가능한 불량수량이 없습니다.",
+        } );
+    }
+
+    if ( defectQtyNum > current_session_qty ) {
+        conn.release();
+        return res.json( {
+            success: false,
+            message: `불량수량은 현재 작업 중 수량(${current_session_qty})을 초과할 수 없습니다.`,
+        } );
     }
 
     // 트랜잭션 시작

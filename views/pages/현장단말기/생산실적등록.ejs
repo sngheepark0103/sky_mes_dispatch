@@ -552,9 +552,9 @@
           <td>${formatDateTime(p.start_dt)}</td>
           <td>${formatDateTime(p.end_dt)}</td>
           <td>${p.order_qty}</td>
-          <td>${p.good_qty}</td>
-          <td>${Math.max( 0, Number( p.good_qty || 0 ) - Number( p.defect_qty || 0 ) )}</td>
-          <td>${p.defect_qty}</td>
+          <td>${p.start_qty || 0}</td>
+          <td>${p.good_qty || 0}</td>
+          <td>${p.defect_qty || 0}</td>
         </tr>
       `;
       tbody.innerHTML = html;
@@ -698,12 +698,16 @@
 
       const worker_user_id = $("#workerSelect").val();
       const sub_worker_user_id = $("#workerSelectSub").val();
+      const current_session_qty =
+      Number( currentPerformance.start_qty || 0 ) -
+      Number( currentPerformance.good_qty || 0 ) -
+      Number( currentPerformance.defect_qty || 0 );
 
 
       $("#ngModal").data("orderId", currentPerformance.order_id);
       $("#ngModal").data("routingSeq", currentPerformance.routing_seq);
       $("#ngModal").data("performanceId", currentPerformance.performance_id);
-      $("#ngModal").data("requestQty", currentPerformance.good_qty);
+      $("#ngModal").data("currentSessionQty", current_session_qty);
       $("#ngModal").data("currentDefectQty", currentPerformance.defect_qty);
       $("#ngModal").data( "workerUserId", currentPerformance.worker_user_id || null );
       $("#ngModal").data( "subWorkerUserId", currentPerformance.sub_worker_user_id || null );
@@ -724,7 +728,7 @@
         }
 
         const order_qty = Number( currentPerformance.order_qty || 0 );
-        const work_qty = Number( currentPerformance.good_qty || 0 );
+        const work_qty = Number( currentPerformance.start_qty || 0 );
         const remain_qty = order_qty - work_qty;
 
         if ( remain_qty <= 0 ) {
@@ -798,7 +802,7 @@
       const routingSeq = $("#pauseModal").data("routingSeq");
       const pause_type_code = $("#pauseReason").val();
 
-      if (!pauseReason) {
+      if (!pause_type_code) {
         alert('⚠ 일시정지 사유를 입력해주세요.');
         $("#pauseReason").focus();
         return;
@@ -876,18 +880,18 @@
       const defectTypeCode = $("#ngDefectType").val();
       const orderId = $("#ngModal").data("orderId");
       const routingSeq = $("#ngModal").data("routingSeq");
-      const requestQty = Number($("#ngModal").data("requestQty"));
-      const currentDefectQty = Number($("#ngModal").data("currentDefectQty"));
-      const remainQty = requestQty - currentDefectQty;
+      const current_session_qty = Number( $("#ngModal").data( "currentSessionQty" ) || 0 );
+
+      if (qty > current_session_qty) {
+          alert( `불량수량은 현재 작업 중 수량(${current_session_qty}) 이하로 입력해주세요.` );
+          return;
+      }
 
       if (!qty || qty <= 0) {
         alert("불량수량을 입력해주세요.");
         return;
       }
-      if (qty > remainQty) {
-        alert(`불량수량은 남은 작업수량(${remainQty}) 이하로 입력해주세요.`);
-        return;
-      }
+
       if (!defectTypeCode) {
         alert("불량유형을 선택해주세요.");
         return;
@@ -1077,7 +1081,7 @@
           row.lead_time_days != null ? row.lead_time_days : '-',
           row.current_routing_seq || '-',  
           getPlanStatusBadge(row.state_code, row.current_routing_seq, row.routing_seq),  // 준비 처리
-          row.qty || '-',
+          row.start_qty || '-',
           formatDate(row.instruction_dt),
           formatDate(row.target_dt),
           formatDate(row.end_dt)
