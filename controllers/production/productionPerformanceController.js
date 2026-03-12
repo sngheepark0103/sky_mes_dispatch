@@ -22,8 +22,8 @@ export const renderPerformancePage = async (req, res) => {
     );
 
     // 일시정지 유형 조회
-    const [ pauseTypes ] = await db_query(
-            `
+    const [pauseTypes] = await db_query(
+      `
             SELECT pause_type_code, pause_type_name
             FROM ${TABLE.TB_PAUSE_TYPE}
             WHERE is_active = 1
@@ -115,11 +115,15 @@ export const searchByOrderId = async (req, res) => {
         state_code: p.state_code ?? 0,
         start_dt: p.start_dt || null,
         end_dt: p.end_dt || null,
+        order_qty: p.qty || 0,
         qty: p.qty || 0,
+        good_qty: p.good_qty || 0,
         defect_qty: p.defect_qty || 0,
         performance_id: p.id || null,
         worker_user_name: p.worker_user_name || "",
         sub_worker_user_name: p.sub_worker_user_name || "",
+        worker_user_id: p.worker_user_id || "",
+        sub_worker_user_id: p.sub_worker_user_id || "",
       };
     });
 
@@ -211,12 +215,15 @@ export const searchByOrderIdAndRoutingSeq = async (req, res) => {
       state_code: p.state_code ?? 0,
       start_dt: p.start_dt || null,
       end_dt: p.end_dt || null,
-      order_qty: order.qty || 0, // 지시수량 (tb_order.qty)
-      qty: p.qty || 0, // 작업수량 (tb_order_production_performance.qty)
+      order_qty: p.qty || 0,
+      qty: p.qty || 0,
+      good_qty: p.good_qty || 0,
       defect_qty: p.defect_qty || 0,
       performance_id: p.id || null,
       worker_user_name: p.worker_user_name || "",
       sub_worker_user_name: p.sub_worker_user_name || "",
+      worker_user_id: p.worker_user_id || "",
+      sub_worker_user_id: p.sub_worker_user_id || "",
     };
 
     return res.json({
@@ -266,7 +273,7 @@ export const endWork = async (req, res) => {
       `SELECT * FROM ${TABLE.TB_ORDER} WHERE id = ?
       AND order_state_code = ?
     `,
-      [order_id, STATE.생산_공정시작]
+      [orderIdStr, STATE.생산_공정시작]
     );
 
     if (!order) {
@@ -282,22 +289,35 @@ export const endWork = async (req, res) => {
         AND state_code >= ${PERFORMANCE_STATE.작업_시작}
         AND state_code < ${PERFORMANCE_STATE.작업_완료}
       `,
-      [order_id, routing_seq]
+      [orderIdStr, routingSeqNum]
     );
     if (!performance) {
       conn.release();
       return res.json({ success: false, message: "작업 중인 실적이 없습니다." });
     }
 
+    const instructionQty = Number(performance.qty || 0);
+    const currentWorkQty = Number(performance.good_qty || 0);
+
+    if (currentWorkQty <= 0) {
+      conn.release();
+      return res.json({ success: false, message: "작업수량이 없습니다. 먼저 작업 시작 시 수량을 입력해주세요." });
+    }
+
+    const nextStateCode =
+      currentWorkQty >= instructionQty
+        ? PERFORMANCE_STATE.작업_완료
+        : PERFORMANCE_STATE.작업_대기;
+
     // 트랜잭션 시작
     await conn.beginTransaction();
 
-    // 1. 해당 실적의 상태를 작업_완료로 변경
+    // 1. 해당 실적의 상태를 작업_완료 또는 작업_대기로 변경
     await conn.query(
       `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?, end_dt = NOW(), updated_at = NOW(), updated_user_id = ?
        WHERE order_id = ? AND routing_seq = ?`,
-      [PERFORMANCE_STATE.작업_완료, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+      [nextStateCode, req?.session?.user?.id ?? "system", orderIdStr, routingSeqNum]
     );
 
     // 2. 해당 order_id의 모든 실적 state_code를 받아서 반복문으로 작업완료 상태인지 판단
@@ -313,37 +333,44 @@ export const endWork = async (req, res) => {
         `UPDATE ${TABLE.TB_ORDER}
          SET order_state_code = ?, updated_at = NOW(), updated_user_id = ?
          WHERE id = ?`,
-        [STATE.생산_공정완료, req?.user?.id ?? "system", orderIdStr]
+        [STATE.생산_공정완료, req?.session?.user?.id ?? "system", orderIdStr]
       );
       await conn.query(
         `INSERT INTO ${TABLE.TB_ORDER_STATE_HISTORY}
            (order_id, order_state_code, created_at, created_user_id)
          VALUES (?, ?, NOW(), ?)`,
-        [orderIdStr, STATE.생산_공정완료, req?.user?.id ?? "system"]
+        [orderIdStr, STATE.생산_공정완료, req?.session?.user?.id ?? "system"]
       );
 
       // customer_code가 KAI가 아니면 제품 재고 등록
       if (order.customer_code && order.customer_code.toUpperCase() !== "001") {
-        // 마지막 공정(routing_seq가 가장 큰)의 qty - defect_qty 조회
+        // 마지막 공정(routing_seq가 가장 큰)의 good_qty - defect_qty 조회
         const [[lastPerformance]] = await conn.query(
-          `SELECT qty, defect_qty FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+          `SELECT good_qty, defect_qty FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
            WHERE order_id = ? ORDER BY routing_seq DESC LIMIT 1`,
           [orderIdStr]
         );
-        const finalQty = lastPerformance ? (lastPerformance.qty || 0) - (lastPerformance.defect_qty || 0) : order.qty;
+        const finalQty = lastPerformance
+          ? Math.max(0, Number(lastPerformance.good_qty || 0) - Number(lastPerformance.defect_qty || 0))
+          : 0;
 
         await conn.query(
           `INSERT INTO ${TABLE.TB_PRODUCT_STOCK}
             (order_id, product_code, in_qty, current_qty, in_dt, created_user_id)
            VALUES (?, ?, ?, ?, NOW(), ?)`,
-          [orderIdStr, order.product_code, finalQty, finalQty, req?.user?.id ?? "system"]
+          [orderIdStr, order.product_code, finalQty, finalQty, req?.session?.user?.id ?? "system"]
         );
       }
     }
 
     await conn.commit();
     conn.release();
-    return res.json({ success: true, message: "작업이 종료되었습니다." });
+
+    if (nextStateCode === PERFORMANCE_STATE.작업_완료) {
+      return res.json({ success: true, message: "작업이 종료되었고 현재 공정이 완료되었습니다." });
+    }
+
+    return res.json({ success: true, message: "작업이 종료되었습니다. 현재 공정은 미완료 상태이므로 다시 대기 상태로 전환되었습니다." });
   } catch (err) {
     await conn.rollback();
     conn.release();
@@ -359,7 +386,7 @@ export const startWork = async (req, res) => {
   const conn = await pool.getConnection();
 
   try {
-    const { order_id, routing_seq, worker_user_id, sub_worker_user_id } = req.body;
+    const { order_id, routing_seq, worker_user_id, sub_worker_user_id, input_qty } = req.body;
 
     if (!order_id || !routing_seq) {
       conn.release();
@@ -369,6 +396,12 @@ export const startWork = async (req, res) => {
     if (!worker_user_id) {
       conn.release();
       return res.json({ success: false, message: "작업자를 선택해주세요." });
+    }
+
+    const inputQtyNum = Number(input_qty);
+    if (!inputQtyNum || inputQtyNum <= 0) {
+      conn.release();
+      return res.json({ success: false, message: "작업 수량을 입력해주세요." });
     }
 
     const routingSeqNum = Number(routing_seq);
@@ -417,6 +450,15 @@ export const startWork = async (req, res) => {
       return res.json({ success: false, message: "작업 대기 상태가 아닙니다." });
     }
 
+    const instructionQty = Number(performance.qty || 0);
+    const currentWorkQty = Number(performance.good_qty || 0);
+    const remainQty = instructionQty - currentWorkQty;
+
+    if (inputQtyNum > remainQty) {
+      conn.release();
+      return res.json({ success: false, message: `남은 작업수량(${remainQty}) 이하로 입력해주세요.` });
+    }
+
     // 트랜잭션 시작
     await conn.beginTransaction();
 
@@ -425,6 +467,7 @@ export const startWork = async (req, res) => {
       `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?,
            start_dt = NOW(),
+           good_qty = good_qty + ?,
            worker_user_id = ?,
            sub_worker_user_id = ?,
            updated_at = NOW(),
@@ -432,15 +475,16 @@ export const startWork = async (req, res) => {
        WHERE order_id = ? AND routing_seq = ?`,
       [
         PERFORMANCE_STATE.작업_시작,
+        inputQtyNum,
         worker_user_id,
         sub_worker_user_id || null,
-        req?.user?.id ?? "system",
+        req?.session?.user?.id ?? "system",
         order_id,
         routing_seq,
       ]
     );
 
-    const userId = req?.user?.id ?? "system";
+    const userId = req?.session?.user?.id ?? "system";
 
     // 3. 현재 공정이 "자재불출"인 경우 자재 재고 차감
     if (performance.process_code === "자재불출") {
@@ -811,7 +855,7 @@ export const registerDefect = async (req, res) => {
     }
 
     // 요청수량 초과 불가 체크
-    const requestQty = Number(performance.qty ?? 0);
+    const requestQty = Number(performance.good_qty ?? 0);
     const currentDefectQty = Number(performance.defect_qty ?? 0);
     if (defectQtyNum + currentDefectQty > requestQty) {
       conn.release();
@@ -829,18 +873,17 @@ export const registerDefect = async (req, res) => {
         ? String(worker_user_id)
             : (performance.worker_user_id ? String(performance.worker_user_id) : null);
 
-  const defect_sub_worker_user_id =
+    const defect_sub_worker_user_id =
       sub_worker_user_id
           ? String(sub_worker_user_id)
             : (performance.sub_worker_user_id ? String(performance.sub_worker_user_id) : null);
-
 
     // 2. tb_order_defect_history에 불량 이력 추가
     await conn.query(
       `INSERT INTO ${TABLE.TB_ORDER_DEFECT_HISTORY}
         (order_id, production_performance_id, defect_qty, defect_type_code, created_user_id, sub_worker_user_id)
        VALUES (?, ?, ?, ?, ?, ?)`,
-      [orderIdStr, performance.id, defectQtyNum, defect_type_code.trim(), created_user_id, defect_sub_worker_user_id,]
+      [orderIdStr, performance.id, defectQtyNum, defect_type_code.trim(), created_user_id, defect_sub_worker_user_id]
     );
 
     // 3. tb_order_production_performance의 defect_qty 증가

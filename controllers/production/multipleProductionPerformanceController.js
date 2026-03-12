@@ -542,6 +542,7 @@ export const rollbackWork = async (req, res) => {
     }
 
     const currentState = performance.state_code;
+    const rollback_base_qty = Number( performance.qty || 0 );
 
     // 작업_대기 상태인 경우 아무 일도 하지 않음
     if (currentState === PERFORMANCE_STATE.작업_대기 || currentState === PERFORMANCE_STATE.작업_대기_외주) {
@@ -561,9 +562,9 @@ export const rollbackWork = async (req, res) => {
     let message;
 
     // 작업_완료(90), 작업_완료_외주반입(91), 작업_강제완료(92) → 작업_시작(20) 또는 작업_시작_외주반출(21)
-    if (currentState >= PERFORMANCE_STATE.작업_완료) {
-      newState = isOutsourcing ? PERFORMANCE_STATE.작업_시작_외주반출 : PERFORMANCE_STATE.작업_시작;
-      message = "작업 완료 → 작업 시작 상태로 롤백되었습니다.";
+    if ( currentState >= PERFORMANCE_STATE.작업_완료 ) {
+        newState = isOutsourcing ? PERFORMANCE_STATE.작업_대기_외주 : PERFORMANCE_STATE.작업_대기;
+        message = "작업 완료 → 작업 대기 상태로 롤백되었습니다.";
     }
     // 작업_시작(20), 작업_시작_외주반출(21), 작업_일시정지(50) → 작업_대기(10) 또는 작업_대기_외주(11)
     else if (
@@ -583,9 +584,11 @@ export const rollbackWork = async (req, res) => {
 
     // 2. 선택된 항목보다 routing_seq가 높은 공정들 중 대기 상태가 아닌 항목들을 모두 대기 상태로 초기화
     const [nextPerformances] = await conn.query(
-      `SELECT * FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} 
-       WHERE order_id = ? AND routing_seq > ? AND state_code NOT IN (?, ?)`,
-      [orderIdStr, routingSeqNum, PERFORMANCE_STATE.작업_대기, PERFORMANCE_STATE.작업_대기_외주]
+        `SELECT *
+        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+        WHERE order_id = ?
+          AND routing_seq > ?`,
+        [orderIdStr, routingSeqNum]
     );
 
     if (nextPerformances.length > 0) {
@@ -599,16 +602,20 @@ export const rollbackWork = async (req, res) => {
         const nextIsOutsourcing = nextRouting && nextRouting.work_type === "out";
         const nextWaitState = nextIsOutsourcing ? PERFORMANCE_STATE.작업_대기_외주 : PERFORMANCE_STATE.작업_대기;
 
-        const nextQty =
-          newState === PERFORMANCE_STATE.작업_대기 || newState === PERFORMANCE_STATE.작업_대기_외주
-            ? performance.qty
-            : performance.qty - performance.defect_qty;
-
         await conn.query(
-          `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-           SET state_code = ?, start_dt = NULL, end_dt = NULL, qty = ?, defect_qty = 0, worker_user_id = NULL, sub_worker_user_id = NULL, updated_at = NOW(), updated_user_id = ?
-           WHERE order_id = ? AND routing_seq = ?`,
-          [nextWaitState, nextQty, req?.user?.id ?? "system", orderIdStr, nextPerf.routing_seq]
+            `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+            SET state_code = ?,
+                start_dt = NULL,
+                end_dt = NULL,
+                qty = ?,
+                good_qty = 0,
+                defect_qty = 0,
+                worker_user_id = NULL,
+                sub_worker_user_id = NULL,
+                updated_at = NOW(),
+                updated_user_id = ?
+            WHERE order_id = ? AND routing_seq = ?`,
+            [nextWaitState, rollback_base_qty, req?.user?.id ?? "system", orderIdStr, nextPerf.routing_seq]
         );
 
         // 불량 이력 제거
@@ -627,10 +634,18 @@ export const rollbackWork = async (req, res) => {
     if (newState === PERFORMANCE_STATE.작업_대기 || newState === PERFORMANCE_STATE.작업_대기_외주) {
       // 작업_대기로 롤백 시 start_dt, end_dt, worker_user_id, sub_worker_user_id 초기화
       await conn.query(
-        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-         SET state_code = ?, start_dt = NULL, end_dt = NULL, defect_qty = 0, worker_user_id = NULL, sub_worker_user_id = NULL, updated_at = NOW(), updated_user_id = ?
-         WHERE order_id = ? AND routing_seq = ?`,
-        [newState, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+          `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+          SET state_code = ?,
+              start_dt = NULL,
+              end_dt = NULL,
+              good_qty = 0,
+              defect_qty = 0,
+              worker_user_id = NULL,
+              sub_worker_user_id = NULL,
+              updated_at = NOW(),
+              updated_user_id = ?
+          WHERE order_id = ? AND routing_seq = ?`,
+          [newState, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
       );
 
       // 선택된 항목의 불량 이력 제거
