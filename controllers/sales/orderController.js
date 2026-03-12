@@ -670,8 +670,8 @@ export const uploadOrdersExcel = async (req, res) => {
 
     let insertedCount = 0;
     for (const p of validItems) {
-      // price = 단가(cost) * 수량(qty)
-      const calculatedPrice = p.cost * p.qty;
+      // price = 단가(cost)
+      const calculatedPrice = p.cost;
 
       // 날짜 타입 변환
       const issueDt =
