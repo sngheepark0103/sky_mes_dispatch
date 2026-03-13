@@ -181,6 +181,7 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
+    const formatRegex = /^[A-Z0-9]{9}[A-D]?$/;
 
     /* ---------------------------------------------------------
        📌 제품 데이터 (cost 포함)
@@ -209,9 +210,9 @@
         return;
       }
 
-      const formatRegex = /^[A-Z0-9]{9}$/;
+      
       if (!formatRegex.test(orderId)) {
-        orderIdFeedback.textContent = 'Order no는 영문/숫자 포함 9자리여야 합니다. (예: E00000001)';
+        orderIdFeedback.textContent = 'Order no는 영문/숫자 포함 9자리여야 하며,(예: E00000001) / 스플릿 A~D 추가는 가능합니다.';
         orderIdFeedback.className = 'form-text text-warning';
         isOrderIdValid = false;
         return;
@@ -256,7 +257,7 @@
       const orderId = customOrderId.value.trim().toUpperCase();
 
       if (orderId) {
-        const formatRegex = /^[A-Z0-9]{9}$/;
+        
 
         if (!formatRegex.test(orderId)) {
           e.preventDefault();
