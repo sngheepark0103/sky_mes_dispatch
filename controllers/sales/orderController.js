@@ -447,28 +447,73 @@ export const deleteOrders = async (req, res) => {
    📌 6. 샘플 엑셀 다운로드
 --------------------------------------------------------- */
 export const downloadSampleExcel = async (req, res) => {
-  try {
-    const __filename = fileURLToPath(import.meta.url);
-    const __dirname = path.dirname(__filename);
-    const filePath = path.resolve(__dirname, "../../resources/xlsx/일반수주_업로드_양식.xlsx");
+    try {
+        const __filename = fileURLToPath(import.meta.url);
+        const __dirname = path.dirname(__filename);
+        const filePath = path.resolve(__dirname, "../../resources/xlsx/일반수주_업로드_양식.xlsx");
 
-    return res.download(filePath, "일반수주_업로드_양식.xlsx", (err) => {
-      if (err) {
-        throw err;
-      }
-    });
-  } catch (err) {
-    await logError({
-      message: "샘플 엑셀 다운로드 오류: " + (err?.message ?? String(err)),
-      url: req.originalUrl,
-      userName: req.user?.name || req.user?.username || null,
-      ip: req.ip,
-      stack: err.stack,
-    });
-    return res
-      .status(500)
-      .send(`<script>alert('샘플 파일 다운로드 중 오류가 발생했습니다.'); history.back();</script>`);
-  }
+        const workbook = XLSX.readFile(filePath);
+        const sheet_name = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheet_name];
+
+        const [customer_rows] = await db_query(`
+            SELECT customer_code, customer_name
+            FROM ${TABLE.TB_CUSTOMER_INFO}
+            ORDER BY customer_code DESC
+        `);
+
+        sheet["K1"] = { t: "s", v: "거래처코드" };
+        sheet["L1"] = { t: "s", v: "거래처명" };
+
+        customer_rows.forEach((row, index) => {
+            const excel_row = index + 2;
+            sheet[`K${excel_row}`] = {
+                t: "s",
+                v: String(row.customer_code ?? "")
+            };
+            sheet[`L${excel_row}`] = {
+                t: "s",
+                v: String(row.customer_name ?? "")
+            };
+        });
+
+        const range = XLSX.utils.decode_range(sheet["!ref"] || "A1");
+        if (range.e.c < 11) {
+            range.e.c = 11;
+        }
+        if (range.e.r < customer_rows.length + 1) {
+            range.e.r = customer_rows.length + 1;
+        }
+        sheet["!ref"] = XLSX.utils.encode_range(range);
+
+        const buffer = XLSX.write(workbook, {
+            type: "buffer",
+            bookType: "xlsx"
+        });
+
+        res.setHeader(
+            "Content-Disposition",
+            "attachment; filename*=UTF-8''%EC%9D%BC%EB%B0%98%EC%88%98%EC%A3%BC_%EC%97%85%EB%A1%9C%EB%93%9C_%EC%96%91%EC%8B%9D.xlsx"
+        );
+        res.setHeader(
+            "Content-Type",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        );
+
+        return res.send(buffer);
+    } catch (err) {
+        await logError({
+            message: "샘플 엑셀 다운로드 오류: " + (err?.message ?? String(err)),
+            url: req.originalUrl,
+            userName: req.user?.name || req.user?.username || null,
+            ip: req.ip,
+            stack: err.stack,
+        });
+
+        return res
+            .status(500)
+            .send(`<script>alert('샘플 파일 다운로드 중 오류가 발생했습니다.'); history.back();</script>`);
+    }
 };
 
 /* ---------------------------------------------------------
