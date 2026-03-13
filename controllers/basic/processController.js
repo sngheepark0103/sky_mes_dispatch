@@ -3,9 +3,37 @@ import { db_query } from "../../database/connection.js";
 
 /** 📋 목록 조회 + 검색 */
 export const getAllProcesses = async (req, res) => {
-  const { process_code, process_name, work_center } = req.query;
+  const { process_code, process_name, document_code, work_center } = req.query;
 
-  let query = `SELECT * FROM ${TABLE.TB_PROCESS} WHERE 1=1`;
+  let query = `
+        SELECT
+            p.*,
+            doc_summary.first_document_code,
+            doc_summary.document_count,
+            CASE
+                WHEN COALESCE( doc_summary.document_count, 0 ) = 0 THEN ''
+                WHEN doc_summary.document_count = 1 THEN doc_summary.first_document_code
+                ELSE CONCAT(
+                    doc_summary.first_document_code,
+                    ' 외 ',
+                    doc_summary.document_count - 1,
+                    '건'
+                )
+            END AS document_code_display
+        FROM ${TABLE.TB_PROCESS} AS p
+        LEFT JOIN (
+            SELECT
+                pd.process_code,
+                MIN( d.document_code ) AS first_document_code,
+                COUNT( DISTINCT d.id ) AS document_count
+            FROM ${TABLE.TB_PROCESS_DOCUMENT} AS pd
+            INNER JOIN ${TABLE.TB_DOCUMENT} AS d
+                ON pd.document_id = d.id
+            GROUP BY pd.process_code
+        ) AS doc_summary
+            ON p.process_code = doc_summary.process_code
+        WHERE 1 = 1
+    `;
   const params = [];
 
   if (process_code?.trim()) {
@@ -20,13 +48,26 @@ export const getAllProcesses = async (req, res) => {
   //   query += " AND work_center LIKE ?";
   //   params.push(`%${work_center.trim()}%`);
   // }
+  if ( document_code?.trim() ) {
+        query += `
+            AND EXISTS (
+                SELECT 1
+                FROM ${TABLE.TB_PROCESS_DOCUMENT} AS pd_filter
+                INNER JOIN ${TABLE.TB_DOCUMENT} AS d_filter
+                    ON pd_filter.document_id = d_filter.id
+                WHERE pd_filter.process_code = p.process_code
+                  AND d_filter.document_code LIKE ?
+            )
+        `;
+        params.push( `%${document_code.trim()}%` );
+    }
 
   const [rows] = await db_query(query, params);
 
   return res.render("pages/기준정보/공정정보", {
     title: "기준정보 - 공정정보",
     processes: rows,
-    filters: { process_code, process_name, work_center },
+    filters: { process_code, process_name, document_code, work_center },
   });
 };
 
