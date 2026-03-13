@@ -93,13 +93,42 @@
   </div>
 
   <form class="login-form" method="POST" action="/auth/login">
-    <label for="userId">아이디</label>
-    <input type="text" id="userId" name="userId" placeholder="아이디를 입력하세요" required />
-
-    <label for="password">비밀번호</label>
-    <input type="password" id="password" name="password" placeholder="비밀번호를 입력하세요" required />
-
-    <button type="submit" class="login-btn">로그인</button>
+      <label for="user_name_search">유저명</label>
+      <input
+          type="text"
+          id="user_name_search"
+          list="user_name_list"
+          placeholder="유저명을 검색하세요"
+          autocomplete="off"
+      />
+      <datalist id="user_name_list">
+          <% if ( user_list && user_list.length > 0 ) { %>
+              <% user_list.forEach( ( user_item ) => { %>
+                  <option
+                      value="<%= user_item.user_name %>"
+                      data-user_id="<%= user_item.user_id %>">
+                      <%= user_item.user_id %>
+                  </option>
+              <% } ) %>
+          <% } %>
+      </datalist>
+      <label for="userId">아이디</label>
+      <input
+          type="text"
+          id="userId"
+          name="userId"
+          placeholder="아이디를 입력하세요"
+          required
+      />
+      <label for="password">비밀번호</label>
+      <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="비밀번호를 입력하세요"
+          required
+      />
+      <button type="submit" class="login-btn">로그인</button>
   </form>
 
   <div class="footer-text">
@@ -107,3 +136,43 @@
   </div>
 </div>
 
+<script>
+    document.addEventListener( "DOMContentLoaded", function () {
+        const user_name_search = document.getElementById( "user_name_search" );
+        const user_id_input = document.getElementById( "userId" );
+        const user_name_list = document.getElementById( "user_name_list" );
+
+        if ( !user_name_search || !user_id_input || !user_name_list ) {
+            return;
+        }
+
+        const user_map = {};
+
+        Array.from( user_name_list.options ).forEach( function ( option_item ) {
+            const user_name = String( option_item.value || "" ).trim();
+            const user_id = String( option_item.dataset.user_id || "" ).trim();
+
+            if ( user_name !== "" ) {
+                user_map[user_name] = user_id;
+            }
+        } );
+
+        user_name_search.addEventListener( "change", function () {
+            const selected_user_name = String( user_name_search.value || "" ).trim();
+            const matched_user_id = user_map[selected_user_name] || "";
+
+            if ( matched_user_id !== "" ) {
+                user_id_input.value = matched_user_id;
+            }
+        } );
+
+        user_name_search.addEventListener( "input", function () {
+            const selected_user_name = String( user_name_search.value || "" ).trim();
+            const matched_user_id = user_map[selected_user_name] || "";
+
+            if ( matched_user_id !== "" ) {
+                user_id_input.value = matched_user_id;
+            }
+        } );
+    } );
+</script>

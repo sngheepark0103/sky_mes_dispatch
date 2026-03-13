@@ -5,10 +5,19 @@ import { db_query } from "../../database/connection.js";
 import { resolveIp } from "../../utils/errorLogger.js";
 import bcrypt from "bcrypt";
 
-export const renderLoginPage = async (req, res) => {
-  res.render("pages/로그인/로그인", {
-    title: "로그인 - 로그인",
-  });
+export const renderLoginPage = async ( req, res ) => {
+    const [user_list] = await db_query(
+        `
+        SELECT user_id, user_name
+        FROM ${TABLE.TB_USER_INFO}
+        ORDER BY user_name ASC, user_id ASC
+        `
+    );
+
+    res.render( "pages/로그인/로그인", {
+        title: "로그인 - 로그인",
+        user_list,
+    } );
 };
 
 export const authLogin = async (req, res) => {
