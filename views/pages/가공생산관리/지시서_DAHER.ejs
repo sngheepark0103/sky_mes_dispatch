@@ -552,41 +552,6 @@
                 </table>
             </div>
 
-            <div class="section-layer process-documents">
-                <div class="section-header">
-                    <h2>Process</h2>&nbsp;&nbsp;Documents
-                </div>
-                <table class="process-doc-table">
-                    <tr>
-                        <th colspan="2">Document No</th>
-                        <th>Type</th>
-                        <th class="col-group-end">Rev</th>
-                        <th colspan="2">Document No</th>
-                        <th>Type</th>
-                        <th class="col-group-end">Rev</th>
-                        <th colspan="2">Document No</th>
-                        <th>Type</th>
-                        <th>Rev</th>
-                    </tr>
-                    <% for(let i = 0; i < item.process_document_list.length; i += 3) { %>
-                    <tr>
-                        <% for(let j = 0; j < 3; j++) { %>
-                        <% const doc = item.process_document_list[i + j]; %>
-                        <% if(doc) { %>
-                        <td class="text-center" colspan="2"><%= doc.document_code %></td>
-                        <td class="text-center"><%= doc.document_type %></td>
-                        <td class="text-center <%= j < 2 ? 'col-group-end' : '' %>"><%= doc.rev %></td>
-                        <% } else { %>
-                        <td></td>
-                        <td></td>
-                        <td class="<%= j < 2 ? 'col-group-end' : '' %>"></td>
-                        <% } %>
-                        <% } %>
-                    </tr>
-                    <% } %>
-                </table>
-            </div>
-
             <!-- 인쇄 시 각 페이지마다 반복되는 헤더 테이블 -->
             <table class="print-repeat-table">
                 <thead class="sub-page-head-section">
@@ -744,8 +709,6 @@
                                             </tr>
                                             <% } %>
                                         </table>
-
-                                        <div class="instruction-text"><%= _docDesc %></div>
                                     </div>
 
                                     <!-- ✅ 여기서 \n 또는 \\n 둘 다 줄바꿈 되도록 처리 -->

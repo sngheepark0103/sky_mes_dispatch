@@ -532,9 +532,9 @@ document.addEventListener("DOMContentLoaded", () => {
               <td>${r.start_dt ?? '-'}</td>
               <td>${r.end_dt ?? '-'}</td>
               <td>${r.order_qty ?? 0}</td>
-              <td>${r.o_qty ?? 0}</td>
-              <td>${(r.o_qty ?? 0) - (r.x_qty ?? 0)}</td>
-              <td>${r.x_qty ?? 0}</td>
+              <td>${r.start_qty ?? 0}</td>
+              <td>${r.good_qty ?? 0}</td>
+              <td>${r.defect_qty ?? 0}</td>
             </tr>
           `);
 

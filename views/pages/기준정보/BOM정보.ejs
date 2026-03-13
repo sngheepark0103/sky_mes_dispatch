@@ -147,13 +147,16 @@
                         <th>자재명</th>
                         <th style="width:120px;">수량</th>
                         <th style="width:120px;">단위</th>
+                        <th style="width:100px;">T</th>
+                        <th style="width:100px;">W</th>
+                        <th style="width:100px;">L</th>
                         <th style="width:160px;">Start Condition</th>
                         <th style="width:160px;">Finish Condition</th>
                     </tr>
                 </thead>
                 <tbody id="bomTable">
                     <tr>
-                        <td colspan="8" class="text-center text-muted">BOM 데이터 없음</td>
+                        <td colspan="11" class="text-center text-muted">BOM 데이터 없음</td>
                     </tr>
                 </tbody>
             </table>
@@ -244,7 +247,7 @@
         tbody.innerHTML = "";
 
         if ( !data || data.length === 0 ) {
-            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">BOM 데이터 없음</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted">BOM 데이터 없음</td></tr>`;
             return;
         }
 
@@ -289,6 +292,28 @@
                     <td>
                         <input class="form-control form-control-sm unit-input"
                                value="${b.unit || ''}">
+                    </td>
+
+
+                    <td>
+                        <input
+                            class="form-control form-control-sm t-input"
+                            value="${b.t || ''}"
+                        >
+                    </td>
+
+                    <td>
+                        <input
+                            class="form-control form-control-sm w-input"
+                            value="${b.w || ''}"
+                        >
+                    </td>
+
+                    <td>
+                        <input
+                            class="form-control form-control-sm l-input"
+                            value="${b.l || ''}"
+                        >
                     </td>
 
                     <td>
@@ -346,6 +371,9 @@
                 <td><span class="material-name"></span></td>
                 <td><input type="number" class="form-control form-control-sm qty-input" value="1"></td>
                 <td><input class="form-control form-control-sm unit-input" value="EA"></td>
+                <td><input class="form-control form-control-sm t-input" value=""></td>
+                <td><input class="form-control form-control-sm w-input" value=""></td>
+                <td><input class="form-control form-control-sm l-input" value=""></td>
                 <td><input class="form-control form-control-sm start-condition" value=""></td>
                 <td><input class="form-control form-control-sm finish-condition" value=""></td>
             </tr>
@@ -381,6 +409,9 @@
             const hidden = r.querySelector(".autocomplete-hidden");
             const qty_value = r.querySelector(".qty-input")?.value;
             const unit_value = r.querySelector(".unit-input")?.value;
+            const t_value = r.querySelector( ".t-input" )?.value;
+            const w_value = r.querySelector( ".w-input" )?.value;
+            const l_value = r.querySelector( ".l-input" )?.value;
             const start_value = r.querySelector(".start-condition")?.value;
             const finish_value = r.querySelector(".finish-condition")?.value;
 
@@ -388,6 +419,9 @@
                 (hidden && String( hidden.value || "" ).trim() !== "") ||
                 (qty_value !== undefined && String(qty_value ).trim() !== "") ||
                 (unit_value !== undefined && String(unit_value ).trim() !== "") ||
+                ( t_value !== undefined && String( t_value ).trim() !== "" ) ||
+                ( w_value !== undefined && String( w_value ).trim() !== "" ) ||
+                ( l_value !== undefined && String( l_value ).trim() !== "" ) ||
                 (start_value !== undefined && String(start_value ).trim() !== "") ||
                 (finish_value !== undefined && String(finish_value ).trim() !== "");
 
@@ -413,6 +447,9 @@
                 material_name: r.querySelector( ".material-name" )?.textContent || '',
                 qty: r.querySelector( ".qty-input" )?.value || 0,
                 unit: r.querySelector( ".unit-input" )?.value || '',
+                t: t_value || "",
+                w: w_value || "",
+                l: l_value || "",
                 start_condition: r.querySelector( ".start-condition" )?.value || "",
                 finish_condition: r.querySelector( ".finish-condition" )?.value || ""
             } );
@@ -479,6 +516,21 @@
         const unit_input = tr.querySelector( ".unit-input" );
         if ( unit_input && material.unit ) {
             unit_input.value = material.unit;
+        }
+
+         const t_input = tr.querySelector( ".t-input" );
+        if ( t_input ) {
+            t_input.value = material.t || "";
+        }
+
+        const w_input = tr.querySelector( ".w-input" );
+        if ( w_input ) {
+            w_input.value = material.w || "";
+        }
+
+        const l_input = tr.querySelector( ".l-input" );
+        if ( l_input ) {
+            l_input.value = material.l || "";
         }
 
         const start_input = tr.querySelector( ".start-condition" );
