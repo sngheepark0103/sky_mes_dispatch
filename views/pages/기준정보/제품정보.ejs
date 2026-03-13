@@ -41,6 +41,17 @@
         <label class="form-label fw-semibold mb-1">사업명</label>
         <input type="text" name="project_name" id="project_name" class="form-control form-control-sm" placeholder="예: KAI 사업" value="<%= filters?.project_name || '' %>">
       </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">도면코드</label>
+        <input
+            type="text"
+            name="document_code"
+            id="document_code"
+            class="form-control form-control-sm"
+            placeholder="예: DWG-001"
+            value="<%= filters?.document_code || '' %>"
+        >
+      </div>
       <div class="col-md-1 text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">
           <i class="bi bi-search me-1"></i> 조회
@@ -73,6 +84,7 @@
             <th>외주단가</th>
             <th>적용 BOM Rev</th>
             <th>적용 라우팅 Rev</th>
+            <th>도면코드</th>
             <th>등록일</th>
           </tr>
         </thead>
@@ -91,12 +103,13 @@
             <td><%= p.outsource_price ? Number(p.outsource_price).toLocaleString() : 0 %></td>
             <td><%= p.bom_rev || '-' %></td>
             <td><%= p.routing_rev || '-' %></td>
+            <td><%= p.document_code_display || '-' %></td>
             <td><%= p.created_at || '' %></td>
           </tr>
           <% }) %>
           <% } else { %>
           <tr>
-            <td colspan="11" class="text-center text-muted">등록된 제품이 없습니다.</td>
+            <td colspan="12" class="text-center text-muted">등록된 제품이 없습니다.</td>
           </tr>
           <% } %>
         </tbody>

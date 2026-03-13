@@ -289,10 +289,11 @@
       <%
           const column_oper_list =
               [5].concat(
-                  Array.from({length: 20}, (_, index) => (index + 1) * 10)
+                  Array.from( { length: 20 }, ( _, index ) => ( index + 1 ) * 10 )
               );
-          const base_col_count = 8; 
-          const tail_col_count = 4; 
+
+          const base_col_count = 10;
+          const tail_col_count = 3;
           const total_colspan = base_col_count + column_oper_list.length + tail_col_count;
       %>
       <thead class="table-light">
@@ -305,12 +306,13 @@
           <th>전체공정수</th>
           <th>완료공정</th>
           <th>진행률(%)</th>
+          <th>현공정</th>
+          <th>현공정번호(OP)</th>
           <% column_oper_list.forEach((col_oper) => { %>
             <th>
                 <%= col_oper === 5 ? "05" : col_oper %>
             </th>
           <%})%>
-          <th>현재공정명</th>
           <th>작업자</th>
           <th>긴급도</th>
           <th>긴급내용</th>
@@ -320,14 +322,30 @@
       <tbody>
 
         <% if (items && items.length > 0) { %>
-        <% items.forEach(item => { 
+        <% items.forEach( item => { 
               const totalProcesses = item.processes.length;
-              const completedProcesses = item.processes.filter(p => p.performance_state >= performance_state_map.작업_완료).length;
-              const progressRate = totalProcesses > 0 ? Math.round((completedProcesses / totalProcesses) * 100) : 0;
-              
-              // 현재 진행중인 공정 찾기 (작업_시작 상태인 공정)
-              const currentProcess = item.processes.find(p => p.performance_state === performance_state_map.작업_시작);
-            %>
+              const completedProcesses = item.processes.filter(
+                  p => p.performance_state >= performance_state_map.작업_완료
+              ).length;
+              const progressRate = totalProcesses > 0
+                  ? Math.round( ( completedProcesses / totalProcesses ) * 100 )
+                  : 0;
+
+              const currentProcess = item.processes.find(
+                  p =>
+                      p.performance_state === performance_state_map.작업_시작 ||
+                      p.performance_state === performance_state_map.작업_시작_외주반출 ||
+                      p.performance_state === performance_state_map.작업_일시정지
+              );
+
+              const current_process_name = currentProcess
+                  ? ( currentProcess.process_name || currentProcess.process_code || "-" )
+                  : "-";
+
+              const current_process_op = currentProcess
+                  ? String( currentProcess.routing_seq ).padStart( 4, "0" )
+                  : "-";
+        %>
         <tr data-order-id="<%= item.order_id %>">
           <td><input type="checkbox" class="row-check"></td>
           <td><span class="order-link" data-orderno="<%= item.order_id %>"><%= item.order_id %></span></td>
@@ -337,6 +355,8 @@
           <td><%= totalProcesses %></td>
           <td><%= completedProcesses %></td>
           <td><%= progressRate %>%</td>
+          <td><%= current_process_name %></td>
+          <td><%= current_process_op %></td>
           <%
             const proc_map = {};
             item.processes.forEach((proc_item) => {
@@ -393,7 +413,6 @@
               <td class="<%= procClass %>"><%= procName %></td>
           <% }) %>
 
-          <td><%= currentProcess ? (currentProcess.process_name || currentProcess.process_code) : '-' %></td>
           <td><%= currentProcess ? (currentProcess.worker_name || '-') : '-' %></td>
           <td>
             <% if (item.urgency == 1) { %>

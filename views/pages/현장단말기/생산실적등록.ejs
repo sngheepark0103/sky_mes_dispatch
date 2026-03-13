@@ -137,7 +137,7 @@
           </div>
 
           <div>
-            <label class="fw-semibold me-1">보조작업자</label>
+            <label class="fw-semibold me-1">보조작업자1</label>
 
             <div class="autocomplete-wrapper"
                 data-autocomplete
@@ -163,7 +163,47 @@
             </div>
           </div>
 
+          <div>
+            <label class="fw-semibold me-1">보조작업자2</label>
+            <div class="autocomplete-wrapper"
+                data-autocomplete
+                data-source="users"
+                data-value-key="user_id"
+                data-label-key="user_name"
+                style="width:150px;">
+                <input type="text"
+                    id="assistant_worker_input2"
+                    class="form-control form-control-sm autocomplete-input"
+                    placeholder="보조작업자2 입력"
+                    autocomplete="off" />
+                <input type="hidden"
+                    id="workerSelectSub2"
+                    name="sub_worker_id2"
+                    class="autocomplete-hidden" />
+                <div class="autocomplete-list d-none"></div>
+            </div>
+        </div>
 
+        <div>
+            <label class="fw-semibold me-1">보조작업자3</label>
+            <div class="autocomplete-wrapper"
+                data-autocomplete
+                data-source="users"
+                data-value-key="user_id"
+                data-label-key="user_name"
+                style="width:150px;">
+                <input type="text"
+                    id="assistant_worker_input3"
+                    class="form-control form-control-sm autocomplete-input"
+                    placeholder="보조작업자3 입력"
+                    autocomplete="off" />
+                <input type="hidden"
+                    id="workerSelectSub3"
+                    name="sub_worker_id3"
+                    class="autocomplete-hidden" />
+                <div class="autocomplete-list d-none"></div>
+            </div>
+        </div>
       </div>
     </div>
   </div>
@@ -224,7 +264,9 @@
             <th>표준공수(분)</th>
             <th>상태</th>
             <th>작업자</th>
-            <th>보조작업자</th>
+            <th>보조작업자1</th>
+            <th>보조작업자2</th>
+            <th>보조작업자3</th>
             <th>시작시간</th>
             <th>종료시간</th>
             <th>지시수량</th>
@@ -467,25 +509,39 @@
     function updateWorkerInputs(performance) {
       const worker_input = document.getElementById('worker_input');
       const assistant_worker_input = document.getElementById('assistant_worker_input');
+      const assistant_worker_input2 = document.getElementById( 'assistant_worker_input2' );
+      const assistant_worker_input3 = document.getElementById( 'assistant_worker_input3' );
+
       const worker_select = document.getElementById('workerSelect');
       const worker_select_sub = document.getElementById('workerSelectSub');
+      const worker_select_sub2 = document.getElementById( 'workerSelectSub2' );
+      const worker_select_sub3 = document.getElementById( 'workerSelectSub3' );
+
 
       if (!worker_input || !assistant_worker_input) return;
 
-      if (!performance) {
-        worker_input.value = '';
-        assistant_worker_input.value = '';
+      if ( !performance ) {
+          worker_input.value = '';
+          assistant_worker_input.value = '';
+          assistant_worker_input2.value = '';
+          assistant_worker_input3.value = '';
 
-        if (worker_select) worker_select.value = '';
-        if (worker_select_sub) worker_select_sub.value = '';
+          if ( worker_select ) worker_select.value = '';
+          if ( worker_select_sub ) worker_select_sub.value = '';
+          if ( worker_select_sub2 ) worker_select_sub2.value = '';
+          if ( worker_select_sub3 ) worker_select_sub3.value = '';
 
-        worker_input.disabled = false;
-        assistant_worker_input.disabled = false;
+          worker_input.disabled = false;
+          assistant_worker_input.disabled = false;
+          assistant_worker_input2.disabled = false;
+          assistant_worker_input3.disabled = false;
 
-        worker_input.classList.remove('bg-light');
-        assistant_worker_input.classList.remove('bg-light');
+          worker_input.classList.remove( 'bg-light' );
+          assistant_worker_input.classList.remove( 'bg-light' );
+          assistant_worker_input2.classList.remove( 'bg-light' );
+          assistant_worker_input3.classList.remove( 'bg-light' );
 
-        return;
+          return;
       }
 
       const is_working =
@@ -493,26 +549,25 @@
         performance.state_code === PERFORMANCE_STATE.작업_시작_외주반출 ||
         performance.state_code === PERFORMANCE_STATE.작업_일시정지;
 
-      worker_input.value = performance.worker_user_name || '';
-      assistant_worker_input.value = performance.sub_worker_user_name || '';
+        worker_input.value = performance.worker_user_name || '';
+        assistant_worker_input.value = performance.sub_worker_user_name || '';
+        assistant_worker_input2.value = performance.sub_worker_user_name2 || '';
+        assistant_worker_input3.value = performance.sub_worker_user_name3 || '';
 
-      if (worker_select) {
-      worker_select.value = performance.worker_user_id || '';
-      }
+        if ( worker_select ) worker_select.value = performance.worker_user_id || '';
+        if ( worker_select_sub ) worker_select_sub.value = performance.sub_worker_user_id || '';
+        if ( worker_select_sub2 ) worker_select_sub2.value = performance.sub_worker_user_id2 || '';
+        if ( worker_select_sub3 ) worker_select_sub3.value = performance.sub_worker_user_id3 || '';
 
-      if (worker_select_sub) {
-          worker_select_sub.value = performance.sub_worker_user_id || '';
-      }
-      
-      if (worker_select_sub && performance.sub_worker_user_id) {
-        worker_select_sub.value = performance.sub_worker_user_id;
-      }
+        worker_input.disabled = is_working;
+        assistant_worker_input.disabled = is_working;
+        assistant_worker_input2.disabled = is_working;
+        assistant_worker_input3.disabled = is_working;
 
-      worker_input.disabled = is_working;
-      assistant_worker_input.disabled = is_working;
-
-      worker_input.classList.toggle('bg-light', is_working);
-      assistant_worker_input.classList.toggle('bg-light', is_working);
+        worker_input.classList.toggle( 'bg-light', is_working );
+        assistant_worker_input.classList.toggle( 'bg-light', is_working );
+        assistant_worker_input2.classList.toggle( 'bg-light', is_working );
+        assistant_worker_input3.classList.toggle( 'bg-light', is_working );
     }
 
     // 현재 조회된 실적 데이터 저장
@@ -523,7 +578,7 @@
       const tbody = document.getElementById('performanceTableBody');
 
       if (!performances || performances.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="16" class="text-center text-muted">데이터가 없습니다.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="18" class="text-center text-muted">데이터가 없습니다.</td></tr>';
         currentPerformance = null;
         updateButtonState(null);
         updateWorkerInputs(null);
@@ -549,6 +604,8 @@
           <td>${getStatusBadge(p.state_code)}</td>
           <td>${p.worker_user_name}</td>
           <td>${p.sub_worker_user_name}</td>
+          <td>${p.sub_worker_user_name2 || '-'}</td>
+          <td>${p.sub_worker_user_name3 || '-'}</td>
           <td>${formatDateTime(p.start_dt)}</td>
           <td>${formatDateTime(p.end_dt)}</td>
           <td>${p.order_qty}</td>
@@ -711,6 +768,8 @@
       $("#ngModal").data("currentDefectQty", currentPerformance.defect_qty);
       $("#ngModal").data( "workerUserId", currentPerformance.worker_user_id || null );
       $("#ngModal").data( "subWorkerUserId", currentPerformance.sub_worker_user_id || null );
+      $("#ngModal").data( "subWorkerUserId2", currentPerformance.sub_worker_user_id2 || null );
+      $("#ngModal").data( "subWorkerUserId3", currentPerformance.sub_worker_user_id3 || null );
       $("#ngModal").modal("show");
     });
 
@@ -899,6 +958,8 @@
       
       const worker_user_id = $("#ngModal").data("workerUserId") || null;
       const sub_worker_user_id = $("#ngModal").data("subWorkerUserId") || null;
+      const sub_worker_user_id2 = $("#ngModal").data( "subWorkerUserId2" ) || null;
+      const sub_worker_user_id3 = $("#ngModal").data( "subWorkerUserId3" ) || null;
 
       try {
         const res = await fetch('/performance/defect', {
@@ -912,7 +973,9 @@
             defect_qty: qty,
             defect_type_code: defectTypeCode,
             worker_user_id: worker_user_id,
-            sub_worker_user_id: sub_worker_user_id
+            sub_worker_user_id: sub_worker_user_id,
+            sub_worker_user_id2: sub_worker_user_id2,
+            sub_worker_user_id3: sub_worker_user_id3
           })
         });
         const json = await res.json();
@@ -943,6 +1006,8 @@
         const routing_seq = currentPerformance.routing_seq;
         const worker_user_id = $( '#workerSelect' ).val();
         const sub_worker_user_id = $( '#workerSelectSub' ).val();
+        const sub_worker_user_id2 = $( '#workerSelectSub2' ).val();
+        const sub_worker_user_id3 = $( '#workerSelectSub3' ).val();
         const input_qty = Number( document.getElementById( 'startQty' ).value );
         const remain_qty = Number( $( '#startQtyModal' ).data( 'remainQty' ) || 0 );
 
@@ -974,6 +1039,8 @@
                     routing_seq: routing_seq,
                     worker_user_id: worker_user_id,
                     sub_worker_user_id: sub_worker_user_id || null,
+                    sub_worker_user_id2: sub_worker_user_id2 || null,
+                    sub_worker_user_id3: sub_worker_user_id3 || null,
                     input_qty: input_qty
                 } )
             } );

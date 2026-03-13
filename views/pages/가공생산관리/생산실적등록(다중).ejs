@@ -176,7 +176,9 @@
           <th>표준공수(분)</th>
           <th>상태</th>
           <th>작업자</th>
-          <th>보조작업자</th>
+          <th>보조작업자1</th>
+          <th>보조작업자2</th>
+          <th>보조작업자3</th>
           <th>시작시간</th>
           <th>종료시간</th>
           <th>요청수량</th>
@@ -282,6 +284,8 @@
                 `${getPerfBadge(p.state_code)}`,
                 `${p.worker_user_name}`,
                 `${p.sub_worker_user_name}`,
+                `${p.sub_worker_user_name2 || "-"}`,
+                `${p.sub_worker_user_name3 || "-"}`,
                 `${formatDateTime(p.start_dt)}`,
                 `${formatDateTime(p.end_dt)}`,
                 `${p.qty}`
@@ -312,6 +316,8 @@
                   <td>${getPerfBadge(p.state_code)}</td>
                   <td>${p.worker_user_name}</td>
                   <td>${p.sub_worker_user_name}</td>
+                  <td>${p.sub_worker_user_name2 || "-"}</td>
+                  <td>${p.sub_worker_user_name3 || "-"}</td>
                   <td>${formatDateTime(p.start_dt)}</td>
                   <td>${formatDateTime(p.end_dt)}</td>
                   <td>${p.qty}</td>

@@ -141,34 +141,44 @@
         </tr>
       </thead>
       <tbody>
-        <% if ((items || []).length === 0) { %>
-        <tr>
-          <td colspan="7" class="text-center text-muted py-4">조회된 데이터가 없습니다.</td>
-        </tr>
+        <% if ( ( items || [] ).length === 0 ) { %>
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">조회된 데이터가 없습니다.</td>
+          </tr>
         <% } else { %>
-        <% (items || []).forEach((item, idx) => { 
-              const getRateClass = (rate) => {
-                if (rate >= 80) return 'rate-over';
-                if (rate >= 50) return 'rate-warning';
-                return 'rate-normal';
+          <% ( items || [] ).forEach( ( item ) => {
+              const getRateClass = ( rate ) => {
+                if ( rate >= 80 ) return "rate-over";
+                if ( rate >= 50 ) return "rate-warning";
+                return "rate-normal";
               };
-              const getBadge = (rate) => {
-                if (rate >= 80) return { class: 'badge-bottleneck', text: '병목' };
-                if (rate >= 50) return { class: 'badge-risk', text: '주의' };
-                return { class: 'badge-ok', text: '정상' };
+
+              const getBadge = ( rate ) => {
+                if ( rate >= 80 ) return { class: "badge-bottleneck", text: "병목" };
+                if ( rate >= 50 ) return { class: "badge-risk", text: "주의" };
+                return { class: "badge-ok", text: "정상" };
               };
-              const badge = getBadge(item.load_rate);
-            %>
-        <tr>
-          <td><input type="checkbox" class="row-check"></td>
-          <td><%= item.facility_code %></td>
-          <td><%= item.facility_name || '-' %></td>
-          <td><%= Number(item.total_capacity_hours || 0).toFixed(1) %></td>
-          <td><%= Number(item.total_labor_hours || 0).toFixed(1) %></td>
-          <td><span class="<%= getRateClass(item.load_rate) %>"><%= item.load_rate %>%</span></td>
-          <td><span class="badge <%= badge.class %> text-white"><%= badge.text %></span></td>
-        </tr>
-        <% }); %>
+
+              const badge = getBadge( item.load_rate );
+          %>
+            <tr>
+              <td><input type="checkbox" class="row-check"></td>
+              <td><%= item.facility_code %></td>
+              <td><%= item.facility_name || "-" %></td>
+              <td><%= Number(item.total_labor_hours || 0).toFixed(1) %></td>
+              <td><%= Number(item.total_capacity_hours || 0).toFixed(1) %></td>
+              <td>
+                <span class="<%= getRateClass( item.load_rate ) %>">
+                  <%= item.load_rate %>%
+                </span>
+              </td>
+              <td>
+                <span class="badge <%= badge.class %> text-white">
+                  <%= badge.text %>
+                </span>
+              </td>
+            </tr>
+          <% } ); %>
         <% } %>
       </tbody>
     </table>

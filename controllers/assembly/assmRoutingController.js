@@ -13,6 +13,7 @@ export const getAllAssmRoutings = async (req, res) => {
   let process_list = [];
   let tool_list = [];
   let user_list = [];
+  let product_all = [];
   let process_obj = {};
   let tool_obj = {};
   let rev_list = [];
@@ -21,6 +22,15 @@ export const getAllAssmRoutings = async (req, res) => {
 
   // 사용자 목록 조회
   user_list = (await db_query(`SELECT user_id, user_name FROM ${TABLE.TB_USER_INFO}`))[0];
+
+  // 조립 제품 전체 목록 조회 (autocomplete용)
+  product_all = (
+    await db_query(
+      `SELECT product_code, product_name
+      FROM ${TABLE.TB_ASSM_PRODUCT}
+      ORDER BY product_code ASC`
+    )
+  )[0];
 
   if (product_code && product_code.trim() !== "") {
     const productResult = await db_query(
@@ -74,6 +84,7 @@ export const getAllAssmRoutings = async (req, res) => {
         rev_routing_obj[rev] = rows.map((row) => ({
           ...row,
           remark: row.remark || "",
+          header_remark: row.header_remark || "",
           process_name: process_obj[row.process_code]?.process_name || "",
           tool_number: tool_obj[row.tool_code]?.tool_number || "",
           tool_property: tool_obj[row.tool_code]?.property || "",
@@ -102,6 +113,7 @@ export const getAllAssmRoutings = async (req, res) => {
     process_list: process_list,
     tool_list: tool_list,
     user_list: user_list,
+    product_all: product_all,
     rev_list: rev_list,
     rev_routing_obj: rev_routing_obj,
     current_routing_rev: current_routing_rev,
@@ -135,6 +147,7 @@ export const saveAssmRoutingRows = async (req, res) => {
     kit,
     customer_po,
     po_item,
+    header_remark,
     rev,
   } = req.body;
 
@@ -190,8 +203,8 @@ export const saveAssmRoutingRows = async (req, res) => {
       await connection.query(
         `INSERT INTO ${TABLE.TB_ASSM_PRODUCT_ROUTING} 
           (product_code, routing_seq, rev, rev_used, process_code, tool_code, labor, work_type, app_by_user_id, qa_app_by_user_id, ordery_type, tv, eff, bin, kit, 
-          customer_po, po_item, ic, wc, created_user_id, insp, shop, remark)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          customer_po, po_item, ic, wc, created_user_id, insp, shop, remark, header_remark)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           product_code,
           item.routing_seq,
@@ -215,7 +228,8 @@ export const saveAssmRoutingRows = async (req, res) => {
           req?.user?.id ?? "system",
           item.insp || null,
           item.shop || null,
-          item.remark || null
+          item.remark || null,
+          header_remark || null
         ]
       );
     }

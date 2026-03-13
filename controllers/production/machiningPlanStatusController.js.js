@@ -581,7 +581,9 @@ export const renderProcessSalesStatPage = async (req, res) => {
 
 /**
  * 설비 부하율 조회 페이지
- * - 각 설비별 총 지시수량, 1일 처리능력, 금일/금주/금월 표준공수 및 부하율 계산
+ * - 가용공수(H): tb_facility_daily_capacity.work_hours 합계
+ * - 합산표준공수(H): 선택 기간 내 대상 수주의 tb_product_routing.labor 합계 / 60
+ * - 부하율 = ( 합산표준공수 / 가용공수 ) * 100
  */
 export const renderFacilityLoadRatePage = async (req, res) => {
   const { facility_code, date_from, date_to } = req.query;
@@ -612,7 +614,7 @@ export const renderFacilityLoadRatePage = async (req, res) => {
      - 가용공수: tb_product_routing.labor 합계 (작업_대기, 작업_시작, 작업_일시정지 상태)
      - 부하율 = (가용공수 / 합산표준공수) * 100
     ------------------------------------------------------ */
-  const params = [dateFromValue, dateToValue];
+  const params = [dateFromValue, dateToValue,dateFromValue,dateToValue];
   let facilityFilter = "";
   if (facility_code) {
     facilityFilter = " AND f.facility_code = ?";
@@ -645,8 +647,9 @@ export const renderFacilityLoadRatePage = async (req, res) => {
       FROM ${TABLE.TB_PRODUCT_ROUTING} AS ptr
       INNER JOIN ${TABLE.TB_ORDER} AS o
         ON ptr.product_code = o.product_code
-      WHERE o.order_state_code >= ${STATE.일반수주_등록} AND o.order_state_code < ${STATE.생산_공정완료}
+      WHERE o.order_state_code >= ${STATE.생산_지시등록} AND o.order_state_code < ${STATE.생산_공정완료}
         AND ptr.rev_used = 1
+        AND DATE(o.instruction_dt) BETWEEN ? AND ?
       GROUP BY ptr.facility_code
     ) AS labor ON f.facility_code = labor.facility_code
     
@@ -664,7 +667,7 @@ export const renderFacilityLoadRatePage = async (req, res) => {
     const totalLabor = row.total_labor_hours || 0;
 
     // 부하율 계산: 합산표준공수가 0이면 부하율 0
-    const loadRate = totalCapacity > 0 ? Math.round((totalLabor / totalCapacity) * 100) : 100;
+    const loadRate = totalCapacity > 0 ? Math.round((totalLabor / totalCapacity) * 100) : 0;
 
     return {
       ...row,

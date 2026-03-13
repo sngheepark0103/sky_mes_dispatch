@@ -297,6 +297,7 @@
             <div style="text-align:center;">
                 <!-- 바코드 SVG -->
                 <svg id="barcode-<%= item.id %>"></svg>
+                <div>( <%= item.order.remark || '' %> )</div>
             </div>
             <div class="top-info">
                 <div>Print Date : <%= cur_date %> </div>
@@ -390,7 +391,7 @@
                     </tr>
                     <tr>
                         <th class="col-header">Remark</th>
-                        <td colspan="10"></td>
+                        <td colspan="10"><%= item.routings.length > 0 ? ( item.routings[0].header_remark || '' ) : '' %></td>
                     </tr>
                 </table>
 
@@ -589,7 +590,7 @@
                                                 </tr>
                                                 <tr>
                                                     <td class="text-center bold" colspan="2"><%= item.product.project_name %></td>
-                                                    <td class="text-center bold" colspan="2"><%= item.order.id %></td>
+                                                    <td class="text-center bold" colspan="2"><%= item.order.id %><div>( <%= item.order.remark || '' %> )</div></td>
                                                     <td class="text-center bold" colspan="2"><%= item.order.product_code %></td>
                                                     <td class="text-center bold" colspan="2"><%= item.order.qty %></td>
                                                 </tr>

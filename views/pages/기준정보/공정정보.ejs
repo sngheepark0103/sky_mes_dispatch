@@ -49,6 +49,16 @@
                     placeholder="예: 절단"
                 >
             </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold mb-1">문서코드</label>
+                <input
+                    type="text"
+                    name="document_code"
+                    value="<%= filters?.document_code || '' %>"
+                    class="form-control form-control-sm"
+                    placeholder="예: DWG-001"
+                >
+            </div>
             <div class="col-md-1 text-end">
                 <button type="submit" class="btn btn-primary btn-sm px-4">
                     <i class="bi bi-search me-1"></i> 조회
@@ -72,6 +82,7 @@
                         <th>공정코드</th>
                         <th>공정명</th>
                         <th>리드타임</th>
+                        <th>문서코드</th>
                         <th class="col_description">세부내용</th>
                         <th>등록일</th>
                     </tr>
@@ -85,13 +96,14 @@
                                 <td><%= p.process_code %></td>
                                 <td><%= p.process_name %></td>
                                 <td><%= p.daily_capacity || 0 %></td>
+                                <td><%= p.document_code_display || '-' %></td>
                                 <td class="col_description"><%= p.description || '' %></td>
                                 <td><%= p.created_at || '' %></td>
                             </tr>
                         <% } ) %>
                     <% } else { %>
                         <tr>
-                            <td colspan="7" class="text-center text-muted">등록된 공정이 없습니다.</td>
+                            <td colspan="8" class="text-center text-muted">등록된 공정이 없습니다.</td>
                         </tr>
                     <% } %>
                 </tbody>
