@@ -123,23 +123,6 @@
     let selected_work_date = null;
     let facility_dt = null;
 
-    function renderHourOptions() {
-        const start_sel = document.getElementById( "topStartHour" );
-        const end_sel = document.getElementById( "topEndHour" );
-
-        for ( let h = 0; h <= 24; h++ ) {
-            const opt_1 = document.createElement( "option" );
-            opt_1.value = h;
-            opt_1.textContent = `${h}시`;
-            start_sel.appendChild( opt_1 );
-
-            const opt_2 = document.createElement( "option" );
-            opt_2.value = h;
-            opt_2.textContent = `${h}시`;
-            end_sel.appendChild( opt_2 );
-        }
-    }
-
     function initFacilityDataTable() {
         if ( facility_dt ) return;
 
