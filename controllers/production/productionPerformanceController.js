@@ -89,13 +89,17 @@ export const searchByOrderId = async (req, res) => {
               f.facility_name,
               r.labor,
               u1.user_name AS worker_user_name,
-              u2.user_name AS sub_worker_user_name
+              u2.user_name AS sub_worker_user_name,
+              u3.user_name AS sub_worker_user_name2,
+              u4.user_name AS sub_worker_user_name3
        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
        LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
        LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON pp.order_id = ? AND r.product_code = ? AND r.routing_seq = pp.routing_seq AND r.rev_used = 1
        LEFT JOIN ${TABLE.TB_FACILITY} f ON r.facility_code = f.facility_code
        LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON pp.worker_user_id = u1.user_id
        LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON pp.sub_worker_user_id = u2.user_id
+       LEFT JOIN ${TABLE.TB_USER_INFO} u3 ON pp.sub_worker_user_id2 = u3.user_id
+       LEFT JOIN ${TABLE.TB_USER_INFO} u4 ON pp.sub_worker_user_id3 = u4.user_id
        WHERE pp.order_id = ?
        ORDER BY pp.routing_seq ASC`,
       [finalOrderId, order.product_code, finalOrderId]
@@ -123,8 +127,12 @@ export const searchByOrderId = async (req, res) => {
         performance_id: p.id || null,
         worker_user_name: p.worker_user_name || "",
         sub_worker_user_name: p.sub_worker_user_name || "",
+        sub_worker_user_name2: p.sub_worker_user_name2 || "",
+        sub_worker_user_name3: p.sub_worker_user_name3 || "",
         worker_user_id: p.worker_user_id || "",
         sub_worker_user_id: p.sub_worker_user_id || "",
+        sub_worker_user_id2: p.sub_worker_user_id2 || "",
+        sub_worker_user_id3: p.sub_worker_user_id3 || "",
       };
     });
 
@@ -187,13 +195,17 @@ export const searchByOrderIdAndRoutingSeq = async (req, res) => {
               f.facility_name,
               r.labor,
               u1.user_name AS worker_user_name,
-              u2.user_name AS sub_worker_user_name
+              u2.user_name AS sub_worker_user_name,
+              u3.user_name AS sub_worker_user_name2,
+              u4.user_name AS sub_worker_user_name3
        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
        LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
        LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON pp.order_id = ? AND r.product_code = ? AND r.routing_seq = pp.routing_seq AND r.rev_used = 1
        LEFT JOIN ${TABLE.TB_FACILITY} f ON r.facility_code = f.facility_code
        LEFT JOIN ${TABLE.TB_USER_INFO} u1 ON pp.worker_user_id = u1.user_id
        LEFT JOIN ${TABLE.TB_USER_INFO} u2 ON pp.sub_worker_user_id = u2.user_id
+       LEFT JOIN ${TABLE.TB_USER_INFO} u3 ON pp.sub_worker_user_id2 = u3.user_id
+       LEFT JOIN ${TABLE.TB_USER_INFO} u4 ON pp.sub_worker_user_id3 = u4.user_id
        WHERE pp.order_id = ? AND pp.routing_seq = ?
        LIMIT 1`,
       [finalOrderId, order.product_code, finalOrderId, finalRoutingSeq]
@@ -224,8 +236,12 @@ export const searchByOrderIdAndRoutingSeq = async (req, res) => {
       performance_id: p.id || null,
       worker_user_name: p.worker_user_name || "",
       sub_worker_user_name: p.sub_worker_user_name || "",
+      sub_worker_user_name2: p.sub_worker_user_name2 || "",
+      sub_worker_user_name3: p.sub_worker_user_name3 || "",
       worker_user_id: p.worker_user_id || "",
       sub_worker_user_id: p.sub_worker_user_id || "",
+      sub_worker_user_id2: p.sub_worker_user_id2 || "",
+      sub_worker_user_id3: p.sub_worker_user_id3 || "",
     };
 
     return res.json({
@@ -405,7 +421,7 @@ export const startWork = async (req, res) => {
   const conn = await pool.getConnection();
 
   try {
-    const { order_id, routing_seq, worker_user_id, sub_worker_user_id, input_qty } = req.body;
+    const { order_id, routing_seq, worker_user_id, sub_worker_user_id, sub_worker_user_id2, sub_worker_user_id3, input_qty } = req.body;
 
     if (!order_id || !routing_seq) {
       conn.release();
@@ -489,6 +505,8 @@ export const startWork = async (req, res) => {
            start_qty = start_qty + ?,
            worker_user_id = ?,
            sub_worker_user_id = ?,
+           sub_worker_user_id2 = ?,
+           sub_worker_user_id3 = ?,
            updated_at = NOW(),
            updated_user_id = ?
        WHERE order_id = ? AND routing_seq = ?`,
@@ -497,6 +515,8 @@ export const startWork = async (req, res) => {
         inputQtyNum,
         worker_user_id,
         sub_worker_user_id || null,
+        sub_worker_user_id2 || null,
+        sub_worker_user_id3 || null,
         req?.session?.user?.id ?? "system",
         order_id,
         routing_seq,

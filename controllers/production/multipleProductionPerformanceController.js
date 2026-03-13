@@ -226,11 +226,15 @@ export const startMultipleWork = async (req, res) => {
       }
       // 그 외의 상태는 작업_강제완료로 변경
       await conn.query(
-        `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
-         SET state_code = ?, start_dt = IFNULL(start_dt, NOW()), end_dt = NOW(), updated_at = NOW(),
-             worker_user_id = IFNULL(worker_user_id, 'system'), sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'), updated_user_id = ?
-         WHERE order_id = ? AND routing_seq = ?`,
-        [PERFORMANCE_STATE.작업_강제완료, req?.user?.id ?? "system", orderIdStr, prev.routing_seq]
+          `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
+          SET state_code = ?, start_dt = IFNULL(start_dt, NOW()), end_dt = NOW(), updated_at = NOW(),
+              worker_user_id = IFNULL(worker_user_id, 'system'),
+              sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'),
+              sub_worker_user_id2 = IFNULL(sub_worker_user_id2, 'system'),
+              sub_worker_user_id3 = IFNULL(sub_worker_user_id3, 'system'),
+              updated_user_id = ?
+          WHERE order_id = ? AND routing_seq = ?`,
+          [PERFORMANCE_STATE.작업_강제완료, req?.user?.id ?? "system", orderIdStr, prev.routing_seq]
       );
     }
 
@@ -417,6 +421,8 @@ export const endMultipleWork = async (req, res) => {
               good_qty = GREATEST( qty - defect_qty, 0 ),
               worker_user_id = IFNULL(worker_user_id, 'system'),
               sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'),
+              sub_worker_user_id2 = IFNULL(sub_worker_user_id2, 'system'),
+              sub_worker_user_id3 = IFNULL(sub_worker_user_id3, 'system'),
               updated_at = NOW(),
               updated_user_id = ?
           WHERE order_id = ? AND routing_seq = ?`,
@@ -451,6 +457,8 @@ export const endMultipleWork = async (req, res) => {
             good_qty = GREATEST( qty - defect_qty, 0 ),
             worker_user_id = IFNULL(worker_user_id, 'system'),
             sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'),
+            sub_worker_user_id2 = IFNULL(sub_worker_user_id2, 'system'),
+            sub_worker_user_id3 = IFNULL(sub_worker_user_id3, 'system'),
             updated_at = NOW(),
             updated_user_id = ?
         WHERE order_id = ? AND routing_seq = ?`,
@@ -633,6 +641,8 @@ export const rollbackWork = async (req, res) => {
                 defect_qty = 0,
                 worker_user_id = NULL,
                 sub_worker_user_id = NULL,
+                sub_worker_user_id2 = NULL,
+                sub_worker_user_id3 = NULL,
                 updated_at = NOW(),
                 updated_user_id = ?
             WHERE order_id = ? AND routing_seq = ?`,
@@ -664,6 +674,8 @@ export const rollbackWork = async (req, res) => {
               defect_qty = 0,
               worker_user_id = NULL,
               sub_worker_user_id = NULL,
+              sub_worker_user_id2 = NULL,
+              sub_worker_user_id3 = NULL,
               updated_at = NOW(),
               updated_user_id = ?
           WHERE order_id = ? AND routing_seq = ?`,
