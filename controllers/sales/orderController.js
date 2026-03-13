@@ -670,8 +670,6 @@ export const uploadOrdersExcel = async (req, res) => {
 
     let insertedCount = 0;
     for (const p of validItems) {
-      // price = 단가(cost)
-      const calculatedPrice = p.cost;
 
       // 날짜 타입 변환
       const issueDt =
@@ -697,7 +695,7 @@ export const uploadOrdersExcel = async (req, res) => {
           p.product_code,
           p.customer_code,
           p.qty,
-          calculatedPrice, // price = cost * qty
+          p.cost,
           p.issue_user_id,
           toMysqlDate(issueDt),
           toMysqlDate(closingDt),
