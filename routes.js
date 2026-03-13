@@ -862,12 +862,14 @@ import {
 "./controllers/kpi/outsourceReportController.js"
 router.get("/outsource-summary", renderOutsourceSummaryPage)
 
+/* KPI 설비가동률 */
+import { 
+  renderFacilityKpiPage,
+  getFacilityKpiData
+} from "./controllers/kpi/facilityKpiController.js";
+router.get("/oee-utilization", renderFacilityKpiPage);
+router.post("/kpi/facility/utilization", getFacilityKpiData);
 
-/* KPI */
-
-router.get("/oee-utilization", (req, res) => {
-  res.render("pages/KPI/설비가동률");
-});
 
 router.get("/production-lead-time", (req, res) => {
   res.render("pages/KPI/제조리드타임");
