@@ -4,13 +4,40 @@ import { logError } from "../../utils/errorLogger.js";
 
 /** 📋 목록 조회 + 검색 */
 export const getAllProducts = async (req, res) => {
-  const { product_code, product_name, project_name, warehouse_name } = req.query;
+  const { product_code, product_name, project_name, document_code, warehouse_name } = req.query;
 
-  let query = `SELECT t1.*, t2.routing_seq, c.customer_name AS vendor_name
+  let query = `
+        SELECT
+            t1.*,
+            c.customer_name AS vendor_name,
+            doc_summary.first_document_code,
+            doc_summary.document_count,
+            CASE
+                WHEN COALESCE( doc_summary.document_count, 0 ) = 0 THEN ''
+                WHEN doc_summary.document_count = 1 THEN doc_summary.first_document_code
+                ELSE CONCAT(
+                    doc_summary.first_document_code,
+                    ' 외 ',
+                    doc_summary.document_count - 1,
+                    '건'
+                )
+            END AS document_code_display
         FROM ${TABLE.TB_PRODUCT} AS t1
-            LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS t2 ON t1.product_code = t2.product_code AND t2.rev_used = 1
-            LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS c ON t1.customer_code = c.customer_code
-        WHERE 1=1`;
+        LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS c
+            ON t1.customer_code = c.customer_code
+        LEFT JOIN (
+            SELECT
+                pd.product_code,
+                MIN( d.drawing_code ) AS first_document_code,
+                COUNT( DISTINCT d.id ) AS document_count
+            FROM ${TABLE.TB_PRODUCT_DRAWING} AS pd
+            INNER JOIN ${TABLE.TB_DRAWINGS} AS d
+                ON pd.drawing_id = d.id
+            GROUP BY pd.product_code
+        ) AS doc_summary
+            ON t1.product_code = doc_summary.product_code
+        WHERE 1 = 1
+    `;
   const params = [];
 
   if (product_code?.trim()) {
@@ -24,6 +51,19 @@ export const getAllProducts = async (req, res) => {
   if (project_name?.trim()) {
     query += " AND t1.project_name LIKE ?";
     params.push(`%${project_name.trim()}%`);
+  }
+  if ( document_code?.trim() ) {
+        query += `
+            AND EXISTS (
+                SELECT 1
+                FROM ${TABLE.TB_PRODUCT_DRAWING} AS pd_filter
+                INNER JOIN ${TABLE.TB_DRAWINGS} AS d_filter
+                    ON pd_filter.drawing_id = d_filter.id
+                WHERE pd_filter.product_code = t1.product_code
+                  AND d_filter.drawing_code LIKE ?
+            )
+        `;
+        params.push( `%${document_code.trim()}%` );
   }
 
   query += ` GROUP BY t1.id `;
