@@ -390,7 +390,7 @@
                     </tr>
                     <tr>
                         <th class="col-header">Remark</th>
-                        <td colspan="10"></td>
+                        <td colspan="10"><%= item.routings.length > 0 ? ( item.routings[0].header_remark || '' ) : '' %></td>
                     </tr>
                 </table>
 

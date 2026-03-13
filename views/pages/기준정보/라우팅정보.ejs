@@ -165,12 +165,24 @@
     </div>
 
     <div class="row g-3 mb-3">
-      <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">PO Item</label>
-        <input type="text" id="poItem" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].po_item || '') : '' %>" />
-      </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold mb-1">PO Item</label>
+            <input
+                type="text"
+                id="poItem"
+                class="form-control form-control-sm"
+                value="<%= routing_list.length > 0 ? ( routing_list[0].po_item || '' ) : '' %>" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold mb-1">비고</label>
+            <input
+                type="text"
+                id="headerRemark"
+                class="form-control form-control-sm"
+                value="<%= routing_list.length > 0 ? ( routing_list[0].header_remark || '' ) : '' %>" />
+        </div>
     </div>
-
+    
     <table class="table table-bordered table-hover align-middle">
       <thead class="table-light">
         <tr>
@@ -438,6 +450,7 @@
       const kit = document.getElementById("kit");
       const customerPo = document.getElementById("customerPo");
       const poItem = document.getElementById("poItem");
+      const headerRemark = document.getElementById( "headerRemark" );
 
       if (orderyType) orderyType.value = "";
       if (tv) tv.value = "";
@@ -446,6 +459,7 @@
       if (kit) kit.value = "";
       if (customerPo) customerPo.value = "";
       if (poItem) poItem.value = "";
+      if (headerRemark) headerRemark.value = "";
     }
 
     // 필드 값 설정 함수 (Rev 선택 시)
@@ -493,6 +507,7 @@
       const kit = document.getElementById("kit");
       const customerPo = document.getElementById("customerPo");
       const poItem = document.getElementById("poItem");
+      const headerRemark = document.getElementById( "headerRemark" );
 
       if (orderyType) orderyType.value = firstRow.ordery_type || "";
       if (tv) tv.value = firstRow.tv || "";
@@ -501,6 +516,7 @@
       if (kit) kit.value = firstRow.kit || "";
       if (customerPo) customerPo.value = firstRow.customer_po || "";
       if (poItem) poItem.value = firstRow.po_item || "";
+      if (headerRemark) headerRemark.value = firstRow.header_remark || "";
     }
 
     // Rev 선택 변경 시 라우팅 렌더링
@@ -1158,6 +1174,7 @@
         const kit = document.getElementById("kit")?.value || null;
         const customer_po = document.getElementById("customerPo")?.value || null;
         const po_item = document.getElementById("poItem")?.value || null;
+        const header_remark = document.getElementById( "headerRemark" )?.value || null;
 
         try {
           const selected_rev = document.getElementById("revSelect")?.value || "__NEW__";
@@ -1179,6 +1196,7 @@
               kit,
               customer_po,
               po_item,
+              header_remark,
               rev: selected_rev
             })
           });
