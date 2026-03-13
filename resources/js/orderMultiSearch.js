@@ -36,7 +36,7 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
     const raw = input.value || "";
 
     // 🔒 최종 규칙 적용
-    const matches = raw.match(/E\d{8}|\d{9}[A-D]?/g) || [];
+    const matches = raw.match(/E\d{8}[A-D]?|\d{9}[A-D]?/g) || [];
 
     const uniqueList = [...new Set(matches)];
 

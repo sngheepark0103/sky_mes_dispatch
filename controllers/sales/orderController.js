@@ -24,7 +24,7 @@ const normalizeOrderId = (id) => {
 };
 
 const isValidManualOrderId = (id) => {
-  return /^[A-Z0-9]{9}$/.test(normalizeOrderId(id));
+  return /^[A-Z0-9]{9}[A-D]?$/.test(normalizeOrderId(id));
 };
 
 /* ---------------------------------------------------------
@@ -531,9 +531,30 @@ export const uploadOrdersExcel = async (req, res) => {
       }
 
       if (typeof v === "string") {
-        // Wed Jan 28 2026 ... 같은 문자열 차단
-        if (v.length > 10) return v.slice(0, 10);
-        return v;
+
+        const clean = v.trim();
+
+        // YYYY-MM-DD 그대로
+        if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+          return clean;
+        }
+
+        // MM-DD-YY 형식 처리 (3-13-26)
+        const parts = clean.split("-");
+
+        if (parts.length === 3) {
+
+          let mm = parts[0].padStart(2,"0");
+          let dd = parts[1].padStart(2,"0");
+          let yy = parts[2];
+
+          if (yy.length === 2) {
+            yy = Number(yy) < 50 ? `20${yy}` : `19${yy}`;
+          }
+
+          return `${yy}-${mm}-${dd}`;
+        }
+
       }
 
       return null;
