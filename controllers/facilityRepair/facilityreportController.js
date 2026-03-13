@@ -20,7 +20,11 @@ export const renderFacilityreportPage = async (req, res) => {
         a.process_code, -- 공정코드
         c.process_name, -- 공정명
         b.product_code, -- 파트 넘버
-        b.qty, -- 지시수량
+        b.qty AS order_qty, -- 지시수량
+        a.qty AS process_qty,
+        a.start_qty,
+        a.good_qty,
+        a.defect_qty,
         d.facility_code, -- 설비코드
         e.facility_name, -- 설비명
         f.pause_id, -- 일시정지 번호
@@ -97,53 +101,55 @@ export const getFacilityDetail = async (req, res) => {
 
     const [rows] = await db_query(
       `
-      SELECT
-        a.state_code,
-        a.order_id,
-        a.routing_seq,
-        a.process_code,
-        c.process_name,
-        a.start_dt,
-        a.end_dt,
-        b.product_code,
-        a.qty        AS o_qty,
-        a.defect_qty AS x_qty,
-        b.qty        AS order_qty,
-        d.labor,
-        f.pause_id,
-        f.pause_reason,
-        f.created_at AS pause_dt,
-        f.pause_end_dt,
-        d.facility_code
-      FROM tb_order_production_performance a
-      INNER JOIN tb_order b
-        ON a.order_id = b.id
-      INNER JOIN tb_process c
-        ON a.process_code = c.process_code
-      INNER JOIN tb_product_routing d
-        ON b.product_code = d.product_code
-       AND a.process_code = d.process_code
-       AND d.rev_used = 1
-      LEFT JOIN (
-        SELECT ph1.*
-        FROM tb_pause_history ph1
-        INNER JOIN (
-          SELECT order_no, process_code, MAX(created_at) max_created_at
-          FROM tb_pause_history
-          GROUP BY order_no, process_code
-        ) ph2
-          ON ph1.order_no = ph2.order_no
-         AND ph1.process_code = ph2.process_code
-         AND ph1.created_at = ph2.max_created_at
-      ) f
-        ON a.order_id = f.order_no
-       AND a.process_code = f.process_code
-      WHERE a.order_id = ?
-      and d.facility_code = ?
-      ORDER BY a.routing_seq
-    `,
-      [order_id, facility_code]
-    );
+            SELECT
+                a.state_code,
+                a.order_id,
+                a.routing_seq,
+                a.process_code,
+                c.process_name,
+                a.start_dt,
+                a.end_dt,
+                b.product_code,
+                b.qty AS order_qty,
+                a.qty AS process_qty,
+                a.start_qty,
+                a.good_qty,
+                a.defect_qty,
+                d.labor,
+                f.pause_id,
+                f.pause_reason,
+                f.created_at AS pause_dt,
+                f.pause_end_dt,
+                d.facility_code
+            FROM tb_order_production_performance a
+            INNER JOIN tb_order b
+                ON a.order_id = b.id
+            INNER JOIN tb_process c
+                ON a.process_code = c.process_code
+            INNER JOIN tb_product_routing d
+                ON b.product_code = d.product_code
+               AND a.process_code = d.process_code
+               AND d.rev_used = 1
+            LEFT JOIN (
+                SELECT ph1.*
+                FROM tb_pause_history ph1
+                INNER JOIN (
+                    SELECT order_no, process_code, MAX(created_at) AS max_created_at
+                    FROM tb_pause_history
+                    GROUP BY order_no, process_code
+                ) ph2
+                    ON ph1.order_no = ph2.order_no
+                   AND ph1.process_code = ph2.process_code
+                   AND ph1.created_at = ph2.max_created_at
+            ) f
+                ON a.order_id = f.order_no
+               AND a.process_code = f.process_code
+            WHERE a.order_id = ?
+              and d.facility_code = ?
+            ORDER BY a.routing_seq
+            `,
+            [order_id, facility_code]
+        );
 
     res.json({ success: true, rows });
   } catch (err) {
