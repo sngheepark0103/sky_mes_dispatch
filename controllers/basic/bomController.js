@@ -7,7 +7,6 @@ export const getAllBoms = async (req, res) => {
   
   const { product_code } = req.query;
 
-  
   let product = null;
   let bom_list = null;
   let material_list = [];
@@ -32,18 +31,35 @@ export const getAllBoms = async (req, res) => {
 
     if (bom_list.length > 0) {
       var [rows] = await db_query(
-        `SELECT * FROM ${TABLE.TB_BOM_MATERIAL} WHERE product_code = ? order by bom_rev DESC, bom_seq ASC`,
-        [product_code]
+          `
+          SELECT
+              a.*,
+              b.material_name,
+              b.unit AS material_unit,
+              b.t,
+              b.w,
+              b.l
+          FROM ${TABLE.TB_BOM_MATERIAL} a
+          LEFT JOIN ${TABLE.TB_MATERIAL} b
+              ON a.material_code = b.material_code
+          WHERE a.product_code = ?
+          ORDER BY a.bom_rev DESC, a.bom_seq ASC
+          `,
+          [product_code]
       );
 
-      for (const row of rows) {
-        if (!rev_material_obj[row.bom_rev]) {
-          rev_material_obj[row.bom_rev] = [];
-        }
-        rev_material_obj[row.bom_rev].push({
-          ...row,
-          material_name: material_obj[row.material_code]?.material_name || "",
-        });
+      for ( const row of rows ) {
+          if ( !rev_material_obj[row.bom_rev] ) {
+              rev_material_obj[row.bom_rev] = [];
+          }
+
+          rev_material_obj[row.bom_rev].push( {
+              ...row,
+              material_name: row.material_name || "",
+              t: row.t || "",
+              w: row.w || "",
+              l: row.l || ""
+          } );
       }
     }
   }
@@ -138,6 +154,24 @@ export const saveBom = async (req, res) => {
               item.finish_condition || ""
           ]
       );
+      await connection.query(
+                `
+                UPDATE ${TABLE.TB_MATERIAL}
+                SET
+                    t = ?,
+                    w = ?,
+                    l = ?,
+                    updated_user_id = ?
+                WHERE material_code = ?
+                `,
+                [
+                    item.t || "",
+                    item.w || "",
+                    item.l || "",
+                    req?.user?.id ?? "system",
+                    item.material_code
+                ]
+          );
     }
 
     // product 테이블 rev 업데이트
