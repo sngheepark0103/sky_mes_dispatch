@@ -124,8 +124,8 @@ export const getAssmOrderList = async (req, res) => {
         whereConditions.push(`c.customer_name LIKE ?`);
         queryParams.push(`%${keyword}%`);
       } else if (filterType === "issue_user_name") {
-        whereConditions.push(`u.user_name LIKE ?`);
-        queryParams.push(`%${keyword}%`);
+          whereConditions.push(`planner_user.user_name LIKE ?`);
+          queryParams.push(`%${keyword}%`);
       }
     }
 
@@ -144,21 +144,33 @@ export const getAssmOrderList = async (req, res) => {
     const whereClause = whereConditions.join(" AND ");
 
     const [rows] = await db_query(
-      `
-      SELECT 
-        o.*,
-        p.product_name,
-        c.customer_name,
-        u.user_name AS issue_user_name
-      FROM ${TABLE.TB_ASSM_ORDER} o
-      LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p ON o.product_code = p.product_code
-      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
-      LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
-      WHERE ${whereClause}
-      ORDER BY o.created_at DESC
-    `,
-      queryParams
-    );
+            `
+            SELECT 
+                o.*,
+                p.product_name,
+                c.customer_name,
+                planner_user.user_name AS issue_user_name
+            FROM ${TABLE.TB_ASSM_ORDER} o
+            LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} p
+                ON o.product_code = p.product_code
+            LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c
+                ON o.customer_code = c.customer_code
+            LEFT JOIN (
+                SELECT
+                    product_code,
+                    MAX(created_user_id) AS planner_user_id
+                FROM ${TABLE.TB_ASSM_PRODUCT_ROUTING}
+                WHERE rev_used = 1
+                GROUP BY product_code
+            ) current_routing
+                ON o.product_code = current_routing.product_code
+            LEFT JOIN ${TABLE.TB_USER_INFO} planner_user
+                ON current_routing.planner_user_id = planner_user.user_id
+            WHERE ${whereClause}
+            ORDER BY o.created_at DESC
+            `,
+            queryParams
+        );
 
     res.json({ success: true, data: rows });
   } catch (err) {
@@ -284,7 +296,7 @@ export const insertAssmOrder = async (req, res) => {
         issue_dt,
         closing_dt,
         remark || "",
-        req?.user?.id ?? "system",
+        req.session?.user?.id ?? "system",
       ]
     );
 
@@ -376,7 +388,7 @@ export const updateAssmOrder = async (req, res) => {
         updated_at     = NOW()
       WHERE id = ?
     `,
-      [product_code, customer_code || null, cleanQty, cleanPrice, issue_dt, closing_dt, remark || "", req?.user?.id ?? "system", id]
+      [product_code, customer_code || null, cleanQty, cleanPrice, issue_dt, closing_dt, remark || "", req.session?.user?.id ?? "system", id]
     );
 
     return res.redirect("/assm-orders");
@@ -697,7 +709,7 @@ export const uploadAssmOrdersExcel = async (req, res) => {
           toMysqlDate(issueDt),
           toMysqlDate(closingDt),
           p.remark || "",
-          req?.user?.id ?? "system",
+          req.session?.user?.id ?? "system",
         ]
       );
       insertedCount++;

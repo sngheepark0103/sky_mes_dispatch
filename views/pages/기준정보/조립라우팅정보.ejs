@@ -106,75 +106,122 @@
     </div>
 
     <div class="row g-3 mb-3">
-      <div class="col-md-2">
+    <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">App. By <span class="text-danger">*</span></label>
         <select id="appByUserId" class="form-select form-select-sm" required>
-          <option value="">-- 선택 --</option>
-          <% user_list.forEach(u => { %>
-          <option value="<%= u.user_id %>" <%= routing_list.length > 0 && routing_list[0].app_by_user_id === u.user_id ? 'selected' : '' %>><%= u.user_name %></option>
-          <% }) %>
+            <option value="">-- 선택 --</option>
+            <% user_list.forEach(( u ) => { %>
+            <option
+                value="<%= u.user_id %>"
+                <%= routing_list.length > 0 && routing_list[0].app_by_user_id === u.user_id ? 'selected' : '' %>>
+                <%= u.user_name %>
+            </option>
+            <% }) %>
         </select>
-      </div>
+    </div>
 
-      <div class="col-md-2">
+    <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">QA App. By <span class="text-danger">*</span></label>
         <select id="qaAppByUserId" class="form-select form-select-sm" required>
-          <option value="">-- 선택 --</option>
-          <% user_list.forEach(u => { %>
-          <option value="<%= u.user_id %>" <%= routing_list.length > 0 && routing_list[0].qa_app_by_user_id === u.user_id ? 'selected' : '' %>><%= u.user_name %></option>
-          <% }) %>
+            <option value="">-- 선택 --</option>
+            <% user_list.forEach(( u ) => { %>
+            <option
+                value="<%= u.user_id %>"
+                <%= routing_list.length > 0 && routing_list[0].qa_app_by_user_id === u.user_id ? 'selected' : '' %>>
+                <%= u.user_name %>
+            </option>
+            <% }) %>
         </select>
-      </div>
+    </div>
 
-      <div class="col-md-2">
+    <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">Planner</label>
+        <input
+            type="text"
+            id="plannerUserName"
+            class="form-control form-control-sm"
+            value="<%= planner_user_name || planner_user_id || '' %>"
+            readonly />
+        <input
+            type="hidden"
+            id="plannerUserId"
+            value="<%= planner_user_id || '' %>" />
+    </div>
+
+    <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">Ordery Type</label>
-        <input type="text" id="orderyType" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].ordery_type || '') : '' %>" />
-      </div>
+        <input
+            type="text"
+            id="orderyType"
+            class="form-control form-control-sm"
+            value="<%= routing_list.length > 0 ? ( routing_list[0].ordery_type || '' ) : '' %>" />
+    </div>
 
-      <div class="col-md-1">
+    <div class="col-md-1">
         <label class="form-label fw-semibold mb-1">TV</label>
-        <input type="text" id="tv" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].tv || '') : '' %>" />
-      </div>
+        <input
+            type="text"
+            id="tv"
+            class="form-control form-control-sm"
+            value="<%= routing_list.length > 0 ? ( routing_list[0].tv || '' ) : '' %>" />
+    </div>
 
-      <div class="col-md-1">
+    <div class="col-md-1">
         <label class="form-label fw-semibold mb-1">EFF</label>
-        <input type="text" id="eff" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].eff || '') : '' %>" />
-      </div>
+        <input
+            type="text"
+            id="eff"
+            class="form-control form-control-sm"
+            value="<%= routing_list.length > 0 ? ( routing_list[0].eff || '' ) : '' %>" />
+    </div>
 
-      <div class="col-md-1">
+    <div class="col-md-1">
         <label class="form-label fw-semibold mb-1">BIN</label>
-        <input type="text" id="bin" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].bin || '') : '' %>" />
-      </div>
+        <input
+            type="text"
+            id="bin"
+            class="form-control form-control-sm"
+            value="<%= routing_list.length > 0 ? ( routing_list[0].bin || '' ) : '' %>" />
+    </div>
 
-      <div class="col-md-1">
+    <div class="col-md-1">
         <label class="form-label fw-semibold mb-1">KIT</label>
-        <input type="text" id="kit" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].kit || '') : '' %>" />
-      </div>
+        <input
+            type="text"
+            id="kit"
+            class="form-control form-control-sm"
+            value="<%= routing_list.length > 0 ? ( routing_list[0].kit || '' ) : '' %>" />
+    </div>
+</div>
 
-      <div class="col-md-2">
+<div class="row g-3 mb-3">
+    <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">Customer PO</label>
-        <input type="text" id="customerPo" class="form-control form-control-sm" value="<%= routing_list.length > 0 ? (routing_list[0].customer_po || '') : '' %>" />
-      </div>
+        <input
+            type="text"
+            id="customerPo"
+            class="form-control form-control-sm"
+            value="<%= routing_list.length > 0 ? ( routing_list[0].customer_po || '' ) : '' %>" />
     </div>
 
-    <div class="row g-3 mb-3">
-        <div class="col-md-2">
-            <label class="form-label fw-semibold mb-1">PO Item</label>
-            <input
-                type="text"
-                id="poItem"
-                class="form-control form-control-sm"
-                value="<%= routing_list.length > 0 ? ( routing_list[0].po_item || '' ) : '' %>" />
-        </div>
-        <div class="col-md-4">
-            <label class="form-label fw-semibold mb-1">비고</label>
-            <input
-                type="text"
-                id="headerRemark"
-                class="form-control form-control-sm"
-                value="<%= routing_list.length > 0 ? ( routing_list[0].header_remark || '' ) : '' %>" />
-        </div>
+    <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1">PO Item</label>
+        <input
+            type="text"
+            id="poItem"
+            class="form-control form-control-sm"
+            value="<%= routing_list.length > 0 ? ( routing_list[0].po_item || '' ) : '' %>" />
     </div>
+
+    <div class="col-md-4">
+        <label class="form-label fw-semibold mb-1">비고</label>
+        <input
+            type="text"
+            id="headerRemark"
+            class="form-control form-control-sm"
+            value="<%= routing_list.length > 0 ? ( routing_list[0].header_remark || '' ) : '' %>" />
+    </div>
+</div>
 
     <table class="table table-bordered table-hover align-middle">
       <thead class="table-light">

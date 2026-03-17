@@ -18,6 +18,10 @@ export const getAllRoutings = async (req, res) => {
   let rev_list = [];
   let rev_routing_obj = {};
   let current_routing_rev = null;
+  let login_user = req.session?.user || {};
+  let planner_user_id = login_user.id || "";
+  let planner_user_name = login_user.name || "";
+
 
   // 오토컴플릿 용
   const [productRows] = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT}`);
@@ -108,6 +112,8 @@ export const getAllRoutings = async (req, res) => {
     rev_list: rev_list,
     rev_routing_obj: rev_routing_obj,
     current_routing_rev: current_routing_rev,
+    planner_user_id: planner_user_id,
+    planner_user_name: planner_user_name,
   });
 };
 
@@ -238,7 +244,7 @@ export const saveRoutingRows = async (req, res) => {
           header_remark || null,
           item.ic || null,
           item.wc || null,
-          req?.user?.id ?? "system",
+          req.session?.user?.id ?? "system",
           item.insp || null,
           item.shop || null,
           item.remark || null,

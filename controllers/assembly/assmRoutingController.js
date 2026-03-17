@@ -19,6 +19,9 @@ export const getAllAssmRoutings = async (req, res) => {
   let rev_list = [];
   let rev_routing_obj = {};
   let current_routing_rev = null;
+  let login_user = req.session?.user || {};
+  let planner_user_id = login_user.id || "";
+  let planner_user_name = login_user.name || "";
 
   // 사용자 목록 조회
   user_list = (await db_query(`SELECT user_id, user_name FROM ${TABLE.TB_USER_INFO}`))[0];
@@ -117,6 +120,8 @@ export const getAllAssmRoutings = async (req, res) => {
     rev_list: rev_list,
     rev_routing_obj: rev_routing_obj,
     current_routing_rev: current_routing_rev,
+    planner_user_id: planner_user_id,
+    planner_user_name: planner_user_name,
   });
 };
 
@@ -225,7 +230,7 @@ export const saveAssmRoutingRows = async (req, res) => {
           po_item || null,
           item.ic || null,
           item.wc || null,
-          req?.user?.id ?? "system",
+          req.session?.user?.id ?? "system",
           item.insp || null,
           item.shop || null,
           item.remark || null,
