@@ -1,11 +1,79 @@
 import { TABLE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
 
+const getFacilityKpiSummary = async ( year, month ) => {
+    const last_day = new Date( Number( year ), Number( month ), 0 ).getDate();
+
+    const start_date = `${year}-${month}-01`;
+    const end_date = `${year}-${month}-${String( last_day ).padStart( 2, "0" )}`;
+
+    const [ rows ] = await db_query(
+        `
+        SELECT
+            f.facility_code,
+            f.facility_name,
+            IFNULL( r.run_time, 0 ) AS run_time,
+            IFNULL( c.load_time, 0 ) AS load_time
+        FROM tb_facility f
+
+        LEFT JOIN (
+            SELECT
+                r.facility_code,
+                SUM(
+                    TIMESTAMPDIFF( MINUTE, p.start_dt, p.end_dt )
+                ) AS run_time
+            FROM tb_order_production_performance p
+            INNER JOIN tb_order o
+                ON p.order_id = o.id
+            INNER JOIN tb_product_routing r
+                ON o.product_code = r.product_code
+                AND p.process_code = r.process_code
+                AND r.rev_used = 1
+            WHERE DATE( p.start_dt ) BETWEEN ? AND ?
+            GROUP BY r.facility_code
+        ) r
+            ON f.facility_code = r.facility_code
+
+        LEFT JOIN (
+            SELECT
+                facility_code,
+                SUM( work_hours * 60 ) AS load_time
+            FROM tb_facility_daily_capacity
+            WHERE work_date BETWEEN ? AND ?
+            GROUP BY facility_code
+        ) c
+            ON f.facility_code = c.facility_code
+
+        ORDER BY f.facility_code
+        `,
+        [ start_date, end_date, start_date, end_date ]
+    );
+
+    let load_sum = 0;
+    let run_sum = 0;
+
+    rows.forEach( ( row_item ) => {
+        load_sum += Number( row_item.load_time || 0 );
+        run_sum += Number( row_item.run_time || 0 );
+    } );
+
+    const rate = load_sum
+        ? ( ( run_sum / load_sum ) * 100 ).toFixed( 1 )
+        : "0.0";
+
+    return {
+        load: load_sum,
+        run: run_sum,
+        rate
+    };
+};
+
 /**
  * 메인(Home) 페이지
  * - 공지사항 전체 조회
  * - 메인 적용 컨텐츠(use_yn='Y') 1개
  * - 설비가동현황 요약(대기 / 생산 / 일시정지)
+ * - 설비가동률 KPI 요약(현재 연/월)
  */
 export const renderHome = async ( req, res ) => {
     try {
@@ -115,13 +183,22 @@ export const renderHome = async ( req, res ) => {
             stop_cnt
         };
 
+        const now_date = new Date();
+        const current_year = String( now_date.getFullYear() );
+        const current_month = String( now_date.getMonth() + 1 ).padStart( 2, "0" );
+
+        const facility_kpi_summary = await getFacilityKpiSummary( current_year, current_month );
+
         const main_content = main_rows.length > 0 ? main_rows[0] : null;
 
         return res.render( "pages/home", {
             title: "Smart MES Platform",
             notice_list,
             main_content,
-            facility_summary
+            facility_summary,
+            facility_kpi_summary,
+            current_year,
+            current_month
         } );
     } catch ( err ) {
         console.error( "Home 페이지 로딩 오류:", err );

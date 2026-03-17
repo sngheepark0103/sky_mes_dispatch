@@ -42,12 +42,12 @@ export const MENU_GROUPS = [
   {
     title: "영업관리",
     items: [
-      { label: "예상수주", role: "예상수주", href: "/pages/영업관리/예상수주", icon: "todo" },
+      { label: "예상수주", role: "예상수주", href: "/pages/영업관리/예상수주"},
       { label: "[생산] 일반수주", role: "생산일반수주", href: "/orders", labelType: "machining" },
       { label: "[조립] 일반수주", role: "조립일반수주", href: "/assm-orders", labelType: "assembly" },
       { label: "고객별 매출 집계 레포트", role: "고객별매출집계레포트", href: "/customer-summary", labelType: "report" },
       { label: "외주별 매입 집계 레포트", role: "외주별매입집계레포트", href: "/outsource-summary", labelType: "report" },
-      { label: "작업자별 실적 집계 레포트", role: "작업자별실적집계레포트", href: "/worker-performance", labelType: "report" },
+      // { label: "작업자별 실적 집계 레포트", role: "작업자별실적집계레포트", href: "/worker-performance", labelType: "report" },
     ],
   },
 
@@ -78,13 +78,13 @@ export const MENU_GROUPS = [
         labelType: "machining",
       },
       { label: "[생산] 설비 부하율", role: "생산설비부하율", href: "/facility-load-rate", labelType: "machining" },
-      {
-        label: "[생산] 예상 설비 부하율",
-        role: "생산예상설비부하율",
-        href: "/pages/가공생산관리/예상설비부하율",
-        labelType: "machining",
-        icon: "todo",
-      },
+      // {
+      //   label: "[생산] 예상 설비 부하율",
+      //   role: "생산예상설비부하율",
+      //   href: "/pages/가공생산관리/예상설비부하율",
+      //   labelType: "machining",
+      //   icon: "todo",
+      // },
       {
         label: "[생산] 일시정지 현황",
         role: "생산일시정지현황",
