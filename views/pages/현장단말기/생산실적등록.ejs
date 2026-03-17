@@ -13,6 +13,11 @@
     background-color: #6c757d;
   }
 
+  .today-work-row td {
+    background-color: #fff3cd !important;
+    font-weight: 700;
+  }
+
   /* 대기 */
   .status-run {
     background-color: #0d6efd;
@@ -331,7 +336,9 @@
             <th>Part name</th>
             <th>공정번호</th>
             <th>공정명</th>
+            <th>설비표준공수(분)</th>
             <th>설비</th>
+            <th>공정표준공수(분)</th>
             <th>리드타임(일)</th>
             <th>현상태</th>
             <th>상태</th>
@@ -1144,7 +1151,9 @@
           row.product_name || '-',
           row.routing_seq || '-',
           row.process_name || '-',
+          row.facility_standard_labor != null ? `${row.facility_standard_labor}분` : '-',
           row.facility_name || '-',
+          row.process_standard_labor != null ? `${row.process_standard_labor}분` : '-',
           row.lead_time_days != null ? row.lead_time_days : '-',
           row.current_routing_seq || '-',  
           getPlanStatusBadge(row.state_code, row.current_routing_seq, row.routing_seq),  // 준비 처리
@@ -1155,10 +1164,22 @@
         ]);
 
         table.clear();
-        if (rows.length > 0) {
-          table.rows.add(rows);
+        if ( rows.length > 0 ) {
+                table.rows.add( rows );
         }
+
+        if ( facilityCode && facilityCode !== 'all' ) {
+                table.order([ 14, 'asc' ]);
+        } else {
+                table.order([]);
+        }
+
         table.draw();
+
+        table.rows().every(function( row_idx ) {
+            const row_data = data[ row_idx ];
+            $( this.node() ).toggleClass( 'today-work-row', !!row_data?.is_today_work );
+        });
 
       } catch (err) {
         console.error('작업 예상 현황 조회 오류:', err);

@@ -48,70 +48,68 @@ export const getFacilityKpiData = async (req, res) => {
 
     const [rows] = await db_query(`
 
-      SELECT
-        f.facility_code,
-        f.facility_name,
-
-        /* 실제 가동시간 */
-        IFNULL(r.run_time,0) AS run_time,
-
-        /* 설비 월 부하시간 */
-        IFNULL(c.load_time,0) AS load_time
-
-      FROM tb_facility f
-
+    SELECT
+      f.facility_code,
+      f.facility_name,
 
       /* 실제 가동시간 */
-      LEFT JOIN (
-
-        SELECT
-          r.facility_code,
-
-          SUM(
-            TIMESTAMPDIFF(MINUTE, p.start_dt, p.end_dt)
-          ) AS run_time
-
-        FROM tb_order_production_performance p
-
-        INNER JOIN tb_order o
-          ON p.order_id = o.id
-
-        INNER JOIN tb_product_routing r
-          ON o.product_code = r.product_code
-         AND p.process_code = r.process_code
-         AND r.rev_used = 1
-
-        WHERE DATE(p.start_dt) BETWEEN ? AND ?
-
-        GROUP BY r.facility_code
-
-      ) r
-      ON f.facility_code = r.facility_code
-
-
+      IFNULL(r.run_time,0) AS run_time,
 
       /* 설비 월 부하시간 */
-      LEFT JOIN (
+      IFNULL(c.load_time,0) AS load_time
 
-        SELECT
-          facility_code,
+    FROM tb_facility f
 
-          SUM(work_hours * 60) AS load_time
+    /* 실제 가동시간 */
+    LEFT JOIN (
 
-        FROM tb_facility_daily_capacity
+      SELECT
+        r.facility_code,
 
-        WHERE work_date BETWEEN ? AND ?
+        SUM(
+          TIMESTAMPDIFF(MINUTE, p.start_dt, p.end_dt)
+        ) AS run_time
 
-        GROUP BY facility_code
+      FROM tb_order_production_performance p
+      
+      INNER JOIN tb_order o
+        ON p.order_id = o.id
 
-      ) c
-      ON f.facility_code = c.facility_code
+      INNER JOIN tb_product_routing r
+        ON o.product_code = r.product_code
+      AND p.process_code = r.process_code
+      AND r.rev_used = 1
+
+      WHERE DATE(p.start_dt) BETWEEN ? AND ?
+      
+      GROUP BY r.facility_code
+
+    ) r
+    ON f.facility_code = r.facility_code
 
 
+    /* 설비 월 부하시간 */
+    LEFT JOIN (
 
-      ORDER BY f.facility_code
+      SELECT
+        facility_code,
+        SUM(work_hours * 60) AS load_time
 
-    `,[startDate,endDate,startDate,endDate]);
+      FROM tb_facility_daily_capacity
+
+      WHERE work_date BETWEEN ? AND ?
+      GROUP BY facility_code
+
+    ) c
+    ON f.facility_code = c.facility_code
+
+
+    /* 👉 여기로 내려야 함 */
+    WHERE f.facility_code <> 'N/A'
+
+    ORDER BY f.facility_code
+
+  `, [startDate, endDate, startDate, endDate]);
 
 
     /* KPI 합계 계산 */

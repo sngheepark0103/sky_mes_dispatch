@@ -1060,7 +1060,7 @@ export const getWorkPlanStatus = async (req, res) => {
       }
     }
 
-    const [rows] = await db_query(
+        const [ rows ] = await db_query(
       `
       SELECT 
         pp.order_id,
@@ -1068,6 +1068,8 @@ export const getWorkPlanStatus = async (req, res) => {
         pp.process_code,
         pp.state_code,
         pp.qty,
+        pp.start_qty,
+        pp.end_dt,
         o.product_code,
         o.closing_dt,
         o.instruction_dt,
@@ -1076,20 +1078,30 @@ export const getWorkPlanStatus = async (req, res) => {
         pr.daily_capacity,
         r.facility_code,
         f.facility_name,
+        COALESCE( dc.work_hours, f.daily_capacity, 0 ) AS facility_work_hours,
+        COALESCE( r.labor, 0 ) AS process_standard_labor,
         (
-          SELECT MAX(r2.routing_seq)
+          SELECT MAX( r2.routing_seq )
           FROM ${TABLE.TB_PRODUCT_ROUTING} r2
-          WHERE r2.product_code = o.product_code AND r2.rev_used = 1
+          WHERE r2.product_code = o.product_code
+            AND r2.rev_used = 1
         ) AS max_routing_seq
       FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
-      INNER JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
-      LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
-      LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
+      INNER JOIN ${TABLE.TB_ORDER} o
+        ON pp.order_id = o.id
+      LEFT JOIN ${TABLE.TB_PRODUCT} p
+        ON o.product_code = p.product_code
+      LEFT JOIN ${TABLE.TB_PROCESS} pr
+        ON pp.process_code = pr.process_code
       LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} r 
-        ON r.product_code = o.product_code 
+        ON r.product_code = o.product_code
        AND r.routing_seq = pp.routing_seq
        AND r.rev_used = 1
-      LEFT JOIN ${TABLE.TB_FACILITY} f ON r.facility_code = f.facility_code
+      LEFT JOIN ${TABLE.TB_FACILITY} f
+        ON r.facility_code = f.facility_code
+      LEFT JOIN ${TABLE.TB_FACILITY_DAILY_CAPACITY} dc
+        ON dc.facility_code = r.facility_code
+       AND dc.work_date = CURDATE()
       WHERE ${where_conditions}
         AND o.order_state_code >= ${STATE.생산_지시등록}
         AND o.order_state_code < ${STATE.출하_등록}
@@ -1163,6 +1175,9 @@ export const getWorkPlanStatus = async (req, res) => {
 
       for (const perf of orderData.performances) {
         const targetDate = targetDateMap.get(perf.routing_seq);
+        const facility_work_hours = Number( perf.facility_work_hours || 0 );
+        const facility_standard_labor = facility_work_hours * 60;
+        const process_standard_labor = Number( perf.process_standard_labor || 0 );
 
         resultList.push({
           order_id: perf.order_id,
@@ -1173,14 +1188,53 @@ export const getWorkPlanStatus = async (req, res) => {
           process_name: perf.process_name || "",
           facility_code: perf.facility_code || "",
           facility_name: perf.facility_name || "",
+          facility_standard_labor: facility_standard_labor,
+          process_standard_labor: process_standard_labor,
           lead_time_days: perf.daily_capacity || 1,
           state_code: perf.state_code,
           current_state_code: orderData.current_state_code,
           current_routing_seq: orderData.current_routing_seq,
           qty: perf.qty || 0,
+          start_qty: perf.start_qty || 0,
           instruction_dt: orderData.instruction_dt,
-          target_dt: targetDate ? targetDate.toISOString().split("T")[0] : null,
+          target_dt: targetDate ? targetDate.toISOString().split( "T" )[ 0 ] : null,
+          end_dt: perf.end_dt || null,
+          is_today_work: false
         });
+      }
+    }
+
+    const is_single_facility_search = facilityCode && facilityCode !== "all";
+
+    if ( is_single_facility_search ) {
+      resultList.sort(( a, b ) => {
+        const a_target_dt = a.target_dt || "9999-12-31";
+        const b_target_dt = b.target_dt || "9999-12-31";
+
+        if ( a_target_dt !== b_target_dt ) {
+          return a_target_dt.localeCompare( b_target_dt );
+        }
+
+        return Number( a.routing_seq ) - Number( b.routing_seq );
+      });
+
+      let remain_facility_labor = 0;
+
+      for ( let i = 0; i < resultList.length; i++ ) {
+        const row = resultList[ i ];
+        const facility_standard_labor = Number( row.facility_standard_labor || 0 );
+        const process_standard_labor = Number( row.process_standard_labor || 0 );
+
+        if ( i === 0 ) {
+          remain_facility_labor = facility_standard_labor;
+        }
+
+        if ( process_standard_labor > 0 && remain_facility_labor >= process_standard_labor ) {
+          row.is_today_work = true;
+          remain_facility_labor -= process_standard_labor;
+        } else {
+          row.is_today_work = false;
+        }
       }
     }
 
@@ -1192,6 +1246,19 @@ export const getWorkPlanStatus = async (req, res) => {
         if (date_to && r.target_dt > date_to) return false;
         return true;
       });
+
+      if (is_single_facility_search) {
+        filteredList.sort((a, b) => {
+          const a_target_dt = a.target_dt || "9999-12-31";
+          const b_target_dt = b.target_dt || "9999-12-31";
+
+          if ( a_target_dt !== b_target_dt ) {
+            return a_target_dt.localeCompare(b_target_dt);
+          }
+
+          return Number(a.routing_seq) - Number(b.routing_seq);
+        });
+      }
 
       return res.json({ success: true, data: filteredList });
     }
