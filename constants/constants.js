@@ -43,6 +43,8 @@ export const TABLE = {
 
   TB_NOTICE: "tb_notice", // 공지사항 정보
   TB_MAIN_VIEWS: "tb_main_views", // 메인뷰 관리
+
+  TB_ESTIMATE_ORDER: "tb_estimate_order", // 예상 수주
   
   // 조립(Assembly) 테이블
   TB_ASSM_ORDER: "tb_assm_order", // 조립 수주 정보

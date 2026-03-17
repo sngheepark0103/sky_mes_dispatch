@@ -411,6 +411,29 @@ router.get("/assm-product-stock", renderAssmProductStockPage);
 router.get("/assm-product-stock/in-history", getAssmProductStockInHistory);
 router.get("/assm-product-stock/out-history", getAssmProductStockOutHistory);
 
+
+/* ────────────────────────────────
+   📊 영업관리 - 예상수주
+──────────────────────────────── */
+import {
+    renderEstimateOrderPage,
+    getEstimateOrderList,
+    renderEstimateOrderInsert,
+    insertEstimateOrder,
+    renderEstimateOrderUpdate,
+    updateEstimateOrder,
+    deleteEstimateOrders,
+    checkEstimateOrderIdExists
+} from "./controllers/sales/estimateOrderController.js";
+router.get( "/estimate-orders", renderEstimateOrderPage );
+router.get( "/estimate-orders/list", getEstimateOrderList );
+router.get( "/estimate-orders/api/check-id", checkEstimateOrderIdExists );
+router.get( "/estimate-orders/ins", renderEstimateOrderInsert );
+router.post( "/estimate-orders/ins", insertEstimateOrder );
+router.get( "/estimate-orders/upd/:id", renderEstimateOrderUpdate );
+router.post( "/estimate-orders/upd", updateEstimateOrder );
+router.post( "/estimate-orders/delete", deleteEstimateOrders );
+
 /* ────────────────────────────────
    📊 영업관리 - 일반수주
 ──────────────────────────────── */
