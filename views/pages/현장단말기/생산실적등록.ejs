@@ -114,7 +114,7 @@
       <div class="d-flex align-items-center gap-3">
 
           <div>
-            <label class="fw-semibold me-1">작업자</label>
+            <label class="fw-semibold me-1">작업자1</label>
 
             <div class="autocomplete-wrapper"
                 data-autocomplete
@@ -142,7 +142,7 @@
           </div>
 
           <div>
-            <label class="fw-semibold me-1">보조작업자1</label>
+            <label class="fw-semibold me-1">작업자2</label>
 
             <div class="autocomplete-wrapper"
                 data-autocomplete
@@ -169,7 +169,7 @@
           </div>
 
           <div>
-            <label class="fw-semibold me-1">보조작업자2</label>
+            <label class="fw-semibold me-1">작업자3</label>
             <div class="autocomplete-wrapper"
                 data-autocomplete
                 data-source="users"
@@ -190,7 +190,7 @@
         </div>
 
         <div>
-            <label class="fw-semibold me-1">보조작업자3</label>
+            <label class="fw-semibold me-1">작업자4</label>
             <div class="autocomplete-wrapper"
                 data-autocomplete
                 data-source="users"
@@ -268,10 +268,10 @@
             <th>facility_name</th>
             <th>표준공수(분)</th>
             <th>상태</th>
-            <th>작업자</th>
-            <th>보조작업자1</th>
-            <th>보조작업자2</th>
-            <th>보조작업자3</th>
+            <th>작업자1</th>
+            <th>작업자2</th>
+            <th>작업자3</th>
+            <th>작업자4</th>
             <th>시작시간</th>
             <th>종료시간</th>
             <th>지시수량</th>
@@ -789,7 +789,7 @@
 
         const workerId = $("#workerSelect").val();
         if (!workerId) {
-            alert("⚠ 작업자를 선택해주세요.");
+            alert("⚠ 작업자1을 선택해주세요.");
             return;
         }
 
@@ -1019,7 +1019,7 @@
         const remain_qty = Number( $( '#startQtyModal' ).data( 'remainQty' ) || 0 );
 
         if ( !worker_user_id ) {
-            alert( '작업자를 선택해주세요.' );
+            alert( '작업자1을 선택해주세요.' );
             return;
         }
 
