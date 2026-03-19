@@ -973,6 +973,25 @@ export const viewOrderSheet = async (req, res) => {
       [order.product_code]
     );
 
+    // Documents List 중복제거
+    const process_document_list = [];
+    const process_document_key_set = new Set();
+
+    Object.values( processDocumentMap ).flat().forEach( ( doc ) => {
+        const document_key = [
+            String( doc.document_code ?? "" ).trim(),
+            String( doc.document_type ?? "" ).trim(),
+            String( doc.rev ?? "" ).trim()
+        ].join( "|" );
+
+        if ( process_document_key_set.has( document_key ) ) {
+            return;
+        }
+
+        process_document_key_set.add( document_key );
+        process_document_list.push( doc );
+    } );
+
     // EJS 데이터 준비
     const cur_date = new Date().toISOString().split("T")[0];
     const item = {
@@ -984,9 +1003,8 @@ export const viewOrderSheet = async (req, res) => {
       bom: bom,
       bom_materials: bomMaterials,
       routings: routings,
-
       basic_documents: basic_documents,
-      process_document_list: Object.values(processDocumentMap).flat(),
+      process_document_list: process_document_list,
       process_document_map: processDocumentMap,
     };
 

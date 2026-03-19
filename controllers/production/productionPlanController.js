@@ -502,6 +502,25 @@ export const viewOrderSheetMulti = async (req, res) => {
         [order.product_code]
       );
 
+      // 최상단 Document List 중복제거
+      const process_document_list = [];
+      const process_document_key_set = new Set();
+
+      Object.values( processDocumentMap ).flat().forEach( ( doc ) => {
+          const document_key = [
+              String( doc.document_code ?? "" ).trim(),
+              String( doc.document_type ?? "" ).trim(),
+              String( doc.rev ?? "" ).trim()
+          ].join( "|" );
+
+          if ( process_document_key_set.has( document_key ) ) {
+              return;
+          }
+
+          process_document_key_set.add( document_key );
+          process_document_list.push( doc );
+      });
+
       /* ===============================
          9️⃣ items push
       =============================== */
@@ -518,7 +537,7 @@ export const viewOrderSheetMulti = async (req, res) => {
         bom_materials: bomMaterials,
         routings,
         basic_documents,
-        process_document_list: Object.values(processDocumentMap).flat(),
+        process_document_list: process_document_list,
         process_document_map: processDocumentMap,
       });
     }
