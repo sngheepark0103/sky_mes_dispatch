@@ -471,7 +471,7 @@ export const downloadSampleExcel = async (req, res) => {
         const [customer_rows] = await db_query(`
             SELECT customer_code, customer_name
             FROM ${TABLE.TB_CUSTOMER_INFO}
-            ORDER BY customer_code DESC
+            ORDER BY customer_code ASC
         `);
 
         sheet["K1"] = { t: "s", v: "거래처코드" };
