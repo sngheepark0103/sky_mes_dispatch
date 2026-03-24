@@ -127,7 +127,7 @@
               <input type="text"
                     id="worker_input"
                     class="form-control form-control-sm autocomplete-input"
-                    placeholder="작업자 입력"
+                    placeholder="작업자1 입력"
                     autocomplete="off" />
 
               <!-- 실제 전송될 값 -->
@@ -155,7 +155,7 @@
               <input type="text"
                     id="assistant_worker_input"
                     class="form-control form-control-sm autocomplete-input"
-                    placeholder="보조작업자 입력"
+                    placeholder="작업자2 입력"
                     autocomplete="off" />
 
               <!-- ⭐ 기존 JS 호환용 hidden -->
@@ -179,7 +179,7 @@
                 <input type="text"
                     id="assistant_worker_input2"
                     class="form-control form-control-sm autocomplete-input"
-                    placeholder="보조작업자2 입력"
+                    placeholder="작업자3 입력"
                     autocomplete="off" />
                 <input type="hidden"
                     id="workerSelectSub2"
@@ -200,7 +200,7 @@
                 <input type="text"
                     id="assistant_worker_input3"
                     class="form-control form-control-sm autocomplete-input"
-                    placeholder="보조작업자3 입력"
+                    placeholder="작업자4 입력"
                     autocomplete="off" />
                 <input type="hidden"
                     id="workerSelectSub3"
@@ -514,67 +514,66 @@
 
     // 작업중일 경우 상단 작업자/보조작업자 비활성화 + 값 주입
     function updateWorkerInputs(performance) {
-      const worker_input = document.getElementById('worker_input');
-      const assistant_worker_input = document.getElementById('assistant_worker_input');
-      const assistant_worker_input2 = document.getElementById( 'assistant_worker_input2' );
-      const assistant_worker_input3 = document.getElementById( 'assistant_worker_input3' );
+        const worker_input = document.getElementById('worker_input');
+        const assistant_worker_input = document.getElementById('assistant_worker_input');
+        const assistant_worker_input2 = document.getElementById('assistant_worker_input2');
+        const assistant_worker_input3 = document.getElementById('assistant_worker_input3');
 
-      const worker_select = document.getElementById('workerSelect');
-      const worker_select_sub = document.getElementById('workerSelectSub');
-      const worker_select_sub2 = document.getElementById( 'workerSelectSub2' );
-      const worker_select_sub3 = document.getElementById( 'workerSelectSub3' );
+        const worker_select = document.getElementById('workerSelect');
+        const worker_select_sub = document.getElementById('workerSelectSub');
+        const worker_select_sub2 = document.getElementById('workerSelectSub2');
+        const worker_select_sub3 = document.getElementById('workerSelectSub3');
 
+        if ( !worker_input || !assistant_worker_input ) {
+            return;
+        }
 
-      if (!worker_input || !assistant_worker_input) return;
+        if ( !performance ) {
+            worker_input.disabled = false;
+            assistant_worker_input.disabled = false;
+            assistant_worker_input2.disabled = false;
+            assistant_worker_input3.disabled = false;
 
-      if ( !performance ) {
-          worker_input.value = '';
-          assistant_worker_input.value = '';
-          assistant_worker_input2.value = '';
-          assistant_worker_input3.value = '';
+            worker_input.classList.remove('bg-light');
+            assistant_worker_input.classList.remove('bg-light');
+            assistant_worker_input2.classList.remove('bg-light');
+            assistant_worker_input3.classList.remove('bg-light');
+            return;
+        }
 
-          if ( worker_select ) worker_select.value = '';
-          if ( worker_select_sub ) worker_select_sub.value = '';
-          if ( worker_select_sub2 ) worker_select_sub2.value = '';
-          if ( worker_select_sub3 ) worker_select_sub3.value = '';
+        const is_waiting =
+            performance.state_code === PERFORMANCE_STATE.작업_대기 ||
+            performance.state_code === PERFORMANCE_STATE.작업_대기_외주;
 
-          worker_input.disabled = false;
-          assistant_worker_input.disabled = false;
-          assistant_worker_input2.disabled = false;
-          assistant_worker_input3.disabled = false;
+        const is_locked =
+            performance.state_code === PERFORMANCE_STATE.작업_시작 ||
+            performance.state_code === PERFORMANCE_STATE.작업_시작_외주반출 ||
+            performance.state_code === PERFORMANCE_STATE.작업_일시정지 ||
+            performance.state_code === PERFORMANCE_STATE.작업_완료 ||
+            performance.state_code === PERFORMANCE_STATE.작업_완료_외주반입 ||
+            performance.state_code === PERFORMANCE_STATE.작업_강제완료;
 
-          worker_input.classList.remove( 'bg-light' );
-          assistant_worker_input.classList.remove( 'bg-light' );
-          assistant_worker_input2.classList.remove( 'bg-light' );
-          assistant_worker_input3.classList.remove( 'bg-light' );
+        if ( !is_waiting ) {
+            worker_input.value = performance.worker_user_name || '';
+            assistant_worker_input.value = performance.sub_worker_user_name || '';
+            assistant_worker_input2.value = performance.sub_worker_user_name2 || '';
+            assistant_worker_input3.value = performance.sub_worker_user_name3 || '';
 
-          return;
-      }
+            if ( worker_select ) worker_select.value = performance.worker_user_id || '';
+            if ( worker_select_sub ) worker_select_sub.value = performance.sub_worker_user_id || '';
+            if ( worker_select_sub2 ) worker_select_sub2.value = performance.sub_worker_user_id2 || '';
+            if ( worker_select_sub3 ) worker_select_sub3.value = performance.sub_worker_user_id3 || '';
+        }
 
-      const is_working =
-        performance.state_code === PERFORMANCE_STATE.작업_시작 ||
-        performance.state_code === PERFORMANCE_STATE.작업_시작_외주반출 ||
-        performance.state_code === PERFORMANCE_STATE.작업_일시정지;
+        worker_input.disabled = is_locked;
+        assistant_worker_input.disabled = is_locked;
+        assistant_worker_input2.disabled = is_locked;
+        assistant_worker_input3.disabled = is_locked;
 
-        worker_input.value = performance.worker_user_name || '';
-        assistant_worker_input.value = performance.sub_worker_user_name || '';
-        assistant_worker_input2.value = performance.sub_worker_user_name2 || '';
-        assistant_worker_input3.value = performance.sub_worker_user_name3 || '';
-
-        if ( worker_select ) worker_select.value = performance.worker_user_id || '';
-        if ( worker_select_sub ) worker_select_sub.value = performance.sub_worker_user_id || '';
-        if ( worker_select_sub2 ) worker_select_sub2.value = performance.sub_worker_user_id2 || '';
-        if ( worker_select_sub3 ) worker_select_sub3.value = performance.sub_worker_user_id3 || '';
-
-        worker_input.disabled = is_working;
-        assistant_worker_input.disabled = is_working;
-        assistant_worker_input2.disabled = is_working;
-        assistant_worker_input3.disabled = is_working;
-
-        worker_input.classList.toggle( 'bg-light', is_working );
-        assistant_worker_input.classList.toggle( 'bg-light', is_working );
-        assistant_worker_input2.classList.toggle( 'bg-light', is_working );
-        assistant_worker_input3.classList.toggle( 'bg-light', is_working );
+        worker_input.classList.toggle('bg-light', is_locked);
+        assistant_worker_input.classList.toggle('bg-light', is_locked);
+        assistant_worker_input2.classList.toggle('bg-light', is_locked);
+        assistant_worker_input3.classList.toggle('bg-light', is_locked);
     }
 
     // 현재 조회된 실적 데이터 저장
