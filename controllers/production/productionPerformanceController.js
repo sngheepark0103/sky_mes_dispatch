@@ -1071,7 +1071,7 @@ export const getWorkPlanStatus = async (req, res) => {
       }
     }
 
-        const [ rows ] = await db_query(
+    const [ rows ] = await db_query(
       `
       SELECT 
         pp.order_id,
@@ -1217,6 +1217,36 @@ export const getWorkPlanStatus = async (req, res) => {
 
     const is_single_facility_search = facilityCode && facilityCode !== "all";
 
+    // 상태 정렬 우선순위 함수 추가
+    const getStateSortPriority = ( row ) => {
+      if (
+        row.state_code === PERFORMANCE_STATE.작업_시작 ||
+        row.state_code === PERFORMANCE_STATE.작업_시작_외주반출
+      ) {
+        return 1; // 작업중
+      }
+
+      if (
+        row.current_routing_seq != null &&
+        Number( row.routing_seq ) === Number( row.current_routing_seq )
+      ) {
+        return 2; // 준비
+      }
+
+      if (
+        row.state_code === PERFORMANCE_STATE.작업_대기 ||
+        row.state_code === PERFORMANCE_STATE.작업_대기_외주
+      ) {
+        return 3; // 대기
+      }
+
+      if ( row.state_code === PERFORMANCE_STATE.작업_일시정지 ) {
+        return 4; // 일시정지
+      }
+
+      return 9;
+    };
+
     if ( is_single_facility_search ) {
       resultList.sort(( a, b ) => {
         const a_target_dt = a.target_dt || "9999-12-31";
@@ -1247,6 +1277,25 @@ export const getWorkPlanStatus = async (req, res) => {
           row.is_today_work = false;
         }
       }
+    } else {
+      // 설비 미선택시 상태 기준 정렬
+      resultList.sort(( a, b ) => {
+        const a_priority = getStateSortPriority( a );
+        const b_priority = getStateSortPriority( b );
+
+        if ( a_priority !== b_priority ) {
+          return a_priority - b_priority;
+        }
+
+        const a_order_id = String( a.order_id || "" );
+        const b_order_id = String( b.order_id || "" );
+
+        if ( a_order_id !== b_order_id ) {
+          return a_order_id.localeCompare( b_order_id );
+        }
+
+        return Number( a.routing_seq || 0 ) - Number( b.routing_seq || 0 );
+      });
     }
 
     // 목표일 기준 필터 (dateType === "target")
@@ -1268,6 +1317,25 @@ export const getWorkPlanStatus = async (req, res) => {
           }
 
           return Number(a.routing_seq) - Number(b.routing_seq);
+        });
+      } else {
+        // 목표일 필터시에도 설비 미선택이면 상태 기준 정렬 유지
+        filteredList.sort(( a, b ) => {
+          const a_priority = getStateSortPriority( a );
+          const b_priority = getStateSortPriority( b );
+
+          if ( a_priority !== b_priority ) {
+            return a_priority - b_priority;
+          }
+
+          const a_order_id = String( a.order_id || "" );
+          const b_order_id = String( b.order_id || "" );
+
+          if ( a_order_id !== b_order_id ) {
+            return a_order_id.localeCompare( b_order_id );
+          }
+
+          return Number( a.routing_seq || 0 ) - Number( b.routing_seq || 0 );
         });
       }
 
