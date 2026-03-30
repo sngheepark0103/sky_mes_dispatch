@@ -4,7 +4,7 @@ import multer from "multer";
 
 const upload = multer({
   storage: multer.memoryStorage(), // 파일을 메모리로 받음
-  limits: { fileSize: 10 * 1024 * 1024 }, // 5MB 제한
+  limits: { fileSize: 25 * 1024 * 1024 }, // 25MB 제한
 });
 const router = express.Router();
 
