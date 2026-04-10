@@ -77,7 +77,7 @@
                     value="<%= filters?.filter_keyword || '' %>">
                 </div>
 
-                <!-- 진행상태 -->
+                                <!-- 진행상태 -->
                 <div class="col-md-2">
                   <label class="form-label fw-semibold mb-1">진행상태</label>
                   <select name="filter_state" class="form-select form-select-sm">
@@ -86,15 +86,15 @@
                       : "" %>>수주등록</option>
                     <option value="<%= state_map.생산_지시등록 %>" <%=filters?.filter_state==state_map.생산_지시등록 ? "selected"
                       : "" %>>생산지시등록</option>
-                    <option value="ing" <%=filters?.filter_state=="ing" ? "selected" : "" %>>작업중</option>
+                    <option value="ing" <%=filters?.filter_state=="ing" ? "selected" : "" %>>생산 작업중</option>
                     <option value="<%= state_map.생산_공정완료 %>" <%=filters?.filter_state==state_map.생산_공정완료 ? "selected"
-                      : "" %>>생산완료</option>
-                    <option value="<%= state_map.출하_강제실적처리 %>" <%=filters?.filter_state==state_map.출하_강제실적처리
-                      ? "selected" : "" %>>실적척리완료</option>
+                      : "" %>>생산(실적) 완료 (출하대기)</option>
                     <option value="<%= state_map.출하_등록 %>" <%=filters?.filter_state==state_map.출하_등록 ? "selected" : ""
-                      %>>출하등록</option>
+                      %>>출하등록 완료</option>
+                    <option value="<%= state_map.출하_강제실적처리 %>" <%=filters?.filter_state==state_map.출하_강제실적처리
+                      ? "selected" : "" %>>출하등록 완료 (강제실적처리)</option>
                     <option value="<%= state_map.출하_마감_등록 %>" <%=filters?.filter_state==state_map.출하_마감_등록 ? "selected"
-                      : "" %>>출하마감</option>
+                      : "" %>>출하마감 완료</option>
                   </select>
                 </div>
 

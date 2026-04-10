@@ -235,6 +235,10 @@ export const updateProduct = async (req, res) => {
     const { product_name, project_name, remark, cost, customer_code, outsource_price, drawing_ids, drawing_remarks } =
       req.body;
 
+    const cost_value = String( cost ?? "" ).trim() === "" ? 0 : Number( cost );
+
+    const parsed_outsource_price = ( outsource_price === "" || outsource_price == null ) ? 0 : Number( outsource_price );
+
     // 1) product_code 먼저 조회 (tb_product_drawing 은 product_code로 연결)
     const [product_rows] = await db_query(`SELECT product_code FROM ${TABLE.TB_PRODUCT} WHERE id = ?`, [product_id]);
 
@@ -252,9 +256,9 @@ export const updateProduct = async (req, res) => {
         project_name,
         remark || "",
         req?.user?.id ?? "system",
-        cost,
+        cost_value,
         customer_code || null,
-        outsource_price || 0,
+        parsed_outsource_price,
         product_id,
       ]
     );

@@ -127,7 +127,7 @@
               <input type="text"
                     id="worker_input"
                     class="form-control form-control-sm autocomplete-input"
-                    placeholder="작업자 입력"
+                    placeholder="작업자1 입력"
                     autocomplete="off" />
 
               <!-- 실제 전송될 값 -->
@@ -155,7 +155,7 @@
               <input type="text"
                     id="assistant_worker_input"
                     class="form-control form-control-sm autocomplete-input"
-                    placeholder="보조작업자 입력"
+                    placeholder="작업자2 입력"
                     autocomplete="off" />
 
               <!-- ⭐ 기존 JS 호환용 hidden -->
@@ -179,7 +179,7 @@
                 <input type="text"
                     id="assistant_worker_input2"
                     class="form-control form-control-sm autocomplete-input"
-                    placeholder="보조작업자2 입력"
+                    placeholder="작업자3 입력"
                     autocomplete="off" />
                 <input type="hidden"
                     id="workerSelectSub2"
@@ -200,7 +200,7 @@
                 <input type="text"
                     id="assistant_worker_input3"
                     class="form-control form-control-sm autocomplete-input"
-                    placeholder="보조작업자3 입력"
+                    placeholder="작업자4 입력"
                     autocomplete="off" />
                 <input type="hidden"
                     id="workerSelectSub3"
@@ -423,28 +423,28 @@
     </div>
   </div>
 
-  <!-- 작업 시작 수량 입력 모달 -->
-<div class="modal fade" id="startQtyModal" tabindex="-1">
+  <!-- 작업 종료 수량 입력 모달 -->
+<div class="modal fade" id="endQtyModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-success text-white">
-                <h6 class="modal-title fw-bold">작업 시작 수량 입력</h6>
+            <div class="modal-header bg-primary text-white">
+                <h6 class="modal-title fw-bold">작업 종료 수량 입력</h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <div id="startQtyInfo" class="small text-secondary mb-2"></div>
+                <div id="endQtyInfo" class="small text-secondary mb-2"></div>
                 <label class="form-label fw-bold mb-1">작업 수량</label>
                 <input
                     type="number"
-                    id="startQty"
+                    id="endQty"
                     class="form-control"
                     min="1"
-                    placeholder="작업할 수량 입력"
+                    placeholder="작업한 수량 입력"
                 />
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
-                <button class="btn btn-success btn-sm" id="saveStartQty">작업 시작</button>
+                <button class="btn btn-primary btn-sm" id="saveEndQty">작업 종료</button>
             </div>
         </div>
     </div>
@@ -514,67 +514,66 @@
 
     // 작업중일 경우 상단 작업자/보조작업자 비활성화 + 값 주입
     function updateWorkerInputs(performance) {
-      const worker_input = document.getElementById('worker_input');
-      const assistant_worker_input = document.getElementById('assistant_worker_input');
-      const assistant_worker_input2 = document.getElementById( 'assistant_worker_input2' );
-      const assistant_worker_input3 = document.getElementById( 'assistant_worker_input3' );
+        const worker_input = document.getElementById('worker_input');
+        const assistant_worker_input = document.getElementById('assistant_worker_input');
+        const assistant_worker_input2 = document.getElementById('assistant_worker_input2');
+        const assistant_worker_input3 = document.getElementById('assistant_worker_input3');
 
-      const worker_select = document.getElementById('workerSelect');
-      const worker_select_sub = document.getElementById('workerSelectSub');
-      const worker_select_sub2 = document.getElementById( 'workerSelectSub2' );
-      const worker_select_sub3 = document.getElementById( 'workerSelectSub3' );
+        const worker_select = document.getElementById('workerSelect');
+        const worker_select_sub = document.getElementById('workerSelectSub');
+        const worker_select_sub2 = document.getElementById('workerSelectSub2');
+        const worker_select_sub3 = document.getElementById('workerSelectSub3');
 
+        if ( !worker_input || !assistant_worker_input ) {
+            return;
+        }
 
-      if (!worker_input || !assistant_worker_input) return;
+        if ( !performance ) {
+            worker_input.disabled = false;
+            assistant_worker_input.disabled = false;
+            assistant_worker_input2.disabled = false;
+            assistant_worker_input3.disabled = false;
 
-      if ( !performance ) {
-          worker_input.value = '';
-          assistant_worker_input.value = '';
-          assistant_worker_input2.value = '';
-          assistant_worker_input3.value = '';
+            worker_input.classList.remove('bg-light');
+            assistant_worker_input.classList.remove('bg-light');
+            assistant_worker_input2.classList.remove('bg-light');
+            assistant_worker_input3.classList.remove('bg-light');
+            return;
+        }
 
-          if ( worker_select ) worker_select.value = '';
-          if ( worker_select_sub ) worker_select_sub.value = '';
-          if ( worker_select_sub2 ) worker_select_sub2.value = '';
-          if ( worker_select_sub3 ) worker_select_sub3.value = '';
+        const is_waiting =
+            performance.state_code === PERFORMANCE_STATE.작업_대기 ||
+            performance.state_code === PERFORMANCE_STATE.작업_대기_외주;
 
-          worker_input.disabled = false;
-          assistant_worker_input.disabled = false;
-          assistant_worker_input2.disabled = false;
-          assistant_worker_input3.disabled = false;
+        const is_locked =
+            performance.state_code === PERFORMANCE_STATE.작업_시작 ||
+            performance.state_code === PERFORMANCE_STATE.작업_시작_외주반출 ||
+            performance.state_code === PERFORMANCE_STATE.작업_일시정지 ||
+            performance.state_code === PERFORMANCE_STATE.작업_완료 ||
+            performance.state_code === PERFORMANCE_STATE.작업_완료_외주반입 ||
+            performance.state_code === PERFORMANCE_STATE.작업_강제완료;
 
-          worker_input.classList.remove( 'bg-light' );
-          assistant_worker_input.classList.remove( 'bg-light' );
-          assistant_worker_input2.classList.remove( 'bg-light' );
-          assistant_worker_input3.classList.remove( 'bg-light' );
+        if ( !is_waiting ) {
+            worker_input.value = performance.worker_user_name || '';
+            assistant_worker_input.value = performance.sub_worker_user_name || '';
+            assistant_worker_input2.value = performance.sub_worker_user_name2 || '';
+            assistant_worker_input3.value = performance.sub_worker_user_name3 || '';
 
-          return;
-      }
+            if ( worker_select ) worker_select.value = performance.worker_user_id || '';
+            if ( worker_select_sub ) worker_select_sub.value = performance.sub_worker_user_id || '';
+            if ( worker_select_sub2 ) worker_select_sub2.value = performance.sub_worker_user_id2 || '';
+            if ( worker_select_sub3 ) worker_select_sub3.value = performance.sub_worker_user_id3 || '';
+        }
 
-      const is_working =
-        performance.state_code === PERFORMANCE_STATE.작업_시작 ||
-        performance.state_code === PERFORMANCE_STATE.작업_시작_외주반출 ||
-        performance.state_code === PERFORMANCE_STATE.작업_일시정지;
+        worker_input.disabled = is_locked;
+        assistant_worker_input.disabled = is_locked;
+        assistant_worker_input2.disabled = is_locked;
+        assistant_worker_input3.disabled = is_locked;
 
-        worker_input.value = performance.worker_user_name || '';
-        assistant_worker_input.value = performance.sub_worker_user_name || '';
-        assistant_worker_input2.value = performance.sub_worker_user_name2 || '';
-        assistant_worker_input3.value = performance.sub_worker_user_name3 || '';
-
-        if ( worker_select ) worker_select.value = performance.worker_user_id || '';
-        if ( worker_select_sub ) worker_select_sub.value = performance.sub_worker_user_id || '';
-        if ( worker_select_sub2 ) worker_select_sub2.value = performance.sub_worker_user_id2 || '';
-        if ( worker_select_sub3 ) worker_select_sub3.value = performance.sub_worker_user_id3 || '';
-
-        worker_input.disabled = is_working;
-        assistant_worker_input.disabled = is_working;
-        assistant_worker_input2.disabled = is_working;
-        assistant_worker_input3.disabled = is_working;
-
-        worker_input.classList.toggle( 'bg-light', is_working );
-        assistant_worker_input.classList.toggle( 'bg-light', is_working );
-        assistant_worker_input2.classList.toggle( 'bg-light', is_working );
-        assistant_worker_input3.classList.toggle( 'bg-light', is_working );
+        worker_input.classList.toggle('bg-light', is_locked);
+        assistant_worker_input.classList.toggle('bg-light', is_locked);
+        assistant_worker_input2.classList.toggle('bg-light', is_locked);
+        assistant_worker_input3.classList.toggle('bg-light', is_locked);
     }
 
     // 현재 조회된 실적 데이터 저장
@@ -588,7 +587,6 @@
         tbody.innerHTML = '<tr><td colspan="18" class="text-center text-muted">데이터가 없습니다.</td></tr>';
         currentPerformance = null;
         updateButtonState(null);
-        updateWorkerInputs(null);
         return;
       }
 
@@ -616,7 +614,7 @@
           <td>${formatDateTime(p.start_dt)}</td>
           <td>${formatDateTime(p.end_dt)}</td>
           <td>${p.order_qty}</td>
-          <td>${p.start_qty || 0}</td>
+          <td>${( Number( p.good_qty || 0 ) + Number( p.defect_qty || 0 ) )}</td>
           <td>${p.good_qty || 0}</td>
           <td>${p.defect_qty || 0}</td>
         </tr>
@@ -673,7 +671,6 @@
         tbody.innerHTML = '';
         currentPerformance = null;
         updateButtonState(null);
-        updateWorkerInputs(null);
         return;
       }
 
@@ -684,7 +681,6 @@
         tbody.innerHTML = '';
         currentPerformance = null;
         updateButtonState(null);
-        updateWorkerInputs(null);
         return;
       }
 
@@ -699,7 +695,6 @@
         tbody.innerHTML = '';
         currentPerformance = null;
         updateButtonState(null);
-        updateWorkerInputs(null);
         return;
       }
 
@@ -710,7 +705,6 @@
         tbody.innerHTML = '';
         currentPerformance = null;
         updateButtonState(null);
-        updateWorkerInputs(null);
         return;
       }
 
@@ -726,7 +720,6 @@
           tbody.innerHTML = '';
           currentPerformance = null;
           updateButtonState(null);
-          updateWorkerInputs(null);
           return;
         }
 
@@ -738,7 +731,6 @@
         tbody.innerHTML = '';
         currentPerformance = null;
         updateButtonState(null);
-        updateWorkerInputs(null);
       }
     }
 
@@ -760,18 +752,15 @@
         return;
       }
 
-      const worker_user_id = $("#workerSelect").val();
-      const sub_worker_user_id = $("#workerSelectSub").val();
-      const current_session_qty =
-      Number( currentPerformance.start_qty || 0 ) -
-      Number( currentPerformance.good_qty || 0 ) -
-      Number( currentPerformance.defect_qty || 0 );
-
+      const remain_qty =
+        Number( currentPerformance.order_qty || 0 ) -
+        Number( currentPerformance.good_qty || 0 ) -
+        Number( currentPerformance.defect_qty || 0 );
 
       $("#ngModal").data("orderId", currentPerformance.order_id);
       $("#ngModal").data("routingSeq", currentPerformance.routing_seq);
       $("#ngModal").data("performanceId", currentPerformance.performance_id);
-      $("#ngModal").data("currentSessionQty", current_session_qty);
+      $("#ngModal").data("currentSessionQty", remain_qty);
       $("#ngModal").data("currentDefectQty", currentPerformance.defect_qty);
       $("#ngModal").data( "workerUserId", currentPerformance.worker_user_id || null );
       $("#ngModal").data( "subWorkerUserId", currentPerformance.sub_worker_user_id || null );
@@ -781,72 +770,81 @@
     });
 
     // 작업 시작 버튼
-    document.getElementById('btnWorkStart').addEventListener('click',function() {
-        if (!currentPerformance) {
-            alert('⚠ 조회된 데이터가 없습니다.');
-            return;
-        }
-
-        const workerId = $("#workerSelect").val();
-        if (!workerId) {
-            alert("⚠ 작업자1을 선택해주세요.");
-            return;
-        }
-
-        const order_qty = Number( currentPerformance.order_qty || 0 );
-        const work_qty = Number( currentPerformance.start_qty || 0 );
-        const remain_qty = order_qty - work_qty;
-
-        if ( remain_qty <= 0 ) {
-            alert( '남은 작업수량이 없습니다.' );
-            return;
-        }
-
-        document.getElementById( 'startQty' ).value = '';
-        document.getElementById( 'startQtyInfo' ).textContent =
-            `지시수량: ${order_qty} / 현재 작업수량: ${work_qty} / 남은수량: ${remain_qty}`;
-
-        $( '#startQtyModal' ).data( 'remainQty', remain_qty );
-        $( '#startQtyModal' ).modal( 'show' );
-    });
-
-    // 작업 종료 버튼
-    document.getElementById('btnWorkEnd').addEventListener('click', async function() {
+    document.getElementById('btnWorkStart').addEventListener('click', async function() {
       if (!currentPerformance) {
         alert('⚠ 조회된 데이터가 없습니다.');
         return;
       }
 
-      const orderId = currentPerformance.order_id;
-      const routingSeq = currentPerformance.routing_seq;
+      const worker_user_id = $("#workerSelect").val();
+      const sub_worker_user_id = $("#workerSelectSub").val();
+      const sub_worker_user_id2 = $("#workerSelectSub2").val();
+      const sub_worker_user_id3 = $("#workerSelectSub3").val();
 
-      if (!confirm(`작업을 종료하시겠습니까?\nOrder: ${orderId}\nRouting: ${routingSeq}`)) {
+      if (!worker_user_id) {
+        alert("⚠ 작업자1을 선택해주세요.");
+        return;
+      }
+
+      const order_id = currentPerformance.order_id;
+      const routing_seq = currentPerformance.routing_seq;
+
+      if (!confirm(`작업을 시작하시겠습니까?\nOrder: ${order_id}\nRouting: ${routing_seq}`)) {
         return;
       }
 
       try {
-        const res = await fetch('/performance/end', {
+        const res = await fetch('/performance/start', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            order_id: orderId,
-            routing_seq: routingSeq
+            order_id: order_id,
+            routing_seq: routing_seq,
+            worker_user_id: worker_user_id,
+            sub_worker_user_id: sub_worker_user_id || null,
+            sub_worker_user_id2: sub_worker_user_id2 || null,
+            sub_worker_user_id3: sub_worker_user_id3 || null
           })
         });
         const json = await res.json();
 
         if (json.success) {
-          alert('✅ ' + json.message);
-          searchByQr(); // 테이블 새로고침
+          alert(json.message);
+          searchByQr();
         } else {
-          alert('⚠ ' + json.message);
+          alert(json.message);
         }
       } catch (err) {
-        console.error('작업 종료 오류:', err);
-        alert('⚠ 작업 종료 중 오류가 발생했습니다.');
+        console.error('작업 시작 오류:', err);
+        alert('작업 시작 중 오류가 발생했습니다.');
       }
+    });
+
+    // 작업 종료 버튼
+    document.getElementById('btnWorkEnd').addEventListener('click', function() {
+      if (!currentPerformance) {
+        alert('⚠ 조회된 데이터가 없습니다.');
+        return;
+      }
+
+      const order_qty = Number(currentPerformance.order_qty || 0);
+      const good_qty = Number(currentPerformance.good_qty || 0);
+      const defect_qty = Number(currentPerformance.defect_qty || 0);
+      const remain_qty = order_qty - good_qty - defect_qty;
+
+      if (remain_qty <= 0) {
+        alert('종료할 수량이 없습니다.');
+        return;
+      }
+
+      document.getElementById('endQty').value = '';
+      document.getElementById('endQtyInfo').textContent =
+        `지시수량: ${order_qty} / 현재 양품수량: ${good_qty} / 현재 불량수량: ${defect_qty} / 남은수량: ${remain_qty}`;
+
+      $('#endQtyModal').data('remainQty', remain_qty);
+      $('#endQtyModal').modal('show');
     });
 
     // 일시정지 버튼 - 모달 열기
@@ -949,7 +947,7 @@
       const current_session_qty = Number( $("#ngModal").data( "currentSessionQty" ) || 0 );
 
       if (qty > current_session_qty) {
-          alert( `불량수량은 현재 작업 중 수량(${current_session_qty}) 이하로 입력해주세요.` );
+          alert( `불량수량은 남은수량(${current_session_qty}) 이하로 입력해주세요.` );
           return;
       }
 
@@ -1002,70 +1000,57 @@
       }
     });
     
-    // 작업 시작 모달 저장 버튼
-    document.getElementById( 'saveStartQty' ).addEventListener( 'click', async function() {
-        if ( !currentPerformance ) {
-            alert( '조회된 데이터가 없습니다.' );
-            return;
+    // 작업 종료 모달 저장 버튼
+    document.getElementById('saveEndQty').addEventListener('click', async function() {
+      if (!currentPerformance) {
+        alert('조회된 데이터가 없습니다.');
+        return;
+      }
+
+      const order_id = currentPerformance.order_id;
+      const routing_seq = currentPerformance.routing_seq;
+      const input_qty = Number(document.getElementById('endQty').value);
+      const remain_qty = Number($('#endQtyModal').data('remainQty') || 0);
+
+      if (!input_qty || input_qty <= 0) {
+        alert('작업 수량을 입력해주세요.');
+        document.getElementById('endQty').focus();
+        return;
+      }
+
+      if (input_qty > remain_qty) {
+        alert(`남은수량(${remain_qty}) 이하로 입력해주세요.`);
+        document.getElementById('endQty').focus();
+        return;
+      }
+
+      try {
+        const res = await fetch('/performance/end', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            order_id: order_id,
+            routing_seq: routing_seq,
+            input_qty: input_qty
+          })
+        });
+
+        const json = await res.json();
+
+        if (json.success) {
+          $('#endQtyModal').modal('hide');
+          alert(json.message);
+          searchByQr();
+        } else {
+          alert(json.message);
         }
-
-        const order_id = currentPerformance.order_id;
-        const routing_seq = currentPerformance.routing_seq;
-        const worker_user_id = $( '#workerSelect' ).val();
-        const sub_worker_user_id = $( '#workerSelectSub' ).val();
-        const sub_worker_user_id2 = $( '#workerSelectSub2' ).val();
-        const sub_worker_user_id3 = $( '#workerSelectSub3' ).val();
-        const input_qty = Number( document.getElementById( 'startQty' ).value );
-        const remain_qty = Number( $( '#startQtyModal' ).data( 'remainQty' ) || 0 );
-
-        if ( !worker_user_id ) {
-            alert( '작업자1을 선택해주세요.' );
-            return;
-        }
-
-        if ( !input_qty || input_qty <= 0 ) {
-            alert( '작업 수량을 입력해주세요.' );
-            document.getElementById( 'startQty' ).focus();
-            return;
-        }
-
-        if ( input_qty > remain_qty ) {
-            alert( `남은수량(${remain_qty}) 이하로 입력해주세요.` );
-            document.getElementById( 'startQty' ).focus();
-            return;
-        }
-
-        try {
-            const res = await fetch( '/performance/start', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify( {
-                    order_id: order_id,
-                    routing_seq: routing_seq,
-                    worker_user_id: worker_user_id,
-                    sub_worker_user_id: sub_worker_user_id || null,
-                    sub_worker_user_id2: sub_worker_user_id2 || null,
-                    sub_worker_user_id3: sub_worker_user_id3 || null,
-                    input_qty: input_qty
-                } )
-            } );
-
-            const json = await res.json();
-
-            if ( json.success ) {
-                $( '#startQtyModal' ).modal( 'hide' );
-                alert( json.message );
-                searchByQr();
-            } else {
-                alert( json.message );
-            }
-        } catch ( err ) {
-            console.error( '작업 시작 오류:', err );
-            alert( '작업 시작 중 오류가 발생했습니다.' );
-        }
-    } );
+      } catch (err) {
+        console.error('작업 종료 오류:', err);
+        alert('작업 종료 중 오류가 발생했습니다.');
+      }
+    });
 
     // ────────────────────────────────────────────────────────────
     // ■ 작업 예상 현황 기능

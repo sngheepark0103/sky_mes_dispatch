@@ -549,8 +549,17 @@ export const uploadOrdersExcel = async (req, res) => {
     const sheetName = workbook.SheetNames[0];
     const sheet = workbook.Sheets[sheetName];
 
+    // 업로드 대상은 A ~ H 열까지만 제한
+    const limited_sheet = { ...sheet };
+    const sheet_range = XLSX.utils.decode_range(sheet["!ref"] || "A1:H1");
+
+    limited_sheet["!ref"] = XLSX.utils.encode_range({
+        s: { c: 0, r: 0 },
+        e: { c: 7, r: sheet_range.e.r },
+    });
+
     // 시트 데이터를 JSON으로 변환 (header 첫 줄 사용)
-    const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
+    const rows = XLSX.utils.sheet_to_json(limited_sheet, { defval: "", raw: false });
 
     if (rows.length === 0) {
       conn.release();

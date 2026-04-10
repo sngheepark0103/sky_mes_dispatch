@@ -195,11 +195,11 @@ export const MENU_GROUPS = [
     ],
   },
 
-  {
-    title: "KPI",
-    items: [
-      { label: "설비가동률", role: "설비가동률", href: "/oee-utilization", icon: "progress"},
-      { label: "제조리드타임", role: "제조리드타임", href: "/production-lead-time", icon: "progress"},
-    ],
-  },
+  // {
+  //   title: "KPI",
+  //   items: [
+  //     { label: "설비가동률", role: "설비가동률", href: "/oee-utilization", icon: "progress"},
+  //     { label: "제조리드타임", role: "제조리드타임", href: "/production-lead-time", icon: "progress"},
+  //   ],
+  // },
 ];
