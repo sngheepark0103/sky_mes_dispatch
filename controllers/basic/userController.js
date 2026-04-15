@@ -69,7 +69,9 @@ export const authLogin = async (req, res) => {
   };
   
   await insertLoginLog(user.user_id, ACTION.로그인, req.ip);
-
+  // 스마트공장 로그 수집 API
+  await sendSmartFactoryLog( req, user.user_id, "DO6001" );
+  
   return res.redirect("/");
 };
 
@@ -77,6 +79,8 @@ export const authLogout = async (req, res) => {
   const userId = req.session.user?.id || null;
   if (userId) {
     await insertLoginLog(userId, ACTION.로그아웃, req.ip);
+    // 외부 로그 (로그아웃)
+    await sendSmartFactoryLog( req, userId, "DO6002" );
   }
   await req.session.destroy();
   res.redirect("/auth/login");
@@ -360,4 +364,49 @@ const insertLoginLog = async (userId, action, ip) => {
   const params = [userId, action, ipAddr];
 
   await db_query(query, params);
+};
+
+
+// 공통 스마트공랑 로그 수집 API 함수
+const SMART_FACTORY_LOG_URL = "https://log.smart-factory.kr/apisvc/sendLogData.json";
+const SMART_FACTORY_LOG_KEY = "$5$API$A4e8Q0ctVbc8mnqVStllFKeAJ9uI6GgJ8FwOsfyHu/4";
+
+const sendSmartFactoryLog = async ( req, user_id, use_se ) => {
+    try {
+        const ip_addr = resolveIp( req.ip ) || "";
+        const log_dt = formatLogDate( new Date() );
+
+        const param = new URLSearchParams();
+        param.append( "crtfcKey", SMART_FACTORY_LOG_KEY );
+        param.append( "logDt", log_dt );
+        param.append( "useSe", use_se );
+        param.append( "sysUser", String( user_id || "" ) );
+        param.append( "conectIp", ip_addr );
+        param.append( "dataUsgqty", "0" );
+
+        const response = await fetch( SMART_FACTORY_LOG_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+            },
+            body: param.toString(),
+        } );
+
+        const result = await response.json();
+        console.log( "smart_factory_log_result:", result );
+    } catch ( err ) {
+        console.error( "smart_factory_log_error:", err );
+    }
+};
+
+const formatLogDate = ( date_obj ) => {
+    const year = date_obj.getFullYear();
+    const month = String( date_obj.getMonth() + 1 ).padStart( 2, "0" );
+    const day = String( date_obj.getDate() ).padStart( 2, "0" );
+    const hour = String( date_obj.getHours() ).padStart( 2, "0" );
+    const minute = String( date_obj.getMinutes() ).padStart( 2, "0" );
+    const second = String( date_obj.getSeconds() ).padStart( 2, "0" );
+    const millisecond = String( date_obj.getMilliseconds() ).padStart( 3, "0" );
+
+    return `${year}-${month}-${day} ${hour}:${minute}:${second}.${millisecond}`;
 };
