@@ -393,7 +393,6 @@ const sendSmartFactoryLog = async ( req, user_id, use_se ) => {
         } );
 
         const result = await response.json();
-        console.log( "smart_factory_log_result:", result );
     } catch ( err ) {
         console.error( "smart_factory_log_error:", err );
     }
