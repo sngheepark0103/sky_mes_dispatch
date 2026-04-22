@@ -24,7 +24,12 @@ export const getAllAssmRoutings = async (req, res) => {
   let planner_user_name = login_user.name || "";
 
   // 사용자 목록 조회
-  user_list = (await db_query(`SELECT user_id, user_name FROM ${TABLE.TB_USER_INFO}`))[0];
+  user_list = (
+      await db_query(
+          `SELECT user_id, user_name, department
+          FROM ${TABLE.TB_USER_INFO}`
+      )
+  )[0];
 
   // 조립 제품 전체 목록 조회 (autocomplete용)
   product_all = (

@@ -107,31 +107,41 @@
 
     <div class="row g-3 mb-3">
     <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">App. By <span class="text-danger">*</span></label>
-        <select id="appByUserId" class="form-select form-select-sm" required>
-            <option value="">-- 선택 --</option>
-            <% user_list.forEach(( u ) => { %>
-            <option
-                value="<%= u.user_id %>"
-                <%= routing_list.length > 0 && routing_list[0].app_by_user_id === u.user_id ? 'selected' : '' %>>
-                <%= u.user_name %>
-            </option>
-            <% }) %>
-        </select>
+        <label class="form-label fw-semibold mb-1">
+            App. By <span class="text-danger">*</span>
+        </label>
+
+        <div class="autocomplete-wrapper" data-autocomplete data-source="app_by_users" data-value-key="user_id" data-label-key="user_name">
+
+          <!-- 화면 표시용 -->
+          <input type="text" class="form-control form-control-sm autocomplete-input" placeholder="App. By 선택" autocomplete="off" value="<%= routing_list.length > 0 ? (routing_list[0].app_by_user_name || '') : '' %>" />
+
+          <!-- ⭐ 기존 JS 호환 (중요) -->
+          <input type="hidden" id="appByUserId" name="app_by_user_id" class="autocomplete-hidden" value="<%= routing_list.length > 0 ? (routing_list[0].app_by_user_id || '') : '' %>" />
+
+            <div class="autocomplete-list d-none"></div>
+        </div>
     </div>
 
+ 
     <div class="col-md-2">
-        <label class="form-label fw-semibold mb-1">QA App. By <span class="text-danger">*</span></label>
-        <select id="qaAppByUserId" class="form-select form-select-sm" required>
-            <option value="">-- 선택 --</option>
-            <% user_list.forEach(( u ) => { %>
-            <option
-                value="<%= u.user_id %>"
-                <%= routing_list.length > 0 && routing_list[0].qa_app_by_user_id === u.user_id ? 'selected' : '' %>>
-                <%= u.user_name %>
-            </option>
-            <% }) %>
-        </select>
+        <label class="form-label fw-semibold mb-1">
+            QA App. By <span class="text-danger">*</span>
+        </label>
+
+        <div class="autocomplete-wrapper" data-autocomplete data-source="qa_app_by_users" data-value-key="user_id" data-label-key="user_name">
+
+          <input
+            type="text"
+            class="form-control form-control-sm autocomplete-input"
+            placeholder="QA App. By 선택"
+            autocomplete="off"
+            value="<%= routing_list.length > 0 ? ( routing_list[0].qa_app_by_user_name || '' ) : '' %>" />
+
+          <input type="hidden" id="qaAppByUserId" name="qa_app_by_user_id" class="autocomplete-hidden" value="<%= routing_list.length > 0 ? (routing_list[0].qa_app_by_user_id || '') : '' %>" />
+
+            <div class="autocomplete-list d-none"></div>
+        </div>
     </div>
 
     <div class="col-md-2">
@@ -229,13 +239,12 @@
           <th style="width:40px;"><input type="checkbox" id="checkAll" /></th>
           <th>Oper</th>
           <th>공정코드 / 공정명</th>
-          <th>치공구코드 / Tool Number</th>
           <th>표준공수(분)</th>
           <th>구분</th>
           <th>리드타임</th>
           <th>SHOP</th>
           <th>INSP</th>
-          <th>비고</th>
+          <th style="min-width:340px;">비고</th>
         </tr>
       </thead>
       <tbody id="routingTable">
@@ -254,32 +263,26 @@
           </td>
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <select class="form-select form-select-sm process-code">
-              <option value="">선택</option>
-              <% process_list.forEach(p => { %>
-              <option value="<%= p.process_code %>" <%= p.process_code === r.process_code ? 'selected' : '' %>>
-                <%= p.process_code %> / <%= p.process_name %>
-              </option>
-              <% }) %>
-              <% if (isPageBreak) { %>
-              <option value="페이지전환" selected>페이지전환</option>
-              <% } %>
-            </select>
-          </td>
-
-          <td style="<%= isPageBreak ? 'display:none;' : '' %>">
-            <select class="form-select form-select-sm tool-code">
-              <option value="">선택</option>
-              <% tool_list.forEach(t => { %>
-              <option value="<%= t.tool_code %>" <%= t.tool_code === r.tool_code ? 'selected' : '' %>>
-                <%= t.tool_code %> / <%= t.tool_number %>
-              </option>
-              <% }) %>
-              <% if (isPageBreak) { %>
-              <option value="페이지전환" selected>페이지전환</option>
-              <% } %>
-            </select>
-          </td>
+            <div
+                class="autocomplete-wrapper"
+                data-autocomplete
+                data-source="processes"
+                data-value-key="process_code"
+                data-label-key="process_name">
+                <input
+                    type="text"
+                    class="form-control form-control-sm autocomplete-input process-code-input"
+                    placeholder="공정 검색"
+                    autocomplete="off"
+                    value="<%= r.process_name || '' %>" />
+                <input
+                    type="hidden"
+                    class="autocomplete-hidden process-code"
+                    name="process_code"
+                    value="<%= r.process_code || '' %>" />
+                <div class="autocomplete-list d-none"></div>
+            </div>
+        </td>
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
             <input type="number" class="form-control form-control-sm std-time" value="<%= r.std_time %>" />
@@ -352,9 +355,18 @@
     const processList = <%- JSON.stringify( process_list || [] ) %>;
     const toolList = <%- JSON.stringify( tool_list || [] ) %>;
     const userList = <%- JSON.stringify( user_list || [] ) %>;
+    const productAll = <%- JSON.stringify( product_all || [] ) %>;
     const revList = <%- JSON.stringify( rev_list || [] ) %>;
     const revRoutingObj = <%- JSON.stringify( rev_routing_obj || {} ) %>;
     const currentRoutingRev = "<%= current_routing_rev || '' %>";
+
+    const app_by_users = userList.filter( user =>
+        String( user.department || "" ).trim() === "기술연구소"
+    );
+
+    const qa_app_by_users = userList.filter( user =>
+        String( user.department || "" ).trim() === "품질경영실"
+    );
 
     // ========== 비고란 필수 DOM 요소 ==========
     function escapeHtml(text) {
@@ -416,6 +428,29 @@
       const lead_time_input = row.querySelector(".lead-time-input");
       if (!lead_time_input) return;
       lead_time_input.value = getLeadTimeValue(process_code);
+    }
+
+    function syncProcessAutocompleteValues() {
+        document.querySelectorAll( "#routingTable tr.routing-row" ).forEach( row => {
+            if ( row.classList.contains( "page-break-row" ) ) return;
+
+            const process_hidden = row.querySelector( ".process-code" );
+            const process_input = row.querySelector( ".process-code-input" );
+
+            if ( process_hidden && process_input && process_hidden.value ) {
+                const process_item = processList.find(
+                    item => String( item.process_code ) === String( process_hidden.value )
+                );
+
+                if ( process_item ) {
+                    process_input.value = process_item.process_name;
+                }
+            }
+
+            if ( process_hidden && process_hidden.value ) {
+                setLeadTimeByProcessCode( row, process_hidden.value );
+            }
+        } );
     }
 
     // ========== Rev 콤보박스 초기화 ==========
@@ -568,14 +603,6 @@
       data.forEach((r, i) => {
         const isPageBreak = r.process_code === '페이지전환';
 
-        const processOptions = processList.map(p =>
-          `<option value="${p.process_code}" ${p.process_code === r.process_code ? 'selected' : ''}>${p.process_code} / ${p.process_name}</option>`
-        ).join("");
-
-        const toolOptions = toolList.map(t =>
-          `<option value="${t.tool_code}" ${t.tool_code === r.tool_code ? 'selected' : ''}>${t.tool_code} / ${t.tool_number}</option>`
-        ).join("");
-
         const rowHtml = `
                     <tr class="routing-row ${isPageBreak ? 'page-break-row' : ''}" data-oper="${r.routing_seq}" data-id="${r.routing_id || ''}">
                         <td>
@@ -587,20 +614,27 @@
                         </td>
 
                         <td style="${isPageBreak ? 'display:none;' : ''}">
-                            <select class="form-select form-select-sm process-code">
-                                <option value="">선택</option>
-                                ${processOptions}
-                                ${isPageBreak ? '<option value="페이지전환" selected>페이지전환</option>' : ''}
-                            </select>
-                        </td>
+                          <div
+                              class="autocomplete-wrapper"
+                              data-autocomplete
+                              data-source="processes"
+                              data-value-key="process_code"
+                              data-label-key="process_name">
+                              <input
+                                  type="text"
+                                  class="form-control form-control-sm autocomplete-input process-code-input"
+                                  placeholder="공정 검색"
+                                  autocomplete="off"
+                                  value="${r.process_name || ""}" />
+                              <input
+                                  type="hidden"
+                                  class="autocomplete-hidden process-code"
+                                  name="process_code"
+                                  value="${r.process_code || ""}" />
 
-                        <td style="${isPageBreak ? 'display:none;' : ''}">
-                            <select class="form-select form-select-sm tool-code">
-                                <option value="">선택</option>
-                                ${toolOptions}
-                                ${isPageBreak ? '<option value="페이지전환" selected>페이지전환</option>' : ''}
-                            </select>
-                        </td>
+                              <div class="autocomplete-list d-none"></div>
+                          </div>
+                      </td>
 
                         <td style="${isPageBreak ? 'display:none;' : ''}">
                             <input type="number" class="form-control form-control-sm std-time" value="${r.std_time || 0}" />
@@ -639,18 +673,17 @@
 
         routingTable.insertAdjacentHTML("beforeend", rowHtml);
       });
-      routingTable.querySelectorAll("textarea.remark-input").forEach(t => autoSizeTextarea( t ));
+      routingTable.querySelectorAll( "textarea.remark-input" ).forEach( t => autoSizeTextarea( t ) );
 
-
-      document.querySelectorAll("#routingTable tr.routing-row").forEach(row => {
-        if (row.classList.contains("page-break-row")) return;
-
-        const processSelect = row.querySelector(".process-code");
-        if (processSelect && processSelect.value) {
-          setLeadTimeByProcessCode(row, processSelect.value);
-        }
+      initAutocompleteAll( {
+          app_by_users,
+          qa_app_by_users,
+          products: productAll,
+          processes: processList,
+          tools: toolList
       });
 
+      syncProcessAutocompleteValues();
       updateWorkTypeSelectability();
     }
 
@@ -787,9 +820,6 @@
                             <select class="process-code" style="display:none;">
                               <option value="페이지전환" selected>페이지전환</option>
                             </select>
-                            <select class="tool-code" style="display:none;">
-                              <option value="페이지전환" selected>페이지전환</option>
-                            </select>
                             <input type="hidden" class="std-time" value="0" />
                             <select class="work-type" style="display:none;">
                               <option value="페이지전환" selected>페이지전환</option>
@@ -857,10 +887,6 @@
           newOper = lastOper + 10;
         }
 
-        const processOptions = processList.map(p =>
-          `<option value="${p.process_code}">${p.process_code} / ${p.process_name}</option>`
-        ).join("");
-
         const toolOptions = toolList.map(t =>
           `<option value="${t.tool_code}">${t.tool_code} / ${t.tool_number}</option>`
         ).join("");
@@ -875,17 +901,24 @@
                         </td>
 
                         <td>
-                            <select class="form-select form-select-sm process-code">
-                                <option value="">선택</option>
-                                ${processOptions}
-                            </select>
-                        </td>
-
-                        <td>
-                            <select class="form-select form-select-sm tool-code">
-                                <option value="">선택</option>
-                                ${toolOptions}
-                            </select>
+                            <div
+                                class="autocomplete-wrapper"
+                                data-autocomplete
+                                data-source="processes"
+                                data-value-key="process_code"
+                                data-label-key="process_name">
+                                <input
+                                    type="text"
+                                    class="form-control form-control-sm autocomplete-input process-code-input"
+                                    placeholder="공정 검색"
+                                    autocomplete="off" />
+                                <input
+                                    type="hidden"
+                                    class="autocomplete-hidden process-code"
+                                    name="process_code"
+                                    value="" />
+                                <div class="autocomplete-list d-none"></div>
+                            </div>
                         </td>
 
                         <td>
@@ -930,11 +963,19 @@
           routingTable.insertAdjacentHTML("beforeend", newRowHtml);
         }
 
+        initAutocompleteAll( {
+            app_by_users,
+            qa_app_by_users,
+            products: productAll,
+            processes: processList,
+            tools: toolList
+        });
+
         updateWorkTypeSelectability();
 
         const last_textarea = routingTable.querySelector("tr.routing-row:last-child textarea.remark-input");
         autoSizeTextarea(last_textarea);
-      });
+        });
     }
 
     const btnDeleteRow = document.getElementById("btnDeleteRow");
@@ -988,16 +1029,15 @@
           if (row.classList.contains("page-break-row")) return;
 
           const processCode = row.querySelector(".process-code")?.value;
-          const toolCode = row.querySelector(".tool-code")?.value;
 
-          if (!processCode || !toolCode) {
-            isValid = false;
-            errorOper = row.querySelector(".oper-input")?.value || '10';
+          if (!processCode) {
+              isValid = false;
+              errorOper = row.querySelector(".oper-input")?.value || '10';
           }
         });
 
         if (!isValid) {
-          alert(`${errorOper}번 Oper의 공정코드와 치공구코드를 모두 입력해주세요.`);
+          alert(`${errorOper}번 Oper의 공정코드를 입력해주세요.`);
           return;
         }
 
@@ -1005,7 +1045,7 @@
         rows.forEach(row => {
           const routing_seq = parseInt(row.querySelector(".oper-input")?.value) || 0;
           const process_code = row.querySelector(".process-code")?.value || null;
-          const tool_code = row.querySelector(".tool-code")?.value || null;
+          const tool_code = null;
           const std_time = parseFloat(row.querySelector(".std-time")?.value) || 0;
           const work_type = row.querySelector(".work-type")?.value || '사내';
           const lead_time = parseFloat(row.querySelector(".lead-time-input")?.value) || 0;
@@ -1083,8 +1123,18 @@
         const processes = <%- JSON.stringify( process_list || [] ) %>;
         const tools = <%- JSON.stringify( tool_list || [] ) %>;
 
+        const app_by_users = users.filter( user =>
+            String( user.department || "" ).trim() === "기술연구소"
+        );
+
+        const qa_app_by_users = users.filter( user =>
+            String( user.department || "" ).trim() === "품질경영실"
+        );
+        console.log(app_by_users)
+
         initAutocompleteAll( {
-            users,
+            app_by_users,
+            qa_app_by_users,
             products,
             processes,
             tools
