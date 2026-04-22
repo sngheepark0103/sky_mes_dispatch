@@ -185,6 +185,7 @@
         <select name="filter_type" class="form-select form-select-sm">
           <option value="product_code" <%= filters?.filter_type === 'product_code' ? 'selected' : '' %>>Part no</option>
           <option value="product_name" <%= filters?.filter_type === 'product_name' ? 'selected' : '' %>>Part name</option>
+          <option value="worker_name_1" <%= filters?.filter_type === 'worker_name_1' ? 'selected' : '' %>>작업자</option>
         </select>
       </div>
 
@@ -292,12 +293,13 @@
           <th>전체공정수</th>
           <th>완료공정</th>
           <th>진행률(%)</th>
+          <th>현공정</th>
+          <th>현공정번호(OP)</th>
 
           <% for (let i = 1; i <= 20; i++) { %>
             <th><%= i * 10 %></th>
           <% } %>
 
-          <th>현재공정명</th>
           <th>작업자1</th>
           <th>작업자2</th>
           <th>작업자3</th>
@@ -310,13 +312,14 @@
 
         <% if (items && items.length > 0) { %>
         <% items.forEach(item => { 
-              const totalProcesses = item.processes.length;
-              const completedProcesses = item.processes.filter(p => p.performance_state >= performance_state_map.작업_완료).length;
-              const progressRate = totalProcesses > 0 ? Math.round((completedProcesses / totalProcesses) * 100) : 0;
-              
-              // 현재 진행중인 공정 찾기 (작업_시작 상태인 공정)
-              const currentProcess = item.processes.find(p => p.performance_state === performance_state_map.작업_시작);
-            %>
+          const totalProcesses = item.processes.length;
+          const completedProcesses = item.processes.filter(p => p.performance_state >= performance_state_map.작업_완료).length;
+          const progressRate = totalProcesses > 0 ? Math.round((completedProcesses / totalProcesses) * 100) : 0;
+          
+          // 현재 진행중인 공정 찾기 (작업_시작 상태인 공정)
+          const currentProcess = item.processes.find(p => p.performance_state === performance_state_map.작업_시작);
+          const currentProcessOper = currentProcess ? String(currentProcess.routing_seq || '').padStart(4, '0') : '-';
+        %>
         <tr data-order-id="<%= item.order_id %>">
           <td><input type="checkbox" class="row-check"></td>
           <td><span class="order-link" data-orderno="<%= item.order_id %>"><%= item.order_id %></span></td>
@@ -326,6 +329,8 @@
           <td><%= totalProcesses %></td>
           <td><%= completedProcesses %></td>
           <td><%= progressRate %>%</td>
+          <td><%= currentProcess ? (currentProcess.process_name || currentProcess.process_code) : '-' %></td>
+          <td><%= currentProcessOper %></td>
 
           <% for (let i = 0; i < 20; i++) { 
                 const proc = item.processes[i];
@@ -356,7 +361,6 @@
           <td class="<%= procClass %>"><%= procName %></td>
           <% } %>
 
-          <td><%= currentProcess ? (currentProcess.process_name || currentProcess.process_code) : '-' %></td>
           <td><%= currentProcess ? (currentProcess.worker_name_1 || '-') : '-' %></td>
           <td><%= currentProcess ? (currentProcess.worker_name_2 || '-') : '-' %></td>
           <td><%= currentProcess ? (currentProcess.worker_name_3 || '-') : '-' %></td>
@@ -376,7 +380,7 @@
         <% }) %>
         <% } else { %>
         <tr>
-          <td colspan="34" class="text-center">조회된 데이터가 없습니다.</td>
+          <td colspan="35" class="text-center">조회된 데이터가 없습니다.</td>
         </tr>
         <% } %>
 

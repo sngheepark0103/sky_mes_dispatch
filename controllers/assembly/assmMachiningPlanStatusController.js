@@ -162,7 +162,7 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
     }
   }
 
-  if (filter_type && filter_keyword?.trim()) {
+    if (filter_type && filter_keyword?.trim()) {
     const keyword = filter_keyword.trim();
 
     switch (filter_type) {
@@ -170,20 +170,12 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
         query += " AND o.product_code LIKE ?";
         params.push(`%${keyword}%`);
         break;
-        const orderNos = [];
-        for (let i = 0; i < cleaned.length; i += 9) {
-          const chunk = cleaned.substring(i, i + 9);
-          if (chunk.length > 0) {
-            orderNos.push(chunk);
-          }
-        }
-        if (orderNos.length > 0) {
-          query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
-          params.push(...orderNos);
-        }
-        break;
       case "product_name":
         query += " AND p.product_name LIKE ?";
+        params.push(`%${keyword}%`);
+        break;
+      case "worker_name_1":
+        query += " AND u1.user_name LIKE ?";
         params.push(`%${keyword}%`);
         break;
     }
