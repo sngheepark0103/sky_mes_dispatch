@@ -571,11 +571,13 @@ import {
   registerAssmMachiningPlans,
   cancelAssmMachiningPlans,
   updateAssmPriority,
+  viewAssmOrderSheetMulti,
 } from "./controllers/assembly/assmProductionPlanController.js";
 router.get("/assm-machining-plans", renderAssmPlanPage);
 router.post("/assm-machining-plans/register", registerAssmMachiningPlans);
 router.post("/assm-machining-plans/cancel", cancelAssmMachiningPlans);
 router.post("/assm-machining-plans/update-priority", updateAssmPriority);
+router.get("/assm-orders/sheet-print", viewAssmOrderSheetMulti);
 
 /* [조립] 생산관리 - 생산실적등록(다중) */
 import {
