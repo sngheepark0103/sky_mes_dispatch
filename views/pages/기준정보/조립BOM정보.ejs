@@ -295,9 +295,25 @@
                     <td>${b.bom_seq || ( i + 1 )}</td>
 
                     <td>
-                        <select class="form-select form-select-sm code-select" data-row="${b.bom_seq || ( i + 1 )}">
-                            ${getCodeOptions( b.material_code || "", b.bom_material_type || "" )}
-                        </select>
+                        <div class="autocomplete-wrapper"
+                            data-autocomplete
+                            data-source="materials"
+                            data-label-key="code"
+                            data-value-key="code">
+                            <input
+                                type="text"
+                                class="form-control form-control-sm autocomplete-input material-code-input"
+                                placeholder="자재 검색"
+                                autocomplete="off"
+                                value="${b.material_code || ''}"
+                            >
+                            <input
+                                type="hidden"
+                                class="autocomplete-hidden material-code-hidden"
+                                value="${b.material_code || ''}"
+                            >
+                            <div class="autocomplete-list d-none"></div>
+                        </div>
                     </td>
 
                     <td><span class="material-name">${b.material_name || ""}</span></td>
@@ -310,7 +326,11 @@
             ` );
         } );
 
-        attachSelectEvents();
+        initAutocompleteAll( {
+            materials: combined_list
+        } );
+
+        syncMaterialAutocompleteRows();
     }
 
     function attachSelectEvents() {
@@ -362,6 +382,36 @@
         } );
     }
 
+    function syncMaterialAutocompleteRows() {
+        document.querySelectorAll( "#bomTable tr" ).forEach( row => {
+            const hidden = row.querySelector( ".material-code-hidden" );
+            const input = row.querySelector( ".material-code-input" );
+
+            if ( !hidden || !input ) return;
+            if ( !hidden.value ) return;
+
+            const item = combined_list.find( x => String( x.code ) === String( hidden.value ) );
+            if ( !item ) return;
+
+            input.value = item.code || "";
+
+            const name_span = row.querySelector( ".material-name" );
+            if ( name_span ) {
+                name_span.textContent = item.name || "";
+            }
+
+            const start_input = row.querySelector( ".start-condition" );
+            if ( start_input && !start_input.value ) {
+                start_input.value = item.start_condition || "";
+            }
+
+            const finish_input = row.querySelector( ".finish-condition" );
+            if ( finish_input && !finish_input.value ) {
+                finish_input.value = item.finish_condition || "";
+            }
+        } );
+    }
+
     document.getElementById( "btnAddRow" ).addEventListener( "click", ( e ) => {
         e.preventDefault();
 
@@ -385,9 +435,24 @@
                 <td>${idx}</td>
 
                 <td>
-                    <select class="form-select form-select-sm code-select" data-row="${idx}">
-                        ${getCodeOptions()}
-                    </select>
+                    <div class="autocomplete-wrapper"
+                        data-autocomplete
+                        data-source="materials"
+                        data-label-key="code"
+                        data-value-key="code">
+                        <input
+                            type="text"
+                            class="form-control form-control-sm autocomplete-input material-code-input"
+                            placeholder="자재 검색"
+                            autocomplete="off"
+                        >
+                        <input
+                            type="hidden"
+                            class="autocomplete-hidden material-code-hidden"
+                            value=""
+                        >
+                        <div class="autocomplete-list d-none"></div>
+                    </div>
                 </td>
 
                 <td><span class="material-name"></span></td>
@@ -398,7 +463,9 @@
             </tr>
         ` );
 
-        attachSelectEvents();
+        initAutocompleteAll( {
+            materials: combined_list
+        } );
     } );
 
     document.getElementById( "btnDelete" ).addEventListener( "click", ( e ) => {
@@ -435,19 +502,19 @@
 
     const new_list = [];
     rows.forEach(( r, idx ) => {
-        const code_select = r.querySelector( ".code-select" );
+        const hidden = r.querySelector( ".material-code-hidden" );
         const qty_input = r.querySelector( ".qty-input" );
         const unit_input = r.querySelector( ".unit-input" );
         const start_input = r.querySelector( ".start-condition" );
         const finish_input = r.querySelector( ".finish-condition" );
 
-        if ( !code_select || !qty_input || !unit_input ) {
+        if ( !hidden || !qty_input || !unit_input ) {
             return;
         }
 
-        const material_code = String(code_select.value || "").trim();
-        const option = code_select.options[code_select.selectedIndex];
-        const bom_material_type = String(option?.dataset?.bomMaterialType || "").trim();
+        const material_code = String( hidden.value || "" ).trim();
+        const selected_item = combined_list.find( item => String( item.code ) === material_code );
+        const bom_material_type = String( selected_item?.type || "" ).trim();
 
         const qty_value = String(qty_input.value || "").trim();
         const unit_value = String(unit_input.value || "").trim();
@@ -455,7 +522,7 @@
         const finish_value = String(finish_input?.value || "").trim();
 
         const row_has_any_input =
-            material_code !== "" ||
+            ( hidden && String( hidden.value || "" ).trim() !== "" ) ||
             qty_value !== "" ||
             unit_value !== "" ||
             start_value !== "" ||
@@ -526,12 +593,61 @@
         alert( "서버 통신 중 오류가 발생했습니다." );
     } );
 } );
+
+    document.addEventListener( "change", ( e ) => {
+        const hidden = e.target;
+        if ( !hidden.classList.contains( "material-code-hidden" ) ) return;
+
+        const wrapper = hidden.closest( ".autocomplete-wrapper" );
+        if ( !wrapper || wrapper.dataset.source !== "materials" ) return;
+
+        const tr = wrapper.closest( "tr" );
+        if ( !tr ) return;
+
+        const material_code = hidden.value;
+        if ( !material_code ) return;
+
+        const item = combined_list.find( x => String( x.code ) === String( material_code ) );
+        if ( !item ) return;
+
+        const name_span = tr.querySelector( ".material-name" );
+        if ( name_span ) {
+            name_span.textContent = item.name || "";
+        }
+
+        const start_input = tr.querySelector( ".start-condition" );
+        if ( start_input ) {
+            start_input.value = item.start_condition || "";
+        }
+
+        const finish_input = tr.querySelector( ".finish-condition" );
+        if ( finish_input ) {
+            finish_input.value = item.finish_condition || "";
+        }
+    }, true );
+
+    document.addEventListener( "click", ( e ) => {
+        const list = e.target.closest( ".autocomplete-list" );
+        if ( !list ) return;
+
+        const wrapper = list.closest( ".autocomplete-wrapper" );
+        if ( !wrapper ) return;
+        if ( wrapper.dataset.source !== "materials" ) return;
+
+        const hidden = wrapper.querySelector( ".material-code-hidden" );
+        if ( !hidden ) return;
+
+        setTimeout( () => {
+            hidden.dispatchEvent( new Event( "change", { bubbles: true } ) );
+        }, 0 );
+    } );
 </script>
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
     initAutocompleteAll({
       products: <%- JSON.stringify(product_all) %>,
+      materials: <%- JSON.stringify(combined_list || []) %>,
     });
   });
 </script>
