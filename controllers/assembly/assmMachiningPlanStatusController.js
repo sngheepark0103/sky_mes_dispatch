@@ -174,6 +174,10 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
         query += " AND p.product_name LIKE ?";
         params.push(`%${keyword}%`);
         break;
+      case "order_id":
+        query += " AND o.id LIKE ?";
+        params.push( `%${keyword}%` );
+        break;
       case "worker_name_1":
         query += " AND u1.user_name LIKE ?";
         params.push(`%${keyword}%`);
