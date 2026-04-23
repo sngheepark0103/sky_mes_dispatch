@@ -373,11 +373,61 @@ export const renderAssmProcessStatusPage = async (req, res) => {
 
   const [rows] = await db_query(query, params);
 
+  const order_id_list = [ ...new Set( rows.map( ( item ) => item.order_id ).filter( Boolean ) ) ];
+
+    let detail_process_map = {};
+
+    if ( order_id_list.length > 0 ) {
+        const detail_query = `
+            SELECT
+                pp.order_id,
+                pp.routing_seq,
+                pr.process_name,
+                DATE_FORMAT( pp.start_dt, '%Y-%m-%d %H:%i' ) AS start_dt,
+                DATE_FORMAT( pp.end_dt, '%Y-%m-%d %H:%i' ) AS end_dt,
+                u1.user_name AS worker_name_1,
+                u2.user_name AS worker_name_2,
+                u3.user_name AS worker_name_3
+            FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} AS pp
+            LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
+                ON pp.process_code = pr.process_code
+            LEFT JOIN ${TABLE.TB_USER_INFO} AS u1
+                ON pp.worker_user_id_1 = u1.user_id
+            LEFT JOIN ${TABLE.TB_USER_INFO} AS u2
+                ON pp.worker_user_id_2 = u2.user_id
+            LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
+                ON pp.worker_user_id_3 = u3.user_id
+            WHERE pp.order_id IN (${order_id_list.map( () => "?" ).join( ", " )})
+            ORDER BY pp.order_id ASC, pp.routing_seq ASC
+        `;
+
+        const [ detail_rows ] = await db_query( detail_query, order_id_list );
+
+        detail_process_map = detail_rows.reduce( ( acc, row ) => {
+            if ( !acc[ row.order_id ] ) {
+                acc[ row.order_id ] = [];
+            }
+
+            acc[ row.order_id ].push( {
+                routing_seq: row.routing_seq,
+                process_name: row.process_name || "-",
+                start_dt: row.start_dt || "-",
+                end_dt: row.end_dt || "-",
+                worker_name_1: row.worker_name_1 || "-",
+                worker_name_2: row.worker_name_2 || "-",
+                worker_name_3: row.worker_name_3 || "-"
+            } );
+
+            return acc;
+        }, {} );
+  }
+
   return res.render("pages/조립생산관리/조립공정별진행현황", {
     title: "조립 생산관리 - 공정별진행현황",
     items: rows,
     processList,
     selectedProcess,
+    detail_process_map,
     filters: { order_no_list, process_name, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,

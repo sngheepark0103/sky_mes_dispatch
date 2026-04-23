@@ -178,7 +178,11 @@
         <% items.forEach(item => { %>
         <tr>
           <td><input type="checkbox" class="row-check"></td>
-          <td><%= item.order_id %></td>
+          <td>
+              <a class="order-link" data-orderno="<%= item.order_id %>">
+                  <%= item.order_id %>
+              </a>
+          </td>
           <td><%= item.product_code %></td>
           <td><%= item.product_name %></td>
           <td><%= item.qty %></td>
@@ -240,6 +244,23 @@
     </table>
   </div>
 
+  <div id="detailArea" class="card p-3 shadow-sm mt-4" style="display:none;">
+      <h6 class="fw-bold mb-3">선택한 Order no 상세 공정 이력</h6>
+
+      <table class="table table-bordered table-hover align-middle text-center" id="detailTable">
+          <thead class="table-light">
+              <tr>
+                  <th>No</th>
+                  <th>공정순서</th>
+                  <th>공정명</th>
+                  <th>시작시간</th>
+                  <th>종료시간</th>
+                  <th>작업자</th>
+              </tr>
+          </thead>
+          <tbody></tbody>
+      </table>
+  </div>
 </div>
 
 
@@ -260,6 +281,57 @@
       });
     }
   });
+</script>
+
+<script>
+    window.disableRowSelect = true;
+
+    const detail_process_map = <%- JSON.stringify( detail_process_map || {} ) %>;
+
+    document.addEventListener( "DOMContentLoaded", () => {
+        const table = document.querySelector( ".datatable" );
+        if ( !table ) {
+            return;
+        }
+
+        table.addEventListener( "click", ( event ) => {
+            const target = event.target;
+            if ( !target.classList.contains( "order-link" ) ) {
+                return;
+            }
+
+            const order_no = target.dataset.orderno;
+            const process_list = detail_process_map[ order_no ] || [];
+
+            const tbody = document.querySelector( "#detailTable tbody" );
+            tbody.innerHTML = "";
+
+            if ( process_list.length === 0 ) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6">상세 공정 정보 없음</td>
+                    </tr>
+                `;
+            } else {
+                process_list.forEach( ( item, index ) => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td>${String( item.routing_seq ).padStart( 4, "0" )}</td>
+                            <td>${item.process_name}</td>
+                            <td>${item.start_dt}</td>
+                            <td>${item.end_dt}</td>
+                            <td>${item.worker_name}</td>
+                        </tr>
+                    `;
+                } );
+            }
+
+            const detail_area = document.getElementById( "detailArea" );
+            detail_area.style.display = "block";
+            detail_area.scrollIntoView( { behavior: "smooth" } );
+        } );
+    } );
 </script>
 
 <script>

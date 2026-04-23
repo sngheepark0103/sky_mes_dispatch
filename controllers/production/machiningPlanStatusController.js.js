@@ -437,11 +437,56 @@ export const renderProcessStatusPage = async (req, res) => {
 
   const [rows] = await db_query(query, params);
 
+  /* ------------------------------------------------------
+     📌 상세 공정 이력
+    ------------------------------------------------------ */
+  const order_id_list = [ ...new Set( rows.map( ( item ) => item.order_id ).filter( Boolean ) ) ];
+
+    let detail_process_map = {};
+
+    if ( order_id_list.length > 0 ) {
+        const detail_query = `
+            SELECT
+                pp.order_id,
+                pp.routing_seq,
+                pr.process_name,
+                DATE_FORMAT( pp.start_dt, '%Y-%m-%d %H:%i' ) AS start_dt,
+                DATE_FORMAT( pp.end_dt, '%Y-%m-%d %H:%i' ) AS end_dt,
+                u.user_name AS worker_name
+            FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
+            LEFT JOIN ${TABLE.TB_PROCESS} AS pr
+                ON pp.process_code = pr.process_code
+            LEFT JOIN ${TABLE.TB_USER_INFO} AS u
+                ON pp.worker_user_id = u.user_id
+            WHERE pp.order_id IN (${order_id_list.map( () => "?" ).join( ", " )})
+            ORDER BY pp.order_id ASC, pp.routing_seq ASC
+        `;
+
+        const [ detail_rows ] = await db_query( detail_query, order_id_list );
+
+        detail_process_map = detail_rows.reduce( ( acc, row ) => {
+            if ( !acc[ row.order_id ] ) {
+                acc[ row.order_id ] = [];
+            }
+
+            acc[ row.order_id ].push( {
+                routing_seq: row.routing_seq,
+                process_name: row.process_name || "-",
+                start_dt: row.start_dt || "-",
+                end_dt: row.end_dt || "-",
+                worker_name: row.worker_name || "-"
+            } );
+
+            return acc;
+        }, {} );
+  }
+
   return res.render("pages/가공생산관리/공정별진행현황", {
     title: "가공생산관리 - 공정별진행현황",
     items: rows,
     processList: process_list,
     selectedProcess,
+    detail_process_map,
     filters: { order_no_list, process_name, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
