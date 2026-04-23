@@ -342,67 +342,69 @@
         });
 
         // 출하 실행 함수 (상태/요청 검증 포함)
-        async function proceedShipment(selected, shipmentDate, is_force = false) {
-
+        async function proceedShipment(selected, shipment_date, is_force = false) {
           // 체크된 항목의 state 부적합 확인
-          const invalidRows = Array.from(selected).filter((chk) => {
-            const row = chk.closest("tr");
-            const state = parseInt(row.dataset.state, 10);
+          const valid_rows = Array.from(selected).filter((chk) => {
+              const row = chk.closest("tr");
+              const state = parseInt(row.dataset.state, 10);
 
-            if (is_force) {
-              // 강제 출하 실적처리
-              if (state < stateMap.생산_지시등록 || state >= stateMap.출하_등록) {
-                return true; // invalid
+              if ( is_force ) {
+                  return state >= stateMap.생산_지시등록 && state < stateMap.출하_등록;
               }
 
-            } else {
-              if (state < stateMap.생산_공정완료 || state >= stateMap.출하_등록) {
-                return true; // invalid
-              }
-            }
-          });
+              return state >= stateMap.생산_공정완료 && state < stateMap.출하_등록;
+          } );
 
-          if (invalidRows.length > 0) {
-            if (is_force) {
-              alert("출하(강제실적처리) 등록이 불가능한 항목이 선택되어 있습니다.\n확인 후 다시 시도해주세요.");
-            } else {
-              alert("출하 등록이 불가능한 항목이 선택되어 있습니다.\n확인 후 다시 시도해주세요.");
-            }
-            return;
+          if ( valid_rows.length === 0 ) {
+              if ( is_force ) {
+                  alert( "선택한 항목 중 출하(강제실적처리) 가능한 항목이 없습니다." );
+              } else {
+                  alert( "선택한 항목 중 출하 가능한 항목이 없습니다." );
+              }
+              return;
           }
 
-          const orderIds = [...new Set(Array.from(selected).map((chk) => {
-            const row = chk.closest("tr");
-            return String(row.dataset.order_id);
-          }))];
+          const skipped_count = selected.length - valid_rows.length;
 
+          const order_ids = [
+              ...new Set(
+                  valid_rows.map((chk) => {
+                      const row = chk.closest("tr");
+                      return String(row.dataset.order_id);
+                  } )
+              )
+          ];
 
           try {
-            // 서버로 main_id 리스트 전송
-            const response = await fetch("/ships/register", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                order_ids: orderIds,
-                shipment_date: shipmentDate,
-                is_force: is_force
-              }),
-            });
+              // 서버로 main_id 리스트 전송
+              const response = await fetch("/ships/register", {
+                  method: "POST",
+                  headers: {
+                      "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({
+                      order_ids,
+                      shipment_date,
+                      is_force: is_force
+                  } ),
+              } );
 
-            const result = await response.json();
-            if (result.success) {
-              alert(result.message || "");
-              return location.reload(); // 페이지 새로고침
-            } else {
-              alert(result.message || "출하 등록 중 오류가 발생했습니다.");
-            }
+              const result = await response.json();
+              if (result.success) {
+                  if ( skipped_count > 0 ) {
+                      alert( `${result.message || "출하 등록이 완료되었습니다."}\n제외된 항목: ${skipped_count}건` );
+                  } else {
+                      alert( result.message || "출하 등록이 완료되었습니다." );
+                  }
+                  location.reload();
+              } else {
+                  alert(result.message || "출하 등록 중 오류가 발생했습니다.");
+              }
           } catch (err) {
-            console.error(err);
-            alert("서버와 통신 중 오류가 발생했습니다.");
+              console.error(err);
+              alert("서버와 통신 중 오류가 발생했습니다.");
           }
-        }
+      }
 
 
         const confirmBtn = document.getElementById('confirmShipmentDate');
