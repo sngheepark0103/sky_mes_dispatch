@@ -146,6 +146,7 @@
           <th>발행일</th>
           <th>납기일</th>
           <th>상태</th>
+          <th>비고</th>
           <th>긴급도</th>
           <th>긴급사유</th>
           <th>지시서</th>
@@ -186,6 +187,9 @@
             <span class="badge bg-secondary"><%= it.order_state_code %></span>
             <% } %>
           </td>
+
+          <!-- 비고 -->
+          <td class="text-center"><%= it.remark || '' %></td>
 
           <!-- 긴급도 -->
           <td class="text-center">
