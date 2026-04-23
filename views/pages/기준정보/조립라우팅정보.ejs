@@ -304,8 +304,9 @@
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
             <input type="number"
                   class="form-control form-control-sm lead-time-input"
-                  value="<%= r.lead_time || 0 %>"
-                  readonly />
+                  value="<%= r.lead_time || 0 %>" 
+                  readonly
+                  />
           </td>
 
           <td style="<%= isPageBreak ? 'display:none;' : '' %>">
@@ -651,8 +652,9 @@
                         <td style="${isPageBreak ? 'display:none;' : ''}">
                             <input type="number"
                                   class="form-control form-control-sm lead-time-input"
-                                  value="${r.lead_time || 0}"
-                                  readonly />
+                                  value="${r.lead_time || 0}" 
+                                  readonly
+                                  />
                         </td>
 
                         <td style="${isPageBreak ? 'display:none;' : ''}">
@@ -756,6 +758,26 @@
 
         setLeadTimeByProcessCode(row, e.target.value);
       }
+    });
+
+    document.addEventListener("click", (e) => {
+      const item = e.target.closest(".autocomplete-item");
+      if (!item) return;
+
+      const wrapper = item.closest(".autocomplete-wrapper");
+      if (!wrapper) return;
+
+      const row = wrapper.closest("tr");
+      if (!row) return;
+      if (row.classList.contains("page-break-row")) return;
+      if (!wrapper.querySelector(".process-code")) return;
+
+      setTimeout(() => {
+        const process_hidden = row.querySelector(".process-code");
+        if (process_hidden && process_hidden.value) {
+          setLeadTimeByProcessCode(row, process_hidden.value);
+        }
+      }, 0);
     });
 
     updateWorkTypeSelectability();
@@ -935,8 +957,9 @@
                         <td>
                             <input type="number"
                                   class="form-control form-control-sm lead-time-input"
-                                  value="0"
-                                  readonly />
+                                  value="0" 
+                                  readonly
+                                  />
                         </td>
 
                         <td>
