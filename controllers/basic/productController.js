@@ -10,6 +10,8 @@ export const getAllProducts = async (req, res) => {
         SELECT
             t1.*,
             c.customer_name AS vendor_name,
+            created_user.user_name AS created_user_name,
+            updated_user.user_name AS updated_user_name,
             doc_summary.first_document_code,
             doc_summary.document_count,
             CASE
@@ -25,6 +27,10 @@ export const getAllProducts = async (req, res) => {
         FROM ${TABLE.TB_PRODUCT} AS t1
         LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS c
             ON t1.customer_code = c.customer_code
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS created_user
+            ON t1.created_user_id = created_user.user_id
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS updated_user
+            ON t1.updated_user_id = updated_user.user_id
         LEFT JOIN (
             SELECT
                 pd.product_code,
@@ -73,7 +79,7 @@ export const getAllProducts = async (req, res) => {
   return res.render("pages/기준정보/제품정보", {
     title: "기준정보 - 제품정보",
     products: rows,
-    filters: { product_code, product_name, project_name, warehouse_name },
+    filters: { product_code, product_name, project_name, warehouse_name, document_code },
   });
 };
 
@@ -106,6 +112,7 @@ export const renderProductInsert = async (req, res) => {
     warehouses,
     vendors,
     all_drawings,
+    login_user_name: req?.user?.user_name || req?.user?.name || req?.user?.username || req?.session?.user?.user_name || req?.session?.user?.name || req?.session?.user?.username || req?.user?.user_id || req?.user?.id || req?.session?.user?.user_id || req?.session?.user?.id || "",
   });
 };
 
@@ -115,6 +122,8 @@ export const insertProduct = async (req, res) => {
     const { product_code, product_name, project_name, remark, cost, customer_code, outsource_price } = req.body;
 
     let { drawing_ids, drawing_remarks } = req.body;
+
+    const login_user_id = req?.user?.user_id || req?.user?.id || req?.session?.user?.user_id || req?.session?.user?.id || "system";
 
     if (!product_code || !product_name || !cost) {
       return res.send(`<script>alert('필수 입력 항목이 누락되었습니다.'); history.back();</script>`);
@@ -131,7 +140,7 @@ export const insertProduct = async (req, res) => {
         product_name,
         project_name,
         remark || "",
-        req?.user?.id ?? "system",
+        login_user_id,
         cost,
         customer_code || null,
         outsource_price || 0,
@@ -151,7 +160,7 @@ export const insertProduct = async (req, res) => {
                                 (product_code, drawing_id, remark, created_user_id)
                             VALUES ( ?, ?, ?, ? )
                         `,
-            [product_code, drawing_id_array[i], drawing_remark_array[i] || "", req?.user?.id ?? "system"]
+            [product_code, drawing_id_array[i], drawing_remark_array[i] || "", login_user_id]
           );
         }
       }
@@ -225,6 +234,7 @@ export const renderProductUpdate = async (req, res) => {
     vendors,
     all_drawings,
     linked_drawings,
+    login_user_name: req?.user?.user_name || req?.user?.name || req?.user?.username || req?.session?.user?.user_name || req?.session?.user?.name || req?.session?.user?.username || req?.user?.user_id || req?.user?.id || req?.session?.user?.user_id || req?.session?.user?.id || "",
   });
 };
 
@@ -234,6 +244,8 @@ export const updateProduct = async (req, res) => {
     const { product_id } = req.params;
     const { product_name, project_name, remark, cost, customer_code, outsource_price, drawing_ids, drawing_remarks } =
       req.body;
+
+    const login_user_id = req?.user?.user_id || req?.user?.id || req?.session?.user?.user_id || req?.session?.user?.id || "system";
 
     const cost_value = String( cost ?? "" ).trim() === "" ? 0 : Number( cost );
 
@@ -255,7 +267,7 @@ export const updateProduct = async (req, res) => {
         product_name,
         project_name,
         remark || "",
-        req?.user?.id ?? "system",
+        login_user_id,
         cost_value,
         customer_code || null,
         parsed_outsource_price,
@@ -283,7 +295,7 @@ export const updateProduct = async (req, res) => {
                                 (product_code, drawing_id, remark, created_user_id)
                             VALUES ( ?, ?, ?, ? )
                         `,
-            [product_code, drawing_id_array[i], drawing_remark_array[i] || "", req?.user?.id ?? "system"]
+            [product_code, drawing_id_array[i], drawing_remark_array[i] || "", login_user_id]
           );
         }
       }

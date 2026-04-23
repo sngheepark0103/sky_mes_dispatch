@@ -85,6 +85,8 @@
             <th>적용 BOM Rev</th>
             <th>적용 라우팅 Rev</th>
             <th>도면코드</th>
+            <th>등록자</th>
+            <th>수정자</th>
             <th>등록일</th>
           </tr>
         </thead>
@@ -104,12 +106,14 @@
             <td><%= p.bom_rev || '-' %></td>
             <td><%= p.routing_rev || '-' %></td>
             <td><%= p.document_code_display || '-' %></td>
+            <td><%= p.created_user_name || '-' %></td>
+            <td><%= p.updated_user_name || '-' %></td>
             <td><%= p.created_at || '' %></td>
           </tr>
           <% }) %>
           <% } else { %>
           <tr>
-            <td colspan="12" class="text-center text-muted">등록된 제품이 없습니다.</td>
+            <td colspan="14" class="text-center text-muted">등록된 제품이 없습니다.</td>
           </tr>
           <% } %>
         </tbody>

@@ -8,6 +8,8 @@ export const getAllProcesses = async (req, res) => {
   let query = `
         SELECT
             p.*,
+            created_user.user_name AS created_user_name,
+            updated_user.user_name AS updated_user_name,
             doc_summary.first_document_code,
             doc_summary.document_count,
             CASE
@@ -21,6 +23,10 @@ export const getAllProcesses = async (req, res) => {
                 )
             END AS document_code_display
         FROM ${TABLE.TB_PROCESS} AS p
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS created_user
+            ON p.created_user_id = created_user.user_id
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS updated_user
+            ON p.updated_user_id = updated_user.user_id
         LEFT JOIN (
             SELECT
                 pd.process_code,
@@ -37,11 +43,11 @@ export const getAllProcesses = async (req, res) => {
   const params = [];
 
   if (process_code?.trim()) {
-    query += " AND process_code LIKE ?";
-    params.push(`%${process_code.trim()}%`);
+  query += " AND p.process_code LIKE ?";
+  params.push(`%${process_code.trim()}%`);
   }
   if (process_name?.trim()) {
-    query += " AND process_name LIKE ?";
+    query += " AND p.process_name LIKE ?";
     params.push(`%${process_name.trim()}%`);
   }
   // if (work_center?.trim()) {
@@ -87,6 +93,8 @@ export const insertProcess = async (req, res) => {
   const { process_code, process_name, description, daily_capacity } = req.body;
   let { document_ids, document_remarks } = req.body;
 
+  const login_user_id = req?.user?.user_id || req?.user?.id || req?.session?.user?.user_id || req?.session?.user?.id || "system";
+
   if (!process_code || !process_name) {
     return res.send(`
         <script>
@@ -112,7 +120,7 @@ export const insertProcess = async (req, res) => {
         (process_code, process_name, description, daily_capacity, created_user_id)
       VALUES (?, ?, ?, ?, ?)
       `,
-    [process_code, process_name, description, daily_capacity || 0, req?.user?.id ?? "system"]
+    [process_code, process_name, description, daily_capacity || 0, login_user_id]
   );
 
   // 문서 연결 처리
@@ -125,7 +133,7 @@ export const insertProcess = async (req, res) => {
         await db_query(
           `INSERT INTO ${TABLE.TB_PROCESS_DOCUMENT} (process_code, document_id, remark, created_user_id)
            VALUES (?, ?, ?, ?)`,
-          [process_code, docIdArray[i], docRemarkArray[i] || "", req?.user?.id ?? "system"]
+          [process_code, docIdArray[i], docRemarkArray[i] || "", login_user_id]
         );
       }
     }
@@ -173,13 +181,15 @@ export const updateProcess = async (req, res) => {
   const { id } = req.params;
   const { process_name, description, daily_capacity } = req.body;
 
+  const login_user_id = req?.user?.user_id || req?.user?.id || req?.session?.user?.user_id || req?.session?.user?.id || "system";
+
   await db_query(
     `
       UPDATE ${TABLE.TB_PROCESS}
       SET process_name=?, description=?, daily_capacity=?, updated_user_id=?
       WHERE id=?
       `,
-    [process_name, description, daily_capacity || 0, req?.user?.id ?? "system", id]
+    [process_name, description, daily_capacity || 0, login_user_id, id]
   );
 
   return res.send(`
@@ -212,6 +222,8 @@ export const batchDeleteProcesses = async (req, res) => {
 export const addProcessDocument = async (req, res) => {
   const { process_code, document_id, remark } = req.body;
 
+  const login_user_id = req?.user?.user_id || req?.user?.id || req?.session?.user?.user_id || req?.session?.user?.id || "system";
+
   if (!process_code || !document_id) {
     return res.status(400).json({ success: false, message: "공정코드와 문서ID는 필수입니다." });
   }
@@ -229,7 +241,7 @@ export const addProcessDocument = async (req, res) => {
     await db_query(
       `INSERT INTO ${TABLE.TB_PROCESS_DOCUMENT} (process_code, document_id, remark, created_user_id)
        VALUES (?, ?, ?, ?)`,
-      [process_code, document_id, remark || "", req?.user?.id ?? "system"]
+      [process_code, document_id, remark || "", login_user_id]
     );
 
     return res.json({ success: true, message: "문서가 연결되었습니다." });

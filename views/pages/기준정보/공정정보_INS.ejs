@@ -56,14 +56,29 @@
         <div class="row g-2 mb-3 align-items-end">
           <div class="col-md-5">
             <label class="form-label fw-semibold mb-1">문서 선택</label>
-            <select id="documentSelect" class="form-select form-select-sm">
-              <option value="">-- 문서 선택 --</option>
-              <% allDocs.forEach(doc => { %>
-              <option value="<%= doc.id %>" data-code="<%= doc.document_code %>" data-type="<%= doc.document_type || '' %>" data-rev="<%= doc.rev || '' %>" data-name="<%= doc.document_name || '' %>" data-filepath="<%= doc.file_path || '' %>">
-                [<%= doc.document_code %>] <%= doc.document_name || '' %> <%= doc.rev ? '(REV: ' + doc.rev + ')' : '' %>
-              </option>
-              <% }) %>
-            </select>
+            <div
+              class="autocomplete-wrapper"
+              data-autocomplete
+              data-source="documents"
+              data-value-key="id"
+              data-label-key="document_code"
+            >
+              <input
+                type="text"
+                id="documentSelectInput"
+                class="form-control form-control-sm autocomplete-input"
+                placeholder="문서 검색"
+                autocomplete="off"
+              />
+
+              <input
+                type="hidden"
+                id="documentSelect"
+                class="autocomplete-hidden"
+              />
+
+              <div class="autocomplete-list d-none"></div>
+            </div>
           </div>
           <div class="col-md-5">
             <label class="form-label fw-semibold mb-1">비고</label>
@@ -123,16 +138,117 @@
 
 <script>
   let rowIndex = 0;
+  const document_list = <%- JSON.stringify( allDocs || [] ) %>;
 
   // 전체 선택
   document.getElementById('checkAllDocs').addEventListener('change', function() {
     document.querySelectorAll('.doc-check').forEach(cb => cb.checked = this.checked);
   });
 
+  function renderDocumentAutocompleteList( filtered_list ) {
+    const wrapper = document.getElementById( 'documentSelectInput' ).closest( '.autocomplete-wrapper' );
+    const list = wrapper.querySelector( '.autocomplete-list' );
+
+    if ( !filtered_list.length ) {
+      list.innerHTML = '';
+      list.classList.add( 'd-none' );
+      return;
+    }
+
+    list.innerHTML = filtered_list.map( doc => `
+      <div
+        class="autocomplete-item px-2 py-1"
+        data-id="${doc.id}"
+        style="cursor:pointer;"
+      >
+        <div><strong>[${doc.document_code || ''}]</strong> ${doc.document_name || ''} ${doc.rev ? `(REV: ${doc.rev})` : ''}</div>
+      </div>
+    `).join( '' );
+
+    list.classList.remove( 'd-none' );
+  }
+
+  function bindDocumentAutocomplete() {
+    const document_input = document.getElementById( 'documentSelectInput' );
+    const document_hidden = document.getElementById( 'documentSelect' );
+    const wrapper = document_input.closest( '.autocomplete-wrapper' );
+    const list = wrapper.querySelector( '.autocomplete-list' );
+
+    document_input.addEventListener( 'input', function() {
+      const keyword = this.value.trim().toLowerCase();
+
+      if ( !keyword ) {
+        renderDocumentAutocompleteList( document_list.slice( 0, 20 ) );
+        return;
+      }
+
+      const filtered_list = document_list.filter( doc => {
+        const document_code = String( doc.document_code || '' ).toLowerCase();
+        const document_name = String( doc.document_name || '' ).toLowerCase();
+        const document_rev = String( doc.rev || '' ).toLowerCase();
+        const document_type = String( doc.document_type || '' ).toLowerCase();
+
+        return document_code.includes( keyword )
+          || document_name.includes( keyword )
+          || document_rev.includes( keyword )
+          || document_type.includes( keyword );
+      } ).slice( 0, 20 );
+
+      renderDocumentAutocompleteList( filtered_list );
+    } );
+
+    document_input.addEventListener( 'focus', function() {
+      const keyword = this.value.trim().toLowerCase();
+
+      if ( !keyword ) {
+        renderDocumentAutocompleteList( document_list.slice( 0, 20 ) );
+        return;
+      }
+
+      const filtered_list = document_list.filter( doc => {
+        const document_code = String( doc.document_code || '' ).toLowerCase();
+        const document_name = String( doc.document_name || '' ).toLowerCase();
+        const document_rev = String( doc.rev || '' ).toLowerCase();
+        const document_type = String( doc.document_type || '' ).toLowerCase();
+
+        return document_code.includes( keyword )
+          || document_name.includes( keyword )
+          || document_rev.includes( keyword )
+          || document_type.includes( keyword );
+      } ).slice( 0, 20 );
+
+      renderDocumentAutocompleteList( filtered_list );
+    } );
+
+    list.addEventListener( 'click', function( e ) {
+      const item = e.target.closest( '.autocomplete-item' );
+
+      if ( !item ) {
+        return;
+      }
+
+      const document_id = item.dataset.id;
+      const document_item = document_list.find( doc => String( doc.id ) === String( document_id ) );
+
+      if ( !document_item ) {
+        return;
+      }
+
+      document_hidden.value = document_item.id;
+      document_input.value = `[${document_item.document_code || ''}] ${document_item.document_name || ''}${document_item.rev ? ` (REV: ${document_item.rev})` : ''}`;
+      list.classList.add( 'd-none' );
+    } );
+
+    document.addEventListener( 'click', function( e ) {
+      if ( !wrapper.contains( e.target ) ) {
+        list.classList.add( 'd-none' );
+      }
+    } );
+  }
+
   // 문서 행 추가
   function addDocumentRow() {
     const select = document.getElementById('documentSelect');
-    const option = select.options[select.selectedIndex];
     const docId = select.value;
     const remark = document.getElementById('docRemark').value || '';
 
@@ -148,11 +264,17 @@
       return;
     }
 
-    const docCode = option.dataset.code;
-    const docType = option.dataset.type;
-    const docRev = option.dataset.rev;
-    const docName = option.dataset.name;
-    const filePath = option.dataset.filepath;
+    const option = document_list.find( doc => String( doc.id ) === String( docId ) );
+
+    if ( !option ) {
+      alert('선택한 문서 정보를 찾을 수 없습니다.');
+      return;
+    }
+
+    const docCode = option.document_code || '';
+    const docType = option.document_type || '';
+    const docRev = option.rev || '';
+    const docName = option.document_name || '';
 
     // 빈 행 제거
     const noDataRow = document.getElementById('noDataRow');
@@ -175,6 +297,7 @@
 
     // 입력 초기화
     select.value = '';
+    document.getElementById('documentSelectInput').value = '';
     document.getElementById('docRemark').value = '';
     rowIndex++;
   }
@@ -212,4 +335,8 @@
     document.getElementById('viewFrame').src = `/documents/view/${id}`;
     new bootstrap.Modal(document.getElementById('viewModal')).show();
   }
+
+  document.addEventListener( "DOMContentLoaded", () => {
+    bindDocumentAutocomplete();
+  } );
 </script>

@@ -70,23 +70,29 @@
                 <div class="row g-2 mb-3 align-items-end">
                     <div class="col-md-5">
                         <label class="form-label fw-semibold mb-1">도면 선택</label>
-                        <select id="drawingSelect" class="form-select form-select-sm">
-                            <option value="">-- 도면 선택 --</option>
-                            <% ( all_drawings || [] ).forEach( drawing => { %>
-                                <option
-                                    value="<%= drawing.id %>"
-                                    data-code="<%= drawing.drawing_code %>"
-                                    data-type="<%= drawing.drawing_type || '' %>"
-                                    data-rev="<%= drawing.rev || '' %>"
-                                    data-name="<%= drawing.drawing_name || '' %>"
-                                    data-zone="<%= drawing.zone || '' %>"
-                                    data-sheet="<%= drawing.sheet || '' %>"
-                                    data-filepath="<%= drawing.file_path || '' %>"
-                                >
-                                    [<%= drawing.drawing_code %>] <%= drawing.drawing_name || '' %> <%= drawing.rev ? '(REV: ' + drawing.rev + ')' : '' %>
-                                </option>
-                            <% }) %>
-                        </select>
+                        <div
+                            class="autocomplete-wrapper"
+                            data-autocomplete
+                            data-source="drawings"
+                            data-value-key="id"
+                            data-label-key="drawing_code"
+                        >
+                            <input
+                                type="text"
+                                id="drawingSelectInput"
+                                class="form-control form-control-sm autocomplete-input"
+                                placeholder="도면 검색"
+                                autocomplete="off"
+                            />
+
+                            <input
+                                type="hidden"
+                                id="drawingSelect"
+                                class="autocomplete-hidden"
+                            />
+
+                            <div class="autocomplete-list d-none"></div>
+                        </div>
                     </div>
 
                     <div class="col-md-5">
@@ -134,14 +140,115 @@
 
 <script>
     let drawing_row_index = 0;
+    const drawing_list = <%- JSON.stringify( all_drawings || [] ) %>;
 
     document.getElementById( 'checkAllDrawings' ).addEventListener( 'change', function() {
         document.querySelectorAll( '.drawing-check' ).forEach( cb => cb.checked = this.checked );
     } );
 
+    function renderDrawingAutocompleteList( filtered_list ) {
+        const wrapper = document.getElementById( 'drawingSelectInput' ).closest( '.autocomplete-wrapper' );
+        const list = wrapper.querySelector( '.autocomplete-list' );
+
+        if ( !filtered_list.length ) {
+            list.innerHTML = '';
+            list.classList.add( 'd-none' );
+            return;
+        }
+
+        list.innerHTML = filtered_list.map( drawing => `
+            <div
+                class="autocomplete-item px-2 py-1"
+                data-id="${drawing.id}"
+                style="cursor:pointer;"
+            >
+                <div><strong>[${drawing.drawing_code || ''}]</strong> ${drawing.drawing_name || ''} ${drawing.rev ? `(REV: ${drawing.rev})` : ''}</div>
+            </div>
+        `).join( '' );
+
+        list.classList.remove( 'd-none' );
+    }
+
+    function bindDrawingAutocomplete() {
+        const drawing_input = document.getElementById( 'drawingSelectInput' );
+        const drawing_hidden = document.getElementById( 'drawingSelect' );
+        const wrapper = drawing_input.closest( '.autocomplete-wrapper' );
+        const list = wrapper.querySelector( '.autocomplete-list' );
+
+        drawing_input.addEventListener( 'input', function() {
+            const keyword = this.value.trim().toLowerCase();
+
+            if ( !keyword ) {
+                renderDrawingAutocompleteList( drawing_list.slice( 0, 20 ) );
+                return;
+            }
+
+            const filtered_list = drawing_list.filter( drawing => {
+                const drawing_code = String( drawing.drawing_code || '' ).toLowerCase();
+                const drawing_name = String( drawing.drawing_name || '' ).toLowerCase();
+                const drawing_rev = String( drawing.rev || '' ).toLowerCase();
+                const drawing_type = String( drawing.drawing_type || '' ).toLowerCase();
+
+                return drawing_code.includes( keyword )
+                    || drawing_name.includes( keyword )
+                    || drawing_rev.includes( keyword )
+                    || drawing_type.includes( keyword );
+            } ).slice( 0, 20 );
+
+            renderDrawingAutocompleteList( filtered_list );
+        } );
+
+        drawing_input.addEventListener( 'focus', function() {
+            const keyword = this.value.trim().toLowerCase();
+
+            if ( !keyword ) {
+                renderDrawingAutocompleteList( drawing_list.slice( 0, 20 ) );
+                return;
+            }
+
+            const filtered_list = drawing_list.filter( drawing => {
+                const drawing_code = String( drawing.drawing_code || '' ).toLowerCase();
+                const drawing_name = String( drawing.drawing_name || '' ).toLowerCase();
+                const drawing_rev = String( drawing.rev || '' ).toLowerCase();
+                const drawing_type = String( drawing.drawing_type || '' ).toLowerCase();
+
+                return drawing_code.includes( keyword )
+                    || drawing_name.includes( keyword )
+                    || drawing_rev.includes( keyword )
+                    || drawing_type.includes( keyword );
+            } ).slice( 0, 20 );
+
+            renderDrawingAutocompleteList( filtered_list );
+        } );
+
+        list.addEventListener( 'click', function( e ) {
+            const item = e.target.closest( '.autocomplete-item' );
+
+            if ( !item ) {
+                return;
+            }
+
+            const drawing_id = item.dataset.id;
+            const drawing_item = drawing_list.find( drawing => String( drawing.id ) === String( drawing_id ) );
+
+            if ( !drawing_item ) {
+                return;
+            }
+
+            drawing_hidden.value = drawing_item.id;
+            drawing_input.value = `[${drawing_item.drawing_code || ''}] ${drawing_item.drawing_name || ''}${drawing_item.rev ? ` (REV: ${drawing_item.rev})` : ''}`;
+            list.classList.add( 'd-none' );
+        } );
+
+        document.addEventListener( 'click', function( e ) {
+            if ( !wrapper.contains( e.target ) ) {
+                list.classList.add( 'd-none' );
+            }
+        } );
+    }
+
     function addDrawingRow() {
         const select = document.getElementById( 'drawingSelect' );
-        const option = select.options[ select.selectedIndex ];
         const drawing_id = select.value;
         const drawing_remark = document.getElementById( 'drawingRemark' ).value || '';
 
@@ -159,12 +266,19 @@
             return;
         }
 
-        const drawing_code = option.dataset.code || '';
-        const drawing_type = option.dataset.type || '';
-        const drawing_rev = option.dataset.rev || '';
-        const drawing_name = option.dataset.name || '';
-        const drawing_zone = option.dataset.zone || '';
-        const drawing_sheet = option.dataset.sheet || '';
+        const option = drawing_list.find( drawing => String( drawing.id ) === String( drawing_id ) );
+
+        if ( !option ) {
+            alert( '선택한 도면 정보를 찾을 수 없습니다.' );
+            return;
+        }
+
+        const drawing_code = option.drawing_code || '';
+        const drawing_type = option.drawing_type || '';
+        const drawing_rev = option.rev || '';
+        const drawing_name = option.drawing_name || '';
+        const drawing_zone = option.zone || '';
+        const drawing_sheet = option.sheet || '';
 
         const no_row = document.getElementById( 'noDrawingRow' );
         if ( no_row ) {
@@ -191,6 +305,7 @@
         tbody.appendChild( tr );
 
         select.value = '';
+        document.getElementById( 'drawingSelectInput' ).value = '';
         document.getElementById( 'drawingRemark' ).value = '';
         drawing_row_index++;
     }
@@ -219,4 +334,8 @@
             tbody.appendChild( empty_row );
         }
     }
+
+    document.addEventListener( "DOMContentLoaded", () => {
+        bindDrawingAutocomplete();
+    } );
 </script>

@@ -72,6 +72,8 @@
                         <th>공정명</th>
                         <th>리드타임</th>
                         <th class="col_description">세부내용</th>
+                        <th>등록자</th>
+                        <th>수정자</th>
                         <th>등록일</th>
                     </tr>
                 </thead>
@@ -85,12 +87,14 @@
                                 <td><%= p.process_name %></td>
                                 <td><%= p.daily_capacity || 0 %></td>
                                 <td class="col_description"><%= p.description || '' %></td>
+                                <td><%= p.created_user_name || '-' %></td>
+                                <td><%= p.updated_user_name || '-' %></td>
                                 <td><%= p.created_at || '' %></td>
                             </tr>
                         <% } ) %>
                     <% } else { %>
                         <tr>
-                            <td colspan="7" class="text-center text-muted">등록된 조립 공정이 없습니다.</td>
+                            <td colspan="9" class="text-center text-muted">등록된 조립 공정이 없습니다.</td>
                         </tr>
                     <% } %>
                 </tbody>
@@ -109,7 +113,7 @@
 
                 const checkbox = tr.querySelector( '.row-check' );
                 if ( checkbox && checkbox.value ) {
-                    window.location.href = `/assm-processes/upd/${ checkbox.value }`;
+                    window.location.href = `/assm-processes/upd/${checkbox.value}`;
                 }
             } );
         }
