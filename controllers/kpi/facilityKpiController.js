@@ -64,25 +64,32 @@ export const getFacilityKpiData = async (req, res) => {
     LEFT JOIN (
 
       SELECT
-        r.facility_code,
+        x.facility_code,
 
-        SUM(
-          TIMESTAMPDIFF(MINUTE, p.start_dt, p.end_dt)
-        ) AS run_time
+        SUM(x.labor) AS run_time
 
-      FROM tb_order_production_performance p
+      FROM (
+        SELECT DISTINCT
+          p.id,
+          r.facility_code,
+          IFNULL(r.labor,0) AS labor
+
+        FROM tb_order_production_performance p
       
-      INNER JOIN tb_order o
-        ON p.order_id = o.id
+        INNER JOIN tb_order o
+          ON p.order_id = o.id
 
-      INNER JOIN tb_product_routing r
-        ON o.product_code = r.product_code
-      AND p.process_code = r.process_code
-      AND r.rev_used = 1
+        INNER JOIN tb_product_routing r
+          ON o.product_code = r.product_code
+        AND p.routing_seq = r.routing_seq
+        AND p.process_code = r.process_code
+        AND r.rev_used = 1
 
-      WHERE DATE(p.start_dt) BETWEEN ? AND ?
+        WHERE p.start_dt IS NOT NULL
+        AND DATE(p.start_dt) BETWEEN ? AND ?
+      ) x
       
-      GROUP BY r.facility_code
+      GROUP BY x.facility_code
 
     ) r
     ON f.facility_code = r.facility_code
@@ -125,11 +132,20 @@ export const getFacilityKpiData = async (req, res) => {
       loadSum += load;
       runSum  += run;
 
+      r.load_time = Number((load / 60).toFixed(1));
+      r.run_time = Number((run / 60).toFixed(1));
+      r.rate = load
+        ? Number(((run / load) * 100).toFixed(1))
+        : 0;
+
     });
 
 
-    const rate = loadSum
-      ? ((runSum / loadSum) * 100).toFixed(1)
+    const loadTime = loadSum / 60;
+    const runTime = runSum / 60;
+
+    const rate = loadTime
+      ? ((runTime / loadTime) * 100).toFixed(1)
       : 0;
 
 
@@ -137,8 +153,8 @@ export const getFacilityKpiData = async (req, res) => {
       success:true,
       rows,
       summary:{
-        load:loadSum,
-        run:runSum,
+        load:Number(loadTime.toFixed(1)),
+        run:Number(runTime.toFixed(1)),
         rate
       }
     });

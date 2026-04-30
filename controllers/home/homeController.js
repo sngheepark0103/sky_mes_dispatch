@@ -12,28 +12,32 @@ const getFacilityKpiSummary = async ( year, month ) => {
         SELECT
             f.facility_code,
             f.facility_name,
-            IFNULL( r.run_time, 0 ) AS run_time,
-            IFNULL( c.load_time, 0 ) AS load_time
+            IFNULL( l.load_time, 0 ) AS load_time,
+            IFNULL( r.run_time, 0 ) AS run_time
         FROM tb_facility f
-
         LEFT JOIN (
             SELECT
-                r.facility_code,
-                SUM(
-                    TIMESTAMPDIFF( MINUTE, p.start_dt, p.end_dt )
-                ) AS run_time
-            FROM tb_order_production_performance p
-            INNER JOIN tb_order o
-                ON p.order_id = o.id
-            INNER JOIN tb_product_routing r
-                ON o.product_code = r.product_code
-                AND p.process_code = r.process_code
-                AND r.rev_used = 1
-            WHERE DATE( p.start_dt ) BETWEEN ? AND ?
-            GROUP BY r.facility_code
+                x.facility_code,
+                SUM( x.labor ) AS run_time
+            FROM (
+                SELECT DISTINCT
+                    p.id,
+                    pr.facility_code,
+                    IFNULL( pr.labor, 0 ) AS labor
+                FROM tb_order_production_performance p
+                INNER JOIN tb_order o
+                    ON p.order_id = o.id
+                INNER JOIN tb_product_routing pr
+                    ON o.product_code = pr.product_code
+                    AND p.routing_seq = pr.routing_seq
+                    AND p.process_code = pr.process_code
+                    AND pr.rev_used = 1
+                WHERE p.start_dt IS NOT NULL
+                    AND DATE( p.start_dt ) BETWEEN ? AND ?
+            ) x
+            GROUP BY x.facility_code
         ) r
             ON f.facility_code = r.facility_code
-
         LEFT JOIN (
             SELECT
                 facility_code,
@@ -41,31 +45,38 @@ const getFacilityKpiSummary = async ( year, month ) => {
             FROM tb_facility_daily_capacity
             WHERE work_date BETWEEN ? AND ?
             GROUP BY facility_code
-        ) c
-            ON f.facility_code = c.facility_code
-
+        ) l
+            ON f.facility_code = l.facility_code
+        WHERE f.facility_code <> 'N/A'
         ORDER BY f.facility_code
         `,
         [ start_date, end_date, start_date, end_date ]
     );
 
-    let load_sum = 0;
-    let run_sum = 0;
+    let load_sum_min = 0;
+    let run_sum_min = 0;
 
-    rows.forEach( ( row_item ) => {
-        load_sum += Number( row_item.load_time || 0 );
-        run_sum += Number( row_item.run_time || 0 );
-    } );
+    rows.forEach(( row_item ) => {
+        load_sum_min += Number( row_item.load_time || 0 );
+        run_sum_min += Number( row_item.run_time || 0 );
+    });
+    
 
-    const rate = load_sum
-        ? ( ( run_sum / load_sum ) * 100 ).toFixed( 1 )
-        : "0.0";
+    const load_sum = load_sum_min / 60;
+    const run_sum = run_sum_min / 60;
+    
+
+    const rate = load_sum > 0
+        ? Number( ( ( run_sum / load_sum ) * 100 ).toFixed( 1 ) )
+        : 0;
 
     return {
-        load: load_sum,
-        run: run_sum,
+        load: Number( load_sum.toFixed( 1 ) ),
+        run: Number( run_sum.toFixed( 1 ) ),
         rate
     };
+
+    
 };
 
 /**
