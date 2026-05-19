@@ -1,392 +1,118 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
-<div class="main-content p-4">
-    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+<style>
+    .facility-dashboard { background: #f8fafc; min-height: 100vh; }
+    .dashboard-title { font-size: 1.35rem; }
+    .period-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .period-filter label { color: #475569; font-size: 0.82rem; font-weight: 700; margin-bottom: 0; white-space: nowrap; }
+    .period-filter .form-control { width: 142px; height: 32px; padding: 4px 8px; font-size: 0.86rem; }
+    .period-filter .btn { height: 32px; padding: 4px 12px; font-size: 0.86rem; font-weight: 700; }
+    .kpi-card, .chart-card { border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05); }
+    .kpi-card .card-body { padding: 14px 16px; }
+    .kpi-card h3 { font-size: 1.45rem; line-height: 1.1; }
+    .kpi-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chart-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .chart-card { min-width: 0; padding: 10px; }
+    .chart-card.primary-chart { grid-column: span 2; grid-row: span 2; }
+    .chart-title { font-size: 0.98rem; }
+    .chart-wrap { position: relative; height: 188px; }
+    .primary-chart .chart-wrap { height: 438px; }
+    .dummy-panel { margin-top: 12px; }
+    .dummy-card { border: 1px solid #e5e7eb; border-radius: 8px; background: #ffffff; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05); padding: 12px 14px; height: 100%; }
+    .dummy-card-title { color: #111827; font-size: 0.94rem; font-weight: 800; }
+    .dummy-meta { color: #64748b; font-size: 0.78rem; }
+    .dummy-value { color: #0f172a; font-size: 1.08rem; font-weight: 800; }
+    .dummy-progress { height: 7px; }
+    @media (max-width: 1200px) { .chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 768px) {
+        .page-header { align-items: flex-start !important; flex-direction: column; gap: 8px; }
+        .period-filter { width: 100%; }
+        .period-filter .form-control { flex: 1 1 128px; width: auto; }
+        .chart-grid { grid-template-columns: 1fr; }
+        .chart-card.primary-chart { grid-column: auto; grid-row: auto; }
+        .chart-wrap, .primary-chart .chart-wrap { height: 260px; }
+    }
+</style>
+
+<div class="main-content facility-dashboard p-3">
+    <div class="page-header d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-2 border-primary-subtle">
         <div class="d-flex align-items-center gap-2">
-            <i class="bi bi-display fs-4 text-primary"></i>
-            <h2 class="fw-bold mb-0 text-dark">현황판 - 생산종합현황</h2>
+            <i class="bi bi-cpu fs-4 text-primary"></i>
+            <h2 class="dashboard-title fw-bold mb-0 text-dark">현황판 - 설비현황</h2>
         </div>
-        <span class="text-secondary fw-semibold small">생산/설비/품질/출하 통합 모니터링</span>
-    </div>
-
-    <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card shadow-sm border-primary-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">금일 생산지시</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">42건</h3>
-                        <span class="badge bg-primary-subtle text-primary">진행 31건</span>
-                    </div>
-                    <p class="text-secondary small mb-0">가공/조립 전체 지시 기준</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card shadow-sm border-success-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">금일 생산수량</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">1,284EA</h3>
-                        <span class="badge bg-success-subtle text-success">목표 86%</span>
-                    </div>
-                    <p class="text-secondary small mb-0">목표 1,500EA 대비 실적</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card shadow-sm border-warning-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">설비 가동률</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">78.4%</h3>
-                        <span class="badge bg-warning-subtle text-warning">정지 3대</span>
-                    </div>
-                    <p class="text-secondary small mb-0">전체 설비 18대 기준</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card shadow-sm border-danger-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">품질 이슈</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">9건</h3>
-                        <span class="badge bg-danger-subtle text-danger">불량률 1.8%</span>
-                    </div>
-                    <p class="text-secondary small mb-0">금일 불량/재작업 발생 건</p>
-                </div>
-            </div>
+        <div class="period-filter">
+            <label for="facilityStartDate">조회기간</label>
+            <input type="date" id="facilityStartDate" class="form-control form-control-sm" aria-label="조회 시작일">
+            <span class="text-secondary small">~</span>
+            <input type="date" id="facilityEndDate" class="form-control form-control-sm" aria-label="조회 종료일">
+            <button type="button" id="facilitySearchBtn" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> 조회</button>
         </div>
     </div>
 
-    <div class="row g-3 mb-3">
-        <div class="col-lg-8">
-            <div class="card p-3 shadow-sm h-100">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-bar-chart-steps text-primary"></i>
-                        <h5 class="fw-bold mb-0 text-dark">공정별 생산 진척률</h5>
-                    </div>
-                    <span class="text-secondary small">더미 데이터 기준</span>
-                </div>
-
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <div class="border rounded p-3 h-100">
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="fw-semibold">CNC 가공</span>
-                                <span class="text-secondary small">82%</span>
-                            </div>
-                            <div class="progress" style="height: 10px;">
-                                <div class="progress-bar bg-success" style="width: 82%"></div>
-                            </div>
-                            <div class="d-flex justify-content-between text-secondary small mt-2">
-                                <span>작업 14건</span>
-                                <span>지연 1건</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="border rounded p-3 h-100">
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="fw-semibold">MCT 가공</span>
-                                <span class="text-secondary small">74%</span>
-                            </div>
-                            <div class="progress" style="height: 10px;">
-                                <div class="progress-bar bg-primary" style="width: 74%"></div>
-                            </div>
-                            <div class="d-flex justify-content-between text-secondary small mt-2">
-                                <span>작업 11건</span>
-                                <span>대기 3건</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="border rounded p-3 h-100">
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="fw-semibold">열처리</span>
-                                <span class="text-secondary small">56%</span>
-                            </div>
-                            <div class="progress" style="height: 10px;">
-                                <div class="progress-bar bg-warning" style="width: 56%"></div>
-                            </div>
-                            <div class="d-flex justify-content-between text-secondary small mt-2">
-                                <span>병목 공정</span>
-                                <span>예상 지연 +3h</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="border rounded p-3 h-100">
-                            <div class="d-flex justify-content-between mb-1">
-                                <span class="fw-semibold">조립/검사</span>
-                                <span class="text-secondary small">91%</span>
-                            </div>
-                            <div class="progress" style="height: 10px;">
-                                <div class="progress-bar bg-info" style="width: 91%"></div>
-                            </div>
-                            <div class="d-flex justify-content-between text-secondary small mt-2">
-                                <span>검사 대기 4건</span>
-                                <span>출하 가능 6건</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-4">
-            <div class="card p-3 shadow-sm h-100">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <i class="bi bi-exclamation-triangle text-warning"></i>
-                    <h5 class="fw-bold mb-0 text-dark">실시간 알림</h5>
-                </div>
-
-                <div class="list-group list-group-flush small">
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
-                        <div>
-                            <div class="fw-semibold">열처리 설비 점검</div>
-                            <span class="text-secondary">ORD-240534 지연 예상</span>
-                        </div>
-                        <span class="badge bg-danger">긴급</span>
-                    </div>
-
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
-                        <div>
-                            <div class="fw-semibold">자재 부족</div>
-                            <span class="text-secondary">커넥터 A-12 입고 대기</span>
-                        </div>
-                        <span class="badge bg-warning text-dark">주의</span>
-                    </div>
-
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
-                        <div>
-                            <div class="fw-semibold">QA 승인 대기</div>
-                            <span class="text-secondary">출하 예정 4건 검사 대기</span>
-                        </div>
-                        <span class="badge bg-info text-dark">확인</span>
-                    </div>
-
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
-                        <div>
-                            <div class="fw-semibold">설비 비가동</div>
-                            <span class="text-secondary">MCT-03 일시정지 발생</span>
-                        </div>
-                        <span class="badge bg-secondary">점검</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="row g-2 mb-3">
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-primary-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">전체 설비</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">32대</h3><span class="badge bg-primary-subtle text-primary">가동 26대</span></div><p class="kpi-note text-secondary small mb-0 mt-1">가공 22대 / 조립 10대</p></div></div></div>
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-success-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">평균 가동률</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">82.4%</h3><span class="badge bg-success-subtle text-success">전일 +2.8%</span></div><p class="kpi-note text-secondary small mb-0 mt-1">금일 누적 기준</p></div></div></div>
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-warning-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">정지 설비</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">4대</h3><span class="badge bg-warning-subtle text-warning">점검 3대</span></div><p class="kpi-note text-secondary small mb-0 mt-1">예방정비 2건 포함</p></div></div></div>
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-danger-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">비가동 시간</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">18.7h</h3><span class="badge bg-danger-subtle text-danger">긴급 2건</span></div><p class="kpi-note text-secondary small mb-0 mt-1">MCT, 열처리 설비 집중</p></div></div></div>
     </div>
 
-    <div class="card p-3 shadow-sm mb-3">
-        <div class="d-flex align-items-center justify-content-between mb-3">
-            <div class="d-flex align-items-center gap-2">
-                <i class="bi bi-list-check text-primary"></i>
-                <h5 class="fw-bold mb-0 text-dark">주요 작업지시 현황</h5>
-            </div>
-            <span class="text-secondary small">자동 갱신 기준: 10분 단위</span>
-        </div>
-
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light text-center">
-                <tr>
-                    <th style="width: 130px;">Order No</th>
-                    <th>품목명</th>
-                    <th style="width: 140px;">현재 공정</th>
-                    <th style="width: 160px;">진척률</th>
-                    <th style="width: 100px;">상태</th>
-                    <th style="width: 120px;">납기</th>
-                    <th style="width: 180px;">비고</th>
-                </tr>
-            </thead>
-            <tbody class="small">
-                <tr>
-                    <td class="text-center fw-semibold">ORD-240511</td>
-                    <td>기체 패널 ASSY</td>
-                    <td class="text-center">조립</td>
-                    <td>
-                        <div class="progress" style="height: 8px;">
-                            <div class="progress-bar bg-success" style="width: 84%"></div>
-                        </div>
-                    </td>
-                    <td class="text-center">
-                        <span class="badge bg-success-subtle text-success">정상</span>
-                    </td>
-                    <td class="text-center">12/03</td>
-                    <td class="text-secondary">조립 라인 투입 완료</td>
-                </tr>
-
-                <tr>
-                    <td class="text-center fw-semibold">ORD-240534</td>
-                    <td>엔진 마운트</td>
-                    <td class="text-center">열처리</td>
-                    <td>
-                        <div class="progress" style="height: 8px;">
-                            <div class="progress-bar bg-warning" style="width: 54%"></div>
-                        </div>
-                    </td>
-                    <td class="text-center">
-                        <span class="badge bg-danger-subtle text-danger">지연</span>
-                    </td>
-                    <td class="text-center text-danger fw-semibold">12/01</td>
-                    <td class="text-secondary">열처리 대기 3h</td>
-                </tr>
-
-                <tr>
-                    <td class="text-center fw-semibold">ORD-240548</td>
-                    <td>연료 공급 모듈</td>
-                    <td class="text-center">도장</td>
-                    <td>
-                        <div class="progress" style="height: 8px;">
-                            <div class="progress-bar bg-primary" style="width: 67%"></div>
-                        </div>
-                    </td>
-                    <td class="text-center">
-                        <span class="badge bg-primary-subtle text-primary">진행</span>
-                    </td>
-                    <td class="text-center">12/05</td>
-                    <td class="text-secondary">도장 공정 진행 중</td>
-                </tr>
-
-                <tr>
-                    <td class="text-center fw-semibold">ORD-240552</td>
-                    <td>동체 조립 세트</td>
-                    <td class="text-center">QA 검사</td>
-                    <td>
-                        <div class="progress" style="height: 8px;">
-                            <div class="progress-bar bg-info" style="width: 91%"></div>
-                        </div>
-                    </td>
-                    <td class="text-center">
-                        <span class="badge bg-info-subtle text-info">검사</span>
-                    </td>
-                    <td class="text-center">12/02</td>
-                    <td class="text-secondary">검사 4/5 완료</td>
-                </tr>
-            </tbody>
-        </table>
+    <div class="chart-grid">
+        <div class="chart-card primary-chart"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-bar-chart text-primary"></i> 설비별 가동률</h5><span class="text-secondary small d-none d-xxl-inline">주요 설비 금일 가동률</span></div><div class="chart-wrap"><canvas id="facilityRunRateChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-pie-chart text-primary"></i> 비가동 사유</h5></div><div class="chart-wrap"><canvas id="downtimeChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-activity text-primary"></i> 시간대별 부하율</h5></div><div class="chart-wrap"><canvas id="hourlyLoadChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-tools text-primary"></i> 월간 정비</h5></div><div class="chart-wrap"><canvas id="maintenanceChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-bell text-primary"></i> 알람 추이</h5></div><div class="chart-wrap"><canvas id="alarmChart"></canvas></div></div>
     </div>
 
-    <div class="row g-3">
-        <div class="col-lg-4">
-            <div class="card p-3 shadow-sm h-100">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <i class="bi bi-cpu text-primary"></i>
-                    <h5 class="fw-bold mb-0 text-dark">설비 상태</h5>
-                </div>
-
-                <div class="d-flex justify-content-between border-bottom py-2">
-                    <span class="fw-semibold">CNC-01</span>
-                    <span class="badge bg-success">RUN</span>
-                </div>
-                <div class="d-flex justify-content-between border-bottom py-2">
-                    <span class="fw-semibold">CNC-02</span>
-                    <span class="badge bg-success">RUN</span>
-                </div>
-                <div class="d-flex justify-content-between border-bottom py-2">
-                    <span class="fw-semibold">MCT-03</span>
-                    <span class="badge bg-danger">STOP</span>
-                </div>
-                <div class="d-flex justify-content-between border-bottom py-2">
-                    <span class="fw-semibold">HEAT-01</span>
-                    <span class="badge bg-warning text-dark">CHECK</span>
-                </div>
-                <div class="d-flex justify-content-between py-2">
-                    <span class="fw-semibold">ASSM-02</span>
-                    <span class="badge bg-success">RUN</span>
-                </div>
-            </div>
+    <div class="dummy-panel">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-hdd-rack text-primary"></i> 주요 설비 더미데이터</h5>
+            <span class="text-secondary small">실시간 상태 기준</span>
         </div>
-
-        <div class="col-lg-4">
-            <div class="card p-3 shadow-sm h-100">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <i class="bi bi-clipboard-data text-primary"></i>
-                    <h5 class="fw-bold mb-0 text-dark">품질 현황</h5>
-                </div>
-
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold small">가공 불량</span>
-                        <span class="text-secondary small">5건</span>
-                    </div>
-                    <div class="progress" style="height: 8px;">
-                        <div class="progress-bar bg-warning" style="width: 55%"></div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold small">조립 불량</span>
-                        <span class="text-secondary small">2건</span>
-                    </div>
-                    <div class="progress" style="height: 8px;">
-                        <div class="progress-bar bg-info" style="width: 25%"></div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold small">재작업</span>
-                        <span class="text-secondary small">2건</span>
-                    </div>
-                    <div class="progress" style="height: 8px;">
-                        <div class="progress-bar bg-danger" style="width: 20%"></div>
-                    </div>
-                </div>
-
-                <p class="text-secondary small mb-0">금일 총 검사 486EA / 합격 477EA</p>
-            </div>
-        </div>
-
-        <div class="col-lg-4">
-            <div class="card p-3 shadow-sm h-100">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <i class="bi bi-truck text-primary"></i>
-                    <h5 class="fw-bold mb-0 text-dark">출하 예정</h5>
-                </div>
-
-                <div class="list-group list-group-flush small">
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="fw-semibold">기체 패널 ASSY</div>
-                            <span class="text-secondary">고객사 A</span>
-                        </div>
-                        <span class="badge bg-success-subtle text-success">16:00</span>
-                    </div>
-
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="fw-semibold">서스 브라켓</div>
-                            <span class="text-secondary">고객사 B</span>
-                        </div>
-                        <span class="badge bg-primary-subtle text-primary">18:00</span>
-                    </div>
-
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="fw-semibold">제빙 시스템 커버</div>
-                            <span class="text-secondary">고객사 C</span>
-                        </div>
-                        <span class="badge bg-warning-subtle text-warning">QA 대기</span>
-                    </div>
-                </div>
-            </div>
+        <div class="row g-2">
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">CNC-01</div><div class="dummy-meta">가공1 · 수직가공기</div></div><span class="badge bg-success">RUN</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">94%</span><span class="dummy-meta">부하 88%</span></div><div class="progress dummy-progress"><div class="progress-bar bg-success" style="width: 94%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">MCT-03</div><div class="dummy-meta">가공2 · 머시닝센터</div></div><span class="badge bg-danger">STOP</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">42%</span><span class="dummy-meta">스핀들 과열</span></div><div class="progress dummy-progress"><div class="progress-bar bg-danger" style="width: 42%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">HEAT-01</div><div class="dummy-meta">열처리 · 전기로</div></div><span class="badge bg-warning text-dark">CHECK</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">58%</span><span class="dummy-meta">온도 편차</span></div><div class="progress dummy-progress"><div class="progress-bar bg-warning" style="width: 58%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">ASSM-02</div><div class="dummy-meta">조립 · 2라인</div></div><span class="badge bg-primary">RUN</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">85%</span><span class="dummy-meta">대기 12EA</span></div><div class="progress dummy-progress"><div class="progress-bar bg-primary" style="width: 85%"></div></div></div></div>
         </div>
     </div>
 </div>
 
 <script>
-    setInterval(function() {
-        location.reload();
-    }, 600000);
+    const facilityCharts = [];
+
+    function setFacilityPeriod() {
+        const today = new Date();
+        const startDate = new Date(today);
+        startDate.setDate(today.getDate() - 6);
+        document.getElementById("facilityStartDate").value = startDate.toISOString().slice(0, 10);
+        document.getElementById("facilityEndDate").value = today.toISOString().slice(0, 10);
+    }
+
+    function facilityOptions(type) {
+        const options = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 10, padding: 10, usePointStyle: true } }, tooltip: { mode: "index", intersect: false } } };
+        if (type === "doughnut") { options.cutout = "58%"; return options; }
+        options.scales = { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } }, y: { beginAtZero: true, grid: { color: "#e5e7eb" }, ticks: { maxTicksLimit: 5 } } };
+        return options;
+    }
+
+    function facilityChart(id, config) {
+        const canvas = document.getElementById(id);
+        if (!canvas || typeof Chart === "undefined") return;
+        facilityCharts.push(new Chart(canvas, config));
+    }
+
+    function renderFacilityCharts() {
+        facilityCharts.splice(0).forEach(function(chart) { chart.destroy(); });
+        facilityChart("facilityRunRateChart", { type: "bar", data: { labels: ["CNC-01", "CNC-02", "CNC-03", "MCT-01", "MCT-02", "MCT-03", "LATHE-01", "LATHE-02", "HEAT-01", "PAINT-01", "ASSM-01", "ASSM-02"], datasets: [{ label: "가동률", data: [94, 87, 91, 83, 79, 42, 88, 76, 58, 71, 92, 85], backgroundColor: "#2563eb", borderRadius: 5 }] }, options: facilityOptions("bar") });
+        facilityChart("downtimeChart", { type: "doughnut", data: { labels: ["예방정비", "고장", "금형교체", "자재대기", "품질대기", "기타"], datasets: [{ label: "시간", data: [5.4, 4.8, 3.2, 2.6, 1.7, 1.0], backgroundColor: ["#0ea5e9", "#dc2626", "#f59e0b", "#8b5cf6", "#16a34a", "#64748b"], borderColor: "#ffffff", borderWidth: 2 }] }, options: facilityOptions("doughnut") });
+        facilityChart("hourlyLoadChart", { type: "line", data: { labels: ["08시", "09시", "10시", "11시", "12시", "13시", "14시", "15시", "16시", "17시", "18시"], datasets: [{ label: "가공라인", data: [66, 72, 78, 84, 79, 75, 82, 88, 91, 86, 80], borderColor: "#2563eb", backgroundColor: "#2563eb22", borderWidth: 3, fill: true, tension: 0.35 }, { label: "조립라인", data: [58, 64, 69, 71, 68, 73, 77, 81, 83, 79, 74], borderColor: "#16a34a", backgroundColor: "#16a34a22", borderWidth: 3, fill: true, tension: 0.35 }] }, options: facilityOptions("line") });
+        facilityChart("maintenanceChart", { type: "bar", data: { labels: ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"], datasets: [{ label: "계획정비", data: [18, 16, 21, 19, 24, 22, 20, 23, 21, 25, 22, 26], backgroundColor: "#22c55e", borderRadius: 5 }, { label: "돌발정비", data: [5, 7, 6, 9, 8, 6, 7, 5, 8, 10, 7, 6], backgroundColor: "#ef4444", borderRadius: 5 }] }, options: facilityOptions("bar") });
+        facilityChart("alarmChart", { type: "line", data: { labels: ["05/06", "05/07", "05/08", "05/09", "05/10", "05/11", "05/12", "05/13", "05/14", "05/15", "05/16", "05/17", "05/18", "05/19"], datasets: [{ label: "주의", data: [12, 15, 11, 18, 17, 10, 14, 19, 16, 13, 12, 15, 11, 14], borderColor: "#f59e0b", backgroundColor: "#f59e0b22", borderWidth: 3, fill: true, tension: 0.35 }, { label: "긴급", data: [2, 3, 1, 4, 3, 1, 2, 5, 2, 3, 2, 1, 2, 3], borderColor: "#dc2626", backgroundColor: "#dc262622", borderWidth: 3, fill: true, tension: 0.35 }] }, options: facilityOptions("line") });
+    }
+
+    setFacilityPeriod();
+    renderFacilityCharts();
+    document.getElementById("facilitySearchBtn")?.addEventListener("click", renderFacilityCharts);
 </script>

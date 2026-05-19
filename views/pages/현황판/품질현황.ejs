@@ -1,256 +1,118 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
-<div class="main-content p-4">
-    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+<style>
+    .quality-dashboard { background: #f8fafc; min-height: 100vh; }
+    .dashboard-title { font-size: 1.35rem; }
+    .period-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .period-filter label { color: #475569; font-size: 0.82rem; font-weight: 700; margin-bottom: 0; white-space: nowrap; }
+    .period-filter .form-control { width: 142px; height: 32px; padding: 4px 8px; font-size: 0.86rem; }
+    .period-filter .btn { height: 32px; padding: 4px 12px; font-size: 0.86rem; font-weight: 700; }
+    .kpi-card, .chart-card { border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05); }
+    .kpi-card .card-body { padding: 14px 16px; }
+    .kpi-card h3 { font-size: 1.45rem; line-height: 1.1; }
+    .kpi-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chart-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .chart-card { min-width: 0; padding: 10px; }
+    .chart-card.primary-chart { grid-column: span 2; grid-row: span 2; }
+    .chart-title { font-size: 0.98rem; }
+    .chart-wrap { position: relative; height: 188px; }
+    .primary-chart .chart-wrap { height: 438px; }
+    .dummy-panel { margin-top: 12px; }
+    .dummy-card { border: 1px solid #e5e7eb; border-radius: 8px; background: #ffffff; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05); padding: 12px 14px; height: 100%; }
+    .dummy-card-title { color: #111827; font-size: 0.94rem; font-weight: 800; }
+    .dummy-meta { color: #64748b; font-size: 0.78rem; }
+    .dummy-value { color: #0f172a; font-size: 1.08rem; font-weight: 800; }
+    .dummy-progress { height: 7px; }
+    @media (max-width: 1200px) { .chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 768px) {
+        .page-header { align-items: flex-start !important; flex-direction: column; gap: 8px; }
+        .period-filter { width: 100%; }
+        .period-filter .form-control { flex: 1 1 128px; width: auto; }
+        .chart-grid { grid-template-columns: 1fr; }
+        .chart-card.primary-chart { grid-column: auto; grid-row: auto; }
+        .chart-wrap, .primary-chart .chart-wrap { height: 260px; }
+    }
+</style>
+
+<div class="main-content quality-dashboard p-3">
+    <div class="page-header d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-2 border-primary-subtle">
         <div class="d-flex align-items-center gap-2">
             <i class="bi bi-clipboard-check fs-4 text-primary"></i>
-            <h2 class="fw-bold mb-0 text-dark">현황판 - 품질현황</h2>
+            <h2 class="dashboard-title fw-bold mb-0 text-dark">현황판 - 품질현황</h2>
         </div>
-        <span class="text-secondary fw-semibold small">검사/불량/재작업 현황 모니터링</span>
-    </div>
-
-    <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card shadow-sm border-primary-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">금일 검사수량</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">486EA</h3>
-                        <span class="badge bg-primary-subtle text-primary">검사 38건</span>
-                    </div>
-                    <p class="text-secondary small mb-0">가공/조립 검사 합산</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card shadow-sm border-success-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">합격수량</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">477EA</h3>
-                        <span class="badge bg-success-subtle text-success">98.2%</span>
-                    </div>
-                    <p class="text-secondary small mb-0">검사수량 대비 합격률</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card shadow-sm border-danger-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">불량수량</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">9EA</h3>
-                        <span class="badge bg-danger-subtle text-danger">1.8%</span>
-                    </div>
-                    <p class="text-secondary small mb-0">금일 불량률</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card shadow-sm border-warning-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">재작업</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">2건</h3>
-                        <span class="badge bg-warning-subtle text-warning">진행중</span>
-                    </div>
-                    <p class="text-secondary small mb-0">재검사 예정 건 포함</p>
-                </div>
-            </div>
+        <div class="period-filter">
+            <label for="qualityStartDate">조회기간</label>
+            <input type="date" id="qualityStartDate" class="form-control form-control-sm" aria-label="조회 시작일">
+            <span class="text-secondary small">~</span>
+            <input type="date" id="qualityEndDate" class="form-control form-control-sm" aria-label="조회 종료일">
+            <button type="button" id="qualitySearchBtn" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> 조회</button>
         </div>
     </div>
 
-    <div class="row g-3 mb-3">
-        <div class="col-lg-7">
-            <div class="card p-3 shadow-sm h-100">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <i class="bi bi-bar-chart text-primary"></i>
-                    <h5 class="fw-bold mb-0 text-dark">공정별 불량 현황</h5>
-                </div>
-
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold">CNC 가공</span>
-                        <span class="text-secondary small">3건 / 0.9%</span>
-                    </div>
-                    <div class="progress" style="height: 10px;">
-                        <div class="progress-bar bg-warning" style="width: 30%"></div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold">MCT 가공</span>
-                        <span class="text-secondary small">2건 / 1.1%</span>
-                    </div>
-                    <div class="progress" style="height: 10px;">
-                        <div class="progress-bar bg-info" style="width: 20%"></div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold">열처리</span>
-                        <span class="text-secondary small">1건 / 0.7%</span>
-                    </div>
-                    <div class="progress" style="height: 10px;">
-                        <div class="progress-bar bg-primary" style="width: 10%"></div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold">조립</span>
-                        <span class="text-secondary small">2건 / 1.6%</span>
-                    </div>
-                    <div class="progress" style="height: 10px;">
-                        <div class="progress-bar bg-danger" style="width: 20%"></div>
-                    </div>
-                </div>
-
-                <div>
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold">최종검사</span>
-                        <span class="text-secondary small">1건 / 0.5%</span>
-                    </div>
-                    <div class="progress" style="height: 10px;">
-                        <div class="progress-bar bg-success" style="width: 10%"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-5">
-            <div class="card p-3 shadow-sm h-100">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <i class="bi bi-exclamation-circle text-danger"></i>
-                    <h5 class="fw-bold mb-0 text-dark">불량 유형 TOP</h5>
-                </div>
-
-                <div class="list-group list-group-flush small">
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="fw-semibold">치수 불량</div>
-                            <span class="text-secondary">CNC/MCT 가공 중심 발생</span>
-                        </div>
-                        <span class="badge bg-danger-subtle text-danger">4건</span>
-                    </div>
-
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="fw-semibold">외관 스크래치</div>
-                            <span class="text-secondary">조립/이동 중 발생 추정</span>
-                        </div>
-                        <span class="badge bg-warning-subtle text-warning">2건</span>
-                    </div>
-
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="fw-semibold">도장 불량</div>
-                            <span class="text-secondary">색상 편차 확인 필요</span>
-                        </div>
-                        <span class="badge bg-primary-subtle text-primary">2건</span>
-                    </div>
-
-                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                        <div>
-                            <div class="fw-semibold">조립 누락</div>
-                            <span class="text-secondary">체크시트 재확인 필요</span>
-                        </div>
-                        <span class="badge bg-info-subtle text-info">1건</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="row g-2 mb-3">
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-primary-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">검사수량</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">1,286EA</h3><span class="badge bg-primary-subtle text-primary">검사 74건</span></div><p class="kpi-note text-secondary small mb-0 mt-1">가공 912EA / 조립 374EA</p></div></div></div>
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-success-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">합격수량</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">1,248EA</h3><span class="badge bg-success-subtle text-success">97.0%</span></div><p class="kpi-note text-secondary small mb-0 mt-1">전일 대비 +0.8%</p></div></div></div>
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-danger-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">불량수량</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">38EA</h3><span class="badge bg-danger-subtle text-danger">3.0%</span></div><p class="kpi-note text-secondary small mb-0 mt-1">치수 불량 14EA</p></div></div></div>
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-warning-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">재작업</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">11건</h3><span class="badge bg-warning-subtle text-warning">진행 7건</span></div><p class="kpi-note text-secondary small mb-0 mt-1">재검 대기 4건</p></div></div></div>
     </div>
 
-    <div class="card p-3 shadow-sm mb-3">
-        <div class="d-flex align-items-center justify-content-between mb-3">
-            <div class="d-flex align-items-center gap-2">
-                <i class="bi bi-list-check text-primary"></i>
-                <h5 class="fw-bold mb-0 text-dark">최근 불량 발생 이력</h5>
-            </div>
-            <span class="text-secondary small">자동 갱신 기준: 10분 단위</span>
-        </div>
-
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light text-center">
-                <tr>
-                    <th>발생시간</th>
-                    <th>Order No</th>
-                    <th>품목명</th>
-                    <th>공정</th>
-                    <th>불량유형</th>
-                    <th>수량</th>
-                    <th>처리상태</th>
-                </tr>
-            </thead>
-            <tbody class="small">
-                <tr>
-                    <td class="text-center">09:20</td>
-                    <td class="text-center fw-semibold">ORD-240534</td>
-                    <td>엔진 마운트</td>
-                    <td class="text-center">MCT 가공</td>
-                    <td class="text-center">치수 불량</td>
-                    <td class="text-end">2EA</td>
-                    <td class="text-center"><span class="badge bg-warning-subtle text-warning">재작업</span></td>
-                </tr>
-
-                <tr>
-                    <td class="text-center">10:15</td>
-                    <td class="text-center fw-semibold">ORD-240548</td>
-                    <td>연료 공급 모듈</td>
-                    <td class="text-center">도장</td>
-                    <td class="text-center">도장 불량</td>
-                    <td class="text-end">1EA</td>
-                    <td class="text-center"><span class="badge bg-primary-subtle text-primary">검토</span></td>
-                </tr>
-
-                <tr>
-                    <td class="text-center">11:05</td>
-                    <td class="text-center fw-semibold">ORD-240552</td>
-                    <td>동체 조립 세트</td>
-                    <td class="text-center">조립</td>
-                    <td class="text-center">외관 스크래치</td>
-                    <td class="text-end">2EA</td>
-                    <td class="text-center"><span class="badge bg-danger-subtle text-danger">격리</span></td>
-                </tr>
-            </tbody>
-        </table>
+    <div class="chart-grid">
+        <div class="chart-card primary-chart"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-graph-up-arrow text-primary"></i> 최근 14일 합격률</h5><span class="text-secondary small d-none d-xxl-inline">일자별 검사 합격률</span></div><div class="chart-wrap"><canvas id="qualityPassRateChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-pie-chart text-primary"></i> 불량 유형</h5></div><div class="chart-wrap"><canvas id="defectTypeChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-bar-chart text-primary"></i> 공정별 불량률</h5></div><div class="chart-wrap"><canvas id="processDefectChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-clipboard-data text-primary"></i> 검사 물량</h5></div><div class="chart-wrap"><canvas id="inspectionVolumeChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-arrow-repeat text-primary"></i> 재작업 처리</h5></div><div class="chart-wrap"><canvas id="reworkChart"></canvas></div></div>
     </div>
 
-    <div class="card p-3 shadow-sm">
-        <div class="d-flex align-items-center gap-2 mb-3">
-            <i class="bi bi-clipboard-data text-primary"></i>
-            <h5 class="fw-bold mb-0 text-dark">품질 조치 사항</h5>
+    <div class="dummy-panel">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-clipboard-data text-primary"></i> 주요 품질 더미데이터</h5>
+            <span class="text-secondary small">불량 이슈 기준</span>
         </div>
-
-        <div class="list-group list-group-flush small">
-            <div class="list-group-item d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="fw-semibold">ORD-240534 · 엔진 마운트</div>
-                    <span class="text-secondary">치수 불량 2EA 재가공 후 재검사 예정</span>
-                </div>
-                <span class="badge bg-warning text-dark">재작업</span>
-            </div>
-
-            <div class="list-group-item d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="fw-semibold">ORD-240552 · 동체 조립 세트</div>
-                    <span class="text-secondary">스크래치 발생품 격리 완료, 원인 확인 중</span>
-                </div>
-                <span class="badge bg-danger">격리</span>
-            </div>
+        <div class="row g-2">
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">ORD-260501</div><div class="dummy-meta">기체 패널 ASSY · CNC</div></div><span class="badge bg-warning-subtle text-warning">재작업</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">3EA</span><span class="dummy-meta">치수 불량</span></div><div class="progress dummy-progress"><div class="progress-bar bg-warning" style="width: 38%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">ORD-260514</div><div class="dummy-meta">엔진 마운트 · MCT</div></div><span class="badge bg-danger-subtle text-danger">격리</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">5EA</span><span class="dummy-meta">치수 불량</span></div><div class="progress dummy-progress"><div class="progress-bar bg-danger" style="width: 64%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">ORD-260527</div><div class="dummy-meta">연료 공급 모듈 · 도장</div></div><span class="badge bg-primary-subtle text-primary">분석중</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">4EA</span><span class="dummy-meta">도장 불량</span></div><div class="progress dummy-progress"><div class="progress-bar bg-primary" style="width: 52%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">ORD-260548</div><div class="dummy-meta">브라켓 하우징 · 연마</div></div><span class="badge bg-info-subtle text-info">재검대기</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">6EA</span><span class="dummy-meta">표면 스크래치</span></div><div class="progress dummy-progress"><div class="progress-bar bg-info" style="width: 72%"></div></div></div></div>
         </div>
     </div>
 </div>
 
 <script>
-    setInterval(function() {
-        location.reload();
-    }, 600000);
+    const qualityCharts = [];
+
+    function setQualityPeriod() {
+        const today = new Date();
+        const startDate = new Date(today);
+        startDate.setDate(today.getDate() - 6);
+        document.getElementById("qualityStartDate").value = startDate.toISOString().slice(0, 10);
+        document.getElementById("qualityEndDate").value = today.toISOString().slice(0, 10);
+    }
+
+    function qualityOptions(type) {
+        const options = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 10, padding: 10, usePointStyle: true } }, tooltip: { mode: "index", intersect: false } } };
+        if (type === "doughnut") { options.cutout = "58%"; return options; }
+        options.scales = { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } }, y: { beginAtZero: true, grid: { color: "#e5e7eb" }, ticks: { maxTicksLimit: 5 } } };
+        return options;
+    }
+
+    function qualityChart(id, config) {
+        const canvas = document.getElementById(id);
+        if (!canvas || typeof Chart === "undefined") return;
+        qualityCharts.push(new Chart(canvas, config));
+    }
+
+    function renderQualityCharts() {
+        qualityCharts.splice(0).forEach(function(chart) { chart.destroy(); });
+        qualityChart("qualityPassRateChart", { type: "line", data: { labels: ["05/06", "05/07", "05/08", "05/09", "05/10", "05/11", "05/12", "05/13", "05/14", "05/15", "05/16", "05/17", "05/18", "05/19"], datasets: [{ label: "합격률", data: [96.2, 95.8, 97.1, 94.9, 96.6, 97.4, 95.7, 96.8, 97.2, 96.9, 98.1, 97.6, 96.5, 97.0], borderColor: "#16a34a", backgroundColor: "#16a34a22", borderWidth: 3, fill: true, tension: 0.35 }, { label: "목표", data: [97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97, 97], borderColor: "#64748b", backgroundColor: "#64748b22", borderWidth: 3, fill: true, tension: 0.35 }] }, options: qualityOptions("line") });
+        qualityChart("defectTypeChart", { type: "doughnut", data: { labels: ["치수 불량", "표면 스크래치", "도장 불량", "조립 누락", "소재 불량", "문서 불일치"], datasets: [{ label: "수량", data: [14, 8, 6, 4, 3, 3], backgroundColor: ["#dc2626", "#f59e0b", "#8b5cf6", "#0ea5e9", "#64748b", "#16a34a"], borderColor: "#ffffff", borderWidth: 2 }] }, options: qualityOptions("doughnut") });
+        qualityChart("processDefectChart", { type: "bar", data: { labels: ["CNC", "MCT", "선반", "연마", "열처리", "도장", "조립", "최종검사"], datasets: [{ label: "불량률", data: [2.1, 3.4, 1.7, 2.8, 4.9, 5.6, 2.3, 1.4], backgroundColor: "#ef4444", borderRadius: 5 }] }, options: qualityOptions("bar") });
+        qualityChart("inspectionVolumeChart", { type: "bar", data: { labels: ["05/10", "05/11", "05/12", "05/13", "05/14", "05/15", "05/16", "05/17", "05/18", "05/19"], datasets: [{ label: "검사수량", data: [1040, 980, 1180, 1220, 1090, 1320, 1260, 1140, 1205, 1286], backgroundColor: "#2563eb", borderRadius: 5 }, { label: "불량수량", data: [35, 28, 51, 39, 30, 44, 24, 27, 42, 38], backgroundColor: "#f97316", borderRadius: 5 }] }, options: qualityOptions("bar") });
+        qualityChart("reworkChart", { type: "bar", data: { labels: ["접수", "원인분석", "재작업중", "재검대기", "완료", "폐기"], datasets: [{ label: "가공", data: [9, 5, 4, 3, 12, 1], backgroundColor: "#0ea5e9", borderRadius: 5 }, { label: "조립", data: [6, 3, 3, 1, 8, 0], backgroundColor: "#8b5cf6", borderRadius: 5 }] }, options: qualityOptions("bar") });
+    }
+
+    setQualityPeriod();
+    renderQualityCharts();
+    document.getElementById("qualitySearchBtn")?.addEventListener("click", renderQualityCharts);
 </script>

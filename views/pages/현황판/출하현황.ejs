@@ -1,207 +1,118 @@
 <%- include('../../layout/header.ejs') %>
 <%- include('../../layout/sidebar.ejs') %>
 
-<div class="main-content p-4">
-    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+<style>
+    .shipping-dashboard { background: #f8fafc; min-height: 100vh; }
+    .dashboard-title { font-size: 1.35rem; }
+    .period-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .period-filter label { color: #475569; font-size: 0.82rem; font-weight: 700; margin-bottom: 0; white-space: nowrap; }
+    .period-filter .form-control { width: 142px; height: 32px; padding: 4px 8px; font-size: 0.86rem; }
+    .period-filter .btn { height: 32px; padding: 4px 12px; font-size: 0.86rem; font-weight: 700; }
+    .kpi-card, .chart-card { border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05); }
+    .kpi-card .card-body { padding: 14px 16px; }
+    .kpi-card h3 { font-size: 1.45rem; line-height: 1.1; }
+    .kpi-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chart-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .chart-card { min-width: 0; padding: 10px; }
+    .chart-card.primary-chart { grid-column: span 2; grid-row: span 2; }
+    .chart-title { font-size: 0.98rem; }
+    .chart-wrap { position: relative; height: 188px; }
+    .primary-chart .chart-wrap { height: 438px; }
+    .dummy-panel { margin-top: 12px; }
+    .dummy-card { border: 1px solid #e5e7eb; border-radius: 8px; background: #ffffff; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05); padding: 12px 14px; height: 100%; }
+    .dummy-card-title { color: #111827; font-size: 0.94rem; font-weight: 800; }
+    .dummy-meta { color: #64748b; font-size: 0.78rem; }
+    .dummy-value { color: #0f172a; font-size: 1.08rem; font-weight: 800; }
+    .dummy-progress { height: 7px; }
+    @media (max-width: 1200px) { .chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 768px) {
+        .page-header { align-items: flex-start !important; flex-direction: column; gap: 8px; }
+        .period-filter { width: 100%; }
+        .period-filter .form-control { flex: 1 1 128px; width: auto; }
+        .chart-grid { grid-template-columns: 1fr; }
+        .chart-card.primary-chart { grid-column: auto; grid-row: auto; }
+        .chart-wrap, .primary-chart .chart-wrap { height: 260px; }
+    }
+</style>
+
+<div class="main-content shipping-dashboard p-3">
+    <div class="page-header d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom border-2 border-primary-subtle">
         <div class="d-flex align-items-center gap-2">
             <i class="bi bi-truck fs-4 text-primary"></i>
-            <h2 class="fw-bold mb-0 text-dark">현황판 - 출하현황</h2>
+            <h2 class="dashboard-title fw-bold mb-0 text-dark">현황판 - 출하현황</h2>
         </div>
-        <span class="text-secondary fw-semibold small">출하 예정/완료/지연 현황 모니터링</span>
-    </div>
-
-    <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card shadow-sm border-primary-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">금일 출하 예정</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">24건</h3>
-                        <span class="badge bg-primary-subtle text-primary">총 3,420EA</span>
-                    </div>
-                    <p class="text-secondary small mb-0">생산/조립 출하 합산</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card shadow-sm border-success-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">출하 완료</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">15건</h3>
-                        <span class="badge bg-success-subtle text-success">62.5%</span>
-                    </div>
-                    <p class="text-secondary small mb-0">금일 출하 진행률</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card shadow-sm border-warning-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">출하 대기</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">7건</h3>
-                        <span class="badge bg-warning-subtle text-warning">QA 대기 3건</span>
-                    </div>
-                    <p class="text-secondary small mb-0">검사/포장/상차 대기</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
-            <div class="card shadow-sm border-danger-subtle h-100">
-                <div class="card-body">
-                    <small class="text-secondary fw-semibold">출하 지연</small>
-                    <div class="d-flex align-items-baseline justify-content-between">
-                        <h3 class="fw-bold mb-0 text-dark">2건</h3>
-                        <span class="badge bg-danger-subtle text-danger">긴급</span>
-                    </div>
-                    <p class="text-secondary small mb-0">납기 초과 위험 건</p>
-                </div>
-            </div>
+        <div class="period-filter">
+            <label for="shippingStartDate">조회기간</label>
+            <input type="date" id="shippingStartDate" class="form-control form-control-sm" aria-label="조회 시작일">
+            <span class="text-secondary small">~</span>
+            <input type="date" id="shippingEndDate" class="form-control form-control-sm" aria-label="조회 종료일">
+            <button type="button" id="shippingSearchBtn" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> 조회</button>
         </div>
     </div>
 
-    <div class="row g-3 mb-3">
-        <div class="col-lg-8">
-            <div class="card p-3 shadow-sm h-100">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-list-check text-primary"></i>
-                        <h5 class="fw-bold mb-0 text-dark">금일 출하 리스트</h5>
-                    </div>
-                    <span class="text-secondary small">더미 데이터 기준</span>
-                </div>
-
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light text-center">
-                        <tr>
-                            <th>출하번호</th>
-                            <th>고객사</th>
-                            <th>품목명</th>
-                            <th>수량</th>
-                            <th>출하시간</th>
-                            <th>상태</th>
-                        </tr>
-                    </thead>
-                    <tbody class="small">
-                        <tr>
-                            <td class="text-center fw-semibold">SHP-240501</td>
-                            <td>고객사 A</td>
-                            <td>기체 패널 ASSY</td>
-                            <td class="text-end">480EA</td>
-                            <td class="text-center">10:00</td>
-                            <td class="text-center"><span class="badge bg-success-subtle text-success">완료</span></td>
-                        </tr>
-                        <tr>
-                            <td class="text-center fw-semibold">SHP-240502</td>
-                            <td>고객사 B</td>
-                            <td>서스 브라켓</td>
-                            <td class="text-end">320EA</td>
-                            <td class="text-center">13:30</td>
-                            <td class="text-center"><span class="badge bg-primary-subtle text-primary">상차중</span></td>
-                        </tr>
-                        <tr>
-                            <td class="text-center fw-semibold">SHP-240503</td>
-                            <td>고객사 C</td>
-                            <td>제빙 시스템 커버</td>
-                            <td class="text-end">160EA</td>
-                            <td class="text-center">16:00</td>
-                            <td class="text-center"><span class="badge bg-warning-subtle text-warning">QA 대기</span></td>
-                        </tr>
-                        <tr>
-                            <td class="text-center fw-semibold">SHP-240504</td>
-                            <td>고객사 D</td>
-                            <td>엔진 마운트</td>
-                            <td class="text-end">90EA</td>
-                            <td class="text-center text-danger fw-semibold">18:00</td>
-                            <td class="text-center"><span class="badge bg-danger-subtle text-danger">지연</span></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="col-lg-4">
-            <div class="card p-3 shadow-sm h-100">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <i class="bi bi-pie-chart text-primary"></i>
-                    <h5 class="fw-bold mb-0 text-dark">고객사별 출하 비율</h5>
-                </div>
-
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold small">고객사 A</span>
-                        <span class="text-secondary small">42%</span>
-                    </div>
-                    <div class="progress" style="height: 8px;">
-                        <div class="progress-bar bg-primary" style="width: 42%"></div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold small">고객사 B</span>
-                        <span class="text-secondary small">28%</span>
-                    </div>
-                    <div class="progress" style="height: 8px;">
-                        <div class="progress-bar bg-success" style="width: 28%"></div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold small">고객사 C</span>
-                        <span class="text-secondary small">18%</span>
-                    </div>
-                    <div class="progress" style="height: 8px;">
-                        <div class="progress-bar bg-warning" style="width: 18%"></div>
-                    </div>
-                </div>
-
-                <div>
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="fw-semibold small">기타</span>
-                        <span class="text-secondary small">12%</span>
-                    </div>
-                    <div class="progress" style="height: 8px;">
-                        <div class="progress-bar bg-info" style="width: 12%"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="row g-2 mb-3">
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-primary-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">출하 예정</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">46건</h3><span class="badge bg-primary-subtle text-primary">8,420EA</span></div><p class="kpi-note text-secondary small mb-0 mt-1">국내 31건 / 수출 15건</p></div></div></div>
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-success-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">출하 완료</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">29건</h3><span class="badge bg-success-subtle text-success">63.0%</span></div><p class="kpi-note text-secondary small mb-0 mt-1">상차 완료 21건 포함</p></div></div></div>
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-warning-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">출하 대기</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">14건</h3><span class="badge bg-warning-subtle text-warning">QA 5건</span></div><p class="kpi-note text-secondary small mb-0 mt-1">검사, 포장, 차량 대기</p></div></div></div>
+        <div class="col-xl-3 col-md-6"><div class="card kpi-card border-danger-subtle h-100"><div class="card-body"><small class="text-secondary fw-semibold">지연 위험</small><div class="d-flex align-items-baseline justify-content-between gap-2 mt-1"><h3 class="fw-bold mb-0 text-dark">3건</h3><span class="badge bg-danger-subtle text-danger">긴급</span></div><p class="kpi-note text-secondary small mb-0 mt-1">납기 초과 위험 건</p></div></div></div>
     </div>
 
-    <div class="card p-3 shadow-sm">
-        <div class="d-flex align-items-center gap-2 mb-3">
-            <i class="bi bi-exclamation-triangle text-warning"></i>
-            <h5 class="fw-bold mb-0 text-dark">출하 리스크</h5>
+    <div class="chart-grid">
+        <div class="chart-card primary-chart"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-graph-up-arrow text-primary"></i> 시간대별 출하 수량</h5><span class="text-secondary small d-none d-xxl-inline">금일 출하 누적</span></div><div class="chart-wrap"><canvas id="shippingHourlyChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-bar-chart text-primary"></i> 고객사별 물량</h5></div><div class="chart-wrap"><canvas id="customerShippingChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-pie-chart text-primary"></i> 출하 상태</h5></div><div class="chart-wrap"><canvas id="shippingStatusChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-calendar-check text-primary"></i> 주간 완료율</h5></div><div class="chart-wrap"><canvas id="weeklyShippingChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-exclamation-triangle text-primary"></i> 지연 사유</h5></div><div class="chart-wrap"><canvas id="delayReasonChart"></canvas></div></div>
+    </div>
+
+    <div class="dummy-panel">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-box-seam text-primary"></i> 주요 출하 더미데이터</h5>
+            <span class="text-secondary small">출하번호 기준</span>
         </div>
-
-        <div class="list-group list-group-flush small">
-            <div class="list-group-item d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="fw-semibold">SHP-240504 · 엔진 마운트</div>
-                    <span class="text-secondary">열처리 공정 지연으로 출하 예정시간 초과 가능</span>
-                </div>
-                <span class="badge bg-danger">긴급</span>
-            </div>
-
-            <div class="list-group-item d-flex justify-content-between align-items-start">
-                <div>
-                    <div class="fw-semibold">SHP-240503 · 제빙 시스템 커버</div>
-                    <span class="text-secondary">QA 검사 승인 후 포장 가능</span>
-                </div>
-                <span class="badge bg-warning text-dark">검토</span>
-            </div>
+        <div class="row g-2">
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">SHP-260501</div><div class="dummy-meta">KAI · 기체 패널 ASSY</div></div><span class="badge bg-success-subtle text-success">완료</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">480EA</span><span class="dummy-meta">09:30</span></div><div class="progress dummy-progress"><div class="progress-bar bg-success" style="width: 100%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">SHP-260514</div><div class="dummy-meta">Airbus · 스위치 커버</div></div><span class="badge bg-primary-subtle text-primary">상차중</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">360EA</span><span class="dummy-meta">88%</span></div><div class="progress dummy-progress"><div class="progress-bar bg-primary" style="width: 88%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">SHP-260522</div><div class="dummy-meta">Boeing · 엔진 마운트</div></div><span class="badge bg-warning-subtle text-warning">QA대기</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">180EA</span><span class="dummy-meta">64%</span></div><div class="progress dummy-progress"><div class="progress-bar bg-warning" style="width: 64%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">SHP-260569</div><div class="dummy-meta">KAI · 서포트 링</div></div><span class="badge bg-danger-subtle text-danger">지연위험</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">840EA</span><span class="dummy-meta">18%</span></div><div class="progress dummy-progress"><div class="progress-bar bg-danger" style="width: 18%"></div></div></div></div>
         </div>
     </div>
 </div>
 
 <script>
-    setInterval(function() {
-        location.reload();
-    }, 600000);
+    const shippingCharts = [];
+
+    function setShippingPeriod() {
+        const today = new Date();
+        const startDate = new Date(today);
+        startDate.setDate(today.getDate() - 6);
+        document.getElementById("shippingStartDate").value = startDate.toISOString().slice(0, 10);
+        document.getElementById("shippingEndDate").value = today.toISOString().slice(0, 10);
+    }
+
+    function shippingOptions(type) {
+        const options = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 10, padding: 10, usePointStyle: true } }, tooltip: { mode: "index", intersect: false } } };
+        if (type === "doughnut") { options.cutout = "58%"; return options; }
+        options.scales = { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } }, y: { beginAtZero: true, grid: { color: "#e5e7eb" }, ticks: { maxTicksLimit: 5 } } };
+        return options;
+    }
+
+    function shippingChart(id, config) {
+        const canvas = document.getElementById(id);
+        if (!canvas || typeof Chart === "undefined") return;
+        shippingCharts.push(new Chart(canvas, config));
+    }
+
+    function renderShippingCharts() {
+        shippingCharts.splice(0).forEach(function(chart) { chart.destroy(); });
+        shippingChart("shippingHourlyChart", { type: "line", data: { labels: ["08시", "09시", "10시", "11시", "12시", "13시", "14시", "15시", "16시", "17시", "18시", "19시"], datasets: [{ label: "계획", data: [400, 900, 1500, 2100, 2800, 3500, 4300, 5200, 6100, 7000, 7900, 8420], borderColor: "#94a3b8", backgroundColor: "#94a3b822", borderWidth: 3, fill: true, tension: 0.35 }, { label: "실적", data: [320, 840, 1420, 1980, 2540, 3160, 3890, 4720, 5380, 6010, 6480, 6890], borderColor: "#2563eb", backgroundColor: "#2563eb22", borderWidth: 3, fill: true, tension: 0.35 }] }, options: shippingOptions("line") });
+        shippingChart("customerShippingChart", { type: "bar", data: { labels: ["KAI", "DAHER", "Airbus", "Boeing", "현대", "한화", "대한항공", "기타"], datasets: [{ label: "출하수량", data: [1840, 1420, 1180, 980, 820, 760, 620, 800], backgroundColor: "#0ea5e9", borderRadius: 5 }] }, options: shippingOptions("bar") });
+        shippingChart("shippingStatusChart", { type: "doughnut", data: { labels: ["완료", "상차중", "포장중", "QA대기", "차량대기", "지연"], datasets: [{ label: "건수", data: [29, 7, 5, 5, 3, 3], backgroundColor: ["#16a34a", "#2563eb", "#0ea5e9", "#f59e0b", "#8b5cf6", "#dc2626"], borderColor: "#ffffff", borderWidth: 2 }] }, options: shippingOptions("doughnut") });
+        shippingChart("weeklyShippingChart", { type: "bar", data: { labels: ["월", "화", "수", "목", "금", "토", "일"], datasets: [{ label: "계획건수", data: [42, 46, 40, 51, 47, 28, 18], backgroundColor: "#94a3b8", borderRadius: 5 }, { label: "완료건수", data: [39, 43, 37, 46, 29, 0, 0], backgroundColor: "#22c55e", borderRadius: 5 }] }, options: shippingOptions("bar") });
+        shippingChart("delayReasonChart", { type: "bar", data: { labels: ["생산지연", "QA대기", "포장대기", "차량지연", "서류대기", "고객변경"], datasets: [{ label: "건수", data: [14, 11, 8, 6, 5, 4], backgroundColor: "#ef4444", borderRadius: 5 }] }, options: shippingOptions("bar") });
+    }
+
+    setShippingPeriod();
+    renderShippingCharts();
+    document.getElementById("shippingSearchBtn")?.addEventListener("click", renderShippingCharts);
 </script>
