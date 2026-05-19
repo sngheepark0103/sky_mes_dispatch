@@ -1,0 +1,207 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-truck fs-4 text-primary"></i>
+            <h2 class="fw-bold mb-0 text-dark">현황판 - 출하현황</h2>
+        </div>
+        <span class="text-secondary fw-semibold small">출하 예정/완료/지연 현황 모니터링</span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-primary-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">금일 출하 예정</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">24건</h3>
+                        <span class="badge bg-primary-subtle text-primary">총 3,420EA</span>
+                    </div>
+                    <p class="text-secondary small mb-0">생산/조립 출하 합산</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-success-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">출하 완료</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">15건</h3>
+                        <span class="badge bg-success-subtle text-success">62.5%</span>
+                    </div>
+                    <p class="text-secondary small mb-0">금일 출하 진행률</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-warning-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">출하 대기</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">7건</h3>
+                        <span class="badge bg-warning-subtle text-warning">QA 대기 3건</span>
+                    </div>
+                    <p class="text-secondary small mb-0">검사/포장/상차 대기</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-danger-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">출하 지연</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">2건</h3>
+                        <span class="badge bg-danger-subtle text-danger">긴급</span>
+                    </div>
+                    <p class="text-secondary small mb-0">납기 초과 위험 건</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-8">
+            <div class="card p-3 shadow-sm h-100">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-list-check text-primary"></i>
+                        <h5 class="fw-bold mb-0 text-dark">금일 출하 리스트</h5>
+                    </div>
+                    <span class="text-secondary small">더미 데이터 기준</span>
+                </div>
+
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-center">
+                        <tr>
+                            <th>출하번호</th>
+                            <th>고객사</th>
+                            <th>품목명</th>
+                            <th>수량</th>
+                            <th>출하시간</th>
+                            <th>상태</th>
+                        </tr>
+                    </thead>
+                    <tbody class="small">
+                        <tr>
+                            <td class="text-center fw-semibold">SHP-240501</td>
+                            <td>고객사 A</td>
+                            <td>기체 패널 ASSY</td>
+                            <td class="text-end">480EA</td>
+                            <td class="text-center">10:00</td>
+                            <td class="text-center"><span class="badge bg-success-subtle text-success">완료</span></td>
+                        </tr>
+                        <tr>
+                            <td class="text-center fw-semibold">SHP-240502</td>
+                            <td>고객사 B</td>
+                            <td>서스 브라켓</td>
+                            <td class="text-end">320EA</td>
+                            <td class="text-center">13:30</td>
+                            <td class="text-center"><span class="badge bg-primary-subtle text-primary">상차중</span></td>
+                        </tr>
+                        <tr>
+                            <td class="text-center fw-semibold">SHP-240503</td>
+                            <td>고객사 C</td>
+                            <td>제빙 시스템 커버</td>
+                            <td class="text-end">160EA</td>
+                            <td class="text-center">16:00</td>
+                            <td class="text-center"><span class="badge bg-warning-subtle text-warning">QA 대기</span></td>
+                        </tr>
+                        <tr>
+                            <td class="text-center fw-semibold">SHP-240504</td>
+                            <td>고객사 D</td>
+                            <td>엔진 마운트</td>
+                            <td class="text-end">90EA</td>
+                            <td class="text-center text-danger fw-semibold">18:00</td>
+                            <td class="text-center"><span class="badge bg-danger-subtle text-danger">지연</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card p-3 shadow-sm h-100">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-pie-chart text-primary"></i>
+                    <h5 class="fw-bold mb-0 text-dark">고객사별 출하 비율</h5>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold small">고객사 A</span>
+                        <span class="text-secondary small">42%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-primary" style="width: 42%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold small">고객사 B</span>
+                        <span class="text-secondary small">28%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-success" style="width: 28%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold small">고객사 C</span>
+                        <span class="text-secondary small">18%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-warning" style="width: 18%"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold small">기타</span>
+                        <span class="text-secondary small">12%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-info" style="width: 12%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3 shadow-sm">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-triangle text-warning"></i>
+            <h5 class="fw-bold mb-0 text-dark">출하 리스크</h5>
+        </div>
+
+        <div class="list-group list-group-flush small">
+            <div class="list-group-item d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="fw-semibold">SHP-240504 · 엔진 마운트</div>
+                    <span class="text-secondary">열처리 공정 지연으로 출하 예정시간 초과 가능</span>
+                </div>
+                <span class="badge bg-danger">긴급</span>
+            </div>
+
+            <div class="list-group-item d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="fw-semibold">SHP-240503 · 제빙 시스템 커버</div>
+                    <span class="text-secondary">QA 검사 승인 후 포장 가능</span>
+                </div>
+                <span class="badge bg-warning text-dark">검토</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    setInterval(function() {
+        location.reload();
+    }, 600000);
+</script>

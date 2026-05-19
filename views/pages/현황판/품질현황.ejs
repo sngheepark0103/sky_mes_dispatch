@@ -1,0 +1,256 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-clipboard-check fs-4 text-primary"></i>
+            <h2 class="fw-bold mb-0 text-dark">현황판 - 품질현황</h2>
+        </div>
+        <span class="text-secondary fw-semibold small">검사/불량/재작업 현황 모니터링</span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-primary-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">금일 검사수량</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">486EA</h3>
+                        <span class="badge bg-primary-subtle text-primary">검사 38건</span>
+                    </div>
+                    <p class="text-secondary small mb-0">가공/조립 검사 합산</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-success-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">합격수량</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">477EA</h3>
+                        <span class="badge bg-success-subtle text-success">98.2%</span>
+                    </div>
+                    <p class="text-secondary small mb-0">검사수량 대비 합격률</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-danger-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">불량수량</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">9EA</h3>
+                        <span class="badge bg-danger-subtle text-danger">1.8%</span>
+                    </div>
+                    <p class="text-secondary small mb-0">금일 불량률</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-warning-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">재작업</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">2건</h3>
+                        <span class="badge bg-warning-subtle text-warning">진행중</span>
+                    </div>
+                    <p class="text-secondary small mb-0">재검사 예정 건 포함</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-7">
+            <div class="card p-3 shadow-sm h-100">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-bar-chart text-primary"></i>
+                    <h5 class="fw-bold mb-0 text-dark">공정별 불량 현황</h5>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold">CNC 가공</span>
+                        <span class="text-secondary small">3건 / 0.9%</span>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-warning" style="width: 30%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold">MCT 가공</span>
+                        <span class="text-secondary small">2건 / 1.1%</span>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-info" style="width: 20%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold">열처리</span>
+                        <span class="text-secondary small">1건 / 0.7%</span>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-primary" style="width: 10%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold">조립</span>
+                        <span class="text-secondary small">2건 / 1.6%</span>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-danger" style="width: 20%"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold">최종검사</span>
+                        <span class="text-secondary small">1건 / 0.5%</span>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-success" style="width: 10%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card p-3 shadow-sm h-100">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-exclamation-circle text-danger"></i>
+                    <h5 class="fw-bold mb-0 text-dark">불량 유형 TOP</h5>
+                </div>
+
+                <div class="list-group list-group-flush small">
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">치수 불량</div>
+                            <span class="text-secondary">CNC/MCT 가공 중심 발생</span>
+                        </div>
+                        <span class="badge bg-danger-subtle text-danger">4건</span>
+                    </div>
+
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">외관 스크래치</div>
+                            <span class="text-secondary">조립/이동 중 발생 추정</span>
+                        </div>
+                        <span class="badge bg-warning-subtle text-warning">2건</span>
+                    </div>
+
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">도장 불량</div>
+                            <span class="text-secondary">색상 편차 확인 필요</span>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary">2건</span>
+                    </div>
+
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">조립 누락</div>
+                            <span class="text-secondary">체크시트 재확인 필요</span>
+                        </div>
+                        <span class="badge bg-info-subtle text-info">1건</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3 shadow-sm mb-3">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-list-check text-primary"></i>
+                <h5 class="fw-bold mb-0 text-dark">최근 불량 발생 이력</h5>
+            </div>
+            <span class="text-secondary small">자동 갱신 기준: 10분 단위</span>
+        </div>
+
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-center">
+                <tr>
+                    <th>발생시간</th>
+                    <th>Order No</th>
+                    <th>품목명</th>
+                    <th>공정</th>
+                    <th>불량유형</th>
+                    <th>수량</th>
+                    <th>처리상태</th>
+                </tr>
+            </thead>
+            <tbody class="small">
+                <tr>
+                    <td class="text-center">09:20</td>
+                    <td class="text-center fw-semibold">ORD-240534</td>
+                    <td>엔진 마운트</td>
+                    <td class="text-center">MCT 가공</td>
+                    <td class="text-center">치수 불량</td>
+                    <td class="text-end">2EA</td>
+                    <td class="text-center"><span class="badge bg-warning-subtle text-warning">재작업</span></td>
+                </tr>
+
+                <tr>
+                    <td class="text-center">10:15</td>
+                    <td class="text-center fw-semibold">ORD-240548</td>
+                    <td>연료 공급 모듈</td>
+                    <td class="text-center">도장</td>
+                    <td class="text-center">도장 불량</td>
+                    <td class="text-end">1EA</td>
+                    <td class="text-center"><span class="badge bg-primary-subtle text-primary">검토</span></td>
+                </tr>
+
+                <tr>
+                    <td class="text-center">11:05</td>
+                    <td class="text-center fw-semibold">ORD-240552</td>
+                    <td>동체 조립 세트</td>
+                    <td class="text-center">조립</td>
+                    <td class="text-center">외관 스크래치</td>
+                    <td class="text-end">2EA</td>
+                    <td class="text-center"><span class="badge bg-danger-subtle text-danger">격리</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card p-3 shadow-sm">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-clipboard-data text-primary"></i>
+            <h5 class="fw-bold mb-0 text-dark">품질 조치 사항</h5>
+        </div>
+
+        <div class="list-group list-group-flush small">
+            <div class="list-group-item d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="fw-semibold">ORD-240534 · 엔진 마운트</div>
+                    <span class="text-secondary">치수 불량 2EA 재가공 후 재검사 예정</span>
+                </div>
+                <span class="badge bg-warning text-dark">재작업</span>
+            </div>
+
+            <div class="list-group-item d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="fw-semibold">ORD-240552 · 동체 조립 세트</div>
+                    <span class="text-secondary">스크래치 발생품 격리 완료, 원인 확인 중</span>
+                </div>
+                <span class="badge bg-danger">격리</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    setInterval(function() {
+        location.reload();
+    }, 600000);
+</script>

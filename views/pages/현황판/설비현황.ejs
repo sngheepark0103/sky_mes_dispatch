@@ -1,0 +1,392 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-display fs-4 text-primary"></i>
+            <h2 class="fw-bold mb-0 text-dark">현황판 - 생산종합현황</h2>
+        </div>
+        <span class="text-secondary fw-semibold small">생산/설비/품질/출하 통합 모니터링</span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-primary-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">금일 생산지시</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">42건</h3>
+                        <span class="badge bg-primary-subtle text-primary">진행 31건</span>
+                    </div>
+                    <p class="text-secondary small mb-0">가공/조립 전체 지시 기준</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-success-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">금일 생산수량</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">1,284EA</h3>
+                        <span class="badge bg-success-subtle text-success">목표 86%</span>
+                    </div>
+                    <p class="text-secondary small mb-0">목표 1,500EA 대비 실적</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-warning-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">설비 가동률</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">78.4%</h3>
+                        <span class="badge bg-warning-subtle text-warning">정지 3대</span>
+                    </div>
+                    <p class="text-secondary small mb-0">전체 설비 18대 기준</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-danger-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">품질 이슈</small>
+                    <div class="d-flex align-items-baseline justify-content-between">
+                        <h3 class="fw-bold mb-0 text-dark">9건</h3>
+                        <span class="badge bg-danger-subtle text-danger">불량률 1.8%</span>
+                    </div>
+                    <p class="text-secondary small mb-0">금일 불량/재작업 발생 건</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-8">
+            <div class="card p-3 shadow-sm h-100">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-bar-chart-steps text-primary"></i>
+                        <h5 class="fw-bold mb-0 text-dark">공정별 생산 진척률</h5>
+                    </div>
+                    <span class="text-secondary small">더미 데이터 기준</span>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 h-100">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-semibold">CNC 가공</span>
+                                <span class="text-secondary small">82%</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-success" style="width: 82%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between text-secondary small mt-2">
+                                <span>작업 14건</span>
+                                <span>지연 1건</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 h-100">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-semibold">MCT 가공</span>
+                                <span class="text-secondary small">74%</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-primary" style="width: 74%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between text-secondary small mt-2">
+                                <span>작업 11건</span>
+                                <span>대기 3건</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 h-100">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-semibold">열처리</span>
+                                <span class="text-secondary small">56%</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-warning" style="width: 56%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between text-secondary small mt-2">
+                                <span>병목 공정</span>
+                                <span>예상 지연 +3h</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 h-100">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-semibold">조립/검사</span>
+                                <span class="text-secondary small">91%</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-info" style="width: 91%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between text-secondary small mt-2">
+                                <span>검사 대기 4건</span>
+                                <span>출하 가능 6건</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card p-3 shadow-sm h-100">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-exclamation-triangle text-warning"></i>
+                    <h5 class="fw-bold mb-0 text-dark">실시간 알림</h5>
+                </div>
+
+                <div class="list-group list-group-flush small">
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-semibold">열처리 설비 점검</div>
+                            <span class="text-secondary">ORD-240534 지연 예상</span>
+                        </div>
+                        <span class="badge bg-danger">긴급</span>
+                    </div>
+
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-semibold">자재 부족</div>
+                            <span class="text-secondary">커넥터 A-12 입고 대기</span>
+                        </div>
+                        <span class="badge bg-warning text-dark">주의</span>
+                    </div>
+
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-semibold">QA 승인 대기</div>
+                            <span class="text-secondary">출하 예정 4건 검사 대기</span>
+                        </div>
+                        <span class="badge bg-info text-dark">확인</span>
+                    </div>
+
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-semibold">설비 비가동</div>
+                            <span class="text-secondary">MCT-03 일시정지 발생</span>
+                        </div>
+                        <span class="badge bg-secondary">점검</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3 shadow-sm mb-3">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-list-check text-primary"></i>
+                <h5 class="fw-bold mb-0 text-dark">주요 작업지시 현황</h5>
+            </div>
+            <span class="text-secondary small">자동 갱신 기준: 10분 단위</span>
+        </div>
+
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-center">
+                <tr>
+                    <th style="width: 130px;">Order No</th>
+                    <th>품목명</th>
+                    <th style="width: 140px;">현재 공정</th>
+                    <th style="width: 160px;">진척률</th>
+                    <th style="width: 100px;">상태</th>
+                    <th style="width: 120px;">납기</th>
+                    <th style="width: 180px;">비고</th>
+                </tr>
+            </thead>
+            <tbody class="small">
+                <tr>
+                    <td class="text-center fw-semibold">ORD-240511</td>
+                    <td>기체 패널 ASSY</td>
+                    <td class="text-center">조립</td>
+                    <td>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-success" style="width: 84%"></div>
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-success-subtle text-success">정상</span>
+                    </td>
+                    <td class="text-center">12/03</td>
+                    <td class="text-secondary">조립 라인 투입 완료</td>
+                </tr>
+
+                <tr>
+                    <td class="text-center fw-semibold">ORD-240534</td>
+                    <td>엔진 마운트</td>
+                    <td class="text-center">열처리</td>
+                    <td>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-warning" style="width: 54%"></div>
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-danger-subtle text-danger">지연</span>
+                    </td>
+                    <td class="text-center text-danger fw-semibold">12/01</td>
+                    <td class="text-secondary">열처리 대기 3h</td>
+                </tr>
+
+                <tr>
+                    <td class="text-center fw-semibold">ORD-240548</td>
+                    <td>연료 공급 모듈</td>
+                    <td class="text-center">도장</td>
+                    <td>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-primary" style="width: 67%"></div>
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-primary-subtle text-primary">진행</span>
+                    </td>
+                    <td class="text-center">12/05</td>
+                    <td class="text-secondary">도장 공정 진행 중</td>
+                </tr>
+
+                <tr>
+                    <td class="text-center fw-semibold">ORD-240552</td>
+                    <td>동체 조립 세트</td>
+                    <td class="text-center">QA 검사</td>
+                    <td>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-info" style="width: 91%"></div>
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-info-subtle text-info">검사</span>
+                    </td>
+                    <td class="text-center">12/02</td>
+                    <td class="text-secondary">검사 4/5 완료</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card p-3 shadow-sm h-100">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-cpu text-primary"></i>
+                    <h5 class="fw-bold mb-0 text-dark">설비 상태</h5>
+                </div>
+
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="fw-semibold">CNC-01</span>
+                    <span class="badge bg-success">RUN</span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="fw-semibold">CNC-02</span>
+                    <span class="badge bg-success">RUN</span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="fw-semibold">MCT-03</span>
+                    <span class="badge bg-danger">STOP</span>
+                </div>
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <span class="fw-semibold">HEAT-01</span>
+                    <span class="badge bg-warning text-dark">CHECK</span>
+                </div>
+                <div class="d-flex justify-content-between py-2">
+                    <span class="fw-semibold">ASSM-02</span>
+                    <span class="badge bg-success">RUN</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card p-3 shadow-sm h-100">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-clipboard-data text-primary"></i>
+                    <h5 class="fw-bold mb-0 text-dark">품질 현황</h5>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold small">가공 불량</span>
+                        <span class="text-secondary small">5건</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-warning" style="width: 55%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold small">조립 불량</span>
+                        <span class="text-secondary small">2건</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-info" style="width: 25%"></div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-semibold small">재작업</span>
+                        <span class="text-secondary small">2건</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-danger" style="width: 20%"></div>
+                    </div>
+                </div>
+
+                <p class="text-secondary small mb-0">금일 총 검사 486EA / 합격 477EA</p>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card p-3 shadow-sm h-100">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <i class="bi bi-truck text-primary"></i>
+                    <h5 class="fw-bold mb-0 text-dark">출하 예정</h5>
+                </div>
+
+                <div class="list-group list-group-flush small">
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">기체 패널 ASSY</div>
+                            <span class="text-secondary">고객사 A</span>
+                        </div>
+                        <span class="badge bg-success-subtle text-success">16:00</span>
+                    </div>
+
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">서스 브라켓</div>
+                            <span class="text-secondary">고객사 B</span>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary">18:00</span>
+                    </div>
+
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">제빙 시스템 커버</div>
+                            <span class="text-secondary">고객사 C</span>
+                        </div>
+                        <span class="badge bg-warning-subtle text-warning">QA 대기</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    setInterval(function() {
+        location.reload();
+    }, 600000);
+</script>

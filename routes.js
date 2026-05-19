@@ -901,4 +901,21 @@ router.get("/production-lead-time", (req, res) => {
 });
 
 
+
+/* 현황판 */
+router.get("/dashboard/production", (req, res) => {
+  res.render("pages/현황판/생산종합현황");
+});
+router.get("/dashboard/facility", (req, res) => {
+  res.render("pages/현황판/설비현황");
+});
+router.get("/dashboard/shipping", (req, res) => {
+  res.render("pages/현황판/출하현황");
+});
+router.get("/dashboard/quality", (req, res) => {
+  res.render("pages/현황판/품질현황");
+});
+
+
+
 export default router;

@@ -195,6 +195,32 @@ export const MENU_GROUPS = [
     ],
   },
 
+  {
+    title: "현황판",
+    items: [
+        {
+            label: "생산종합현황판",
+            role: "생산종합현황판",
+            href: "/dashboard/production"
+        },
+        {
+            label: "설비현황판",
+            role: "설비현황판",
+            href: "/dashboard/facility"
+        },
+        {
+            label: "출하현황판",
+            role: "출하현황판",
+            href: "/dashboard/shipping"
+        },
+        {
+            label: "품질현황판",
+            role: "품질현황판",
+            href: "/dashboard/quality"
+        },
+    ],
+},
+
   // {
   //   title: "KPI",
   //   items: [
