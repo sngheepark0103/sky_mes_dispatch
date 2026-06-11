@@ -148,32 +148,34 @@ export const fetchOutsourcingList = async (req, res) => {
     const { order_no_list, filterType, filterKeyword, filterDateType, dateStart, dateEnd } = req.query;
 
     let query = `
-      SELECT 
-        GROUP_CONCAT(pp.id ORDER BY pp.routing_seq ASC) AS performance_ids,
-        pp.order_id,
-        GROUP_CONCAT(pp.routing_seq ORDER BY pp.routing_seq ASC) AS routing_seqs,
-        GROUP_CONCAT(pr.process_name ORDER BY pp.routing_seq ASC SEPARATOR ', ') AS process_names,
-        MIN(pp.state_code) AS state_code,
-        MIN(pp.start_dt) AS start_dt,
-        MAX(pp.end_dt) AS end_dt,
-        MIN(pp.routing_seq) AS min_routing_seq,
-        MIN(pp.qty) AS work_qty,
-        o.product_code,
-        o.qty AS order_qty,
-        p.product_name,
-        c.customer_name AS vendor_name,
-        p.outsource_price
-      FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
-      INNER JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
-      INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
-      INNER JOIN ${TABLE.TB_PRODUCT_ROUTING} r ON o.product_code = r.product_code AND pp.routing_seq = r.routing_seq AND r.rev_used = 1
-      LEFT JOIN ${TABLE.TB_PROCESS} pr ON pp.process_code = pr.process_code
-      LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code
-      WHERE r.work_type = 'out'
-        AND pp.state_code >= ${PERFORMANCE_STATE.작업_대기}
-        AND pp.state_code < ${PERFORMANCE_STATE.작업_완료}
-    `;
-
+  SELECT 
+    GROUP_CONCAT(pp.id ORDER BY r.routing_seq ASC) AS performance_ids,
+    pp.order_id,
+    GROUP_CONCAT(r.routing_seq ORDER BY r.routing_seq ASC) AS routing_seqs,
+    GROUP_CONCAT(pr.process_name ORDER BY r.routing_seq ASC SEPARATOR ', ') AS process_names,
+    MIN(pp.state_code) AS state_code,
+    MIN(pp.start_dt) AS start_dt,
+    MAX(pp.end_dt) AS end_dt,
+    MIN(r.routing_seq) AS min_routing_seq,
+    MIN(pp.qty) AS work_qty,
+    o.product_code,
+    o.qty AS order_qty,
+    p.product_name,
+    c.customer_name AS vendor_name,
+    p.outsource_price
+  FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} pp
+  INNER JOIN ${TABLE.TB_ORDER} o ON pp.order_id = o.id
+  INNER JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
+  INNER JOIN ${TABLE.TB_PRODUCT_ROUTING} r 
+    ON o.product_code = r.product_code
+   AND pp.routing_seq = r.routing_seq
+   AND r.rev_used = 1
+   AND r.work_type = 'out'
+  LEFT JOIN ${TABLE.TB_PROCESS} pr ON r.process_code = pr.process_code
+  LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON p.customer_code = c.customer_code
+  WHERE pp.state_code >= ${PERFORMANCE_STATE.작업_대기}
+    AND pp.state_code < ${PERFORMANCE_STATE.작업_완료}
+`;
     const params = [];
 
     // Order No 다중 검색
