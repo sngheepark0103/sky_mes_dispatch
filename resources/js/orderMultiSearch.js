@@ -46,7 +46,11 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
       while (cursor < part.length) {
       const remain = part.substring(cursor);
 
-      let match = remain.match(/^[A-Z]\d{8}(?:[A-Z](?!\d{8}))?/);
+      let match = remain.match(/^[A-Z]{2}\d{7}/);
+
+      if (!match) {
+        match = remain.match(/^[A-Z]\d{8}(?:[A-Z](?!\d{8}))?/);
+      }
 
       if (!match) {
         match = remain.match(/^\d{3}[A-Z]\d{5}(?:[A-Z](?!\d{8}))?/);
