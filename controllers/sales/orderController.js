@@ -168,7 +168,7 @@ export const getOrderList = async (req, res) => {
       LEFT JOIN ${TABLE.TB_USER_INFO} planner_user
           ON current_routing.planner_user_id = planner_user.user_id
       WHERE ${whereClause}
-      ORDER BY o.created_at DESC
+      ORDER BY o.issue_dt DESC, o.id DESC
       `,
       queryParams
   );
