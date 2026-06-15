@@ -105,7 +105,7 @@ export const renderMachiningPlanListPage = async (req, res) => {
     }
   }
 
-  query += " ORDER BY o.instruction_dt DESC, o.id DESC";
+  query += " ORDER BY DATE(o.instruction_dt) DESC, o.id DESC";
 
   const [rows] = await db_query(query, params);
 

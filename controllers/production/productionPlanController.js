@@ -74,7 +74,7 @@ export const renderPlanPage = async (req, res) => {
       LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
       LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
       ${whereClause}
-      ORDER BY o.created_at DESC
+      ORDER BY o.issue_dt DESC
     `,
       params
     );

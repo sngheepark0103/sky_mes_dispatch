@@ -54,7 +54,11 @@ export const renderMultiplePerformancePage = async (req, res) => {
       }
     }
 
-    const [rows] = await db_query(`SELECT * FROM ${TABLE.TB_ORDER} ${where} ORDER BY created_at DESC`, params);
+    const [rows] = await db_query(
+        `SELECT * FROM ${TABLE.TB_ORDER} ${where}
+        ORDER BY instruction_dt DESC, id DESC`,
+        params
+    );
 
     res.render("pages/가공생산관리/생산실적등록(다중)", {
       title: "생산관리 - 생산실적등록(다중)",
