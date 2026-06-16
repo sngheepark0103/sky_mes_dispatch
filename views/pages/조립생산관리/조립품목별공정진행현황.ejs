@@ -418,61 +418,59 @@
 <script>
   window.disableRowSelect = true;
 
-  /* 🔥 서버에서 전달받은 items 데이터를 JS 객체로 변환 */
-  const itemsData = <%- JSON.stringify(items || []) %>;
-
-  /* order_id를 키로 하는 상세 공정 데이터 맵 생성 */
-  const processDataMap = {};
-  itemsData.forEach(item => {
-    processDataMap[item.order_id] = item.processes.map(p => ({
-      process_name: p.process_name || p.process_code,
-      start_time: p.start_dt || '-',
-      end_time: p.end_dt || '-',
-      worker_name_1: p.worker_name_1 || '-',
-      worker_name_2: p.worker_name_2 || '-',
-      worker_name_3: p.worker_name_3 || '-'
-    }));
-  });
-
-
   /* 상세 그리드 로직 */
   document.addEventListener("DOMContentLoaded", () => {
 
     const table = document.querySelector(".datatable");
     if (!table) return;
 
-    table.addEventListener("click", (e) => {
+    table.addEventListener("click", async (e) => {
       const target = e.target;
       if (!target.classList.contains("order-link")) return;
 
       const orderNo = target.dataset.orderno;
-      const items = processDataMap[orderNo] || [];
-
       const tbody = document.querySelector("#detailTable tbody");
-      tbody.innerHTML = "";
+      const detail = document.getElementById("detailArea");
 
-      if (items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7">상세 공정 정보 없음</td></tr>`;
-      } else {
-        items.forEach((item, index) => {
-          tbody.innerHTML += `
+      tbody.innerHTML = `<tr><td colspan="7">상세 공정 정보를 불러오는 중입니다.</td></tr>`;
+      detail.style.display = "block";
+
+      try {
+        const response = await fetch(`/assm-product-process-status/detail?order_id=${encodeURIComponent(orderNo)}`);
+
+        if (!response.ok) {
+          throw new Error("상세 공정 조회 실패");
+        }
+
+        const result = await response.json();
+        const items = result.items || [];
+
+        tbody.innerHTML = "";
+
+        if (items.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7">상세 공정 정보 없음</td></tr>`;
+        } else {
+          items.forEach((item, index) => {
+            tbody.innerHTML += `
           <tr>
             <td>${index + 1}</td>
-            <td>${item.process_name}</td>
-            <td>${item.start_time}</td>
-            <td>${item.end_time}</td>
-            <td>${item.worker_name_1}</td>
-            <td>${item.worker_name_2}</td>
-            <td>${item.worker_name_3}</td>
+            <td>${item.process_name || "-"}</td>
+            <td>${item.start_time || "-"}</td>
+            <td>${item.end_time || "-"}</td>
+            <td>${item.worker_name_1 || "-"}</td>
+            <td>${item.worker_name_2 || "-"}</td>
+            <td>${item.worker_name_3 || "-"}</td>
           </tr>`;
-        });
-      }
+          });
+        }
 
-      const detail = document.getElementById("detailArea");
-      detail.style.display = "block";
-      detail.scrollIntoView({
-        behavior: "smooth"
-      });
+        detail.scrollIntoView({
+          behavior: "smooth"
+        });
+      } catch (error) {
+        console.error(error);
+        tbody.innerHTML = `<tr><td colspan="7">상세 공정 정보를 불러오지 못했습니다.</td></tr>`;
+      }
     });
 
   });

@@ -101,6 +101,20 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
 
   const urgencyArray = urgency ? (Array.isArray(urgency) ? urgency : [urgency]) : [];
 
+  /* ------------------------------------------------------
+     📌 전체조회 여부 판단
+     - 검색 조건이 하나도 없으면 최초 전체조회로 판단
+     - 최초 전체조회일 때만 최근 3개월치 데이터만 조회
+     - 검색어, Order No, 공정유형, 진행상태, 긴급도, 긴급사유가 있으면 전체 기간에서 검색
+    ------------------------------------------------------ */
+  const has_search_filter =
+    (order_no_list && order_no_list.trim()) ||
+    (filter_keyword && filter_keyword.trim()) ||
+    (process_code && process_code.trim()) ||
+    (status && status.trim()) ||
+    urgencyArray.length > 0 ||
+    (urgency_reason && urgency_reason.trim());
+
   const [processList] = await db_query(`
     SELECT process_code, process_name 
     FROM ${TABLE.TB_ASSM_PROCESS} 
@@ -147,6 +161,15 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
       AND o.order_state_code < ${STATE.출하_등록}
   `;
   const params = [];
+
+  /* ------------------------------------------------------
+     📌 최초 전체조회 제한
+     - 검색 조건이 없을 때만 최근 3개월 기준으로 조회
+     - 검색 조건이 있으면 이 조건을 적용하지 않아서 전체 기간에서 검색됨
+    ------------------------------------------------------ */
+  if (!has_search_filter) {
+    query += ` AND o.instruction_dt >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)`;
+  }
 
   /* ------------------------------------------------------
      📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
@@ -261,9 +284,55 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
       status,
       urgency: urgencyArray,
       urgency_reason,
+      is_recent_default: !has_search_filter,
     },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
+  });
+};
+
+/**
+ * 조립 품목별 공정진행현황 상세 공정 이력 조회
+ * - Order No 클릭 시 해당 수주의 공정 이력만 별도 조회
+ * - EJS에서 전체 items 데이터를 JSON.stringify 하지 않기 위한 API
+ */
+export const getAssmProductProcessStatusDetail = async (req, res) => {
+  const { order_id } = req.query;
+
+  if (!order_id) {
+    return res.status(400).json({
+      items: [],
+    });
+  }
+
+  const [rows] = await db_query(
+    `
+    SELECT
+      pp.routing_seq,
+      pp.process_code,
+      pr.process_name,
+      DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_time,
+      DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_time,
+      u1.user_name AS worker_name_1,
+      u2.user_name AS worker_name_2,
+      u3.user_name AS worker_name_3
+    FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} AS pp
+    LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
+      ON pp.process_code = pr.process_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u1
+      ON pp.worker_user_id_1 = u1.user_id
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u2
+      ON pp.worker_user_id_2 = u2.user_id
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
+      ON pp.worker_user_id_3 = u3.user_id
+    WHERE pp.order_id = ?
+    ORDER BY pp.routing_seq ASC
+    `,
+    [order_id]
+  );
+
+  return res.json({
+    items: rows,
   });
 };
 

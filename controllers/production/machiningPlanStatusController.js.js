@@ -129,6 +129,20 @@ export const renderProductProcessStatusPage = async (req, res) => {
   const urgencyArray = urgency ? (Array.isArray(urgency) ? urgency : [urgency]) : [];
 
   /* ------------------------------------------------------
+     📌 전체조회 여부 판단
+     - 검색 조건이 하나도 없으면 최초 전체조회로 판단
+     - 최초 전체조회일 때만 최근 3개월치 데이터만 조회
+     - 검색어, Order No, 공정유형, 진행상태, 긴급도, 긴급사유가 있으면 전체 기간에서 검색
+    ------------------------------------------------------ */
+  const has_search_filter =
+    (order_no_list && order_no_list.trim()) ||
+    (filter_keyword && filter_keyword.trim()) ||
+    (process_code && process_code.trim()) ||
+    (status && status.trim()) ||
+    urgencyArray.length > 0 ||
+    (urgency_reason && urgency_reason.trim());
+
+  /* ------------------------------------------------------
      📌 공정 목록 조회 (공정유형 필터용)
     ------------------------------------------------------ */
   const [processList] = await db_query(`
@@ -153,6 +167,7 @@ export const renderProductProcessStatusPage = async (req, res) => {
       o.urgency AS urgency,
       o.urgency_reason AS urgency_reason,
       pp.routing_seq,
+      pp.routing_seq AS oper,
       pp.process_code,
       pr.process_name,
       pp.state_code AS performance_state,
@@ -171,9 +186,18 @@ export const renderProductProcessStatusPage = async (req, res) => {
       ON pp.worker_user_id = u.user_id
     WHERE o.order_state_code >= ${STATE.생산_지시등록}
       AND o.order_state_code < ${STATE.출하_등록}
-      AND pr.process_name != '페이지전환'
+      AND IFNULL(pr.process_name, '') != '페이지전환'
   `;
   const params = [];
+
+  /* ------------------------------------------------------
+     📌 최초 전체조회 제한
+     - 검색 조건이 없을 때만 최근 3개월 기준으로 조회
+     - 검색 조건이 있으면 이 조건을 적용하지 않아서 전체 기간에서 검색됨
+    ------------------------------------------------------ */
+  if (!has_search_filter) {
+    query += ` AND o.instruction_dt >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)`;
+  }
 
   /* ------------------------------------------------------
      📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
@@ -271,6 +295,7 @@ export const renderProductProcessStatusPage = async (req, res) => {
     if (row.routing_seq) {
       orderMap.get(row.order_id).processes.push({
         routing_seq: row.routing_seq,
+        oper: row.oper,
         process_code: row.process_code,
         process_name: row.process_name,
         performance_state: row.performance_state,
@@ -304,9 +329,50 @@ export const renderProductProcessStatusPage = async (req, res) => {
       status,
       urgency: urgencyArray,
       urgency_reason,
+      is_recent_default: !has_search_filter,
     },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
+  });
+};
+
+/**
+ * 품목별 공정진행현황 상세 공정 이력 조회
+ * - Order No 클릭 시 해당 수주의 공정 이력만 별도 조회
+ * - EJS에서 전체 items 데이터를 JSON.stringify 하지 않기 위한 API
+ */
+export const getProductProcessStatusDetail = async (req, res) => {
+  const { order_id } = req.query;
+
+  if (!order_id) {
+    return res.status(400).json({
+      items: [],
+    });
+  }
+
+  const [rows] = await db_query(
+    `
+    SELECT
+      pp.routing_seq,
+      pp.process_code,
+      pr.process_name,
+      DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_time,
+      DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_time,
+      u.user_name AS worker_name
+    FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
+    LEFT JOIN ${TABLE.TB_PROCESS} AS pr
+      ON pp.process_code = pr.process_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u
+      ON pp.worker_user_id = u.user_id
+    WHERE pp.order_id = ?
+      AND IFNULL(pr.process_name, '') != '페이지전환'
+    ORDER BY pp.routing_seq ASC
+    `,
+    [order_id]
+  );
+
+  return res.json({
+    items: rows,
   });
 };
 
