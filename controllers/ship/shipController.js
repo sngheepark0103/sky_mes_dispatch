@@ -50,6 +50,28 @@ export const renderShipPage = async (req, res) => {
   const params = [];
 
   /* ------------------------------------------------------
+     📌 전체조회 여부 판단
+     - 검색 조건이 하나도 없으면 최초 전체조회로 판단
+     - 최초 전체조회일 때만 최근 3개월치 데이터만 조회
+     - 검색어, Order No, 진행상태, 날짜 조건이 있으면 전체 기간에서 검색
+    ------------------------------------------------------ */
+  const has_search_filter =
+    (order_no_list && order_no_list.trim()) ||
+    (filter_keyword && filter_keyword.trim()) ||
+    (filter_state && String(filter_state).trim()) ||
+    (date_from && date_to);
+
+  /* ------------------------------------------------------
+     📌 최초 전체조회 제한
+     - 검색 조건이 없을 때만 최근 3개월 기준으로 조회
+     - 검색 조건이 있으면 이 조건을 적용하지 않아서 전체 기간에서 검색됨
+     - 출하등록 화면은 기본 기준일을 지시일 instruction_dt로 사용
+    ------------------------------------------------------ */
+  if (!has_search_filter) {
+    query += ` AND o.instruction_dt >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)`;
+  }
+
+  /* ------------------------------------------------------
      📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
     ------------------------------------------------------ */
   if (order_no_list && order_no_list.trim()) {
