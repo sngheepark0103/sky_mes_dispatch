@@ -25,29 +25,69 @@ export const renderAssmShipPage = async (req, res) => {
   const params = [];
 
   /* ------------------------------------------------------
-     📌 전체조회 여부 판단
-     - 검색 조건이 하나도 없으면 최초 전체조회로 판단
-     - 최초 전체조회일 때만 최근 3개월치 데이터만 조회
-     - 검색어, Order No, 진행상태, 날짜 조건이 있으면 전체 기간에서 검색
+     추가 요구사항
+     - 최초 페이지 진입 시 날짜유형은 수주일(order) 기본값
+     - 최초 페이지 진입 시 최근 1개월 기준 조회
+     - 날짜 조회는 최대 3개월까지만 허용
+     - Order No 다중입력 / 검색어 / 진행상태 검색 시 날짜 조건 미적용
+     - 위 검색조건 사용 시 EJS에서 날짜유형/기간 disabled 처리용 값 전달
     ------------------------------------------------------ */
-  const has_search_filter =
+  const formatDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
+
+  const today = new Date();
+  const oneMonthAgo = new Date(today);
+  oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+  const selectedDateType = date_type || "order";
+  const selectedDateTo = date_to || formatDate(today);
+  const selectedDateFrom = date_from || formatDate(oneMonthAgo);
+
+  const selectedDateFromObj = new Date(selectedDateFrom);
+  const selectedDateToObj = new Date(selectedDateTo);
+  const maxDateFromObj = new Date(selectedDateToObj);
+
+  maxDateFromObj.setMonth(maxDateFromObj.getMonth() - 3);
+
+  const queryDateFrom =
+    selectedDateFromObj < maxDateFromObj
+      ? formatDate(maxDateFromObj)
+      : selectedDateFrom;
+
+  const queryDateTo = selectedDateTo;
+
+  /* ------------------------------------------------------
+     추가 요구사항
+     - 비날짜 검색조건 판단
+     - 해당 조건이 있으면 날짜 필터를 사용하지 않고 전체 기간에서 조회
+    ------------------------------------------------------ */
+  const has_non_date_filter =
     (order_no_list && order_no_list.trim()) ||
     (filter_keyword && filter_keyword.trim()) ||
-    (filter_state && String(filter_state).trim()) ||
-    (date_from && date_to);
+    (filter_state && String(filter_state).trim());
+
+  const has_date_filter = date_from && date_to;
+
+  const use_date_filter = !has_non_date_filter;
+
+  const has_search_filter =
+    has_non_date_filter ||
+    has_date_filter;
 
   /* ------------------------------------------------------
-     📌 최초 전체조회 제한
-     - 검색 조건이 없을 때만 최근 3개월 기준으로 조회
-     - 검색 조건이 있으면 이 조건을 적용하지 않아서 전체 기간에서 검색됨
-     - 조립 출하등록 화면은 기본 기준일을 지시일 instruction_dt로 사용
+     기존 최초 전체조회 제한 로직 대체
+     - 기존: 검색조건 없으면 최근 3개월
+     - 변경: 검색조건 없으면 수주일 기준 최근 1개월
+     - 날짜만 검색 시 최대 3개월 보정
     ------------------------------------------------------ */
-  if (!has_search_filter) {
-    query += ` AND o.instruction_dt >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)`;
-  }
 
   /* ------------------------------------------------------
-     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+     Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
     ------------------------------------------------------ */
   if (order_no_list && order_no_list.trim()) {
     const orderNos = order_no_list
@@ -91,23 +131,22 @@ export const renderAssmShipPage = async (req, res) => {
     }
   }
 
-  // 날짜 필터
-  if (date_from && date_to) {
-    if (!date_type) {
-      // 전체: 수주일, 지시일, 납기일 모두 검색
-      query += ` AND ( DATE(o.issue_dt) BETWEEN ? AND ? 
-                    OR DATE(o.instruction_dt) BETWEEN ? AND ?
-                    OR DATE(o.closing_dt) BETWEEN ? AND ? )`;
-      params.push(date_from, date_to, date_from, date_to, date_from, date_to);
-    } else if (date_type === "order") {
+  /* ------------------------------------------------------
+     추가 요구사항
+     - 날짜 필터는 비날짜 검색조건이 없을 때만 적용
+     - 최초 진입: selectedDateType = order, 최근 1개월
+     - 날짜 조회: 최대 3개월까지만 queryDateFrom으로 보정
+    ------------------------------------------------------ */
+  if (use_date_filter) {
+    if (selectedDateType === "order") {
       query += " AND DATE(o.issue_dt) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
-    } else if (date_type === "shipment_order") {
+      params.push(queryDateFrom, queryDateTo);
+    } else if (selectedDateType === "shipment_order") {
       query += " AND DATE(o.instruction_dt) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
-    } else if (date_type === "delivery") {
+      params.push(queryDateFrom, queryDateTo);
+    } else if (selectedDateType === "delivery") {
       query += " AND DATE(o.closing_dt) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
+      params.push(queryDateFrom, queryDateTo);
     }
   }
 
@@ -118,7 +157,20 @@ export const renderAssmShipPage = async (req, res) => {
   return res.render("pages/조립출하관리/조립출하등록", {
     title: "[조립] 출하관리 - 출하등록",
     items: rows,
-    filters: req.query,
+    filters: {
+      order_no_list,
+      filter_type,
+      filter_keyword,
+      filter_state,
+      date_type: selectedDateType,
+      date_from: use_date_filter ? queryDateFrom : selectedDateFrom,
+      date_to: use_date_filter ? queryDateTo : selectedDateTo,
+
+      /* 추가 요구사항: EJS에서 날짜유형/기간 disabled 처리용 */
+      is_date_disabled: has_non_date_filter,
+      is_recent_default: !has_search_filter,
+      is_date_limited: use_date_filter && selectedDateFrom !== queryDateFrom,
+    },
     state_map: STATE,
   });
 };
