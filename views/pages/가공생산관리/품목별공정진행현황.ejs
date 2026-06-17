@@ -217,29 +217,60 @@
           <option value="done" <%= filters?.status === 'done' ? 'selected' : '' %>>완료</option>
         </select>
       </div>
+      
+      <!-- 날짜 검색 유형 -->
+      <div class="col-md-1">
+        <label class="form-label fw-semibold mb-1">날짜유형</label>
 
-      <!-- 🔥 긴급도 + 긴급사유 같은 라인 -->
-      <div class="col-md-5 d-flex align-items-end">
-
-        <!-- 🔥 긴급도 -->
-        <div class="me-4">
-          <label class="form-label fw-semibold mb-1 d-block">긴급도</label>
-          <div class="urgency-group">
-            <label><input type="checkbox" name="urgency" value="1" <%= filters?.urgency?.includes('1') ? 'checked' : '' %>> Lv1</label>
-            <label><input type="checkbox" name="urgency" value="2" <%= filters?.urgency?.includes('2') ? 'checked' : '' %>> Lv2</label>
-            <label><input type="checkbox" name="urgency" value="3" <%= filters?.urgency?.includes('3') ? 'checked' : '' %>> Lv3</label>
-          </div>
-        </div>
-
-        <!-- 🔥 긴급사유 -->
-        <div style="flex-grow:1;">
-          <label class="form-label fw-semibold mb-1">긴급사유</label>
-          <input type="text" name="urgency_reason" class="form-control form-control-sm" placeholder="긴급사유 검색" value="<%= filters?.urgency_reason || '' %>">
-        </div>
-
+        <!-- 추가 요구사항: 비날짜 검색조건 적용 시 날짜유형 disabled 처리 -->
+        <select name="date_type" id="dateType" class="form-select form-select-sm" <%= filters?.is_date_disabled ? 'disabled' : '' %>>
+          <option value="order" <%= filters?.date_type === 'order' ? 'selected' : '' %>>수주일</option>
+          <option value="delivery" <%= filters?.date_type === 'delivery' ? 'selected' : '' %>>납기일</option>
+          <option value="shipment" <%= filters?.date_type === 'shipment' ? 'selected' : '' %>>출하일</option>
+        </select>
       </div>
 
- 
+      <!-- 날짜 검색 기간 -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">
+          기간
+
+          <!-- 추가 요구사항: 비날짜 검색조건 적용 시 전체기간 문구 표시 -->
+          <small
+            id="dateLimitText"
+            class="text-secondary ms-1"
+            data-bs-toggle="tooltip"
+            data-bs-placement="top"
+            title="<%= filters?.is_date_disabled ? '검색 조건 적용 시 전체 기간에서 조회됩니다.' : '기간은 최대 3개월까지만 조회할 수 있습니다.' %>"
+          >
+            <%= filters?.is_date_disabled ? '전체기간' : '최대 3개월' %>
+          </small>
+        </label>
+        <div class="d-flex align-items-center">
+
+          <!-- 추가 요구사항: 비날짜 검색조건 적용 시 기간 disabled 처리 -->
+          <input type="date" id="dateFrom" name="date_from" class="form-control form-control-sm me-1" value="<%= filters?.date_from || '' %>" <%= filters?.is_date_disabled ? 'disabled' : '' %>>
+          <span class="mx-1">~</span>
+          <input type="date" id="dateTo" name="date_to" class="form-control form-control-sm" value="<%= filters?.date_to || '' %>" <%= filters?.is_date_disabled ? 'disabled' : '' %>>
+        </div>
+      </div>
+
+      <!-- 긴급도 -->
+      <div class="col-md-2">
+        <label class="form-label fw-semibold mb-1 d-block">긴급도</label>
+        <div class="urgency-group">
+          <label><input type="checkbox" name="urgency" value="1" <%= filters?.urgency?.includes('1') ? 'checked' : '' %>> Lv1</label>
+          <label><input type="checkbox" name="urgency" value="2" <%= filters?.urgency?.includes('2') ? 'checked' : '' %>> Lv2</label>
+          <label><input type="checkbox" name="urgency" value="3" <%= filters?.urgency?.includes('3') ? 'checked' : '' %>> Lv3</label>
+        </div>
+      </div>
+
+      <!-- 긴급사유 -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1">긴급사유</label>
+        <input type="text" name="urgency_reason" class="form-control form-control-sm" placeholder="긴급사유 검색" value="<%= filters?.urgency_reason || '' %>">
+      </div>
+
 
        <div class="col-md-1 text-end">
         <button type="submit" class="btn btn-primary btn-sm px-4">
@@ -527,6 +558,138 @@
       }
     });
 
+  });
+</script>
+
+
+<script>
+  /* 날짜 기간 제한 검증
+     - 기간은 최대 3개월까지만 조회 가능
+     - 컨트롤러에서도 동일하게 3개월 초과 시 보정됨
+
+     추가 요구사항
+     - Order No 다중입력 / 검색어 / 공정유형 / 진행상태 / 긴급도 / 긴급사유가 있는 경우
+       날짜 input이 disabled 되므로 3개월 제한 검증을 건너뜀
+  */
+  document.addEventListener("DOMContentLoaded", () => {
+    const searchForm = document.querySelector("form[method='get']");
+    const dateFromInput = document.getElementById("dateFrom");
+    const dateToInput = document.getElementById("dateTo");
+
+    if (!searchForm || !dateFromInput || !dateToInput) {
+      return;
+    }
+
+    searchForm.addEventListener("submit", (event) => {
+      if (dateFromInput.disabled || dateToInput.disabled) {
+        return;
+      }
+
+      if (!dateFromInput.value || !dateToInput.value) {
+        return;
+      }
+
+      const dateFrom = new Date(`${dateFromInput.value}T00:00:00`);
+      const dateTo = new Date(`${dateToInput.value}T00:00:00`);
+      const maxDateFrom = new Date(dateTo);
+      maxDateFrom.setMonth(maxDateFrom.getMonth() - 3);
+
+      if (dateFrom > dateTo) {
+        event.preventDefault();
+        alert("시작일은 종료일보다 늦을 수 없습니다.");
+        return;
+      }
+
+      if (dateFrom < maxDateFrom) {
+        event.preventDefault();
+        alert("기간은 최대 3개월까지만 조회할 수 있습니다.");
+      }
+    });
+  });
+</script>
+
+<!-- 추가 요구사항: 비날짜 검색조건 입력 시 날짜유형/기간 disabled 처리 -->
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const search_form = document.querySelector("form[method='get']");
+    const multi_order_input = document.getElementById("multiOrderInput");
+    const multi_add_btn = document.getElementById("multiAddBtn");
+    const order_no_list = document.getElementById("orderNoList");
+    const filter_keyword = document.querySelector("[name='filter_keyword']");
+    const process_code = document.querySelector("[name='process_code']");
+    const status = document.querySelector("[name='status']");
+    const urgency_reason = document.querySelector("[name='urgency_reason']");
+    const urgency_list = document.querySelectorAll("[name='urgency']");
+    const date_type = document.getElementById("dateType");
+    const date_from = document.getElementById("dateFrom");
+    const date_to = document.getElementById("dateTo");
+    const date_limit_text = document.getElementById("dateLimitText");
+
+    if (!search_form || !date_type || !date_from || !date_to) {
+      return;
+    }
+
+    const hasNonDateFilter = () => {
+      const has_urgency = Array.from(urgency_list).some((item) => item.checked);
+
+      return Boolean(
+        (multi_order_input && multi_order_input.value.trim()) ||
+        (order_no_list && order_no_list.value.trim()) ||
+        (filter_keyword && filter_keyword.value.trim()) ||
+        (process_code && process_code.value.trim()) ||
+        (status && status.value.trim()) ||
+        has_urgency ||
+        (urgency_reason && urgency_reason.value.trim())
+      );
+    };
+
+    const toggleDateDisabled = () => {
+      const is_disabled = hasNonDateFilter();
+
+      date_type.disabled = is_disabled;
+      date_from.disabled = is_disabled;
+      date_to.disabled = is_disabled;
+
+      if (date_limit_text) {
+        date_limit_text.textContent = is_disabled ? "전체기간" : "최대 3개월";
+        date_limit_text.setAttribute(
+          "title",
+          is_disabled
+            ? "검색 조건 적용 시 전체 기간에서 조회됩니다."
+            : "기간은 최대 3개월까지만 조회할 수 있습니다."
+        );
+      }
+    };
+
+    [
+      multi_order_input,
+      order_no_list,
+      filter_keyword,
+      process_code,
+      status,
+      urgency_reason,
+      ...urgency_list
+    ].forEach((item) => {
+      if (!item) {
+        return;
+      }
+
+      item.addEventListener("input", toggleDateDisabled);
+      item.addEventListener("change", toggleDateDisabled);
+      item.addEventListener("keyup", toggleDateDisabled);
+    });
+
+    if (multi_add_btn) {
+      multi_add_btn.addEventListener("click", () => {
+        setTimeout(toggleDateDisabled, 0);
+      });
+    }
+
+    search_form.addEventListener("submit", () => {
+      toggleDateDisabled();
+    });
+
+    toggleDateDisabled();
   });
 </script>
 

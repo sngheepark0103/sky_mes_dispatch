@@ -97,23 +97,70 @@ export const renderAssmMachiningPlanListPage = async (req, res) => {
  * 조립 품목별 공정진행현황 조회 페이지
  */
 export const renderAssmProductProcessStatusPage = async (req, res) => {
-  const { order_no_list, filter_type, filter_keyword, process_code, status, urgency, urgency_reason } = req.query;
+  const { order_no_list, filter_type, filter_keyword, process_code, status, urgency, urgency_reason, date_type, date_from, date_to } = req.query;
 
   const urgencyArray = urgency ? (Array.isArray(urgency) ? urgency : [urgency]) : [];
 
   /* ------------------------------------------------------
-     📌 전체조회 여부 판단
-     - 검색 조건이 하나도 없으면 최초 전체조회로 판단
-     - 최초 전체조회일 때만 최근 3개월치 데이터만 조회
-     - 검색어, Order No, 공정유형, 진행상태, 긴급도, 긴급사유가 있으면 전체 기간에서 검색
+     기본 날짜 설정
+     - 최초 페이지 진입 시 수주일 기준으로 최근 1개월만 조회
+     - 기간 검색은 최대 3개월까지만 허용
+     - date_type 미선택 시 기본값은 order(수주일)
     ------------------------------------------------------ */
-  const has_search_filter =
+  const formatDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
+
+  const today = new Date();
+  const oneMonthAgo = new Date(today);
+  oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+  const selectedDateType = date_type || "order";
+  const selectedDateTo = date_to || formatDate(today);
+  const selectedDateFrom = date_from || formatDate(oneMonthAgo);
+
+  const selectedDateFromObj = new Date(selectedDateFrom);
+  const selectedDateToObj = new Date(selectedDateTo);
+  const maxDateFromObj = new Date(selectedDateToObj);
+  maxDateFromObj.setMonth(maxDateFromObj.getMonth() - 3);
+
+  const queryDateFrom =
+    selectedDateFromObj < maxDateFromObj
+      ? formatDate(maxDateFromObj)
+      : selectedDateFrom;
+
+  const queryDateTo = selectedDateTo;
+
+  /* ------------------------------------------------------
+     전체조회 여부 판단
+     - 기존 최근 3개월 고정 조건 대신 기본 날짜 조건으로 조회
+     - 최초 진입 시 수주일 기준 최근 1개월
+     - 사용자가 기간을 선택해도 최대 3개월까지만 조회
+
+     추가 요구사항
+     - Order No 다중입력 / 검색유형+검색어 / 공정유형 / 진행상태
+       / 긴급도 / 긴급사유 검색 시에는 기간 조건을 적용하지 않음
+     - 위 조건으로 검색 시 전체 기간 기준으로 조회되도록 처리
+    ------------------------------------------------------ */
+  const has_non_date_filter =
     (order_no_list && order_no_list.trim()) ||
     (filter_keyword && filter_keyword.trim()) ||
     (process_code && process_code.trim()) ||
     (status && status.trim()) ||
     urgencyArray.length > 0 ||
     (urgency_reason && urgency_reason.trim());
+
+  const has_date_filter = date_from && date_to;
+
+  const use_date_filter = !has_non_date_filter;
+
+  const has_search_filter =
+    has_non_date_filter ||
+    has_date_filter;
 
   const [processList] = await db_query(`
     SELECT process_code, process_name 
@@ -127,8 +174,10 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
       o.product_code,
       p.product_name,
       o.qty,
+      DATE_FORMAT(o.issue_dt, '%Y-%m-%d') AS issue_dt,
       DATE_FORMAT(o.instruction_dt, '%Y-%m-%d') AS instruction_dt,
       DATE_FORMAT(o.closing_dt, '%Y-%m-%d') AS closing_dt,
+      DATE_FORMAT(o.shipped_at, '%Y-%m-%d') AS shipped_at,
       o.order_state_code,
       o.urgency AS urgency,
       o.urgency_reason AS urgency_reason,
@@ -163,16 +212,7 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
   const params = [];
 
   /* ------------------------------------------------------
-     📌 최초 전체조회 제한
-     - 검색 조건이 없을 때만 최근 3개월 기준으로 조회
-     - 검색 조건이 있으면 이 조건을 적용하지 않아서 전체 기간에서 검색됨
-    ------------------------------------------------------ */
-  if (!has_search_filter) {
-    query += ` AND o.instruction_dt >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)`;
-  }
-
-  /* ------------------------------------------------------
-     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+     Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
     ------------------------------------------------------ */
   if (order_no_list && order_no_list.trim()) {
     const orderNos = order_no_list
@@ -185,7 +225,7 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
     }
   }
 
-    if (filter_type && filter_keyword?.trim()) {
+  if (filter_type && filter_keyword?.trim()) {
     const keyword = filter_keyword.trim();
 
     switch (filter_type) {
@@ -228,6 +268,32 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
     params.push(`%${urgency_reason.trim()}%`);
   }
 
+  /* ------------------------------------------------------
+     날짜 필터
+     - 최초 진입 시에도 자동 적용됨
+     - order: 수주일 issue_dt 기준
+     - delivery: 납기일 closing_dt 기준
+     - shipment: 출하일 shipped_at 기준
+     - 조회 가능 기간은 최대 3개월
+
+     추가 요구사항
+     - Order No 다중입력 / 검색어 / 공정유형 / 진행상태
+       / 긴급도 / 긴급사유 검색 시에는 날짜 조건을 붙이지 않음
+     - 날짜 조건을 붙이지 않으면 DB 전체 기간 기준으로 검색됨
+    ------------------------------------------------------ */
+  if (use_date_filter) {
+    if (selectedDateType === "order") {
+      query += ` AND DATE(o.issue_dt) BETWEEN ? AND ?`;
+      params.push(queryDateFrom, queryDateTo);
+    } else if (selectedDateType === "delivery") {
+      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
+      params.push(queryDateFrom, queryDateTo);
+    } else if (selectedDateType === "shipment") {
+      query += ` AND DATE(o.shipped_at) BETWEEN ? AND ?`;
+      params.push(queryDateFrom, queryDateTo);
+    }
+  }
+
   query += " ORDER BY o.instruction_dt DESC, o.id DESC, pp.routing_seq ASC";
 
   const [rows] = await db_query(query, params);
@@ -240,8 +306,10 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
         product_code: row.product_code,
         product_name: row.product_name,
         qty: row.qty,
+        issue_dt: row.issue_dt,
         instruction_dt: row.instruction_dt,
         closing_dt: row.closing_dt,
+        shipped_at: row.shipped_at,
         order_state_code: row.order_state_code,
         urgency: row.urgency,
         urgency_reason: row.urgency_reason,
@@ -284,7 +352,20 @@ export const renderAssmProductProcessStatusPage = async (req, res) => {
       status,
       urgency: urgencyArray,
       urgency_reason,
+      date_type: selectedDateType,
+
+      /*
+       * 추가 요구사항
+       * - 비날짜 검색조건이 있으면 실제 조회는 전체기간으로 수행됨
+       * - 화면에는 기존 입력 날짜값을 유지해서 표시 가능하도록 selectedDateFrom/selectedDateTo 전달
+       * - EJS에서 is_date_disabled 값으로 날짜유형/기간 disabled 처리
+       */
+      date_from: use_date_filter ? queryDateFrom : selectedDateFrom,
+      date_to: use_date_filter ? queryDateTo : selectedDateTo,
+      is_date_disabled: has_non_date_filter,
+
       is_recent_default: !has_search_filter,
+      is_date_limited: use_date_filter && selectedDateFrom !== queryDateFrom,
     },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
