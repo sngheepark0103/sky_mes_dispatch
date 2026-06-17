@@ -335,18 +335,18 @@ export const registerShip = async (req, res) => {
  * 출하 현황 조회 페이지
  */
 export const renderShipListPage = async (req, res) => {
-  const { order_no_list, filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
+    const { order_no_list, filter_type, filter_keyword, filter_state, date_type, date_from, date_to } = req.query;
 
-  let query = `
-    SELECT 
-      o.*,
-      p.product_name,
-      c.customer_name,
-      u.user_name AS issue_user_name,
-      IFNULL( d.total_defect_qty, 0 ) AS defect_qty,
-      GREATEST( o.qty - IFNULL( d.total_defect_qty, 0 ), 0 ) AS shipment_qty
-    FROM ${TABLE.TB_ORDER} o
-    LEFT JOIN (
+    let query = `
+        SELECT 
+            o.*,
+            p.product_name,
+            c.customer_name,
+            u.user_name AS issue_user_name,
+            IFNULL( d.total_defect_qty, 0 ) AS defect_qty,
+            GREATEST( o.qty - IFNULL( d.total_defect_qty, 0 ), 0 ) AS shipment_qty
+        FROM ${TABLE.TB_ORDER} o
+        LEFT JOIN (
             SELECT
                 order_id,
                 SUM( IFNULL( defect_qty, 0 ) ) AS total_defect_qty
@@ -354,94 +354,156 @@ export const renderShipListPage = async (req, res) => {
             GROUP BY order_id
         ) d
             ON o.id = d.order_id
-    LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
-    LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
-    LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
-    WHERE o.order_state_code >= ${STATE.출하_등록}
-      AND o.order_state_code <= ${STATE.출하_마감_등록}
-  `;
+        LEFT JOIN ${TABLE.TB_PRODUCT} p ON o.product_code = p.product_code
+        LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
+        LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
+        WHERE o.order_state_code >= ${STATE.출하_등록}
+          AND o.order_state_code <= ${STATE.출하_마감_등록}
+    `;
 
-  const params = [];
+    const params = [];
 
-  /* ------------------------------------------------------
-     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    /* ------------------------------------------------------
+       추가 요구사항
+       - 최초 페이지 진입 시 날짜유형은 수주일(order) 기본값
+       - 최초 페이지 진입 시 최근 1개월 기준 조회
+       - 날짜 조회는 최대 3개월까지만 허용
+       - Order No 다중입력 / 검색어 / 진행상태 검색 시 날짜 조건 미적용
+       - 위 검색조건 사용 시 EJS에서 날짜유형/기간 disabled 처리용 값 전달
     ------------------------------------------------------ */
-  if (order_no_list && order_no_list.trim()) {
-    const orderNos = order_no_list
-      .trim()
+    const formatDate = ( date ) => {
+        const year = date.getFullYear();
+        const month = String( date.getMonth() + 1 ).padStart( 2, "0" );
+        const day = String( date.getDate() ).padStart( 2, "0" );
+
+        return `${year}-${month}-${day}`;
+    };
+
+    const today = new Date();
+    const oneMonthAgo = new Date( today );
+    oneMonthAgo.setMonth( oneMonthAgo.getMonth() - 1 );
+
+    const selectedDateType = date_type || "order";
+    const selectedDateTo = date_to || formatDate( today );
+    const selectedDateFrom = date_from || formatDate( oneMonthAgo );
+
+    const selectedDateFromObj = new Date( selectedDateFrom );
+    const selectedDateToObj = new Date( selectedDateTo );
+    const maxDateFromObj = new Date( selectedDateToObj );
+
+    maxDateFromObj.setMonth( maxDateFromObj.getMonth() - 3 );
+
+    const queryDateFrom =
+        selectedDateFromObj < maxDateFromObj
+            ? formatDate( maxDateFromObj )
+            : selectedDateFrom;
+
+    const queryDateTo = selectedDateTo;
+
+    /* ------------------------------------------------------
+       추가 요구사항
+       - 비날짜 검색조건 판단
+       - 해당 조건이 있으면 날짜 필터를 사용하지 않고 전체 기간에서 조회
+    ------------------------------------------------------ */
+    const has_non_date_filter =
+        ( order_no_list && order_no_list.trim() ) ||
+        ( filter_keyword && filter_keyword.trim() ) ||
+        ( filter_state && String( filter_state ).trim() );
+
+    const has_date_filter = date_from && date_to;
+    const use_date_filter = !has_non_date_filter;
+
+    const has_search_filter =
+        has_non_date_filter ||
+        has_date_filter;
+
+    if (order_no_list && order_no_list.trim()) {
+        const orderNos = order_no_list
+            .trim()
       .split(/\s+/)
       .filter((v) => v.length > 0);
     if (orderNos.length > 0) {
       query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
       params.push(...orderNos);
+        }
     }
-  }
 
   // 검색 필터
   if (filter_type && filter_keyword?.trim()) {
-    const keyword = filter_keyword.trim();
+        const keyword = filter_keyword.trim();
 
     switch (filter_type) {
-      case "part_no":
-        query += " AND o.product_code LIKE ?";
+            case "part_no":
+                query += " AND o.product_code LIKE ?";
         params.push(`%${keyword}%`);
-        break;
-      case "product_name":
-        query += " AND p.product_name LIKE ?";
+                break;
+            case "product_name":
+                query += " AND p.product_name LIKE ?";
         params.push(`%${keyword}%`);
-        break;
-      case "customer_name":
-        query += " AND c.customer_name LIKE ?";
+                break;
+            case "customer_name":
+                query += " AND c.customer_name LIKE ?";
         params.push(`%${keyword}%`);
-        break;
+                break;
+        }
     }
-  }
 
   // 진행상태 필터
   if (filter_state) {
     if (filter_state === "UN_CLOSED") {
       // 미마감: 출하등록 이상, 출하마감 미만
-      query += ` AND o.order_state_code >= ${STATE.출하_등록} AND o.order_state_code < ${STATE.출하_마감_등록}`;
-    } else {
-      query += " AND o.order_state_code = ?";
+            query += ` AND o.order_state_code >= ${STATE.출하_등록} AND o.order_state_code < ${STATE.출하_마감_등록}`;
+        } else {
+            query += " AND o.order_state_code = ?";
       params.push(filter_state);
+        }
     }
-  }
 
-  // 날짜 필터
-  if (date_from && date_to) {
-    if (!date_type) {
-      // 전체: 수주일, 납기일, 출하일, 마감일 모두 검색
-      query += ` AND ( DATE(o.issue_dt) BETWEEN ? AND ? 
-                    OR DATE(o.closing_dt) BETWEEN ? AND ?
-                    OR DATE(o.shipped_at) BETWEEN ? AND ?
-                    OR DATE(o.closed_at) BETWEEN ? AND ? )`;
-      params.push(date_from, date_to, date_from, date_to, date_from, date_to, date_from, date_to);
-    } else if (date_type === "order") {
-      query += " AND DATE(o.issue_dt) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
-    } else if (date_type === "delivery") {
-      query += " AND DATE(o.closing_dt) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
-    } else if (date_type === "shipment_order") {
-      query += " AND DATE(o.shipped_at) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
-    } else if (date_type === "shipment_close") {
-      query += " AND DATE(o.closed_at) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
+    /* ------------------------------------------------------
+       추가 요구사항
+       - 날짜 필터는 비날짜 검색조건이 없을 때만 적용
+       - 최초 진입: selectedDateType = order, 최근 1개월
+       - 날짜 조회: 최대 3개월까지만 queryDateFrom으로 보정
+    ------------------------------------------------------ */
+    if ( use_date_filter ) {
+        if ( selectedDateType === "order" ) {
+            query += " AND DATE(o.issue_dt) BETWEEN ? AND ?";
+            params.push( queryDateFrom, queryDateTo );
+        } else if ( selectedDateType === "delivery" ) {
+            query += " AND DATE(o.closing_dt) BETWEEN ? AND ?";
+            params.push( queryDateFrom, queryDateTo );
+        } else if ( selectedDateType === "shipment_order" ) {
+            query += " AND DATE(o.shipped_at) BETWEEN ? AND ?";
+            params.push( queryDateFrom, queryDateTo );
+        } else if ( selectedDateType === "shipment_close" ) {
+            query += " AND DATE(o.closed_at) BETWEEN ? AND ?";
+            params.push( queryDateFrom, queryDateTo );
+        }
     }
-  }
 
-  query += " ORDER BY o.created_at DESC";
+    query += " ORDER BY o.created_at DESC";
 
   const [rows] = await db_query(query, params);
 
   return res.render("pages/출하관리/출하현황", {
-    title: "출하관리 - 출하현황",
-    items: rows,
-    filters: req.query,
-    state_map: STATE,
-  });
+        title: "출하관리 - 출하현황",
+        items: rows,
+        filters: {
+            order_no_list,
+            filter_type,
+            filter_keyword,
+            filter_state,
+            date_type: selectedDateType,
+            date_from: use_date_filter ? queryDateFrom : selectedDateFrom,
+            date_to: use_date_filter ? queryDateTo : selectedDateTo,
+
+            /* 추가 요구사항: EJS에서 날짜유형/기간 disabled 처리용 */
+            is_date_disabled: has_non_date_filter,
+            is_recent_default: !has_search_filter,
+            is_date_limited: use_date_filter && selectedDateFrom !== queryDateFrom,
+        },
+        state_map: STATE,
+    } );
 };
 
 export const closeShipments = async (req, res) => {

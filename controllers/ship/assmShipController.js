@@ -338,7 +338,62 @@ export const renderAssmShipListPage = async (req, res) => {
   const params = [];
 
   /* ------------------------------------------------------
-     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+     추가 요구사항
+     - 최초 페이지 진입 시 날짜유형은 수주일(order) 기본값
+     - 최초 페이지 진입 시 최근 1개월 기준 조회
+     - 날짜 조회는 최대 3개월까지만 허용
+     - Order No 다중입력 / 검색어 / 진행상태 검색 시 날짜 조건 미적용
+     - 위 검색조건 사용 시 EJS에서 날짜유형/기간 disabled 처리용 값 전달
+    ------------------------------------------------------ */
+  const formatDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
+
+  const today = new Date();
+  const oneMonthAgo = new Date(today);
+  oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+  const selectedDateType = date_type || "order";
+  const selectedDateTo = date_to || formatDate(today);
+  const selectedDateFrom = date_from || formatDate(oneMonthAgo);
+
+  const selectedDateFromObj = new Date(selectedDateFrom);
+  const selectedDateToObj = new Date(selectedDateTo);
+  const maxDateFromObj = new Date(selectedDateToObj);
+
+  maxDateFromObj.setMonth(maxDateFromObj.getMonth() - 3);
+
+  const queryDateFrom =
+    selectedDateFromObj < maxDateFromObj
+      ? formatDate(maxDateFromObj)
+      : selectedDateFrom;
+
+  const queryDateTo = selectedDateTo;
+
+  /* ------------------------------------------------------
+     추가 요구사항
+     - 비날짜 검색조건 판단
+     - 해당 조건이 있으면 날짜 필터를 사용하지 않고 전체 기간에서 조회
+    ------------------------------------------------------ */
+  const has_non_date_filter =
+    (order_no_list && order_no_list.trim()) ||
+    (filter_keyword && filter_keyword.trim()) ||
+    (filter_state && String(filter_state).trim());
+
+  const has_date_filter = date_from && date_to;
+
+  const use_date_filter = !has_non_date_filter;
+
+  const has_search_filter =
+    has_non_date_filter ||
+    has_date_filter;
+
+  /* ------------------------------------------------------
+     Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
     ------------------------------------------------------ */
   if (order_no_list && order_no_list.trim()) {
     const orderNos = order_no_list
@@ -382,27 +437,25 @@ export const renderAssmShipListPage = async (req, res) => {
     }
   }
 
-  // 날짜 필터
-  if (date_from && date_to) {
-    if (!date_type) {
-      // 전체: 수주일, 납기일, 출하일, 마감일 모두 검색
-      query += ` AND ( DATE(o.issue_dt) BETWEEN ? AND ? 
-                    OR DATE(o.closing_dt) BETWEEN ? AND ?
-                    OR DATE(o.shipped_at) BETWEEN ? AND ?
-                    OR DATE(o.closed_at) BETWEEN ? AND ? )`;
-      params.push(date_from, date_to, date_from, date_to, date_from, date_to, date_from, date_to);
-    } else if (date_type === "order") {
+  /* ------------------------------------------------------
+     추가 요구사항
+     - 날짜 필터는 비날짜 검색조건이 없을 때만 적용
+     - 최초 진입: selectedDateType = order, 최근 1개월
+     - 날짜 조회: 최대 3개월까지만 queryDateFrom으로 보정
+    ------------------------------------------------------ */
+  if (use_date_filter) {
+    if (selectedDateType === "order") {
       query += " AND DATE(o.issue_dt) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
-    } else if (date_type === "delivery") {
+      params.push(queryDateFrom, queryDateTo);
+    } else if (selectedDateType === "delivery") {
       query += " AND DATE(o.closing_dt) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
-    } else if (date_type === "shipment_order") {
+      params.push(queryDateFrom, queryDateTo);
+    } else if (selectedDateType === "shipment_order") {
       query += " AND DATE(o.shipped_at) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
-    } else if (date_type === "shipment_close") {
+      params.push(queryDateFrom, queryDateTo);
+    } else if (selectedDateType === "shipment_close") {
       query += " AND DATE(o.closed_at) BETWEEN ? AND ?";
-      params.push(date_from, date_to);
+      params.push(queryDateFrom, queryDateTo);
     }
   }
 
@@ -413,7 +466,20 @@ export const renderAssmShipListPage = async (req, res) => {
   return res.render("pages/조립출하관리/조립출하현황", {
     title: "[조립] 출하관리 - 출하현황",
     items: rows,
-    filters: req.query,
+    filters: {
+      order_no_list,
+      filter_type,
+      filter_keyword,
+      filter_state,
+      date_type: selectedDateType,
+      date_from: use_date_filter ? queryDateFrom : selectedDateFrom,
+      date_to: use_date_filter ? queryDateTo : selectedDateTo,
+
+      /* 추가 요구사항: EJS에서 날짜유형/기간 disabled 처리용 */
+      is_date_disabled: has_non_date_filter,
+      is_recent_default: !has_search_filter,
+      is_date_limited: use_date_filter && selectedDateFrom !== queryDateFrom,
+    },
     state_map: STATE,
   });
 };
