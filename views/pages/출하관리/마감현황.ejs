@@ -74,12 +74,12 @@
         <input type="text" name="filter_keyword" class="form-control form-control-sm" placeholder="검색어 입력" value="<%= filters?.filter_keyword || '' %>">
       </div>
 
-
       <!-- 날짜구분 -->
       <div class="col-md-2">
         <label class="form-label fw-semibold mb-1">날짜유형</label>
-        <select name="date_type" class="form-select form-select-sm">
-          <option value="">전체</option>
+
+        <!-- 추가 요구사항: Order No 다중입력 / 검색어 사용 시 날짜유형 disabled 처리 -->
+        <select name="date_type" id="dateType" class="form-select form-select-sm" <%= filters?.is_date_disabled ? "disabled" : "" %>>
           <option value="order" <%= filters?.date_type === "order" ? "selected" : "" %>>수주일</option>
           <option value="delivery" <%= filters?.date_type === "delivery" ? "selected" : "" %>>납기일</option>
           <option value="shipment_order" <%= filters?.date_type === "shipment_order" ? "selected" : "" %>>출하일</option>
@@ -89,11 +89,26 @@
 
       <!-- 기간 -->
       <div class="col-md-3">
-        <label class="form-label fw-semibold mb-1">기간</label>
+        <label class="form-label fw-semibold mb-1">
+          기간
+
+          <!-- 추가 요구사항: 비날짜 검색조건 적용 시 전체기간 문구 표시 -->
+          <small
+            id="dateLimitText"
+            class="text-secondary ms-1"
+            data-bs-toggle="tooltip"
+            data-bs-placement="top"
+            title="<%= filters?.is_date_disabled ? '검색 조건 적용 시 전체 기간에서 조회됩니다.' : '기간은 최대 3개월까지만 조회할 수 있습니다.' %>"
+          >
+            <%= filters?.is_date_disabled ? "전체기간" : "최대 3개월" %>
+          </small>
+        </label>
         <div class="d-flex align-items-center">
-          <input type="date" name="date_from" class="form-control form-control-sm me-1" style="width:47%;" value="<%= filters?.date_from || '' %>">
+
+          <!-- 추가 요구사항: Order No 다중입력 / 검색어 사용 시 기간 disabled 처리 -->
+          <input type="date" id="dateFrom" name="date_from" class="form-control form-control-sm me-1" style="width:47%;" value="<%= filters?.date_from || '' %>" <%= filters?.is_date_disabled ? "disabled" : "" %>>
           <span class="mx-1">~</span>
-          <input type="date" name="date_to" class="form-control form-control-sm" style="width:47%;" value="<%= filters?.date_to || '' %>">
+          <input type="date" id="dateTo" name="date_to" class="form-control form-control-sm" style="width:47%;" value="<%= filters?.date_to || '' %>" <%= filters?.is_date_disabled ? "disabled" : "" %>>
         </div>
       </div>
 
@@ -131,17 +146,17 @@
       </thead>
 
       <%
-  function formatDateOnly(dt) {
-    if (!dt) return '';
-    try {
-      if (typeof dt === 'string') return dt.substring(0, 10);
-      if (dt instanceof Date) return dt.toISOString().substring(0, 10);
-      return String(dt).substring(0, 10);
-    } catch (e) {
-      return '';
-    }
-  }
-%>
+        function formatDateOnly(dt) {
+          if (!dt) return '';
+          try {
+            if (typeof dt === 'string') return dt.substring(0, 10);
+            if (dt instanceof Date) return dt.toISOString().substring(0, 10);
+            return String(dt).substring(0, 10);
+          } catch (e) {
+            return '';
+          }
+        }
+      %>
 
       <tbody>
         <% if (items && items.length) { %>
@@ -202,6 +217,124 @@
       });
     });
 
+  });
+</script>
+
+<script>
+  /* 추가 요구사항
+     - 기간은 최대 3개월까지만 조회 가능
+     - Order No 다중입력 / 검색어 사용 시 날짜 input이 disabled 되므로 검증 제외
+  */
+  document.addEventListener("DOMContentLoaded", () => {
+    const search_form = document.getElementById("searchForm");
+    const date_from = document.getElementById("dateFrom");
+    const date_to = document.getElementById("dateTo");
+
+    if (!search_form || !date_from || !date_to) {
+      return;
+    }
+
+    search_form.addEventListener("submit", (event) => {
+      if (date_from.disabled || date_to.disabled) {
+        return;
+      }
+
+      if (!date_from.value || !date_to.value) {
+        return;
+      }
+
+      const date_from_value = new Date(`${date_from.value}T00:00:00`);
+      const date_to_value = new Date(`${date_to.value}T00:00:00`);
+      const max_date_from = new Date(date_to_value);
+
+      max_date_from.setMonth(max_date_from.getMonth() - 3);
+
+      if (date_from_value > date_to_value) {
+        event.preventDefault();
+        alert("시작일은 종료일보다 늦을 수 없습니다.");
+        return;
+      }
+
+      if (date_from_value < max_date_from) {
+        event.preventDefault();
+        alert("기간은 최대 3개월까지만 조회할 수 있습니다.");
+      }
+    });
+  });
+</script>
+
+<script>
+  /* 추가 요구사항
+     - Order No 다중입력 / 검색어 검색 시 날짜유형/기간 disabled 처리
+     - Order No 입력창 값만 있어도 disabled 처리
+     - 추가 버튼 클릭 후 hidden order_no_list 값이 바뀌는 경우도 반영
+  */
+  document.addEventListener("DOMContentLoaded", () => {
+    const search_form = document.getElementById("searchForm");
+    const multi_order_input = document.getElementById("multiOrderInput");
+    const multi_add_btn = document.getElementById("multiAddBtn");
+    const order_no_list = document.getElementById("orderNoList");
+    const filter_keyword = document.querySelector("[name='filter_keyword']");
+    const date_type = document.getElementById("dateType");
+    const date_from = document.getElementById("dateFrom");
+    const date_to = document.getElementById("dateTo");
+    const date_limit_text = document.getElementById("dateLimitText");
+
+    if (!search_form || !date_type || !date_from || !date_to) {
+      return;
+    }
+
+    const hasNonDateFilter = () => {
+      return Boolean(
+        (multi_order_input && multi_order_input.value.trim()) ||
+        (order_no_list && order_no_list.value.trim()) ||
+        (filter_keyword && filter_keyword.value.trim())
+      );
+    };
+
+    const toggleDateDisabled = () => {
+      const is_disabled = hasNonDateFilter();
+
+      date_type.disabled = is_disabled;
+      date_from.disabled = is_disabled;
+      date_to.disabled = is_disabled;
+
+      if (date_limit_text) {
+        date_limit_text.textContent = is_disabled ? "전체기간" : "최대 3개월";
+        date_limit_text.setAttribute(
+          "title",
+          is_disabled
+            ? "검색 조건 적용 시 전체 기간에서 조회됩니다."
+            : "기간은 최대 3개월까지만 조회할 수 있습니다."
+        );
+      }
+    };
+
+    [
+      multi_order_input,
+      order_no_list,
+      filter_keyword
+    ].forEach((item) => {
+      if (!item) {
+        return;
+      }
+
+      item.addEventListener("input", toggleDateDisabled);
+      item.addEventListener("change", toggleDateDisabled);
+      item.addEventListener("keyup", toggleDateDisabled);
+    });
+
+    if (multi_add_btn) {
+      multi_add_btn.addEventListener("click", () => {
+        setTimeout(toggleDateDisabled, 0);
+      });
+    }
+
+    search_form.addEventListener("submit", () => {
+      toggleDateDisabled();
+    });
+
+    toggleDateDisabled();
   });
 </script>
 
