@@ -74,7 +74,18 @@ export const renderAssmPlanPage = async (req, res) => {
       LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} c ON o.customer_code = c.customer_code
       LEFT JOIN ${TABLE.TB_USER_INFO} u ON o.issue_user_id = u.user_id
       ${whereClause}
-      ORDER BY o.created_at DESC
+      ORDER BY
+      CASE
+        WHEN o.order_state_code = ${STATE.일반수주_등록} THEN 1
+        WHEN o.order_state_code = ${STATE.생산_지시등록} THEN 2
+        WHEN o.order_state_code >= ${STATE.생산_공정시작}
+        AND o.order_state_code < ${STATE.생산_공정완료} THEN 3
+        WHEN o.order_state_code = ${STATE.생산_공정완료} THEN 4
+        WHEN o.order_state_code = ${STATE.출하_등록} THEN 5
+        WHEN o.order_state_code = ${STATE.출하_마감_등록} THEN 6
+        ELSE 99
+      END ASC,
+      o.issue_dt DESC
     `,
       params
     );
