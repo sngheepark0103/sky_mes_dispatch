@@ -10,7 +10,10 @@ export const renderPlanPage = async (req, res) => {
   try {
     const { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
 
-    let whereClause = `WHERE o.order_state_code != ${STATE.삭제}`;
+    let whereClause = `
+      WHERE o.order_state_code != ${STATE.삭제}
+        AND o.id NOT LIKE 'BB%'
+    `;
     const params = [];
 
     // Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
