@@ -462,133 +462,231 @@ export const getProductProcessStatusDetail = async (req, res) => {
  * 공정별 진행현황 조회 페이지
  * - 특정 공정을 선택하면 해당 공정에 해당하는 수주들의 진행 상태 표시
  */
-export const renderProcessStatusPage = async (req, res) => {
-  const { order_no_list, process_name, process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+export const renderProcessStatusPage = async ( req, res ) => {
+    const {
+        order_no_list,
+        process_name,
+        process_code,
+        filter_type,
+        filter_keyword,
+        date_type,
+        date_from,
+        date_to,
+        page = 1,
+        page_size = 10
+    } = req.query;
 
-  /* ------------------------------------------------------
-     📌 공정 목록 조회 (콤보박스용)
+    /* ------------------------------------------------------
+       - 최초 진입: 지시일 기준 최근 1개월
+       - 날짜 조회: 최대 3개월
+       - Order No / 공정검색 / 검색어 사용 시 날짜조건 미적용
+       - 서버사이드 페이징 적용
     ------------------------------------------------------ */
-  const [process_list] = await db_query(
+    const formatDate = ( date ) => {
+        const year = date.getFullYear();
+        const month = String( date.getMonth() + 1 ).padStart( 2, "0" );
+        const day = String( date.getDate() ).padStart( 2, "0" );
+
+        return `${year}-${month}-${day}`;
+    };
+
+    const today = new Date();
+    const one_month_ago = new Date( today );
+    one_month_ago.setMonth( one_month_ago.getMonth() - 1 );
+
+    const selected_date_type = date_type || "instruction";
+    const selected_date_to = date_to || formatDate( today );
+    const selected_date_from = date_from || formatDate( one_month_ago );
+
+    const selected_date_from_obj = new Date( selected_date_from );
+    const selected_date_to_obj = new Date( selected_date_to );
+    const max_date_from_obj = new Date( selected_date_to_obj );
+
+    max_date_from_obj.setMonth( max_date_from_obj.getMonth() - 3 );
+
+    const query_date_from =
+        selected_date_from_obj < max_date_from_obj
+            ? formatDate( max_date_from_obj )
+            : selected_date_from;
+
+    const query_date_to = selected_date_to;
+
+    const current_page = Math.max( parseInt( page, 10 ) || 1, 1 );
+    const current_page_size = Math.max( parseInt( page_size, 10 ) || 10, 1 );
+    const offset = ( current_page - 1 ) * current_page_size;
+
+    const has_non_date_filter =
+        ( order_no_list && order_no_list.trim() ) ||
+        ( process_name && process_name.trim() ) ||
+        ( filter_keyword && filter_keyword.trim() );
+
+    const has_date_filter =
+        date_from &&
+        date_to;
+
+    const use_date_filter = !has_non_date_filter;
+
+    const has_search_filter =
+        has_non_date_filter ||
+        has_date_filter;
+
+    /* ------------------------------------------------------
+       공정 목록 조회
+    ------------------------------------------------------ */
+    const [process_list] = await db_query(
         `
         SELECT process_code, process_name
         FROM ${TABLE.TB_PROCESS}
         ORDER BY process_name ASC
         `,
         []
-  );
+    );
 
+    const selectedProcess = null;
 
-  /* ------------------------------------------------------
-     📌 선택된 공정 정보 조회
-    ------------------------------------------------------ */
-  const selectedProcess = null;
+    const where_clauses = [
+        `o.order_state_code >= ${STATE.생산_지시등록}`,
+        `o.order_state_code < ${STATE.출하_등록}`
+    ];
 
-  /* ------------------------------------------------------
-     📌 기본 쿼리: 해당 공정에 대한 수주별 실적 조회
-     - 생산_지시등록(200) ~ 출하_등록(300) 미만만 조회
-    ------------------------------------------------------ */
-  let query = `
-    SELECT
-      o.id AS order_id,
-      o.product_code,
-      p.product_name,
-      o.qty,
-      DATE_FORMAT(o.instruction_dt, '%Y-%m-%d') AS instruction_dt,
-      DATE_FORMAT(o.closing_dt, '%Y-%m-%d') AS closing_dt,
-      o.urgency,
-      o.urgency_reason,
-      pp.routing_seq,
-      pp.process_code,
-      pr.process_name,
-      pp.state_code AS performance_state,
-      DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_dt,
-      DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_dt,
-      pp.worker_user_id,
-      u.user_name AS worker_name,
-      ptr.labor
-    FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
-    INNER JOIN ${TABLE.TB_ORDER} AS o
-      ON pp.order_id = o.id
-    LEFT JOIN ${TABLE.TB_PRODUCT} AS p
-      ON o.product_code = p.product_code
-    LEFT JOIN ${TABLE.TB_PROCESS} AS pr
-      ON pp.process_code = pr.process_code
-    LEFT JOIN ${TABLE.TB_USER_INFO} AS u
-      ON pp.worker_user_id = u.user_id
-    LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr
-      ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq AND ptr.rev_used = 1
-   
-  `;
-  const params = [];
+    const params = [];
 
-  //전체 공정 조회시
-  query += `WHERE 1=1
-               AND o.order_state_code >= ${STATE.생산_지시등록}
-               AND o.order_state_code < ${STATE.출하_등록}`;
-
-  if (process_name && process_name.trim()) {
-    query += ` AND pr.process_name LIKE ?`;
-    params.push(`%${process_name.trim()}%`);
-  }
-
-  /* ------------------------------------------------------
-     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
-    ------------------------------------------------------ */
-  if (order_no_list && order_no_list.trim()) {
-    const orderNos = order_no_list
-      .trim()
-      .split(/\s+/)
-      .filter((v) => v.length > 0);
-    if (orderNos.length > 0) {
-      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
-      params.push(...orderNos);
+    if ( process_name && process_name.trim() ) {
+        where_clauses.push( `pr.process_name LIKE ?` );
+        params.push( `%${process_name.trim()}%` );
     }
-  }
 
-  /* ------------------------------------------------------
-     📌 검색유형 필터
-    ------------------------------------------------------ */
-  if (filter_type && filter_keyword?.trim()) {
-    const keyword = `%${filter_keyword.trim()}%`;
+    if ( order_no_list && order_no_list.trim() ) {
+        const order_nos = order_no_list
+            .trim()
+            .split( /\s+/ )
+            .filter( ( item ) => item.length > 0 );
 
-    switch (filter_type) {
-      case "product_code":
-        query += " AND o.product_code LIKE ?";
-        params.push(keyword);
-        break;
-
-      case "order_id":
-        query += " AND o.id LIKE ?";
-        params.push(keyword);
-        break;
-
-      case "product_name":
-        query += " AND p.product_name LIKE ?";
-        params.push(keyword);
-        break;
+        if ( order_nos.length > 0 ) {
+            where_clauses.push( `o.id IN (${order_nos.map( () => "?" ).join( ", " )})` );
+            params.push( ...order_nos );
+        }
     }
-  }
 
-  /* ------------------------------------------------------
-     📌 날짜 필터
-    ------------------------------------------------------ */
-  if (date_type && date_from && date_to) {
-    if (date_type === "instruction") {
-      query += ` AND DATE(o.instruction_dt) BETWEEN ? AND ?`;
-    } else if (date_type === "closing") {
-      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
+    if ( filter_type && filter_keyword?.trim() ) {
+        const keyword = `%${filter_keyword.trim()}%`;
+
+        switch ( filter_type ) {
+            case "product_code":
+                where_clauses.push( `o.product_code LIKE ?` );
+                params.push( keyword );
+                break;
+
+            case "order_id":
+                where_clauses.push( `o.id LIKE ?` );
+                params.push( keyword );
+                break;
+
+            case "product_name":
+                where_clauses.push( `p.product_name LIKE ?` );
+                params.push( keyword );
+                break;
+        }
     }
-    params.push(date_from, date_to);
-  }
 
-  query += " ORDER BY pp.state_code ASC, o.urgency ASC, o.closing_dt ASC, o.id ASC";
-
-  const [rows] = await db_query(query, params);
-
-  /* ------------------------------------------------------
-     📌 상세 공정 이력
+    /* ------------------------------------------------------
+       - 비날짜 검색조건이 없을 때만 날짜조건 적용
     ------------------------------------------------------ */
-  const order_id_list = [ ...new Set( rows.map( ( item ) => item.order_id ).filter( Boolean ) ) ];
+    if ( use_date_filter ) {
+        if ( selected_date_type === "instruction" ) {
+            where_clauses.push( `DATE(o.instruction_dt) BETWEEN ? AND ?` );
+            params.push( query_date_from, query_date_to );
+        } else if ( selected_date_type === "closing" ) {
+            where_clauses.push( `DATE(o.closing_dt) BETWEEN ? AND ?` );
+            params.push( query_date_from, query_date_to );
+        }
+    }
+
+    const where_sql = `WHERE ${where_clauses.join( " AND " )}`;
+
+    /* ------------------------------------------------------
+       - 서버사이드 페이징용 전체 건수 조회
+    ------------------------------------------------------ */
+    const count_query = `
+        SELECT COUNT(*) AS total_count
+        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
+        INNER JOIN ${TABLE.TB_ORDER} AS o
+            ON pp.order_id = o.id
+        LEFT JOIN ${TABLE.TB_PRODUCT} AS p
+            ON o.product_code = p.product_code
+        LEFT JOIN ${TABLE.TB_PROCESS} AS pr
+            ON pp.process_code = pr.process_code
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS u
+            ON pp.worker_user_id = u.user_id
+        LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr
+            ON o.product_code = ptr.product_code
+            AND pp.routing_seq = ptr.routing_seq
+            AND ptr.rev_used = 1
+        ${where_sql}
+    `;
+
+    const [ count_rows ] = await db_query( count_query, params );
+    const total_count = count_rows?.[ 0 ]?.total_count || 0;
+    const total_pages = Math.max( Math.ceil( total_count / current_page_size ), 1 );
+
+    /* ------------------------------------------------------
+       기본 쿼리 + LIMIT/OFFSET
+    ------------------------------------------------------ */
+    const query = `
+        SELECT
+            o.id AS order_id,
+            o.product_code,
+            p.product_name,
+            o.qty,
+            DATE_FORMAT(o.instruction_dt, '%Y-%m-%d') AS instruction_dt,
+            DATE_FORMAT(o.closing_dt, '%Y-%m-%d') AS closing_dt,
+            o.urgency,
+            o.urgency_reason,
+            pp.routing_seq,
+            pp.process_code,
+            pr.process_name,
+            pp.state_code AS performance_state,
+            DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_dt,
+            DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_dt,
+            pp.worker_user_id,
+            u.user_name AS worker_name,
+            ptr.labor
+        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
+        INNER JOIN ${TABLE.TB_ORDER} AS o
+            ON pp.order_id = o.id
+        LEFT JOIN ${TABLE.TB_PRODUCT} AS p
+            ON o.product_code = p.product_code
+        LEFT JOIN ${TABLE.TB_PROCESS} AS pr
+            ON pp.process_code = pr.process_code
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS u
+            ON pp.worker_user_id = u.user_id
+        LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr
+            ON o.product_code = ptr.product_code
+            AND pp.routing_seq = ptr.routing_seq
+            AND ptr.rev_used = 1
+        ${where_sql}
+        ORDER BY pp.state_code ASC, o.urgency ASC, o.closing_dt ASC, o.id ASC
+        LIMIT ? OFFSET ?
+    `;
+
+    const query_params = [
+        ...params,
+        current_page_size,
+        offset
+    ];
+
+    const [ rows ] = await db_query( query, query_params );
+
+    /* ------------------------------------------------------
+       상세 공정 이력
+    ------------------------------------------------------ */
+    const order_id_list = [
+        ...new Set(
+            rows
+                .map( ( item ) => item.order_id )
+                .filter( Boolean )
+        )
+    ];
 
     let detail_process_map = {};
 
@@ -627,17 +725,39 @@ export const renderProcessStatusPage = async (req, res) => {
 
             return acc;
         }, {} );
-  }
+    }
 
   return res.render("pages/가공생산관리/공정별진행현황", {
-    title: "가공생산관리 - 공정별진행현황",
-    items: rows,
-    processList: process_list,
-    selectedProcess,
-    detail_process_map,
-    filters: { order_no_list, process_name, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
-    state_map: STATE,
-    performance_state_map: PERFORMANCE_STATE,
+        title: "가공생산관리 - 공정별진행현황",
+        items: rows,
+        processList: process_list,
+        selectedProcess,
+        detail_process_map,
+        filters: {
+            order_no_list,
+            process_name,
+            process_code,
+            filter_type,
+            filter_keyword,
+            date_type: selected_date_type,
+            date_from: use_date_filter ? query_date_from : selected_date_from,
+            date_to: use_date_filter ? query_date_to : selected_date_to,
+
+            /* 추가 요구사항: EJS 날짜 disabled 처리용 */
+            is_date_disabled: has_non_date_filter,
+            is_recent_default: !has_search_filter,
+            is_date_limited: use_date_filter && selected_date_from !== query_date_from
+        },
+        pagination: {
+            page: current_page,
+            page_size: current_page_size,
+            total_count,
+            total_pages,
+            has_prev: current_page > 1,
+            has_next: current_page < total_pages
+        },
+        state_map: STATE,
+        performance_state_map: PERFORMANCE_STATE,
   });
 };
 

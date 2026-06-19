@@ -421,7 +421,70 @@ export const getAssmProductProcessStatusDetail = async (req, res) => {
  * 조립 공정별 진행현황 조회 페이지
  */
 export const renderAssmProcessStatusPage = async (req, res) => {
-  const { order_no_list, process_name, process_code, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
+  const {
+    order_no_list,
+    process_name,
+    process_code,
+    filter_type,
+    filter_keyword,
+    date_type,
+    date_from,
+    date_to,
+    page = 1,
+    page_size = 10,
+  } = req.query;
+
+  /* ------------------------------------------------------
+     - 최초 진입: 지시일 기준 최근 1개월
+     - 날짜 조회: 최대 3개월
+     - Order No / 공정검색 / 검색어 사용 시 날짜조건 미적용
+     - 서버사이드 페이징 적용
+    ------------------------------------------------------ */
+  const formatDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
+
+  const today = new Date();
+  const one_month_ago = new Date(today);
+  one_month_ago.setMonth(one_month_ago.getMonth() - 1);
+
+  const selected_date_type = date_type || "instruction";
+  const selected_date_to = date_to || formatDate(today);
+  const selected_date_from = date_from || formatDate(one_month_ago);
+
+  const selected_date_from_obj = new Date(selected_date_from);
+  const selected_date_to_obj = new Date(selected_date_to);
+  const max_date_from_obj = new Date(selected_date_to_obj);
+
+  max_date_from_obj.setMonth(max_date_from_obj.getMonth() - 3);
+
+  const query_date_from =
+    selected_date_from_obj < max_date_from_obj
+      ? formatDate(max_date_from_obj)
+      : selected_date_from;
+
+  const query_date_to = selected_date_to;
+
+  const current_page = Math.max(parseInt(page, 10) || 1, 1);
+  const current_page_size = Math.max(parseInt(page_size, 10) || 10, 1);
+  const offset = (current_page - 1) * current_page_size;
+
+  const has_non_date_filter =
+    (order_no_list && order_no_list.trim()) ||
+    (process_name && process_name.trim()) ||
+    (filter_keyword && filter_keyword.trim());
+
+  const has_date_filter = date_from && date_to;
+
+  const use_date_filter = !has_non_date_filter;
+
+  const has_search_filter =
+    has_non_date_filter ||
+    has_date_filter;
 
   const [processList] = await db_query(`
     SELECT process_code, process_name 
@@ -430,6 +493,100 @@ export const renderAssmProcessStatusPage = async (req, res) => {
   `);
 
   const selectedProcess = null;
+
+  /* ------------------------------------------------------
+     원본 쿼리 조건 분리
+     - COUNT 쿼리와 목록 쿼리에서 동일 조건을 재사용하기 위함
+    ------------------------------------------------------ */
+  const where_clauses = [
+    `o.order_state_code >= ${STATE.생산_지시등록}`,
+    `o.order_state_code < ${STATE.출하_등록}`,
+  ];
+
+  const params = [];
+
+  if (process_name && process_name.trim()) {
+    where_clauses.push(`pr.process_name LIKE ?`);
+    params.push(`%${process_name.trim()}%`);
+  }
+
+  /* ------------------------------------------------------
+     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
+    ------------------------------------------------------ */
+  if (order_no_list && order_no_list.trim()) {
+    const orderNos = order_no_list
+      .trim()
+      .split(/\s+/)
+      .filter((v) => v.length > 0);
+
+    if (orderNos.length > 0) {
+      where_clauses.push(`o.id IN (${orderNos.map(() => "?").join(", ")})`);
+      params.push(...orderNos);
+    }
+  }
+
+  if (filter_type && filter_keyword?.trim()) {
+    const keyword = `%${filter_keyword.trim()}%`;
+
+    switch (filter_type) {
+      case "product_code":
+        where_clauses.push("o.product_code LIKE ?");
+        params.push(keyword);
+        break;
+
+      case "product_name":
+        where_clauses.push("p.product_name LIKE ?");
+        params.push(keyword);
+        break;
+    }
+  }
+
+  /* ------------------------------------------------------
+     - 비날짜 검색조건이 없을 때만 날짜조건 적용
+     - 최초 진입도 지시일 기준 최근 1개월 조건 적용
+     - 날짜 직접 조회는 최대 3개월까지만 보정
+    ------------------------------------------------------ */
+  if (use_date_filter) {
+    if (selected_date_type === "instruction") {
+      where_clauses.push(`DATE(o.instruction_dt) BETWEEN ? AND ?`);
+      params.push(query_date_from, query_date_to);
+    } else if (selected_date_type === "closing") {
+      where_clauses.push(`DATE(o.closing_dt) BETWEEN ? AND ?`);
+      params.push(query_date_from, query_date_to);
+    }
+  }
+
+  const where_sql = `WHERE ${where_clauses.join(" AND ")}`;
+
+  /* ------------------------------------------------------
+     - 서버사이드 페이징용 전체 건수 조회
+    ------------------------------------------------------ */
+  const count_query = `
+    SELECT
+      COUNT(*) AS total_count
+    FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} AS pp
+    INNER JOIN ${TABLE.TB_ASSM_ORDER} AS o
+      ON pp.order_id = o.id
+    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} AS p
+      ON o.product_code = p.product_code
+    LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
+      ON pp.process_code = pr.process_code
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u1
+      ON pp.worker_user_id_1 = u1.user_id
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u2
+      ON pp.worker_user_id_2 = u2.user_id
+    LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
+      ON pp.worker_user_id_3 = u3.user_id
+    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS ptr
+      ON o.product_code = ptr.product_code
+      AND pp.routing_seq = ptr.routing_seq
+      AND ptr.rev_used = 1
+    ${where_sql}
+  `;
+
+  const [count_rows] = await db_query(count_query, params);
+  const total_count = count_rows?.[0]?.total_count || 0;
+  const total_pages = Math.max(Math.ceil(total_count / current_page_size), 1);
 
   let query = `
     SELECT
@@ -468,107 +625,68 @@ export const renderAssmProcessStatusPage = async (req, res) => {
     LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
       ON pp.worker_user_id_3 = u3.user_id
     LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS ptr
-      ON o.product_code = ptr.product_code AND pp.routing_seq = ptr.routing_seq AND ptr.rev_used = 1
+      ON o.product_code = ptr.product_code
+      AND pp.routing_seq = ptr.routing_seq
+      AND ptr.rev_used = 1
+    ${where_sql}
+    ORDER BY pp.state_code ASC, o.urgency ASC, o.closing_dt ASC, o.id ASC
+    LIMIT ? OFFSET ?
   `;
-  const params = [];
 
-  query += `WHERE 1=1
-               AND o.order_state_code >= ${STATE.생산_지시등록}
-               AND o.order_state_code < ${STATE.출하_등록}`;
+  const query_params = [
+    ...params,
+    current_page_size,
+    offset,
+  ];
 
-  if (process_name && process_name.trim()) {
-    query += ` AND pr.process_name LIKE ?`;
-    params.push(`%${process_name.trim()}%`);
-  }
+  const [rows] = await db_query(query, query_params);
 
-  /* ------------------------------------------------------
-     📌 Order No 다중검색 (order_no_list: 공백으로 구분된 문자열)
-    ------------------------------------------------------ */
-  if (order_no_list && order_no_list.trim()) {
-    const orderNos = order_no_list
-      .trim()
-      .split(/\s+/)
-      .filter((v) => v.length > 0);
-    if (orderNos.length > 0) {
-      query += ` AND o.id IN (${orderNos.map(() => "?").join(", ")})`;
-      params.push(...orderNos);
-    }
-  }
+  const order_id_list = [...new Set(rows.map((item) => item.order_id).filter(Boolean))];
 
-  if (filter_type && filter_keyword?.trim()) {
-    const keyword = `%${filter_keyword.trim()}%`;
+  let detail_process_map = {};
 
-    switch (filter_type) {
-      case "product_code":
-        query += " AND o.product_code LIKE ?";
-        params.push(keyword);
-        break;
-      case "product_name":
-        query += " AND p.product_name LIKE ?";
-        params.push(keyword);
-        break;
-    }
-  }
+  if (order_id_list.length > 0) {
+    const detail_query = `
+      SELECT
+        pp.order_id,
+        pp.routing_seq,
+        pr.process_name,
+        DATE_FORMAT( pp.start_dt, '%Y-%m-%d %H:%i' ) AS start_dt,
+        DATE_FORMAT( pp.end_dt, '%Y-%m-%d %H:%i' ) AS end_dt,
+        u1.user_name AS worker_name_1,
+        u2.user_name AS worker_name_2,
+        u3.user_name AS worker_name_3
+      FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} AS pp
+      LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
+        ON pp.process_code = pr.process_code
+      LEFT JOIN ${TABLE.TB_USER_INFO} AS u1
+        ON pp.worker_user_id_1 = u1.user_id
+      LEFT JOIN ${TABLE.TB_USER_INFO} AS u2
+        ON pp.worker_user_id_2 = u2.user_id
+      LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
+        ON pp.worker_user_id_3 = u3.user_id
+      WHERE pp.order_id IN (${order_id_list.map( () => "?" ).join( ", " )})
+      ORDER BY pp.order_id ASC, pp.routing_seq ASC
+    `;
 
-  if (date_type && date_from && date_to) {
-    if (date_type === "instruction") {
-      query += ` AND DATE(o.instruction_dt) BETWEEN ? AND ?`;
-    } else if (date_type === "closing") {
-      query += ` AND DATE(o.closing_dt) BETWEEN ? AND ?`;
-    }
-    params.push(date_from, date_to);
-  }
+    const [ detail_rows ] = await db_query( detail_query, order_id_list );
 
-  query += " ORDER BY pp.state_code ASC, o.urgency ASC, o.closing_dt ASC, o.id ASC";
-
-  const [rows] = await db_query(query, params);
-
-  const order_id_list = [ ...new Set( rows.map( ( item ) => item.order_id ).filter( Boolean ) ) ];
-
-    let detail_process_map = {};
-
-    if ( order_id_list.length > 0 ) {
-        const detail_query = `
-            SELECT
-                pp.order_id,
-                pp.routing_seq,
-                pr.process_name,
-                DATE_FORMAT( pp.start_dt, '%Y-%m-%d %H:%i' ) AS start_dt,
-                DATE_FORMAT( pp.end_dt, '%Y-%m-%d %H:%i' ) AS end_dt,
-                u1.user_name AS worker_name_1,
-                u2.user_name AS worker_name_2,
-                u3.user_name AS worker_name_3
-            FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} AS pp
-            LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
-                ON pp.process_code = pr.process_code
-            LEFT JOIN ${TABLE.TB_USER_INFO} AS u1
-                ON pp.worker_user_id_1 = u1.user_id
-            LEFT JOIN ${TABLE.TB_USER_INFO} AS u2
-                ON pp.worker_user_id_2 = u2.user_id
-            LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
-                ON pp.worker_user_id_3 = u3.user_id
-            WHERE pp.order_id IN (${order_id_list.map( () => "?" ).join( ", " )})
-            ORDER BY pp.order_id ASC, pp.routing_seq ASC
-        `;
-
-        const [ detail_rows ] = await db_query( detail_query, order_id_list );
-
-        detail_process_map = detail_rows.reduce( ( acc, row ) => {
+      detail_process_map = detail_rows.reduce( ( acc, row ) => {
             if ( !acc[ row.order_id ] ) {
                 acc[ row.order_id ] = [];
-            }
+      }
 
-            acc[ row.order_id ].push( {
-                routing_seq: row.routing_seq,
-                process_name: row.process_name || "-",
-                start_dt: row.start_dt || "-",
-                end_dt: row.end_dt || "-",
-                worker_name_1: row.worker_name_1 || "-",
-                worker_name_2: row.worker_name_2 || "-",
-                worker_name_3: row.worker_name_3 || "-"
-            } );
+        acc[ row.order_id ].push( {
+        routing_seq: row.routing_seq,
+        process_name: row.process_name || "-",
+        start_dt: row.start_dt || "-",
+        end_dt: row.end_dt || "-",
+        worker_name_1: row.worker_name_1 || "-",
+        worker_name_2: row.worker_name_2 || "-",
+        worker_name_3: row.worker_name_3 || "-"
+      } );
 
-            return acc;
+      return acc;
         }, {} );
   }
 
@@ -578,7 +696,29 @@ export const renderAssmProcessStatusPage = async (req, res) => {
     processList,
     selectedProcess,
     detail_process_map,
-    filters: { order_no_list, process_name, process_code, filter_type, filter_keyword, date_type, date_from, date_to },
+    filters: {
+      order_no_list,
+      process_name,
+      process_code,
+      filter_type,
+      filter_keyword,
+      date_type: selected_date_type,
+      date_from: use_date_filter ? query_date_from : selected_date_from,
+      date_to: use_date_filter ? query_date_to : selected_date_to,
+
+      /* 추가 요구사항: EJS 날짜 disabled 처리용 */
+      is_date_disabled: has_non_date_filter,
+      is_recent_default: !has_search_filter,
+      is_date_limited: use_date_filter && selected_date_from !== query_date_from,
+    },
+    pagination: {
+      page: current_page,
+      page_size: current_page_size,
+      total_count,
+      total_pages,
+      has_prev: current_page > 1,
+      has_next: current_page < total_pages,
+    },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,
   });
