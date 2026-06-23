@@ -430,15 +430,12 @@ export const renderAssmProcessStatusPage = async (req, res) => {
     date_type,
     date_from,
     date_to,
-    page = 1,
-    page_size = 10,
   } = req.query;
 
   /* ------------------------------------------------------
      - 최초 진입: 지시일 기준 최근 1개월
      - 날짜 조회: 최대 3개월
      - Order No / 공정검색 / 검색어 사용 시 날짜조건 미적용
-     - 서버사이드 페이징 적용
     ------------------------------------------------------ */
   const formatDate = (date) => {
     const year = date.getFullYear();
@@ -469,10 +466,6 @@ export const renderAssmProcessStatusPage = async (req, res) => {
 
   const query_date_to = selected_date_to;
 
-  const current_page = Math.max(parseInt(page, 10) || 1, 1);
-  const current_page_size = Math.max(parseInt(page_size, 10) || 10, 1);
-  const offset = (current_page - 1) * current_page_size;
-
   const has_non_date_filter =
     (order_no_list && order_no_list.trim()) ||
     (process_name && process_name.trim()) ||
@@ -496,7 +489,7 @@ export const renderAssmProcessStatusPage = async (req, res) => {
 
   /* ------------------------------------------------------
      원본 쿼리 조건 분리
-     - COUNT 쿼리와 목록 쿼리에서 동일 조건을 재사용하기 위함
+     - 목록 쿼리에서 동일 조건을 재사용하기 위함
     ------------------------------------------------------ */
   const where_clauses = [
     `o.order_state_code >= ${STATE.생산_지시등록}`,
@@ -558,36 +551,6 @@ export const renderAssmProcessStatusPage = async (req, res) => {
 
   const where_sql = `WHERE ${where_clauses.join(" AND ")}`;
 
-  /* ------------------------------------------------------
-     - 서버사이드 페이징용 전체 건수 조회
-    ------------------------------------------------------ */
-  const count_query = `
-    SELECT
-      COUNT(*) AS total_count
-    FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} AS pp
-    INNER JOIN ${TABLE.TB_ASSM_ORDER} AS o
-      ON pp.order_id = o.id
-    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} AS p
-      ON o.product_code = p.product_code
-    LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
-      ON pp.process_code = pr.process_code
-    LEFT JOIN ${TABLE.TB_USER_INFO} AS u1
-      ON pp.worker_user_id_1 = u1.user_id
-    LEFT JOIN ${TABLE.TB_USER_INFO} AS u2
-      ON pp.worker_user_id_2 = u2.user_id
-    LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
-      ON pp.worker_user_id_3 = u3.user_id
-    LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS ptr
-      ON o.product_code = ptr.product_code
-      AND pp.routing_seq = ptr.routing_seq
-      AND ptr.rev_used = 1
-    ${where_sql}
-  `;
-
-  const [count_rows] = await db_query(count_query, params);
-  const total_count = count_rows?.[0]?.total_count || 0;
-  const total_pages = Math.max(Math.ceil(total_count / current_page_size), 1);
-
   let query = `
     SELECT
       o.id AS order_id,
@@ -630,16 +593,9 @@ export const renderAssmProcessStatusPage = async (req, res) => {
       AND ptr.rev_used = 1
     ${where_sql}
     ORDER BY pp.state_code ASC, o.urgency ASC, o.closing_dt ASC, o.id ASC
-    LIMIT ? OFFSET ?
   `;
 
-  const query_params = [
-    ...params,
-    current_page_size,
-    offset,
-  ];
-
-  const [rows] = await db_query(query, query_params);
+  const [rows] = await db_query(query, params);
 
   const order_id_list = [...new Set(rows.map((item) => item.order_id).filter(Boolean))];
 
@@ -671,12 +627,12 @@ export const renderAssmProcessStatusPage = async (req, res) => {
 
     const [ detail_rows ] = await db_query( detail_query, order_id_list );
 
-      detail_process_map = detail_rows.reduce( ( acc, row ) => {
-            if ( !acc[ row.order_id ] ) {
-                acc[ row.order_id ] = [];
+    detail_process_map = detail_rows.reduce( ( acc, row ) => {
+      if ( !acc[ row.order_id ] ) {
+        acc[ row.order_id ] = [];
       }
 
-        acc[ row.order_id ].push( {
+      acc[ row.order_id ].push( {
         routing_seq: row.routing_seq,
         process_name: row.process_name || "-",
         start_dt: row.start_dt || "-",
@@ -687,7 +643,7 @@ export const renderAssmProcessStatusPage = async (req, res) => {
       } );
 
       return acc;
-        }, {} );
+    }, {} );
   }
 
   return res.render("pages/조립생산관리/조립공정별진행현황", {
@@ -710,14 +666,6 @@ export const renderAssmProcessStatusPage = async (req, res) => {
       is_date_disabled: has_non_date_filter,
       is_recent_default: !has_search_filter,
       is_date_limited: use_date_filter && selected_date_from !== query_date_from,
-    },
-    pagination: {
-      page: current_page,
-      page_size: current_page_size,
-      total_count,
-      total_pages,
-      has_prev: current_page > 1,
-      has_next: current_page < total_pages,
     },
     state_map: STATE,
     performance_state_map: PERFORMANCE_STATE,

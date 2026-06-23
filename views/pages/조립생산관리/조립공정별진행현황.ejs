@@ -9,6 +9,7 @@
     /* 빨간색 */
     margin-left: 10px;
   }
+
   .order-link {
     cursor: pointer;
     color: #0d6efd;
@@ -19,47 +20,6 @@
     color: #0a58ca;
   }
 </style>
-
-<%
-  const view_pagination = typeof pagination !== "undefined" && pagination
-    ? pagination
-    : {
-        page: 1,
-        page_size: 10,
-        total_count: items ? items.length : 0,
-        total_pages: 1,
-        has_prev: false,
-        has_next: false
-      };
-
-  const current_page = Number(view_pagination.page || 1);
-  const current_page_size = Number(view_pagination.page_size || 10);
-  const total_count = Number(view_pagination.total_count || 0);
-  const total_pages = Number(view_pagination.total_pages || 1);
-
-  const start_no = total_count > 0 ? ((current_page - 1) * current_page_size) + 1 : 0;
-  const end_no = Math.min(current_page * current_page_size, total_count);
-
-  function buildPageUrl(page) {
-    const query = {
-      order_no_list: filters?.order_no_list || "",
-      process_name: filters?.process_name || "",
-      process_code: filters?.process_code || "",
-      filter_type: filters?.filter_type || "",
-      filter_keyword: filters?.filter_keyword || "",
-      date_type: filters?.date_type || "",
-      date_from: filters?.date_from || "",
-      date_to: filters?.date_to || "",
-      page: page,
-      page_size: current_page_size
-    };
-
-    return "/assm-process-status?" + Object.keys(query)
-      .filter((key) => query[key] !== undefined && query[key] !== null && query[key] !== "")
-      .map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(query[key])}`)
-      .join("&");
-  }
-%>
 
 <div class="main-content p-4">
 
@@ -78,9 +38,6 @@
   <!-- 🔍 검색 필터 -->
   <div class="card p-3 shadow-sm mb-3">
     <form id="searchForm" class="row g-2 align-items-end" method="get" action="/assm-process-status">
-
-      <!-- 검색 시 첫 페이지부터 조회 -->
-      <input type="hidden" id="pageInput" name="page" value="<%= current_page %>">
 
       <!-- order no 다중검색 -->
       <div class="border rounded p-2 mb-3 bg-light">
@@ -109,7 +66,6 @@
               <i class="bi bi-plus-circle me-1"></i> 추가
             </button>
           </div>
-
 
           <div class="col-md-2">
             <div id="multiAddResultMsg" class="small fw-semibold
@@ -201,17 +157,6 @@
         </div>
       </div>
 
-      <!-- 서버사이드 페이지 크기 -->
-      <div class="col-md-1">
-        <label class="form-label fw-semibold mb-1">개수</label>
-        <select name="page_size" id="pageSizeSelect" class="form-select form-select-sm">
-          <option value="10" <%= current_page_size === 10 ? "selected" : "" %>>10</option>
-          <option value="30" <%= current_page_size === 30 ? "selected" : "" %>>30</option>
-          <option value="50" <%= current_page_size === 50 ? "selected" : "" %>>50</option>
-          <option value="100" <%= current_page_size === 100 ? "selected" : "" %>>100</option>
-        </select>
-      </div>
-
       <div class="col-md-1 text-end ms-auto">
         <button type="submit" class="btn btn-primary btn-sm px-4">
           <i class="bi bi-search me-1"></i> 조회
@@ -231,14 +176,9 @@
           [<%= (filters?.process_name && filters.process_name.trim()) ? filters.process_name : '전체공정' %>]
         </span>
       </div>
-
-      <!-- 서버사이드 조회 건수 표시 -->
-      <div class="small text-secondary">
-        총 <%= total_count.toLocaleString() %>건 중 <%= start_no.toLocaleString() %> ~ <%= end_no.toLocaleString() %> 표시
-      </div>
     </div>
 
-    <table id="assmProcessStatusTable" class="table table-bordered table-hover align-middle nowrap text-center">
+    <table id="assmProcessStatusTable" class="table table-bordered table-hover align-middle datatable nowrap text-center">
       <thead class="table-light">
         <tr>
           <th style="width:40px"><input type="checkbox" id="checkAll"></th>
@@ -269,7 +209,11 @@
         <tr>
           <td><input type="checkbox" class="row-check"></td>
           <td>
-              <a class="order-link" data-orderno="<%= item.order_id %>">
+              <a
+                  href="javascript:void(0);"
+                  class="order-link"
+                  data-orderno="<%= item.order_id %>"
+              >
                   <%= item.order_id %>
               </a>
           </td>
@@ -332,58 +276,6 @@
       </tbody>
 
     </table>
-
-    <!-- 서버사이드 페이징 -->
-    <div class="d-flex align-items-center justify-content-between mt-3">
-      <div class="small text-secondary">
-        페이지 <%= current_page %> / <%= total_pages %>
-      </div>
-
-      <nav>
-        <ul class="pagination pagination-sm mb-0">
-          <li class="page-item <%= current_page <= 1 ? 'disabled' : '' %>">
-            <a class="page-link" href="<%= current_page <= 1 ? '#' : buildPageUrl(current_page - 1) %>">이전</a>
-          </li>
-
-          <%
-            const page_start = Math.max(1, current_page - 2);
-            const page_end = Math.min(total_pages, current_page + 2);
-          %>
-
-          <% if (page_start > 1) { %>
-          <li class="page-item">
-            <a class="page-link" href="<%= buildPageUrl(1) %>">1</a>
-          </li>
-          <% if (page_start > 2) { %>
-          <li class="page-item disabled">
-            <span class="page-link">...</span>
-          </li>
-          <% } %>
-          <% } %>
-
-          <% for (let page_no = page_start; page_no <= page_end; page_no++) { %>
-          <li class="page-item <%= page_no === current_page ? 'active' : '' %>">
-            <a class="page-link" href="<%= buildPageUrl(page_no) %>"><%= page_no %></a>
-          </li>
-          <% } %>
-
-          <% if (page_end < total_pages) { %>
-          <% if (page_end < total_pages - 1) { %>
-          <li class="page-item disabled">
-            <span class="page-link">...</span>
-          </li>
-          <% } %>
-          <li class="page-item">
-            <a class="page-link" href="<%= buildPageUrl(total_pages) %>"><%= total_pages %></a>
-          </li>
-          <% } %>
-
-          <li class="page-item <%= current_page >= total_pages ? 'disabled' : '' %>">
-            <a class="page-link" href="<%= current_page >= total_pages ? '#' : buildPageUrl(current_page + 1) %>">다음</a>
-          </li>
-        </ul>
-      </nav>
-    </div>
   </div>
 
   <div id="detailArea" class="card p-3 shadow-sm mt-4" style="display:none;">
@@ -493,11 +385,9 @@
   /* 
      - Order No 다중입력 / 공정검색 / 검색어 사용 시 날짜유형/기간 disabled 처리
      - 날짜 검색은 최대 3개월까지만 허용
-     - 검색 조건 변경 후 조회 시 page=1로 초기화
   */
   document.addEventListener("DOMContentLoaded", () => {
     const search_form = document.getElementById("searchForm");
-    const page_input = document.getElementById("pageInput");
 
     const multi_order_input = document.getElementById("multiOrderInput");
     const multi_add_btn = document.getElementById("multiAddBtn");
@@ -568,10 +458,6 @@
     }
 
     search_form.addEventListener("submit", (event) => {
-      if (page_input) {
-        page_input.value = "1";
-      }
-
       toggleDateDisabled();
 
       if (date_from.disabled || date_to.disabled) {

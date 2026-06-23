@@ -471,16 +471,13 @@ export const renderProcessStatusPage = async ( req, res ) => {
         filter_keyword,
         date_type,
         date_from,
-        date_to,
-        page = 1,
-        page_size = 10
+        date_to
     } = req.query;
 
     /* ------------------------------------------------------
        - 최초 진입: 지시일 기준 최근 1개월
        - 날짜 조회: 최대 3개월
        - Order No / 공정검색 / 검색어 사용 시 날짜조건 미적용
-       - 서버사이드 페이징 적용
     ------------------------------------------------------ */
     const formatDate = ( date ) => {
         const year = date.getFullYear();
@@ -510,10 +507,6 @@ export const renderProcessStatusPage = async ( req, res ) => {
             : selected_date_from;
 
     const query_date_to = selected_date_to;
-
-    const current_page = Math.max( parseInt( page, 10 ) || 1, 1 );
-    const current_page_size = Math.max( parseInt( page_size, 10 ) || 10, 1 );
-    const offset = ( current_page - 1 ) * current_page_size;
 
     const has_non_date_filter =
         ( order_no_list && order_no_list.trim() ) ||
@@ -605,32 +598,7 @@ export const renderProcessStatusPage = async ( req, res ) => {
     const where_sql = `WHERE ${where_clauses.join( " AND " )}`;
 
     /* ------------------------------------------------------
-       - 서버사이드 페이징용 전체 건수 조회
-    ------------------------------------------------------ */
-    const count_query = `
-        SELECT COUNT(*) AS total_count
-        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS pp
-        INNER JOIN ${TABLE.TB_ORDER} AS o
-            ON pp.order_id = o.id
-        LEFT JOIN ${TABLE.TB_PRODUCT} AS p
-            ON o.product_code = p.product_code
-        LEFT JOIN ${TABLE.TB_PROCESS} AS pr
-            ON pp.process_code = pr.process_code
-        LEFT JOIN ${TABLE.TB_USER_INFO} AS u
-            ON pp.worker_user_id = u.user_id
-        LEFT JOIN ${TABLE.TB_PRODUCT_ROUTING} AS ptr
-            ON o.product_code = ptr.product_code
-            AND pp.routing_seq = ptr.routing_seq
-            AND ptr.rev_used = 1
-        ${where_sql}
-    `;
-
-    const [ count_rows ] = await db_query( count_query, params );
-    const total_count = count_rows?.[ 0 ]?.total_count || 0;
-    const total_pages = Math.max( Math.ceil( total_count / current_page_size ), 1 );
-
-    /* ------------------------------------------------------
-       기본 쿼리 + LIMIT/OFFSET
+       기본 쿼리
     ------------------------------------------------------ */
     const query = `
         SELECT
@@ -666,16 +634,9 @@ export const renderProcessStatusPage = async ( req, res ) => {
             AND ptr.rev_used = 1
         ${where_sql}
         ORDER BY pp.state_code ASC, o.urgency ASC, o.closing_dt ASC, o.id ASC
-        LIMIT ? OFFSET ?
     `;
 
-    const query_params = [
-        ...params,
-        current_page_size,
-        offset
-    ];
-
-    const [ rows ] = await db_query( query, query_params );
+    const [ rows ] = await db_query( query, params );
 
     /* ------------------------------------------------------
        상세 공정 이력
@@ -727,7 +688,7 @@ export const renderProcessStatusPage = async ( req, res ) => {
         }, {} );
     }
 
-  return res.render("pages/가공생산관리/공정별진행현황", {
+    return res.render("pages/가공생산관리/공정별진행현황", {
         title: "가공생산관리 - 공정별진행현황",
         items: rows,
         processList: process_list,
@@ -748,17 +709,9 @@ export const renderProcessStatusPage = async ( req, res ) => {
             is_recent_default: !has_search_filter,
             is_date_limited: use_date_filter && selected_date_from !== query_date_from
         },
-        pagination: {
-            page: current_page,
-            page_size: current_page_size,
-            total_count,
-            total_pages,
-            has_prev: current_page > 1,
-            has_next: current_page < total_pages
-        },
         state_map: STATE,
         performance_state_map: PERFORMANCE_STATE,
-  });
+    });
 };
 
 
