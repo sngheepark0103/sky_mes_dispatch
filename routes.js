@@ -554,6 +554,7 @@ import {
   renderMachiningPlanListPage,
   renderProductProcessStatusPage,
   renderProcessStatusPage,
+  downloadProcessStatusExcel,
   getProductProcessStatusDetail,
   renderProcessSalesStatPage,
   renderFacilityLoadRatePage,
@@ -565,6 +566,7 @@ router.get(
     getProductProcessStatusDetail
 );
 router.get("/process-status", renderProcessStatusPage); // 공정별진행현황
+router.get( "/process-status/excel", downloadProcessStatusExcel); // 전체 데이터 엑셀 다운로드
 router.get("/process-load-rate", renderProcessSalesStatPage); // 공정별생산매출통계
 router.get("/facility-load-rate", renderFacilityLoadRatePage);
 
@@ -604,12 +606,14 @@ import {
   renderAssmProductProcessStatusPage,
   renderAssmProcessStatusPage,
   getAssmProductProcessStatusDetail,
+  downloadAssmProcessStatusExcel,
   renderAssmProcessSalesStatPage,
 } from "./controllers/assembly/assmMachiningPlanStatusController.js";
 router.get("/assm-machining-plans-list", renderAssmMachiningPlanListPage);
 router.get("/assm-product-process-status", renderAssmProductProcessStatusPage);
 router.get("/assm-product-process-status/detail", getAssmProductProcessStatusDetail);
 router.get("/assm-process-status", renderAssmProcessStatusPage);
+router.get( "/assm-process-status/excel", downloadAssmProcessStatusExcel); // 전체 데이터 엑셀 다운로드
 router.get("/assm-process-sales-stat", renderAssmProcessSalesStatPage);
 
 /** 출하관리 */

@@ -160,12 +160,16 @@
   <!-- 📋 공정별 진행현황 테이블 -->
   <div class="card p-3 shadow-sm">
     <div class="d-flex align-items-center justify-content-between mb-3">
-      <div class="d-flex align-items-center">
-        <h6 class="fw-bold mb-0">공정별 진행현황 목록</h6>
-        <span class="process-title-right">
-          [<%= ( filters?.process_name && filters.process_name.trim() ) ? filters.process_name : '전체공정' %>]
-        </span>
-      </div>
+        <div class="d-flex align-items-center">
+            <h6 class="fw-bold mb-0">공정별 진행현황 목록</h6>
+            <span class="process-title-right">
+                [<%= ( filters?.process_name && filters.process_name.trim() ) ? filters.process_name : '전체공정' %>]
+            </span>
+        </div>
+
+        <button type="button" id="excelDownloadBtn" class="btn btn-success btn-sm">
+            엑셀 다운로드
+        </button>
     </div>
 
     <table class="table table-bordered table-hover align-middle datatable nowrap text-center">
@@ -279,6 +283,15 @@
           <tbody></tbody>
       </table>
   </div>
+</div>
+
+<div id="excelLoadingOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.75); z-index:9999;">
+    <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:360px;">
+        <div class="text-center fw-bold mb-2">전체 데이터 엑셀 다운로드 중입니다.</div>
+        <div class="progress">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width:100%;"></div>
+        </div>
+    </div>
 </div>
 
 
@@ -467,4 +480,51 @@
 
     toggleDateDisabled();
   });
+</script>
+
+<script>
+    document.addEventListener( "DOMContentLoaded", () => {
+        const excel_download_btn = document.getElementById( "excelDownloadBtn" );
+        const excel_loading_overlay = document.getElementById( "excelLoadingOverlay" );
+
+        if ( !excel_download_btn ) {
+            return;
+        }
+
+        excel_download_btn.addEventListener( "click", async () => {
+            try {
+                excel_download_btn.disabled = true;
+
+                if ( excel_loading_overlay ) {
+                    excel_loading_overlay.style.display = "block";
+                }
+
+                const response = await fetch( "/process-status/excel" );
+
+                if ( !response.ok ) {
+                    throw new Error( "엑셀 다운로드에 실패했습니다." );
+                }
+
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL( blob );
+
+                const link = document.createElement( "a" );
+                link.href = url;
+                link.download = "공정별진행현황_전체데이터.xlsx";
+                document.body.appendChild( link );
+                link.click();
+
+                link.remove();
+                window.URL.revokeObjectURL( url );
+            } catch ( error ) {
+                alert( error.message || "엑셀 다운로드 중 오류가 발생했습니다." );
+            } finally {
+                excel_download_btn.disabled = false;
+
+                if ( excel_loading_overlay ) {
+                    excel_loading_overlay.style.display = "none";
+                }
+            }
+        } );
+    } );
 </script>

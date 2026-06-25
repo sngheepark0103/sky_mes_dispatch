@@ -1,5 +1,6 @@
 import { STATE, TABLE, PERFORMANCE_STATE } from "../../constants/constants.js";
 import { db_query } from "../../database/connection.js";
+import ExcelJS from "exceljs";
 
 /**
  * 조립 생산지시현황 조회 페이지
@@ -737,4 +738,230 @@ export const renderAssmProcessSalesStatPage = async (req, res) => {
       date_to,
     },
   });
+};
+
+/**
+ * 조립공정별진행현황 전체 데이터 엑셀 다운로드
+ */
+export const downloadAssmProcessStatusExcel = async ( req, res ) => {
+    const query = `
+        SELECT
+            o.id AS order_id,
+            o.product_code,
+            p.product_name,
+            o.qty,
+            pp.process_code,
+            pr.process_name,
+            pp.routing_seq,
+            pp.state_code AS performance_state,
+            u1.user_name AS worker_name_1,
+            u2.user_name AS worker_name_2,
+            u3.user_name AS worker_name_3,
+            ptr.labor,
+            o.urgency,
+            o.urgency_reason,
+            DATE_FORMAT(o.instruction_dt, '%Y-%m-%d') AS instruction_dt,
+            DATE_FORMAT(o.closing_dt, '%Y-%m-%d') AS closing_dt,
+            DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_dt,
+            DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_dt
+        FROM ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} AS pp
+        INNER JOIN ${TABLE.TB_ASSM_ORDER} AS o
+            ON pp.order_id = o.id
+        LEFT JOIN ${TABLE.TB_ASSM_PRODUCT} AS p
+            ON o.product_code = p.product_code
+        LEFT JOIN ${TABLE.TB_ASSM_PROCESS} AS pr
+            ON pp.process_code = pr.process_code
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS u1
+            ON pp.worker_user_id_1 = u1.user_id
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS u2
+            ON pp.worker_user_id_2 = u2.user_id
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS u3
+            ON pp.worker_user_id_3 = u3.user_id
+        LEFT JOIN ${TABLE.TB_ASSM_PRODUCT_ROUTING} AS ptr
+            ON o.product_code = ptr.product_code
+            AND pp.routing_seq = ptr.routing_seq
+            AND ptr.rev_used = 1
+        WHERE o.order_state_code >= ${STATE.생산_지시등록}
+            AND o.order_state_code < ${STATE.출하_등록}
+        ORDER BY pp.state_code ASC, o.urgency ASC, o.closing_dt ASC, o.id ASC
+    `;
+
+    const [ rows ] = await db_query( query, [] );
+
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet( "조립공정별진행현황" );
+
+    worksheet.columns = [
+        { header: "Order no", key: "order_id", width: 15 },
+        { header: "Part no", key: "product_code", width: 20 },
+        { header: "Part name", key: "product_name", width: 30 },
+        { header: "수량", key: "qty", width: 10 },
+        { header: "공정코드", key: "process_code", width: 15 },
+        { header: "공정명", key: "process_name", width: 25 },
+        { header: "공정순서", key: "routing_seq", width: 10 },
+        { header: "상태", key: "performance_state_text", width: 15 },
+        { header: "작업자1", key: "worker_name_1", width: 15 },
+        { header: "작업자2", key: "worker_name_2", width: 15 },
+        { header: "작업자3", key: "worker_name_3", width: 15 },
+        { header: "표준공수(분)", key: "labor", width: 15 },
+        { header: "긴급도", key: "urgency", width: 10 },
+        { header: "긴급사유", key: "urgency_reason", width: 30 },
+        { header: "지시일", key: "instruction_dt", width: 15 },
+        { header: "납기일", key: "closing_dt", width: 15 },
+        { header: "작업시작", key: "start_dt", width: 20 },
+        { header: "작업종료", key: "end_dt", width: 20 }
+    ];
+
+    const getStateText = ( state_code ) => {
+        if ( state_code === PERFORMANCE_STATE.작업_대기 ) {
+            return "대기";
+        }
+
+        if ( state_code === PERFORMANCE_STATE.작업_대기_외주 ) {
+            return "대기(외주)";
+        }
+
+        if ( state_code === PERFORMANCE_STATE.작업_시작 ) {
+            return "작업중";
+        }
+
+        if ( state_code === PERFORMANCE_STATE.작업_시작_외주반출 ) {
+            return "반출완료";
+        }
+
+        if ( state_code === PERFORMANCE_STATE.작업_일시정지 ) {
+            return "일시정지";
+        }
+
+        if ( state_code === PERFORMANCE_STATE.작업_완료 ) {
+            return "완료";
+        }
+
+        if ( state_code === PERFORMANCE_STATE.작업_완료_외주반입 ) {
+            return "반입완료";
+        }
+
+        if ( state_code === PERFORMANCE_STATE.작업_강제완료 ) {
+            return "강제완료";
+        }
+
+        return state_code || "-";
+    };
+
+    rows.forEach( ( item ) => {
+        worksheet.addRow( {
+            order_id: item.order_id,
+            product_code: item.product_code,
+            product_name: item.product_name,
+            qty: item.qty,
+            process_code: item.process_code,
+            process_name: item.process_name,
+            routing_seq: item.routing_seq,
+            performance_state_text: getStateText( item.performance_state ),
+            worker_name_1: item.worker_name_1 || "-",
+            worker_name_2: item.worker_name_2 || "-",
+            worker_name_3: item.worker_name_3 || "-",
+            labor: item.labor || "-",
+            urgency: item.urgency ? `Lv${item.urgency}` : "-",
+            urgency_reason: item.urgency_reason || "-",
+            instruction_dt: item.instruction_dt || "-",
+            closing_dt: item.closing_dt || "-",
+            start_dt: item.start_dt || "-",
+            end_dt: item.end_dt || "-"
+        } );
+    } );
+
+    worksheet.getRow( 1 ).height = 24;
+
+    worksheet.getRow( 1 ).eachCell( ( cell ) => {
+        cell.font = {
+            bold: true,
+            color: {
+                argb: "FFFFFFFF"
+            }
+        };
+
+        cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: {
+                argb: "4472C4"
+            }
+        };
+
+        cell.alignment = {
+            vertical: "middle",
+            horizontal: "center"
+        };
+
+        cell.border = {
+            top: {
+                style: "thin"
+            },
+            left: {
+                style: "thin"
+            },
+            bottom: {
+                style: "thin"
+            },
+            right: {
+                style: "thin"
+            }
+        };
+    } );
+
+    worksheet.eachRow( ( row, row_number ) => {
+        if ( row_number > 1 ) {
+            row.height = 20;
+        }
+
+        row.eachCell( ( cell ) => {
+            cell.border = {
+                top: {
+                    style: "thin"
+                },
+                left: {
+                    style: "thin"
+                },
+                bottom: {
+                    style: "thin"
+                },
+                right: {
+                    style: "thin"
+                }
+            };
+
+            cell.alignment = {
+                vertical: "middle",
+                horizontal: "center"
+            };
+        } );
+    } );
+
+    worksheet.autoFilter = {
+        from: "A1",
+        to: "R1"
+    };
+
+    worksheet.views = [
+        {
+            state: "frozen",
+            ySplit: 1
+        }
+    ];
+
+    const file_name = encodeURIComponent( "조립공정별진행현황_전체데이터.xlsx" );
+
+    res.setHeader(
+        "Content-Type",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+
+    res.setHeader(
+        "Content-Disposition",
+        `attachment; filename*=UTF-8''${file_name}`
+    );
+
+    await workbook.xlsx.write( res );
+    res.end();
 };
