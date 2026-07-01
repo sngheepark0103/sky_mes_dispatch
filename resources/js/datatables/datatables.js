@@ -1,5 +1,41 @@
 ﻿// /resources/js/datatables/datatables.js
 $(document).ready(function () {
+  const getDataTableExcelFilename = () => {
+    const cleanText = (value) => {
+      return String(value || "")
+        .replace(/\s+/g, " ")
+        .replace(/[\\/:*?"<>|]/g, "")
+        .trim();
+    };
+
+    const getElementText = ($element) => {
+      const $clone = $element.clone();
+      $clone.find("span.arrow, i").remove();
+      return cleanText($clone.text());
+    };
+
+    const currentPath = window.location.pathname;
+    let $currentMenu = $(".sidebar .submenu a.active-sub").first();
+
+    if (!$currentMenu.length) {
+      $currentMenu = $(".sidebar .submenu a").filter(function () {
+        return this.pathname === currentPath;
+      }).first();
+    }
+
+    if ($currentMenu.length) {
+      const parentMenuName = getElementText($currentMenu.closest(".menu-item").find(".menu-link").first());
+      const currentMenuName = getElementText($currentMenu);
+      const menuName = [parentMenuName, currentMenuName].filter(Boolean).join("-");
+
+      if (menuName) {
+        return `${menuName}_엑셀내려받기`;
+      }
+    }
+
+    const title = cleanText($("head > title").text()) || "datatable";
+    return `${title}_엑셀내려받기`;
+  };
 
   $(".datatable").each(function () {
     const $table = $(this);
@@ -42,9 +78,84 @@ $(document).ready(function () {
        buttons: [
           {
             extend: 'excelHtml5',
-            title: 'datatable_export',
+            title: null,
+            filename: getDataTableExcelFilename,
             text: '',
-            className: 'dt-excel-only'
+            className: 'dt-excel-only',
+            customizeData: function (data) {
+              if (!data.header) {
+                data.header = [];
+              }
+              if (!data.body) {
+                data.body = [];
+              }
+
+              const noColumnIndex = data.header.findIndex(function (header) {
+                return String(header || "").trim().toLowerCase() === "no";
+              });
+
+              const normalizeExcelExportData = function () {
+                data.header = data.header.map(function (header) {
+                  return header === null || header === undefined ? "" : String(header);
+                });
+
+                if (data.footer) {
+                  while (data.footer.length < data.header.length) {
+                    data.footer.push("");
+                  }
+                  data.footer = data.footer.slice(0, data.header.length).map(function (footer) {
+                    return footer === null || footer === undefined ? "" : String(footer);
+                  });
+                }
+
+                data.body.forEach(function (row) {
+                  while (row.length < data.header.length) {
+                    row.push("");
+                  }
+                  if (row.length > data.header.length) {
+                    row.splice(data.header.length);
+                  }
+                });
+              };
+
+              if (noColumnIndex === 0) {
+                normalizeExcelExportData();
+                return;
+              }
+
+              if (noColumnIndex > 0) {
+                data.header.splice(0, noColumnIndex);
+                data.body.forEach(function (row) {
+                  row.splice(0, noColumnIndex);
+                });
+                if (data.footer) {
+                  data.footer.splice(0, noColumnIndex);
+                }
+                normalizeExcelExportData();
+                return;
+              }
+
+              if (String(data.header[0] || "").trim() === "") {
+                data.header[0] = "No";
+                data.body.forEach(function (row, index) {
+                  row[0] = index + 1;
+                });
+                if (data.footer) {
+                  data.footer[0] = "";
+                }
+                normalizeExcelExportData();
+                return;
+              }
+
+              data.header.unshift("No");
+              data.body.forEach(function (row, index) {
+                row.unshift(index + 1);
+              });
+              if (data.footer) {
+                data.footer.unshift("");
+              }
+              normalizeExcelExportData();
+            }
           }
         ],
       language: {
