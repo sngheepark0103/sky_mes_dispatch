@@ -28,7 +28,7 @@
                 분할 기준(커서)
               </small>
             </label>
-            <input type="text" id="multiOrderInput" class="form-control form-control-sm" placeholder="예: 202600007 202600006">
+            <textarea id="multiOrderInput" class="form-control form-control-sm" rows="2" style="resize:vertical;" placeholder="예: 202600007 202600006"></textarea>
           </div>
 
           <div class="col-md-1 text-end">
@@ -222,8 +222,9 @@
       }
 
       // 9자리 기준 자동 분할
+      const existingList = document.getElementById("orderNoList").value.trim().split(/\s+/).filter(Boolean);
       const orderNos = rawValue.replace(/\s+/g, ' ').split(' ').filter(Boolean);
-      const uniqueOrders = [...new Set(orderNos)];
+      const uniqueOrders = [...new Set([...existingList, ...orderNos])];
 
       document.getElementById("orderNoList").value = uniqueOrders.join(' ');
 
@@ -232,6 +233,19 @@
       msgDiv.className = "small fw-semibold text-success";
       msgDiv.style.display = "block";
     });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+
+      const target = e.target;
+      const tagName = target?.tagName?.toLowerCase();
+      const multiOrderInput = document.getElementById("multiOrderInput");
+      if (target === multiOrderInput || tagName === "textarea" || target?.isContentEditable) return;
+      if (tagName === "button" || tagName === "a") return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById("multiAddBtn")?.click();
+    }, true);
 
     // 🔸 조회 버튼 클릭
     document.getElementById("searchBtn")?.addEventListener("click", fetchList);

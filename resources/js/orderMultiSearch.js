@@ -5,7 +5,7 @@
  * - 형식 검증
  */
 window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) {
-  const input = document.getElementById(inputId);
+  let input = document.getElementById(inputId);
   const hidden = document.getElementById(hiddenId);
   const addBtn = document.getElementById(addBtnId);
   const msg = document.getElementById(msgId);
@@ -20,6 +20,22 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
     return;
   }
 
+  if (input.tagName.toLowerCase() === "input") {
+    const textarea = document.createElement("textarea");
+
+    Array.from(input.attributes).forEach((attr) => {
+      if (attr.name !== "type" && attr.name !== "value") {
+        textarea.setAttribute(attr.name, attr.value);
+      }
+    });
+
+    textarea.value = input.value || "";
+    textarea.rows = 2;
+    textarea.style.resize = "vertical";
+    input.parentNode.replaceChild(textarea, input);
+    input = textarea;
+  }
+
   /* 🔁 페이지 로드 시 상태 유지 */
   if (hidden.value) {
     const orderList = hidden.value.split(" ");
@@ -32,7 +48,7 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
     msg.innerHTML += `<span class="text-muted">${orderList.join(", ")}</span>`;
   }
 
-  addBtn.addEventListener("click", () => {
+  const applyOrderNoList = () => {
     const raw = input.value || "";
 
     // 🔒 최종 규칙 적용
@@ -70,7 +86,8 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
     }
     });
 
-    const uniqueList = [...new Set(matches)];
+    const existingList = hidden.value.trim().split(/\s+/).filter(Boolean);
+    const uniqueList = [...new Set([...existingList, ...matches])];
 
     if (uniqueList.length === 0) {
       msg.style.display = "block";
@@ -87,7 +104,30 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
       <span class="text-muted">${uniqueList.join(", ")}</span>`;
 
     input.value = "";
-  });
+  };
+
+  addBtn.addEventListener("click", applyOrderNoList);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") {
+      return;
+    }
+
+    const target = event.target;
+    const tagName = target?.tagName?.toLowerCase();
+
+    if (target === input || tagName === "textarea" || target?.isContentEditable) {
+      return;
+    }
+
+    if (tagName === "button" || tagName === "a") {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    addBtn.click();
+  }, true);
 
 
 };

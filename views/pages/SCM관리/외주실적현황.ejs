@@ -30,7 +30,7 @@
                 분할 기준(커서)
               </small>
             </label>
-            <input type="text" id="multiOrderInput" class="form-control form-control-sm" placeholder="예: 202600007 202600006">
+            <textarea id="multiOrderInput" class="form-control form-control-sm" rows="2" style="resize:vertical;" placeholder="예: 202600007 202600006"></textarea>
           </div>
 
           <div class="col-md-1 text-end">
@@ -192,14 +192,18 @@
       multiAddResultMsg.className = "small fw-semibold text-success";
       multiAddResultMsg.style.display = "";
     });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
 
-    // Enter 키로 추가
-    multiOrderInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        multiAddBtn.click();
-      }
-    });
+      const target = e.target;
+      const tagName = target?.tagName?.toLowerCase();
+      if (target === multiOrderInput || tagName === "textarea" || target?.isContentEditable) return;
+      if (tagName === "button" || tagName === "a") return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      multiAddBtn.click();
+    }, true);
 
     /* ===============================
        🔹 데이터 조회 함수
