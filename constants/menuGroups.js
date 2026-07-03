@@ -70,7 +70,7 @@ export const MENU_GROUPS = [
         href: "/product-process-status",
         labelType: "machining",
       },
-      // { label: "[생산] 공정별 진행현황", role: "생산공정별진행현황", href: "/process-status", labelType: "machining" },
+      { label: "[생산] 공정별 진행현황", role: "생산공정별진행현황", href: "/process-status", labelType: "machining" },
       {
         label: "[생산] 공정별 생산매출통계",
         role: "생산공정별생산매출통계",
