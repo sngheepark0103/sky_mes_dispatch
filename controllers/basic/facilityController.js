@@ -34,6 +34,7 @@ export const getAllFacilities = async (req, res) => {
 export const getFacilityListApi = async (req, res) => {
   try {
     const { facility_code, facility_name, facility_type } = req.query;
+    const standardLaborOnly = req.path.includes("/daily-capacity");
 
     let query = `SELECT * FROM ${TABLE.TB_FACILITY} WHERE 1=1`;
     const params = [];
@@ -49,6 +50,9 @@ export const getFacilityListApi = async (req, res) => {
     if (facility_type?.trim()) {
       query += " AND facility_type LIKE ?";
       params.push(`%${facility_type.trim()}%`);
+    }
+    if (standardLaborOnly) {
+      query += " AND IFNULL(standard_labor_enabled, 0) = 1";
     }
 
     query += " ORDER BY facility_code";
@@ -80,6 +84,7 @@ export const insertFacility = async (req, res) => {
     manufacturer,
     model,
     daily_capacity,
+    standard_labor_enabled,
   } = req.body;
 
   if (!facility_code || !facility_name) {
@@ -108,8 +113,8 @@ export const insertFacility = async (req, res) => {
   await db_query(
     `
     INSERT INTO ${TABLE.TB_FACILITY}
-      (facility_code, facility_name, facility_type, location, manufacturer, model, daily_capacity, created_user_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      (facility_code, facility_name, facility_type, location, manufacturer, model, daily_capacity, standard_labor_enabled, created_user_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     [
       facility_code,
@@ -119,6 +124,7 @@ export const insertFacility = async (req, res) => {
       manufacturer,
       model,
       daily_capacity || 0,
+      standard_labor_enabled === "1" ? 1 : 0,
       req?.user?.id ?? "system",
     ]
   );
@@ -165,12 +171,13 @@ export const updateFacility = async (req, res) => {
     manufacturer,
     model,
     daily_capacity,
+    standard_labor_enabled,
   } = req.body;
 
   await db_query(
     `
     UPDATE ${TABLE.TB_FACILITY}
-    SET facility_name = ?, facility_type = ?, location = ?, manufacturer = ?, model = ?, daily_capacity = ?, updated_user_id = ?
+    SET facility_name = ?, facility_type = ?, location = ?, manufacturer = ?, model = ?, daily_capacity = ?, standard_labor_enabled = ?, updated_user_id = ?
     WHERE id = ?
     `,
     [
@@ -180,6 +187,7 @@ export const updateFacility = async (req, res) => {
       manufacturer,
       model,
       daily_capacity || 0,
+      standard_labor_enabled === "1" ? 1 : 0,
       req?.user?.id ?? "system",
       facility_id,
     ]
@@ -217,6 +225,7 @@ export const getDailyCapacity = async (req, res) => {
       LEFT JOIN ${TABLE.TB_FACILITY_DAILY_CAPACITY} dc
         ON f.facility_code = dc.facility_code
        AND dc.work_date = ?
+      WHERE IFNULL(f.standard_labor_enabled, 0) = 1
       ORDER BY f.facility_code
     `;
 

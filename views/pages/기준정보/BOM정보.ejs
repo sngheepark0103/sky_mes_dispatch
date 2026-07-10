@@ -165,6 +165,57 @@
 
     <% } %>
 
+    <div class="card p-3 shadow-sm mt-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0">제품정보 목록</h6>
+        </div>
+
+        <table id="productListTable" class="table table-bordered table-hover align-middle datatable nowrap" style="width:100%;">
+            <thead class="table-light">
+                <tr>
+                    <th>No</th>
+                    <th>Part no</th>
+                    <th>Part name</th>
+                    <th>사업명</th>
+                    <th>원가</th>
+                    <th>외주업체</th>
+                    <th>외주원가</th>
+                    <th>적용 BOM Rev</th>
+                    <th>적용 라우팅 Rev</th>
+                    <th>도면코드</th>
+                    <th>등록자</th>
+                    <th>수정자</th>
+                    <th>등록일</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (product_all && product_all.length > 0) { %>
+                    <% product_all.forEach((p, idx) => { %>
+                        <tr>
+                            <td><%= idx + 1 %></td>
+                            <td><%= p.product_code %></td>
+                            <td><%= p.product_name %></td>
+                            <td><%= p.project_name || '' %></td>
+                            <td><%= Number(p.cost || 0).toLocaleString() %></td>
+                            <td><%= p.vendor_name || '' %></td>
+                            <td><%= p.outsource_price ? Number(p.outsource_price).toLocaleString() : 0 %></td>
+                            <td><%= p.bom_rev || '-' %></td>
+                            <td><%= p.routing_rev || '-' %></td>
+                            <td><%= p.document_code_display || '-' %></td>
+                            <td><%= p.created_user_name || '-' %></td>
+                            <td><%= p.updated_user_name || '-' %></td>
+                            <td><%= p.created_at || '' %></td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="13" class="text-center text-muted">등록된 제품이 없습니다.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
 </div>
 
 <script>
@@ -183,6 +234,7 @@
 
     function loadRevCombo() {
         const select = document.getElementById( "revSelect" );
+        if ( !select ) return;
         select.innerHTML = "";
 
         
@@ -220,7 +272,7 @@
         }
     }
 
-    document.getElementById( "revSelect" ).addEventListener( "change", ( e ) => {
+    document.getElementById( "revSelect" )?.addEventListener( "change", ( e ) => {
         const rev = e.target.value;
 
         if ( rev === "__NEW__" ) {
@@ -332,7 +384,7 @@
         initAutocompleteAll( { materials } );
     }
 
-    document.getElementById( "btnAddRow" ).addEventListener( "click", ( e ) => {
+    document.getElementById( "btnAddRow" )?.addEventListener( "click", ( e ) => {
         e.preventDefault();
 
         if ( !current_product ) {
@@ -341,7 +393,7 @@
         }
 
         const tbody = document.getElementById( "bomTable" );
-        const empty = tbody.querySelector( 'td[colspan="8"]' );
+        const empty = tbody.querySelector( 'td[colspan="11"]' );
         if ( empty ) {
             empty.closest( "tr" ).remove();
         }
@@ -382,7 +434,7 @@
         initAutocompleteAll( { materials } );
     });
 
-    document.getElementById( "btnDelete" ).addEventListener( "click", ( e ) => {
+    document.getElementById( "btnDelete" )?.addEventListener( "click", ( e ) => {
         e.preventDefault();
 
         document.querySelectorAll( ".row-check:checked" )
@@ -392,11 +444,11 @@
         const left_rows = tbody.querySelectorAll( "tr" ).length;
 
         if ( left_rows === 0 ) {
-            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">BOM 데이터 없음</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted">BOM 데이터 없음</td></tr>`;
         }
     });
 
-    document.getElementById( "btnRegister" ).addEventListener( "click", ( e ) => {
+    document.getElementById( "btnRegister" )?.addEventListener( "click", ( e ) => {
         e.preventDefault();
 
 
@@ -470,7 +522,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify( {
                 product_code: current_product,
-                rev: revSelect.value,
+                rev: rev_select.value,
                 bom_info: {
                     swbs: bomSwbs.value,
                     tr: bomTr.value,

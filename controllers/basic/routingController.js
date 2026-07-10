@@ -24,7 +24,44 @@ export const getAllRoutings = async (req, res) => {
 
 
   // 오토컴플릿 용
-  const [productRows] = await db_query(`SELECT * FROM ${TABLE.TB_PRODUCT}`);
+  const [productRows] = await db_query(`
+        SELECT
+            t1.*,
+            c.customer_name AS vendor_name,
+            created_user.user_name AS created_user_name,
+            updated_user.user_name AS updated_user_name,
+            doc_summary.first_document_code,
+            doc_summary.document_count,
+            CASE
+                WHEN COALESCE( doc_summary.document_count, 0 ) = 0 THEN ''
+                WHEN doc_summary.document_count = 1 THEN doc_summary.first_document_code
+                ELSE CONCAT(
+                    doc_summary.first_document_code,
+                    ' 외',
+                    doc_summary.document_count - 1,
+                    '건'
+                )
+            END AS document_code_display
+        FROM ${TABLE.TB_PRODUCT} AS t1
+        LEFT JOIN ${TABLE.TB_CUSTOMER_INFO} AS c
+            ON t1.customer_code = c.customer_code
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS created_user
+            ON t1.created_user_id = created_user.user_id
+        LEFT JOIN ${TABLE.TB_USER_INFO} AS updated_user
+            ON t1.updated_user_id = updated_user.user_id
+        LEFT JOIN (
+            SELECT
+                pd.product_code,
+                MIN( d.drawing_code ) AS first_document_code,
+                COUNT( DISTINCT d.id ) AS document_count
+            FROM ${TABLE.TB_PRODUCT_DRAWING} AS pd
+            INNER JOIN ${TABLE.TB_DRAWINGS} AS d
+                ON pd.drawing_id = d.id
+            GROUP BY pd.product_code
+        ) AS doc_summary
+            ON t1.product_code = doc_summary.product_code
+        GROUP BY t1.id
+    `);
 
   // 사용자 목록 조회
   user_list = (await db_query(`SELECT user_id, user_name FROM ${TABLE.TB_USER_INFO}`))[0];

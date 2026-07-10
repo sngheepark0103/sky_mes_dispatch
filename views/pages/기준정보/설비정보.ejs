@@ -70,6 +70,7 @@
                         <th>제조사</th>
                         <th>모델명</th>
                         <th>리드타임</th>
+                        <th>표준공수적용</th>
                         <th>등록일</th>
                     </tr>
                 </thead>
@@ -89,12 +90,13 @@
                                 <td><%= f.manufacturer || '' %></td>
                                 <td><%= f.model || '' %></td>
                                 <td><%= f.daily_capacity || 0 %></td>
+                                <td><%= Number(f.standard_labor_enabled || 0) === 1 ? '적용' : '미적용' %></td>
                                 <td><%= f.created_at || '' %></td>
                             </tr>
                         <% }) %>
                     <% } else { %>
                         <tr>
-                            <td colspan="10" class="text-center text-muted">등록된 설비가 없습니다.</td>
+                            <td colspan="11" class="text-center text-muted">등록된 설비가 없습니다.</td>
                         </tr>
                     <% } %>
                 </tbody>

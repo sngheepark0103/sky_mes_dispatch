@@ -44,6 +44,13 @@
           <label class="form-label fw-semibold">리드타임</label>
           <input type="number" name="daily_capacity" class="form-control form-control-sm" value="" min="0" placeholder="예: 480" />
         </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold d-block">표준공수적용</label>
+          <div class="form-check form-switch mt-1">
+            <input type="checkbox" name="standard_labor_enabled" value="1" class="form-check-input" id="standardLaborEnabled" />
+            <label class="form-check-label" for="standardLaborEnabled">표준공수관리에 노출</label>
+          </div>
+        </div>
 
         <div class="col-12 text-end mt-3">
           <a href="/facilities" class="btn btn-secondary btn-sm px-4">목록</a>
