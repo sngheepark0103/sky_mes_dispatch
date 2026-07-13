@@ -433,11 +433,11 @@
         <tr>
           <th>No</th>
           <th>공정명</th>
+          <th>전도도검사</th>
+          <th>경도검사</th>
           <th>시작시간</th>
           <th>종료시간</th>
-          <th>작업자1</th>
-          <th>작업자2</th>
-          <th>작업자3</th>
+          <th>작업자</th>
         </tr>
       </thead>
       <tbody></tbody>
@@ -483,15 +483,20 @@
           tbody.innerHTML = `<tr><td colspan="7">상세 공정 정보 없음</td></tr>`;
         } else {
           items.forEach((item, index) => {
+            const workerNames = [
+              item.worker_name_1,
+              item.worker_name_2,
+              item.worker_name_3
+            ].filter(Boolean).join(", ") || "-";
             tbody.innerHTML += `
           <tr>
             <td>${index + 1}</td>
             <td>${item.process_name || "-"}</td>
+            <td>${item.conductivity_test || "-"}</td>
+            <td>${item.hardness_test || "-"}</td>
             <td>${item.start_time || "-"}</td>
             <td>${item.end_time || "-"}</td>
-            <td>${item.worker_name_1 || "-"}</td>
-            <td>${item.worker_name_2 || "-"}</td>
-            <td>${item.worker_name_3 || "-"}</td>
+            <td>${workerNames}</td>
           </tr>`;
           });
         }

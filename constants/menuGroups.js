@@ -157,6 +157,7 @@ export const MENU_GROUPS = [
     title: "현장단말기",
     items: [
       { label: "[생산] 실적등록", role: "생산실적등록_현장", href: "/performance", labelType: "machining" },
+      { label: "열처리실적등록", role: "생산실적등록_현장", href: "/heat-treatment-performance" },
       { label: "[조립] 실적등록", role: "조립실적등록_현장", href: "/assm-performance", labelType: "assembly" },
     ],
   },

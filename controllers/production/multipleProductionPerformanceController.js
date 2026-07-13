@@ -1,10 +1,44 @@
 import { STATE, TABLE, PERFORMANCE_STATE } from "../../constants/constants.js";
 import pool, { db_query } from "../../database/connection.js";
 
+let productionInspectionColumnsReady = false;
+
+const ensureProductionInspectionColumns = async (conn) => {
+  if (productionInspectionColumnsReady) {
+    return;
+  }
+
+  const requiredColumns = [
+    { name: "conductivity_test", ddl: "VARCHAR(255) DEFAULT NULL COMMENT '전도도검사'" },
+    { name: "hardness_test", ddl: "VARCHAR(255) DEFAULT NULL COMMENT '경도검사'" },
+  ];
+
+  for (const column of requiredColumns) {
+    const [[row]] = await conn.query(
+      `
+      SELECT COUNT(*) AS cnt
+      FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = ?
+        AND COLUMN_NAME = ?
+      `,
+      [TABLE.TB_ORDER_PRODUCTION_PERFORMANCE, column.name]
+    );
+
+    if (Number(row.cnt || 0) === 0) {
+      await conn.query(
+        `ALTER TABLE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} ADD COLUMN ${column.name} ${column.ddl}`
+      );
+    }
+  }
+
+  productionInspectionColumnsReady = true;
+};
+
 /* ==========================================================
    📌 다중 생산실적등록 페이지 렌더링
 ========================================================== */
-export const renderMultiplePerformancePage = async (req, res) => {
+const renderMultiplePerformanceView = async (req, res, viewPath, title) => {
   try {
     // 검색 파라미터 추출
     const { order_no_list, filter_type, filter_keyword, date_type, date_from, date_to } = req.query;
@@ -60,8 +94,8 @@ export const renderMultiplePerformancePage = async (req, res) => {
         params
     );
 
-    res.render("pages/가공생산관리/생산실적등록(다중)", {
-      title: "생산관리 - 생산실적등록(다중)",
+    res.render(viewPath, {
+      title,
       items: rows,
       STATE,
       PERFORMANCE_STATE,
@@ -76,6 +110,24 @@ export const renderMultiplePerformancePage = async (req, res) => {
     console.error(err);
     res.status(500).send("페이지 로딩 오류");
   }
+};
+
+export const renderMultiplePerformancePage = async (req, res) => {
+  return renderMultiplePerformanceView(
+    req,
+    res,
+    "pages/가공생산관리/생산실적등록(다중)",
+    "생산관리 - 생산실적등록(다중)"
+  );
+};
+
+export const renderHeatTreatmentMultiplePerformancePage = async (req, res) => {
+  return renderMultiplePerformanceView(
+    req,
+    res,
+    "pages/현장단말기/열처리실적등록",
+    "현장단말기 - 열처리실적등록"
+  );
 };
 
 /* ==========================================================
@@ -169,7 +221,7 @@ export const fetchMultiplePerformanceList = async (req, res) => {
    - 선택된 항목을 작업_시작 상태로 변경
    - 선택된 항목보다 routing_seq가 낮은 항목들은 모두 작업_강제완료 처리 (기존 작업_완료 상태이면 유지)
 ========================================================== */
-export const startMultipleWork = async (req, res) => {
+export const startMultipleWork = async (req, res, options = {}) => {
   const conn = await pool.getConnection();
   try {
     const { order_id, routing_seq } = req.body;
@@ -252,14 +304,23 @@ export const startMultipleWork = async (req, res) => {
     const isOutsourcing = routing && routing.work_type === "out";
     const startState = isOutsourcing ? PERFORMANCE_STATE.작업_시작_외주반출 : PERFORMANCE_STATE.작업_시작;
 
+    const loginUserId = options.primaryWorkerUserId || req.session?.user?.id || req?.user?.id || "system";
+
     await conn.query(
       `UPDATE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ?, start_dt = NOW(), updated_at = NOW(), updated_user_id = ?
+           ${options.setPrimaryWorker ? ", worker_user_id = ?" : ""}
        WHERE order_id = ? AND routing_seq = ?`,
-      [startState, req?.user?.id ?? "system", orderIdStr, routingSeqNum]
+      [
+        startState,
+        loginUserId,
+        ...(options.setPrimaryWorker ? [loginUserId] : []),
+        orderIdStr,
+        routingSeqNum,
+      ]
     );
 
-    const userId = req?.user?.id ?? "system";
+    const userId = loginUserId;
 
     // 4. 현재 공정이 "자재불출"인 경우 자재 재고 차감
     if (performance.process_code === "자재불출") {
@@ -357,6 +418,13 @@ export const startMultipleWork = async (req, res) => {
   }
 };
 
+export const startHeatTreatmentMultipleWork = async (req, res) => {
+  return startMultipleWork(req, res, {
+    setPrimaryWorker: true,
+    primaryWorkerUserId: req.session?.user?.id || null,
+  });
+};
+
 /* ==========================================================
    📌 다중 작업종료 API
    - 선택된 항목을 작업_강제완료 상태로 변경
@@ -365,15 +433,19 @@ export const startMultipleWork = async (req, res) => {
 export const endMultipleWork = async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const { order_id, routing_seq } = req.body;
+    const { order_id, routing_seq, conductivity_test, hardness_test } = req.body;
 
     if (!order_id || !routing_seq) {
       conn.release();
       return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
     }
 
+    await ensureProductionInspectionColumns(conn);
+
     const orderIdStr = String(order_id);
     const routingSeqNum = Number(routing_seq);
+    const conductivityTest = String(conductivity_test || "").trim() || null;
+    const hardnessTest = String(hardness_test || "").trim() || null;
 
     // 0. 수주 정보 확인
     const [[order]] = await conn.query(
@@ -459,6 +531,8 @@ export const endMultipleWork = async (req, res) => {
             end_dt = NOW(),
             start_qty = qty,
             good_qty = GREATEST( qty - defect_qty, 0 ),
+            conductivity_test = ?,
+            hardness_test = ?,
             worker_user_id = IFNULL(worker_user_id, 'system'),
             sub_worker_user_id = IFNULL(sub_worker_user_id, 'system'),
             sub_worker_user_id2 = IFNULL(sub_worker_user_id2, 'system'),
@@ -466,7 +540,14 @@ export const endMultipleWork = async (req, res) => {
             updated_at = NOW(),
             updated_user_id = ?
         WHERE order_id = ? AND routing_seq = ?`,
-        [PERFORMANCE_STATE.작업_강제완료, req?.session?.user?.id ?? "system", orderIdStr, routingSeqNum]
+        [
+          PERFORMANCE_STATE.작업_강제완료,
+          conductivityTest,
+          hardnessTest,
+          req?.session?.user?.id ?? "system",
+          orderIdStr,
+          routingSeqNum,
+        ]
     );
 
     // 5. 해당 order_id의 모든 실적 state_code를 확인하여 전체 완료 여부 판단

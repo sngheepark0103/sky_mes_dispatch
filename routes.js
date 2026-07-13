@@ -537,8 +537,10 @@ router.get("/orders/sheet-print", viewOrderSheetMulti);
 /* 생산관리 > 생산실적등록(다중) */
 import {
   renderMultiplePerformancePage,
+  renderHeatTreatmentMultiplePerformancePage,
   fetchMultiplePerformanceList,
   startMultipleWork,
+  startHeatTreatmentMultipleWork,
   endMultipleWork,
   rollbackWork,
 } from "./controllers/production/multipleProductionPerformanceController.js";
@@ -548,6 +550,10 @@ router.get("/multiple-performance/list", fetchMultiplePerformanceList);
 router.post("/multiple-performance/start", startMultipleWork);
 router.post("/multiple-performance/end", endMultipleWork);
 router.post("/multiple-performance/rollback", rollbackWork);
+router.get("/heat-treatment-performance", renderHeatTreatmentMultiplePerformancePage);
+router.post("/heat-treatment-performance/start", startHeatTreatmentMultipleWork);
+router.post("/heat-treatment-performance/end", endMultipleWork);
+router.post("/heat-treatment-performance/rollback", rollbackWork);
 
 // 가공생산지시 현황
 import {

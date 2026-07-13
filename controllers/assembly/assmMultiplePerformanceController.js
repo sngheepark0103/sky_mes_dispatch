@@ -1,6 +1,40 @@
 import { STATE, TABLE, PERFORMANCE_STATE, ASSEMBLY_BOM_MATERIAL_TYPE } from "../../constants/constants.js";
 import pool, { db_query } from "../../database/connection.js";
 
+let assmInspectionColumnsReady = false;
+
+const ensureAssmInspectionColumns = async (conn) => {
+  if (assmInspectionColumnsReady) {
+    return;
+  }
+
+  const requiredColumns = [
+    { name: "conductivity_test", ddl: "VARCHAR(255) DEFAULT NULL COMMENT '전도도검사'" },
+    { name: "hardness_test", ddl: "VARCHAR(255) DEFAULT NULL COMMENT '경도검사'" },
+  ];
+
+  for (const column of requiredColumns) {
+    const [[row]] = await conn.query(
+      `
+      SELECT COUNT(*) AS cnt
+      FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = ?
+        AND COLUMN_NAME = ?
+      `,
+      [TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE, column.name]
+    );
+
+    if (Number(row.cnt || 0) === 0) {
+      await conn.query(
+        `ALTER TABLE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE} ADD COLUMN ${column.name} ${column.ddl}`
+      );
+    }
+  }
+
+  assmInspectionColumnsReady = true;
+};
+
 /* ==========================================================
    📌 조립 다중 생산실적등록 페이지 렌더링
 ========================================================== */
@@ -332,12 +366,17 @@ export const startAssmMultipleWork = async (req, res) => {
 export const endAssmMultipleWork = async (req, res) => {
   const conn = await pool.getConnection();
   try {
-    const { order_id, routing_seq } = req.body;
+    const { order_id, routing_seq, conductivity_test, hardness_test } = req.body;
 
     if (!order_id || !routing_seq) {
       conn.release();
       return res.json({ success: false, message: "order_id, routing_seq가 필요합니다." });
     }
+
+    await ensureAssmInspectionColumns(conn);
+
+    const conductivityTest = String(conductivity_test || "").trim() || null;
+    const hardnessTest = String(hardness_test || "").trim() || null;
 
     // 수주 정보 조회
     const [[order]] = await conn.query(`SELECT * FROM ${TABLE.TB_ASSM_ORDER} WHERE id = ?`, [order_id]);
@@ -365,10 +404,12 @@ export const endAssmMultipleWork = async (req, res) => {
       `UPDATE ${TABLE.TB_ASSM_ORDER_PRODUCTION_PERFORMANCE}
        SET state_code = ${PERFORMANCE_STATE.작업_강제완료},
            end_dt = NOW(),
+           conductivity_test = ?,
+           hardness_test = ?,
            updated_at = NOW()
        WHERE order_id = ?
          AND routing_seq = ?`,
-      [order_id, routing_seq]
+      [conductivityTest, hardnessTest, order_id, routing_seq]
     );
 
     // 모든 공정 완료 여부 확인

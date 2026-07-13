@@ -1,6 +1,45 @@
 import { STATE, TABLE, PERFORMANCE_STATE } from "../../constants/constants.js";
-import { db_query } from "../../database/connection.js";
+import pool, { db_query } from "../../database/connection.js";
 import ExcelJS from "exceljs";
+
+let productionInspectionColumnsReady = false;
+
+const ensureProductionInspectionColumns = async () => {
+  if (productionInspectionColumnsReady) {
+    return;
+  }
+
+  const conn = await pool.getConnection();
+  try {
+    const requiredColumns = [
+      { name: "conductivity_test", ddl: "VARCHAR(255) DEFAULT NULL COMMENT '전도도검사'" },
+      { name: "hardness_test", ddl: "VARCHAR(255) DEFAULT NULL COMMENT '경도검사'" },
+    ];
+
+    for (const column of requiredColumns) {
+      const [[row]] = await conn.query(
+        `
+        SELECT COUNT(*) AS cnt
+        FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = ?
+          AND COLUMN_NAME = ?
+        `,
+        [TABLE.TB_ORDER_PRODUCTION_PERFORMANCE, column.name]
+      );
+
+      if (Number(row.cnt || 0) === 0) {
+        await conn.query(
+          `ALTER TABLE ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} ADD COLUMN ${column.name} ${column.ddl}`
+        );
+      }
+    }
+
+    productionInspectionColumnsReady = true;
+  } finally {
+    conn.release();
+  }
+};
 
 /**
  * 가공생산지시현황 조회 페이지
@@ -433,12 +472,16 @@ export const getProductProcessStatusDetail = async (req, res) => {
     });
   }
 
+  await ensureProductionInspectionColumns();
+
   const [rows] = await db_query(
     `
     SELECT
       pp.routing_seq,
       pp.process_code,
       pr.process_name,
+      IFNULL(NULLIF(pp.conductivity_test, ''), '-') AS conductivity_test,
+      IFNULL(NULLIF(pp.hardness_test, ''), '-') AS hardness_test,
       DATE_FORMAT(pp.start_dt, '%Y-%m-%d %H:%i') AS start_time,
       DATE_FORMAT(pp.end_dt, '%Y-%m-%d %H:%i') AS end_time,
       u.user_name AS worker_name
@@ -449,6 +492,19 @@ export const getProductProcessStatusDetail = async (req, res) => {
       ON pp.worker_user_id = u.user_id
     WHERE pp.order_id = ?
       AND IFNULL(pr.process_name, '') != '페이지전환'
+      AND NOT EXISTS (
+        SELECT 1
+        FROM ${TABLE.TB_ORDER_PRODUCTION_PERFORMANCE} AS newer
+        WHERE newer.order_id = pp.order_id
+          AND newer.routing_seq = pp.routing_seq
+          AND (
+            COALESCE(newer.end_dt, newer.updated_at, newer.created_at) > COALESCE(pp.end_dt, pp.updated_at, pp.created_at)
+            OR (
+              COALESCE(newer.end_dt, newer.updated_at, newer.created_at) = COALESCE(pp.end_dt, pp.updated_at, pp.created_at)
+              AND newer.id > pp.id
+            )
+          )
+      )
     ORDER BY pp.routing_seq ASC
     `,
     [order_id]

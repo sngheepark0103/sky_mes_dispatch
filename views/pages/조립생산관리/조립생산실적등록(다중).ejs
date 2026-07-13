@@ -192,6 +192,60 @@
   const STATE = <%- JSON.stringify(STATE) %>;
   const PERFORMANCE_STATE = <%- JSON.stringify(PERFORMANCE_STATE) %>;
 
+  function openInspectionEndModal(routingSeq) {
+    return new Promise((resolve) => {
+      const oldModal = document.getElementById("inspectionEndModal");
+      if (oldModal) oldModal.remove();
+
+      document.body.insertAdjacentHTML("beforeend", `
+        <div class="modal fade" id="inspectionEndModal" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title">작업종료</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <p class="small text-secondary mb-3">선택한 공정(routing_seq: ${routingSeq})의 작업을 종료합니다.</p>
+                <div class="mb-3">
+                  <label for="inspectionConductivityInput" class="form-label fw-semibold">전도도검사</label>
+                  <input type="text" id="inspectionConductivityInput" class="form-control form-control-sm" autocomplete="off">
+                </div>
+                <div>
+                  <label for="inspectionHardnessInput" class="form-label fw-semibold">경도검사</label>
+                  <input type="text" id="inspectionHardnessInput" class="form-control form-control-sm" autocomplete="off">
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">취소</button>
+                <button type="button" class="btn btn-success btn-sm" id="inspectionEndConfirmBtn">작업종료</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `);
+
+      const modalEl = document.getElementById("inspectionEndModal");
+      const modal = new bootstrap.Modal(modalEl);
+      let settled = false;
+
+      modalEl.querySelector("#inspectionEndConfirmBtn").addEventListener("click", () => {
+        settled = true;
+        const conductivity_test = modalEl.querySelector("#inspectionConductivityInput").value.trim();
+        const hardness_test = modalEl.querySelector("#inspectionHardnessInput").value.trim();
+        modal.hide();
+        resolve({ conductivity_test, hardness_test });
+      });
+
+      modalEl.addEventListener("hidden.bs.modal", () => {
+        modalEl.remove();
+        if (!settled) resolve(null);
+      });
+
+      modal.show();
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
 
     // 렌더링 초기화 방지
@@ -396,7 +450,8 @@
       const order_id = selectedRow.dataset.order_id;
       const routing_seq = selectedRow.dataset.routing_seq;
 
-      if (!confirm(`선택한 공정(routing_seq: ${routing_seq})의 작업을 종료하시겠습니까?\n\n※ 이전 공정들 중 완료되지 않은 공정은 강제완료 처리됩니다.`)) return;
+      const inspectionValues = await openInspectionEndModal(routing_seq);
+      if (!inspectionValues) return;
 
       try {
         const res = await fetch('/assm-multiple-performance/end', {
@@ -406,7 +461,9 @@
           },
           body: JSON.stringify({
             order_id,
-            routing_seq
+            routing_seq,
+            conductivity_test: inspectionValues.conductivity_test,
+            hardness_test: inspectionValues.hardness_test
           })
         });
         const json = await res.json();

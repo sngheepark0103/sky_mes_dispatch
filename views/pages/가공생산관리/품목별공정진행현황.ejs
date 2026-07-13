@@ -490,6 +490,8 @@
         <tr>
           <th>No</th>
           <th>공정명</th>
+          <th>전도도검사</th>
+          <th>경도검사</th>
           <th>시작시간</th>
           <th>종료시간</th>
           <th>작업자</th>
@@ -519,7 +521,7 @@
       const tbody = document.querySelector("#detailTable tbody");
       const detail = document.getElementById("detailArea");
 
-      tbody.innerHTML = `<tr><td colspan="5">상세 공정 정보를 불러오는 중입니다.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7">상세 공정 정보를 불러오는 중입니다.</td></tr>`;
       detail.style.display = "block";
 
       try {
@@ -535,13 +537,15 @@
         tbody.innerHTML = "";
 
         if (items.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5">상세 공정 정보 없음</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7">상세 공정 정보 없음</td></tr>`;
         } else {
           items.forEach((item, index) => {
             tbody.innerHTML += `
             <tr>
               <td>${index + 1}</td>
               <td>${item.process_name || "-"}</td>
+              <td>${item.conductivity_test || "-"}</td>
+              <td>${item.hardness_test || "-"}</td>
               <td>${item.start_time || "-"}</td>
               <td>${item.end_time || "-"}</td>
               <td>${item.worker_name || "-"}</td>
@@ -554,7 +558,7 @@
         });
       } catch (error) {
         console.error(error);
-        tbody.innerHTML = `<tr><td colspan="5">상세 공정 정보를 불러오지 못했습니다.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7">상세 공정 정보를 불러오지 못했습니다.</td></tr>`;
       }
     });
 
