@@ -435,11 +435,11 @@
                 <div id="endQtyInfo" class="small text-secondary mb-2"></div>
                 <label class="form-label fw-bold mb-1">작업 수량</label>
                 <input
-                    type="number"
+                    type="text"
                     id="endQty"
                     class="form-control"
-                    min="0.01"
-                    step="0.01"
+                    inputmode="decimal"
+                    pattern="^\d+(\.\d{1,2})?$"
                     placeholder="작업한 수량 입력"
                 />
             </div>
