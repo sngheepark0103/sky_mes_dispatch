@@ -5,7 +5,7 @@
   const BODY_LOCK_CLASS = "page-loading-overlay-open";
   const MIN_VISIBLE_MS = 250;
   const MAX_INITIAL_WAIT_MS = 30000;
-  const COUNT_ANIMATION_MS = 900;
+  const COUNT_STEP_DELAY_MS = 1;
   const MIN_PROGRESS_VISIBLE_MS = 1200;
 
   const state = {
@@ -23,6 +23,7 @@
     totalSeenAt: 0,
     message: "페이지 로딩 중 입니다.",
     countAnimationFrame: null,
+    countStepTimer: null,
     progressWaitTimer: null,
     observer: null,
   };
@@ -244,32 +245,33 @@
 
     if (state.countAnimationFrame) {
       window.cancelAnimationFrame(state.countAnimationFrame);
+      state.countAnimationFrame = null;
+    }
+    if (state.countStepTimer) {
+      window.clearTimeout(state.countStepTimer);
+      state.countStepTimer = null;
     }
 
-    const start = state.current;
     const end = Math.max(0, Math.min(Number(target) || 0, state.total));
-    const startedAt = performance.now();
 
-    const step = (now) => {
-      const progress = Math.min(1, (now - startedAt) / COUNT_ANIMATION_MS);
-      state.current = Math.min(end, Math.floor(start + (end - start) * progress));
-      render();
+    const step = () => {
+      if (state.current === end) {
+        state.countStepTimer = null;
+        render();
 
-      if (progress < 1) {
-        state.countAnimationFrame = window.requestAnimationFrame(step);
+        if (typeof onComplete === "function") {
+          onComplete();
+        }
         return;
       }
 
-      state.current = end;
-      state.countAnimationFrame = null;
+      state.current += state.current < end ? 1 : -1;
       render();
 
-      if (typeof onComplete === "function") {
-        onComplete();
-      }
+      state.countStepTimer = window.setTimeout(step, COUNT_STEP_DELAY_MS);
     };
 
-    state.countAnimationFrame = window.requestAnimationFrame(step);
+    step();
   };
 
   const animateLoadingCount = () => {
@@ -400,6 +402,10 @@
         window.clearTimeout(state.progressWaitTimer);
         state.progressWaitTimer = null;
       }
+      if (state.countStepTimer) {
+        window.clearTimeout(state.countStepTimer);
+        state.countStepTimer = null;
+      }
     }, delay);
   };
 
@@ -407,6 +413,7 @@
     if (!state.windowLoaded) return;
     if (state.pendingTables > 0 || state.pendingRequests > 0) return;
     if (state.countAnimationFrame) return;
+    if (state.countStepTimer) return;
 
     refreshTotalFromTables();
     render();
