@@ -5,6 +5,8 @@
   const BODY_LOCK_CLASS = "page-loading-overlay-open";
   const MIN_VISIBLE_MS = 250;
   const MAX_INITIAL_WAIT_MS = 30000;
+  const COUNT_ANIMATION_MS = 900;
+  const MIN_PROGRESS_VISIBLE_MS = 1200;
 
   const state = {
     active: false,
@@ -15,9 +17,14 @@
     pendingRequests: 0,
     initialTracking: true,
     windowLoaded: false,
+    domReady: false,
     current: 0,
     total: 0,
+    totalSeenAt: 0,
     message: "페이지 로딩 중 입니다.",
+    countAnimationFrame: null,
+    progressWaitTimer: null,
+    observer: null,
   };
 
   const formatNumber = (value) => Number(value || 0).toLocaleString("ko-KR");
@@ -38,6 +45,19 @@
   };
 
   if (state.disabled) {
+    const initialOverlay = document.getElementById(OVERLAY_ID);
+    const initialStyle = document.getElementById("pageLoadingOverlayInitialStyle");
+
+    if (initialOverlay) {
+      initialOverlay.remove();
+    }
+    if (initialStyle) {
+      initialStyle.remove();
+    }
+    if (document.body) {
+      document.body.classList.remove(BODY_LOCK_CLASS);
+    }
+
     window.PageLoadingOverlay = {
       show: () => {},
       update: () => {},
@@ -64,7 +84,7 @@
         display: none;
         align-items: center;
         justify-content: center;
-        background: rgba(15, 23, 42, 0.42);
+        background: rgba(255, 255, 255, 0.96);
         cursor: wait;
         user-select: none;
         -webkit-user-select: none;
@@ -132,7 +152,10 @@
   const getOverlay = () => document.getElementById(OVERLAY_ID);
 
   const createOverlay = () => {
-    if (getOverlay()) return;
+    if (getOverlay()) {
+      state.ready = true;
+      return;
+    }
 
     const overlay = document.createElement("div");
     overlay.id = OVERLAY_ID;
@@ -157,9 +180,8 @@
   };
 
   const estimateTableCounts = () => {
-    if (!window.jQuery) return;
+    if (!window.jQuery) return 0;
 
-    let current = 0;
     let total = 0;
 
     window.jQuery(".datatable").each(function () {
@@ -168,19 +190,14 @@
       if (window.jQuery.fn.DataTable && window.jQuery.fn.DataTable.isDataTable($table)) {
         const api = $table.DataTable();
         const info = api.page.info();
-        current += info.recordsDisplay || info.recordsTotal || 0;
         total += info.recordsTotal || info.recordsDisplay || 0;
         return;
       }
 
-      const rowCount = countRenderableRows($table);
-
-      current += rowCount;
-      total += rowCount;
+      total += countRenderableRows($table);
     });
 
-    state.current = current;
-    state.total = total;
+    return total;
   };
 
   const render = () => {
@@ -192,6 +209,116 @@
     countElement.textContent =
       `${formatNumber(state.current)}건 / ${formatNumber(state.total)}건`;
     countElement.classList.toggle("is-hidden", state.total <= 0);
+  };
+
+  const setTotal = (total) => {
+    const nextTotal = Math.max(0, Number(total) || 0);
+    if (nextTotal === state.total) return;
+
+    const previousTotal = state.total;
+    state.total = nextTotal;
+    if (previousTotal <= 0 && nextTotal > 0) {
+      state.current = 0;
+      state.totalSeenAt = Date.now();
+    }
+    if (state.current > state.total) {
+      state.current = state.total;
+    }
+    render();
+  };
+
+  const isReadyToClose = () => {
+    const progressShownEnough =
+      state.total <= 0 ||
+      (state.totalSeenAt > 0 && Date.now() - state.totalSeenAt >= MIN_PROGRESS_VISIBLE_MS);
+
+    return state.windowLoaded && state.pendingTables <= 0 && state.pendingRequests <= 0 && progressShownEnough;
+  };
+
+  const animateCountToTarget = (target, onComplete) => {
+    if (state.total <= 0) {
+      state.current = 0;
+      render();
+      return;
+    }
+
+    if (state.countAnimationFrame) {
+      window.cancelAnimationFrame(state.countAnimationFrame);
+    }
+
+    const start = state.current;
+    const end = Math.max(0, Math.min(Number(target) || 0, state.total));
+    const startedAt = performance.now();
+
+    const step = (now) => {
+      const progress = Math.min(1, (now - startedAt) / COUNT_ANIMATION_MS);
+      state.current = Math.min(end, Math.floor(start + (end - start) * progress));
+      render();
+
+      if (progress < 1) {
+        state.countAnimationFrame = window.requestAnimationFrame(step);
+        return;
+      }
+
+      state.current = end;
+      state.countAnimationFrame = null;
+      render();
+
+      if (typeof onComplete === "function") {
+        onComplete();
+      }
+    };
+
+    state.countAnimationFrame = window.requestAnimationFrame(step);
+  };
+
+  const animateLoadingCount = () => {
+    if (state.total <= 0) {
+      state.current = 0;
+      render();
+      return;
+    }
+
+    if (isReadyToClose()) {
+      animateCountToTarget(state.total, () => hide(false));
+      return;
+    }
+
+    const loadingTarget = state.total > 1 ? state.total - 1 : 0;
+    if (state.current < loadingTarget) {
+      animateCountToTarget(loadingTarget, () => {
+        if (state.progressWaitTimer) {
+          window.clearTimeout(state.progressWaitTimer);
+        }
+
+        const elapsed = state.totalSeenAt > 0 ? Date.now() - state.totalSeenAt : 0;
+        const remaining = Math.max(0, MIN_PROGRESS_VISIBLE_MS - elapsed);
+        state.progressWaitTimer = window.setTimeout(() => {
+          state.progressWaitTimer = null;
+          tryInitialHide();
+        }, remaining);
+      });
+    }
+  };
+
+  const refreshTotalFromTables = () => {
+    const total = estimateTableCounts();
+    setTotal(total);
+    return total;
+  };
+
+  const finishPendingRequest = () => {
+    window.setTimeout(() => {
+      state.pendingRequests = Math.max(0, state.pendingRequests - 1);
+      refreshTotalFromTables();
+
+      if (state.total > 0 && state.current < state.total) {
+        animateLoadingCount();
+        return;
+      }
+
+      tryInitialHide();
+    }, 150);
   };
 
   const show = (options) => {
@@ -216,14 +343,14 @@
       state.total = options.total;
     }
 
-    estimateTableCounts();
+    refreshTotalFromTables();
     render();
 
     const hasTable = !!document.querySelector(".datatable");
     const forced = options.force === true;
     const hasPendingWork = state.pendingRequests > 0 || state.pendingTables > 0;
 
-    if (!forced && !hasPendingWork && hasTable && state.total <= 0) {
+    if (!forced && state.domReady && !hasPendingWork && hasTable && state.total <= 0) {
       return;
     }
 
@@ -269,15 +396,26 @@
       document.body.classList.remove(BODY_LOCK_CLASS);
       state.active = false;
       state.initialTracking = false;
+      if (state.progressWaitTimer) {
+        window.clearTimeout(state.progressWaitTimer);
+        state.progressWaitTimer = null;
+      }
     }, delay);
   };
 
   const tryInitialHide = () => {
     if (!state.windowLoaded) return;
     if (state.pendingTables > 0 || state.pendingRequests > 0) return;
+    if (state.countAnimationFrame) return;
 
-    estimateTableCounts();
+    refreshTotalFromTables();
     render();
+
+    if (state.total > 0 && state.current < state.total) {
+      animateLoadingCount();
+      return;
+    }
+
     hide(false);
   };
 
@@ -286,9 +424,7 @@
     show(Object.assign({}, options, { force: true }));
 
     return Promise.resolve(promise).finally(() => {
-      state.pendingRequests = Math.max(0, state.pendingRequests - 1);
-      estimateTableCounts();
-      tryInitialHide();
+      finishPendingRequest();
     });
   };
 
@@ -309,11 +445,7 @@
       state.pendingRequests += 1;
       show({ force: true });
 
-      return originalFetch.apply(null, args).finally(() => {
-        state.pendingRequests = Math.max(0, state.pendingRequests - 1);
-        estimateTableCounts();
-        tryInitialHide();
-      });
+      return originalFetch.apply(null, args).finally(finishPendingRequest);
     };
 
     wrappedFetch.__pageLoadingOverlayWrapped = true;
@@ -336,13 +468,13 @@
     });
 
     $document.on("draw.dt init.dt", function () {
-      estimateTableCounts();
+      refreshTotalFromTables();
       render();
     });
 
     $document.on("init.dt", function () {
       state.pendingTables = Math.max(0, state.pendingTables - 1);
-      estimateTableCounts();
+      refreshTotalFromTables();
 
       if (state.total <= 0 && state.pendingRequests <= 0 && state.pendingTables <= 0) {
         hide(true);
@@ -350,6 +482,29 @@
       }
 
       tryInitialHide();
+    });
+  };
+
+  const installDomObserver = () => {
+    if (!window.MutationObserver || !document.body) return;
+
+    state.observer = new MutationObserver(() => {
+      const previousTotal = state.total;
+      const total = refreshTotalFromTables();
+
+      if (previousTotal <= 0 && total > 0) {
+        state.current = 0;
+        render();
+      }
+
+      if (state.domReady && state.active && total > previousTotal) {
+        animateLoadingCount();
+      }
+    });
+
+    state.observer.observe(document.body, {
+      childList: true,
+      subtree: true,
     });
   };
 
@@ -361,19 +516,34 @@
   };
 
   injectStyle();
+  createOverlay();
+  show({ force: true, current: 0, total: 0 });
+  installDomObserver();
   installFetchTracker();
   installDataTableTracker();
 
   document.addEventListener("DOMContentLoaded", () => {
-    createOverlay();
-    if (document.querySelector(".datatable")) {
-      show();
+    state.domReady = true;
+    refreshTotalFromTables();
+
+    if (state.total <= 0 && state.pendingRequests <= 0 && state.pendingTables <= 0) {
+      hide(true);
+      return;
     }
+
+    state.current = 0;
+    render();
+    animateLoadingCount();
     window.setTimeout(() => hide(true), MAX_INITIAL_WAIT_MS);
   });
 
   window.addEventListener("load", () => {
     state.windowLoaded = true;
+    if (state.observer) {
+      state.observer.disconnect();
+      state.observer = null;
+    }
+    refreshTotalFromTables();
     tryInitialHide();
   });
 })();
