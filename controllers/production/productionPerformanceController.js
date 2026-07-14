@@ -1,6 +1,14 @@
 import { STATE, TABLE, PERFORMANCE_STATE } from "../../constants/constants.js";
 import pool, { db_query } from "../../database/connection.js";
 
+const ceilQty = (value) => {
+  const num = Number(value || 0);
+  if (!Number.isFinite(num)) return 0;
+  return Math.ceil((num - 1e-9) * 100) / 100;
+};
+
+const hasMaxTwoDecimals = (value) => /^\d+(\.\d{1,2})?$/.test(String(value ?? "").trim());
+
 export const renderPerformancePage = async (req, res) => {
   try {
     // 사용자 목록 조회
@@ -272,7 +280,12 @@ export const endWork = async (req, res) => {
             return res.json({ success: false, message: "필수 데이터가 누락되었습니다." });
         }
 
-        const input_qty_num = Number(input_qty);
+        if (!hasMaxTwoDecimals(input_qty)) {
+            conn.release();
+            return res.json({ success: false, message: "작업 수량은 소수점 둘째 자리까지만 입력 가능합니다." });
+        }
+
+        const input_qty_num = ceilQty(input_qty);
         if ( !input_qty_num || input_qty_num <= 0 ) {
             conn.release();
             return res.json({ success: false, message: "작업 수량을 입력해주세요." });
@@ -321,10 +334,10 @@ export const endWork = async (req, res) => {
             return res.json({ success: false, message: "작업 중인 실적이 없습니다." });
         }
 
-        const instruction_qty = Number( performance.qty || 0 );
-        const good_qty = Number( performance.good_qty || 0 );
-        const defect_qty = Number( performance.defect_qty || 0 );
-        const remain_qty = instruction_qty - good_qty - defect_qty;
+        const instruction_qty = ceilQty( performance.qty );
+        const good_qty = ceilQty( performance.good_qty );
+        const defect_qty = ceilQty( performance.defect_qty );
+        const remain_qty = ceilQty(instruction_qty - good_qty - defect_qty);
 
         if ( remain_qty <= 0 ) {
             conn.release();
@@ -336,8 +349,8 @@ export const endWork = async (req, res) => {
             return res.json({ success: false, message: `남은 작업수량(${remain_qty}) 이하로 입력해주세요.` });
         }
 
-        const updated_good_qty = good_qty + input_qty_num;
-        const completed_qty = updated_good_qty + defect_qty;
+        const updated_good_qty = ceilQty(good_qty + input_qty_num);
+        const completed_qty = ceilQty(updated_good_qty + defect_qty);
 
 
 

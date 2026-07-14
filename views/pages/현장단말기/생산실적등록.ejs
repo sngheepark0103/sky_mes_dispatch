@@ -438,7 +438,8 @@
                     type="number"
                     id="endQty"
                     class="form-control"
-                    min="1"
+                    min="0.01"
+                    step="0.01"
                     placeholder="작업한 수량 입력"
                 />
             </div>
@@ -510,6 +511,21 @@
       const min = String(d.getMinutes()).padStart(2, '0');
       const sec = String(d.getSeconds()).padStart(2, '0');
       return `${year}.${month}.${day} ${hour}:${min}:${sec}`;
+    }
+
+    function ceilQty(value) {
+      const num = Number(value || 0);
+      if (!Number.isFinite(num)) return 0;
+      return Math.ceil((num - 1e-9) * 100) / 100;
+    }
+
+    function formatQty(value) {
+      const qty = ceilQty(value);
+      return qty.toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function isValidQtyInput(value) {
+      return /^\d+(\.\d{1,2})?$/.test(String(value || '').trim());
     }
 
     // 작업중일 경우 상단 작업자/보조작업자 비활성화 + 값 주입
@@ -613,10 +629,10 @@
           <td>${p.sub_worker_user_name3 || '-'}</td>
           <td>${formatDateTime(p.start_dt)}</td>
           <td>${formatDateTime(p.end_dt)}</td>
-          <td>${p.order_qty}</td>
-          <td>${( Number( p.good_qty || 0 ) + Number( p.defect_qty || 0 ) )}</td>
-          <td>${p.good_qty || 0}</td>
-          <td>${p.defect_qty || 0}</td>
+          <td>${formatQty(p.order_qty)}</td>
+          <td>${formatQty(Number(p.good_qty || 0) + Number(p.defect_qty || 0))}</td>
+          <td>${formatQty(p.good_qty)}</td>
+          <td>${formatQty(p.defect_qty)}</td>
         </tr>
       `;
       tbody.innerHTML = html;
@@ -752,10 +768,11 @@
         return;
       }
 
-      const remain_qty =
+      const remain_qty = ceilQty(
         Number( currentPerformance.order_qty || 0 ) -
         Number( currentPerformance.good_qty || 0 ) -
-        Number( currentPerformance.defect_qty || 0 );
+        Number( currentPerformance.defect_qty || 0 )
+      );
 
       $("#ngModal").data("orderId", currentPerformance.order_id);
       $("#ngModal").data("routingSeq", currentPerformance.routing_seq);
@@ -829,10 +846,10 @@
         return;
       }
 
-      const order_qty = Number(currentPerformance.order_qty || 0);
-      const good_qty = Number(currentPerformance.good_qty || 0);
-      const defect_qty = Number(currentPerformance.defect_qty || 0);
-      const remain_qty = order_qty - good_qty - defect_qty;
+      const order_qty = ceilQty(currentPerformance.order_qty);
+      const good_qty = ceilQty(currentPerformance.good_qty);
+      const defect_qty = ceilQty(currentPerformance.defect_qty);
+      const remain_qty = ceilQty(order_qty - good_qty - defect_qty);
 
       if (remain_qty <= 0) {
         alert('종료할 수량이 없습니다.');
@@ -841,10 +858,18 @@
 
       document.getElementById('endQty').value = '';
       document.getElementById('endQtyInfo').textContent =
-        `지시수량: ${order_qty} / 현재 양품수량: ${good_qty} / 현재 불량수량: ${defect_qty} / 남은수량: ${remain_qty}`;
+        `지시수량: ${formatQty(order_qty)} / 현재 양품수량: ${formatQty(good_qty)} / 현재 불량수량: ${formatQty(defect_qty)} / 남은수량: ${formatQty(remain_qty)}`;
 
       $('#endQtyModal').data('remainQty', remain_qty);
       $('#endQtyModal').modal('show');
+    });
+
+    document.getElementById('endQty').addEventListener('input', function() {
+      const normalizedValue = this.value.replace(/[^\d.]/g, '');
+      const parts = normalizedValue.split('.');
+      const integerPart = parts[0] || '';
+      const decimalPart = parts.length > 1 ? parts.slice(1).join('').slice(0, 2) : null;
+      this.value = decimalPart === null ? integerPart : `${integerPart}.${decimalPart}`;
     });
 
     // 일시정지 버튼 - 모달 열기
@@ -1009,18 +1034,20 @@
 
       const order_id = currentPerformance.order_id;
       const routing_seq = currentPerformance.routing_seq;
-      const input_qty = Number(document.getElementById('endQty').value);
+      const endQtyEl = document.getElementById('endQty');
+      const input_qty_raw = endQtyEl.value.trim();
+      const input_qty = ceilQty(input_qty_raw);
       const remain_qty = Number($('#endQtyModal').data('remainQty') || 0);
 
-      if (!input_qty || input_qty <= 0) {
+      if (!isValidQtyInput(input_qty_raw) || !input_qty || input_qty <= 0) {
         alert('작업 수량을 입력해주세요.');
-        document.getElementById('endQty').focus();
+        endQtyEl.focus();
         return;
       }
 
       if (input_qty > remain_qty) {
-        alert(`남은수량(${remain_qty}) 이하로 입력해주세요.`);
-        document.getElementById('endQty').focus();
+        alert(`남은수량(${formatQty(remain_qty)}) 이하로 입력해주세요.`);
+        endQtyEl.focus();
         return;
       }
 
