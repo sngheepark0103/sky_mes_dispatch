@@ -191,8 +191,12 @@
   // 서버 상수 매핑
   const STATE = <%- JSON.stringify(STATE) %>;
   const PERFORMANCE_STATE = <%- JSON.stringify(PERFORMANCE_STATE) %>;
+  let inspectionEndModalActive = false;
 
   function openInspectionEndModal(routingSeq) {
+    if (inspectionEndModalActive) return Promise.resolve(null);
+    inspectionEndModalActive = true;
+
     return new Promise((resolve) => {
       const oldModal = document.getElementById("inspectionEndModal");
       if (oldModal) oldModal.remove();
@@ -238,9 +242,14 @@
       });
 
       modalEl.addEventListener("hidden.bs.modal", () => {
+        inspectionEndModalActive = false;
         modalEl.remove();
         if (!settled) resolve(null);
       });
+
+      modalEl.addEventListener("shown.bs.modal", () => {
+        modalEl.querySelector("#inspectionConductivityInput").focus();
+      }, { once: true });
 
       modal.show();
     });
@@ -441,6 +450,7 @@
 
     // 하단 세부공정의 작업종료 버튼
     document.getElementById('detailEndBtn').addEventListener('click', async function() {
+      this.blur();
       const selectedRow = getSelectedDetailRow();
       if (!selectedRow) {
         alert('⚠ 작업을 종료할 공정을 선택하세요.');
