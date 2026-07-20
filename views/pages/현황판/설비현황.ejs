@@ -59,7 +59,7 @@
 
     <div class="chart-grid">
         <div class="chart-card primary-chart"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-bar-chart text-primary"></i> 설비별 가동률</h5><span class="text-secondary small d-none d-xxl-inline">주요 설비 금일 가동률</span></div><div class="chart-wrap"><canvas id="facilityRunRateChart"></canvas></div></div>
-        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-pie-chart text-primary"></i> 비가동 사유</h5></div><div class="chart-wrap"><canvas id="downtimeChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-bar-chart-steps text-primary"></i> 비가동 사유</h5></div><div class="chart-wrap"><canvas id="downtimeChart"></canvas></div></div>
         <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-activity text-primary"></i> 설비별 부하율</h5></div><div class="chart-wrap"><canvas id="facilityLoadRateChart"></canvas></div></div>
         <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-tools text-primary"></i> 정비</h5></div><div class="chart-wrap"><canvas id="maintenanceChart"></canvas></div></div>
         <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-cpu text-primary"></i> 설비 가동 상태 요약</h5></div><div class="chart-wrap"><canvas id="facilityStatusChart"></canvas></div></div>
@@ -71,10 +71,10 @@
             <span class="text-secondary small">실시간 상태 기준</span>
         </div>
         <div class="row g-2">
-            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">FAC-05</div><div class="dummy-meta">CNC 밀링 1호</div></div><span class="badge bg-success">가동중</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">90%</span><span class="dummy-meta">부하 102%</span></div><div class="progress dummy-progress"><div class="progress-bar bg-success" style="width: 90%"></div></div></div></div>
-            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">FAC-04</div><div class="dummy-meta">CNC 선반 2호</div></div><span class="badge bg-warning text-dark">일시정지</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">73%</span><span class="dummy-meta">고장</span></div><div class="progress dummy-progress"><div class="progress-bar bg-warning" style="width: 73%"></div></div></div></div>
-            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">FAC-09</div><div class="dummy-meta">열처리로</div></div><span class="badge bg-secondary">유휴</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">77%</span><span class="dummy-meta">배정 대기</span></div><div class="progress dummy-progress"><div class="progress-bar bg-secondary" style="width: 77%"></div></div></div></div>
-            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">FAC-10</div><div class="dummy-meta">조립 작업대 A</div></div><span class="badge bg-success">가동중</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">65%</span><span class="dummy-meta">부하 55%</span></div><div class="progress dummy-progress"><div class="progress-bar bg-success" style="width: 65%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">SK3060 #1</div><div class="dummy-meta">CNC 선반</div></div><span class="badge bg-success">가동중</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">90%</span><span class="dummy-meta">부하 102%</span></div><div class="progress dummy-progress"><div class="progress-bar bg-success" style="width: 90%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">HBZ CC 300</div><div class="dummy-meta">머시닝센터</div></div><span class="badge bg-warning text-dark">일시정지</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">73%</span><span class="dummy-meta">면삭에러</span></div><div class="progress dummy-progress"><div class="progress-bar bg-warning" style="width: 73%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">DHF8000</div><div class="dummy-meta">머시닝센터</div></div><span class="badge bg-secondary">유휴</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">77%</span><span class="dummy-meta">배정 대기</span></div><div class="progress dummy-progress"><div class="progress-bar bg-secondary" style="width: 77%"></div></div></div></div>
+            <div class="col-xl-3 col-md-6"><div class="dummy-card"><div class="d-flex justify-content-between align-items-start mb-2"><div><div class="dummy-card-title">TCH 80</div><div class="dummy-meta">CNC 선반</div></div><span class="badge bg-success">가동중</span></div><div class="d-flex justify-content-between align-items-end mb-2"><span class="dummy-value">65%</span><span class="dummy-meta">부하 55%</span></div><div class="progress dummy-progress"><div class="progress-bar bg-success" style="width: 65%"></div></div></div></div>
         </div>
     </div>
 </div>
@@ -106,7 +106,25 @@
     function renderFacilityCharts() {
         facilityCharts.splice(0).forEach(function(chart) { chart.destroy(); });
         facilityChart("facilityRunRateChart", { type: "bar", data: { labels: ["DC-350T", "E001", "FAC-01", "FAC-02", "FAC-03", "FAC-04", "FAC-05", "FAC-06", "FAC-07", "FAC-08", "FAC-09", "FAC-10", "FAC-11", "FAC-12", "FAC-13", "FAC-14", "FAC-15", "배터리삽입기"], datasets: [{ label: "가동률", data: [92, 85, 88, 95, 79, 73, 90, 84, 42, 91, 77, 65, 58, 70, 86, 74, 89, 81], backgroundColor: "#2563eb", borderRadius: 5 }] }, options: facilityOptions("bar") });
-        facilityChart("downtimeChart", { type: "doughnut", data: { labels: ["고장", "자재부족", "점심시간", "기타"], datasets: [{ label: "시간", data: [6.5, 5.2, 4.0, 3.0], backgroundColor: ["#dc2626", "#8b5cf6", "#f59e0b", "#64748b"], borderColor: "#ffffff", borderWidth: 2 }] }, options: facilityOptions("doughnut") });
+        const downtimeParetoOptions = {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { boxWidth: 10, padding: 10, usePointStyle: true } }, tooltip: { mode: "index", intersect: false } },
+            scales: {
+                x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } },
+                y: { beginAtZero: true, position: "left", grid: { color: "#e5e7eb" }, ticks: { maxTicksLimit: 5 } },
+                y1: { beginAtZero: true, max: 100, position: "right", grid: { drawOnChartArea: false }, ticks: { callback: (v) => v + "%" } }
+            }
+        };
+        facilityChart("downtimeChart", {
+            data: {
+                labels: ["가공물미투입", "작업자미투입", "면삭에러", "SET_UP", "결함수리", "PGM대기", "공구미투입", "공정검사", "워밍업", "RE_WORK", "기타"],
+                datasets: [
+                    { type: "bar", label: "시간", data: [3.2, 2.5, 2.1, 2.0, 1.8, 1.6, 1.4, 1.2, 1.0, 1.0, 0.9], backgroundColor: "#dc2626", borderRadius: 5, yAxisID: "y" },
+                    { type: "line", label: "누적 비율", data: [17.1, 30.5, 41.7, 52.4, 62.0, 70.6, 78.1, 84.5, 89.8, 95.2, 100.0], borderColor: "#2563eb", backgroundColor: "#2563eb22", borderWidth: 2, tension: 0.2, pointRadius: 3, yAxisID: "y1" }
+                ]
+            },
+            options: downtimeParetoOptions
+        });
         facilityChart("facilityLoadRateChart", { type: "bar", data: { labels: ["DC-350T", "E001", "FAC-01", "FAC-02", "FAC-03", "FAC-04", "FAC-05", "FAC-06", "FAC-07", "FAC-08", "FAC-09", "FAC-10", "FAC-11", "FAC-12", "FAC-13", "FAC-14", "FAC-15", "배터리삽입기"], datasets: [{ label: "부하율", data: [110, 88, 95, 118, 64, 58, 102, 71, 45, 96, 68, 55, 40, 62, 88, 60, 100, 75], backgroundColor: "#2563eb", borderRadius: 5 }] }, options: facilityOptions("bar") });
         const maintenanceOptions = facilityOptions("bar");
         maintenanceOptions.scales.x.stacked = true;

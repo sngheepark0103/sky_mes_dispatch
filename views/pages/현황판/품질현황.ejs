@@ -59,7 +59,7 @@
 
     <div class="chart-grid">
         <div class="chart-card primary-chart"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-graph-up-arrow text-primary"></i> 최근 14일 생산 양품률</h5><span class="text-secondary small d-none d-xxl-inline">일자별 생산 양품률</span></div><div class="chart-wrap"><canvas id="qualityPassRateChart"></canvas></div></div>
-        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-pie-chart text-primary"></i> 불량 유형</h5></div><div class="chart-wrap"><canvas id="defectTypeChart"></canvas></div></div>
+        <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-bar-chart-steps text-primary"></i> 불량 유형</h5></div><div class="chart-wrap"><canvas id="defectTypeChart"></canvas></div></div>
         <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-bar-chart text-primary"></i> 공정별 불량률</h5></div><div class="chart-wrap"><canvas id="processDefectChart"></canvas></div></div>
         <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-clipboard-data text-primary"></i> 생산 실적(양품/불량)</h5></div><div class="chart-wrap"><canvas id="inspectionVolumeChart"></canvas></div></div>
         <div class="chart-card"><div class="d-flex align-items-center justify-content-between mb-2"><h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-arrow-repeat text-primary"></i> 불량 조치 현황</h5></div><div class="chart-wrap"><canvas id="reworkChart"></canvas></div></div>
@@ -106,7 +106,25 @@
     function renderQualityCharts() {
         qualityCharts.splice(0).forEach(function(chart) { chart.destroy(); });
         qualityChart("qualityPassRateChart", { type: "line", data: { labels: ["05/06", "05/07", "05/08", "05/09", "05/10", "05/11", "05/12", "05/13", "05/14", "05/15", "05/16", "05/17", "05/18", "05/19"], datasets: [{ label: "양품률", data: [96.2, 95.8, 97.1, 94.9, 96.6, 97.4, 95.7, 96.8, 97.2, 96.9, 98.1, 97.6, 96.5, 97.0], borderColor: "#16a34a", backgroundColor: "#16a34a22", borderWidth: 3, fill: true, tension: 0.35 }] }, options: qualityOptions("line") });
-        qualityChart("defectTypeChart", { type: "doughnut", data: { labels: ["스크래치", "치수불량", "조립불량1"], datasets: [{ label: "수량", data: [22, 9, 7], backgroundColor: ["#dc2626", "#f59e0b", "#8b5cf6"], borderColor: "#ffffff", borderWidth: 2 }] }, options: qualityOptions("doughnut") });
+        const paretoOptions = {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { boxWidth: 10, padding: 10, usePointStyle: true } }, tooltip: { mode: "index", intersect: false } },
+            scales: {
+                x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } },
+                y: { beginAtZero: true, position: "left", grid: { color: "#e5e7eb" }, ticks: { maxTicksLimit: 5 } },
+                y1: { beginAtZero: true, max: 100, position: "right", grid: { drawOnChartArea: false }, ticks: { callback: (v) => v + "%" } }
+            }
+        };
+        qualityChart("defectTypeChart", {
+            data: {
+                labels: ["C04 치수 결함(선형)", "C12 홀 오버사이즈", "C02 챔퍼/카운터싱크", "C05 평면도 결함", "C09 홀 각도/직각도 결함", "C11 홀 위치 결함", "C01 각도 결함", "C03 성형 결함", "C06 Radius 결함", "C07 형상/윤곽 결함", "C10 홀 엘롱게이션", "C13 홀 언더사이즈", "C14 홀 동심도 결함", "C08 두께 결함", "C15 기타 형상/치수 결함"],
+                datasets: [
+                    { type: "bar", label: "건수", data: [6, 4, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 1], backgroundColor: "#ef4444", borderRadius: 5, yAxisID: "y" },
+                    { type: "line", label: "누적 비율", data: [15.8, 26.3, 34.2, 42.1, 50.0, 57.9, 63.2, 68.4, 73.7, 78.9, 84.2, 89.5, 94.7, 97.4, 100.0], borderColor: "#2563eb", backgroundColor: "#2563eb22", borderWidth: 2, tension: 0.2, pointRadius: 3, yAxisID: "y1" }
+                ]
+            },
+            options: paretoOptions
+        });
         qualityChart("processDefectChart", { type: "bar", data: { labels: ["원자재입고", "절단", "선반가공", "밀링가공", "드릴가공", "용접", "표면처리", "열처리", "조립", "최종검사"], datasets: [{ label: "불량률", data: [0.8, 1.5, 2.1, 1.7, 1.2, 3.4, 2.8, 4.9, 2.3, 1.4], backgroundColor: "#ef4444", borderRadius: 5 }] }, options: qualityOptions("bar") });
         qualityChart("inspectionVolumeChart", { type: "bar", data: { labels: ["05/10", "05/11", "05/12", "05/13", "05/14", "05/15", "05/16", "05/17", "05/18", "05/19"], datasets: [{ label: "양품수량", data: [1005, 952, 1129, 1181, 1060, 1276, 1236, 1113, 1163, 1248], backgroundColor: "#2563eb", borderRadius: 5 }, { label: "불량수량", data: [35, 28, 51, 39, 30, 44, 24, 27, 42, 38], backgroundColor: "#f97316", borderRadius: 5 }] }, options: qualityOptions("bar") });
         qualityChart("reworkChart", { type: "bar", data: { labels: ["미조치", "조치완료"], datasets: [{ label: "가공", data: [5, 12], backgroundColor: "#0ea5e9", borderRadius: 5 }, { label: "조립", data: [3, 8], backgroundColor: "#8b5cf6", borderRadius: 5 }] }, options: qualityOptions("bar") });

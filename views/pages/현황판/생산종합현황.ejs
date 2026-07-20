@@ -125,6 +125,41 @@
         height: 7px;
     }
 
+    .process-status-table th, .process-status-table td {
+        padding: 8px 10px;
+    }
+
+    .process-status-table thead th {
+        border-bottom-width: 1px;
+        font-weight: 700;
+    }
+
+    .today-summary {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 10px;
+        padding: 4px 6px;
+    }
+
+    .today-summary-item {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-size: 0.86rem;
+        padding-bottom: 8px;
+        border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .today-summary-item span:last-child {
+        font-weight: 700;
+    }
+
+    .today-summary-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
     @media (max-width: 1200px) {
         .chart-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -187,7 +222,7 @@
                     <small class="text-secondary fw-semibold">생산지시</small>
                     <div class="d-flex align-items-baseline justify-content-between gap-2 mt-1">
                         <h3 class="fw-bold mb-0 text-dark">68건</h3>
-                        <span class="badge bg-primary-subtle text-primary">진행 52건</span>
+                        <span class="badge bg-primary-subtle text-primary">진행 52 · 완료 16</span>
                     </div>
                     <p class="kpi-note text-secondary small mb-0 mt-1">가공 39건 / 조립 29건</p>
                 </div>
@@ -198,10 +233,10 @@
                 <div class="card-body">
                     <small class="text-secondary fw-semibold">생산수량</small>
                     <div class="d-flex align-items-baseline justify-content-between gap-2 mt-1">
-                        <h3 class="fw-bold mb-0 text-dark">2,864EA</h3>
+                        <h3 class="fw-bold mb-0 text-dark">2,864 EA</h3>
                         <span class="badge bg-success-subtle text-success">목표 91.6%</span>
                     </div>
-                    <p class="kpi-note text-secondary small mb-0 mt-1">목표 3,125EA 대비</p>
+                    <p class="kpi-note text-secondary small mb-0 mt-1">목표 3,125 EA 대비</p>
                 </div>
             </div>
         </div>
@@ -218,10 +253,14 @@
             </div>
         </div>
         <div class="col-xl-3 col-md-6">
-            <div class="card kpi-card border-secondary-subtle bg-light h-100">
-                <div class="card-body d-flex flex-column align-items-center justify-content-center text-center">
-                    <small class="text-secondary fw-semibold">추가 KPI 협의 예정</small>
-                    <p class="kpi-note text-secondary small mb-0 mt-1">고객 요구사항 확인 후 반영</p>
+            <div class="card kpi-card border-warning-subtle h-100">
+                <div class="card-body">
+                    <small class="text-secondary fw-semibold">생산 달성률</small>
+                    <div class="d-flex align-items-baseline justify-content-between gap-2 mt-1">
+                        <h3 class="fw-bold mb-0 text-dark">91.6%</h3>
+                        <span class="badge bg-warning-subtle text-warning">▲ 전일 +2.1%</span>
+                    </div>
+                    <p class="kpi-note text-secondary small mb-0 mt-1">목표 3,125 EA · 실적 2,864 EA</p>
                 </div>
             </div>
         </div>
@@ -237,9 +276,46 @@
         </div>
         <div class="chart-card">
             <div class="d-flex align-items-center justify-content-between mb-2">
-                <h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-bar-chart text-primary"></i> 공정별 진척률</h5>
+                <h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-list-check text-primary"></i> 진척률 하위 생산지시 TOP5</h5>
             </div>
-            <div class="chart-wrap"><canvas id="processProgressChart"></canvas></div>
+            <div class="chart-wrap" style="overflow-y:auto;">
+                <table class="table table-sm mb-0 process-status-table">
+                    <thead>
+                        <tr class="text-secondary small">
+                            <th>오더번호</th>
+                            <th>현재 공정</th>
+                            <th>진척률</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><div class="fw-semibold">ORD-260514</div><div class="small text-secondary">엔진 마운트</div></td>
+                            <td class="small text-secondary">자재불출</td>
+                            <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:6px;"><div class="progress-bar bg-danger" style="width:42%"></div></div><span class="small">42%</span></div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="fw-semibold">ORD-260527</div><div class="small text-secondary">연료 공급 모듈</div></td>
+                            <td class="small text-secondary">1차가공</td>
+                            <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:6px;"><div class="progress-bar bg-warning" style="width:58%"></div></div><span class="small">58%</span></div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="fw-semibold">ORD-260548</div><div class="small text-secondary">브라켓 하우징</div></td>
+                            <td class="small text-secondary">전도도검사_2024-T81</td>
+                            <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:6px;"><div class="progress-bar bg-warning" style="width:65%"></div></div><span class="small">65%</span></div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="fw-semibold">ORD-260559</div><div class="small text-secondary">커버 플레이트</div></td>
+                            <td class="small text-secondary">사상</td>
+                            <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:6px;"><div class="progress-bar bg-warning" style="width:74%"></div></div><span class="small">74%</span></div></td>
+                        </tr>
+                        <tr>
+                            <td><div class="fw-semibold">ORD-260572</div><div class="small text-secondary">서포트 링</div></td>
+                            <td class="small text-secondary">2차가공</td>
+                            <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:6px;"><div class="progress-bar bg-success" style="width:81%"></div></div><span class="small">81%</span></div></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
         <div class="chart-card">
             <div class="d-flex align-items-center justify-content-between mb-2">
@@ -252,6 +328,29 @@
                 <h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-activity text-primary"></i> 불량 추이</h5>
             </div>
             <div class="chart-wrap"><canvas id="defectTrendChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <h5 class="chart-title fw-bold mb-0 text-dark"><i class="bi bi-clipboard-data text-primary"></i> 오늘 생산 현황 요약</h5>
+            </div>
+            <div class="chart-wrap today-summary">
+                <div class="today-summary-item">
+                    <span class="text-secondary">완료 작업지시</span>
+                    <span class="fw-bold text-dark">16건</span>
+                </div>
+                <div class="today-summary-item">
+                    <span class="text-secondary">진행 작업지시</span>
+                    <span class="fw-bold text-dark">52건</span>
+                </div>
+                <div class="today-summary-item">
+                    <span class="text-secondary">평균 작업시간</span>
+                    <span class="fw-bold text-dark">2시간 18분</span>
+                </div>
+                <div class="today-summary-item">
+                    <span class="text-secondary">평균 불량률</span>
+                    <span class="fw-bold text-danger">1.8%</span>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -271,7 +370,7 @@
                         <span class="badge bg-primary-subtle text-primary">작업중</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-end mb-2">
-                        <span class="dummy-value">438 / 480EA</span>
+                        <span class="dummy-value">438 / 480 EA</span>
                         <span class="dummy-meta">91%</span>
                     </div>
                     <div class="progress dummy-progress"><div class="progress-bar bg-primary" style="width: 91%"></div></div>
@@ -287,7 +386,7 @@
                         <span class="badge bg-primary-subtle text-primary">작업중</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-end mb-2">
-                        <span class="dummy-value">128 / 220EA</span>
+                        <span class="dummy-value">128 / 220 EA</span>
                         <span class="dummy-meta">58%</span>
                     </div>
                     <div class="progress dummy-progress"><div class="progress-bar bg-primary" style="width: 58%"></div></div>
@@ -303,7 +402,7 @@
                         <span class="badge bg-primary-subtle text-primary">작업중</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-end mb-2">
-                        <span class="dummy-value">332 / 360EA</span>
+                        <span class="dummy-value">332 / 360 EA</span>
                         <span class="dummy-meta">92%</span>
                     </div>
                     <div class="progress dummy-progress"><div class="progress-bar bg-primary" style="width: 92%"></div></div>
@@ -319,7 +418,7 @@
                         <span class="badge bg-primary-subtle text-primary">작업중</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-end mb-2">
-                        <span class="dummy-value">351 / 540EA</span>
+                        <span class="dummy-value">351 / 540 EA</span>
                         <span class="dummy-meta">65%</span>
                     </div>
                     <div class="progress dummy-progress"><div class="progress-bar bg-primary" style="width: 65%"></div></div>
@@ -385,15 +484,6 @@
                 ]
             },
             options: baseChartOptions("line")
-        });
-
-        createChart("processProgressChart", {
-            type: "bar",
-            data: {
-                labels: ["CNC", "MCT", "선반", "연마", "열처리", "도장", "조립", "QA"],
-                datasets: [{ label: "진척률", data: [88, 81, 73, 69, 54, 62, 84, 77], backgroundColor: "#0ea5e9", borderRadius: 5 }]
-            },
-            options: baseChartOptions("bar")
         });
 
         createChart("orderStatusChart", {
