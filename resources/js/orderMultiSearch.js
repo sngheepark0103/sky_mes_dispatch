@@ -76,6 +76,11 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
         match = remain.match(/^\d{9}(?:[A-Z](?!\d{8}))?/);
       }
 
+      // 🧩 SCRAP 등 영문/숫자 혼합 9자리 오더번호 지원 (예: 0SCRAP301)
+      if (!match) {
+        match = remain.match(/^[A-Z0-9]{9}(?:[A-Z](?!\d{8}))?/);
+      }
+
       if (!match) {
         cursor++;
         continue;
