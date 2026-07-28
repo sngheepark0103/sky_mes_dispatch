@@ -33,9 +33,12 @@
             <textarea id="multiOrderInput" class="form-control form-control-sm" rows="2" style="resize:vertical;" placeholder="예: 202600007 202600006"></textarea>
           </div>
 
-          <div class="col-md-1 text-end">
+          <div class="col-md-auto text-end d-flex gap-1 justify-content-end">
             <button type="button" id="multiAddBtn" class="btn btn-primary btn-sm px-4">
               <i class="bi bi-plus-circle me-1"></i> 추가
+            </button>
+            <button type="button" id="multiResetBtn" class="btn btn-secondary btn-sm px-4">
+              <i class="bi bi-arrow-counterclockwise me-1"></i> 리셋
             </button>
           </div>
 
@@ -82,7 +85,7 @@
         </div>
       </div>
 
-      <div class="col-md-1 text-end">
+      <div class="col-md-auto text-end d-flex gap-1 justify-content-end">
         <button type="button" class="btn btn-primary btn-sm px-4" id="searchBtn">
           <i class="bi bi-search me-1"></i> 조회
         </button>

@@ -4,11 +4,12 @@
  * - 중복 제거
  * - 형식 검증
  */
-window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) {
+window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId, resetBtnId }) {
   let input = document.getElementById(inputId);
   const hidden = document.getElementById(hiddenId);
   const addBtn = document.getElementById(addBtnId);
   const msg = document.getElementById(msgId);
+  const resetBtn = resetBtnId ? document.getElementById(resetBtnId) : null;
 
   if (!input || !hidden || !addBtn || !msg) {
     console.warn("[orderMultiSearch] element not found", {
@@ -16,6 +17,7 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
       hiddenId,
       addBtnId,
       msgId,
+      resetBtnId,
     });
     return;
   }
@@ -37,6 +39,20 @@ window.initOrderMultiSearch = function ({ inputId, hiddenId, addBtnId, msgId }) 
   }
 
   /* 🔁 페이지 로드 시 상태 유지 */
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      input.value = "";
+      hidden.value = "";
+      msg.style.display = "none";
+      msg.innerHTML = "";
+
+      // 입력값 리셋 후 폼을 제출하여 화면(조회결과)도 함께 리셋되도록 처리
+      const form = hidden.closest("form");
+      if (form) {
+        form.submit();
+      }
+    });
+  }
   if (hidden.value) {
     const orderList = hidden.value.split(" ");
     const count = orderList.length;

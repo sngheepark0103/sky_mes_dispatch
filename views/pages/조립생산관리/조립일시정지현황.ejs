@@ -64,9 +64,12 @@
             >
           </div>
 
-          <div class="col-md-1 text-end">
+          <div class="col-md-auto text-end d-flex gap-1 justify-content-end">
             <button type="button" id="multiAddBtn" class="btn btn-primary btn-sm px-4">
               <i class="bi bi-plus-circle me-1"></i> 추가
+            </button>
+            <button type="button" id="multiResetBtn" class="btn btn-secondary btn-sm px-4">
+              <i class="bi bi-arrow-counterclockwise me-1"></i> 리셋
             </button>
           </div>
 
@@ -115,7 +118,7 @@
             value="<%= filters_data?.filter_keyword || '' %>"
           >
         </div>
-        <div class="col-md-1 text-end">
+        <div class="col-md-auto text-end d-flex gap-1 justify-content-end">
           <button type="submit" class="btn btn-primary btn-sm px-4">
           <i class="bi bi-search me-1"></i> 조회
         </button>
@@ -276,7 +279,8 @@
     inputId: "multiOrderInput",
     hiddenId: "orderNoList",
     addBtnId: "multiAddBtn",
-    msgId: "multiAddResultMsg"
+        resetBtnId: "multiResetBtn",
+        msgId: "multiAddResultMsg"
   });
 </script>
 
