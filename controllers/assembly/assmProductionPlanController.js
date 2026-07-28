@@ -85,7 +85,7 @@ export const renderAssmPlanPage = async (req, res) => {
       }
       if (queryDateTo) {
         whereClause += ` AND ${dateColumn} <= ?`;
-        params.push(queryDateTo);
+        params.push(`${queryDateTo} 23:59:59`); // 당일 23시 59분 59초까지 포함
       }
     }
 
