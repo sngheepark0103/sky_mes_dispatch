@@ -53,7 +53,7 @@ export const renderAssmPlanPage = async (req, res) => {
     const oneMonthAgo = new Date(today);
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
 
-    const selectedDateType = date_type || "order";
+    const selectedDateType = date_type || "issue"; // 기본값을 지시일이 아닌 발행일(수주일)로 변경
     const selectedDateTo = date_to || formatDate(today);
     const selectedDateFrom = date_from || formatDate(oneMonthAgo);
 
@@ -74,6 +74,8 @@ export const renderAssmPlanPage = async (req, res) => {
       dateColumn = "o.instruction_dt"; // 지시일
     } else if (selectedDateType === "delivery") {
       dateColumn = "o.closing_dt"; // 납기일
+    } else if (selectedDateType === "issue") {
+      dateColumn = "o.issue_dt"; // 수주일(발행일)
     }
 
     if (dateColumn) {
@@ -110,7 +112,7 @@ export const renderAssmPlanPage = async (req, res) => {
         ELSE 99
       END ASC,
       o.issue_dt DESC
-      LIMIT 5000
+      LIMIT 300
     `;
 
     const [items] = await db_query(queryText, params);
@@ -543,7 +545,7 @@ export const viewAssmOrderSheetMulti = async ( req, res ) => {
     }
 
     return res.render(
-      "pages/가공생산관리/지시서다중출력레이아웃",
+      "pages/조립생산관리/조립지시서다중출력레이아웃",
       { items }
     );
   } catch ( err ) {
