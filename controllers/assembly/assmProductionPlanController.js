@@ -42,28 +42,52 @@ export const renderAssmPlanPage = async (req, res) => {
     }
 
     // 날짜 필터 적용
-    if (date_type && (date_from || date_to)) {
-      let dateColumn = "";
-      if (date_type === "order") {
-        dateColumn = "o.instruction_dt"; // 지시일
-      } else if (date_type === "delivery") {
-        dateColumn = "o.closing_dt"; // 납기일
-      }
+    const formatDate = (date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    };
 
-      if (dateColumn) {
-        if (date_from) {
-          whereClause += ` AND ${dateColumn} >= ?`;
-          params.push(date_from);
-        }
-        if (date_to) {
-          whereClause += ` AND ${dateColumn} <= ?`;
-          params.push(date_to);
-        }
+    const today = new Date();
+    const oneMonthAgo = new Date(today);
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+    const selectedDateType = date_type || "order";
+    const selectedDateTo = date_to || formatDate(today);
+    const selectedDateFrom = date_from || formatDate(oneMonthAgo);
+
+    const selectedDateFromObj = new Date(selectedDateFrom);
+    const selectedDateToObj = new Date(selectedDateTo);
+    const maxDateFromObj = new Date(selectedDateToObj);
+    maxDateFromObj.setMonth(maxDateFromObj.getMonth() - 3);
+
+    const queryDateFrom =
+      selectedDateFromObj < maxDateFromObj
+        ? formatDate(maxDateFromObj)
+        : selectedDateFrom;
+    
+    const queryDateTo = selectedDateTo;
+
+    let dateColumn = "";
+    if (selectedDateType === "order") {
+      dateColumn = "o.instruction_dt"; // 지시일
+    } else if (selectedDateType === "delivery") {
+      dateColumn = "o.closing_dt"; // 납기일
+    }
+
+    if (dateColumn) {
+      if (queryDateFrom) {
+        whereClause += ` AND ${dateColumn} >= ?`;
+        params.push(queryDateFrom);
+      }
+      if (queryDateTo) {
+        whereClause += ` AND ${dateColumn} <= ?`;
+        params.push(queryDateTo);
       }
     }
 
-    const [items] = await db_query(
-      `
+    const queryText = `
       SELECT 
         o.*,
         p.product_name,
@@ -86,9 +110,10 @@ export const renderAssmPlanPage = async (req, res) => {
         ELSE 99
       END ASC,
       o.issue_dt DESC
-    `,
-      params
-    );
+      LIMIT 5000
+    `;
+
+    const [items] = await db_query(queryText, params);
 
     return res.render("pages/조립생산관리/조립생산지시", {
       items: items,

@@ -155,8 +155,16 @@
           <td><%= it.product_name || '' %></td>
           <td><%= it.customer_name || it.customer_code || '' %></td>
           <td class="text-end"><%= (typeof it.qty === 'number' ? it.qty.toLocaleString() : (it.qty || '0')) %></td>
-          <td><%= it.issue_dt ? new Date(it.issue_dt).toISOString().split('T')[0] : '' %></td>
-          <td><%= it.closing_dt ? new Date(it.closing_dt).toISOString().split('T')[0] : '' %></td>
+          <% 
+            function safeDate(d) {
+              if (!d) return '';
+              const parsed = new Date(d);
+              if (isNaN(parsed.getTime())) return '';
+              return parsed.toISOString().split('T')[0];
+            }
+          %>
+          <td><%= safeDate(it.issue_dt) %></td>
+          <td><%= safeDate(it.closing_dt) %></td>
 
           <td class="text-center">
             <% if (it.order_state_code === state_map.일반수주_등록 || it.order_state_code === state_map.일반수주_수정) { %>
