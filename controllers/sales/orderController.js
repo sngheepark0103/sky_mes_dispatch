@@ -127,7 +127,7 @@ export const getOrderList = async (req, res) => {
       } else if (filterType === "issue_user_name") {
         whereConditions.push(`planner_user.user_name LIKE ?`);
         queryParams.push(`%${keyword}%`);
-    }
+      }
     }
 
     // 날짜유형 필터
@@ -145,7 +145,7 @@ export const getOrderList = async (req, res) => {
     const whereClause = whereConditions.join(" AND ");
 
     const [rows] = await db_query(
-    `
+      `
       SELECT 
           o.*,
           p.product_name,
@@ -171,7 +171,7 @@ export const getOrderList = async (req, res) => {
       ORDER BY o.issue_dt DESC, o.id DESC
       `,
       queryParams
-  );
+    );
 
     res.json({ success: true, data: rows });
   } catch (err) {
@@ -459,73 +459,73 @@ export const deleteOrders = async (req, res) => {
    📌 6. 샘플 엑셀 다운로드
 --------------------------------------------------------- */
 export const downloadSampleExcel = async (req, res) => {
-    try {
-        const __filename = fileURLToPath(import.meta.url);
-        const __dirname = path.dirname(__filename);
-        const filePath = path.resolve(__dirname, "../../resources/xlsx/일반수주_업로드_양식.xlsx");
+  try {
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = path.dirname(__filename);
+    const filePath = path.resolve(__dirname, "../../resources/xlsx/일반수주_업로드_양식.xlsx");
 
-        const workbook = XLSX.readFile(filePath);
-        const sheet_name = workbook.SheetNames[0];
-        const sheet = workbook.Sheets[sheet_name];
+    const workbook = XLSX.readFile(filePath);
+    const sheet_name = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheet_name];
 
-        const [customer_rows] = await db_query(`
+    const [customer_rows] = await db_query(`
             SELECT customer_code, customer_name
             FROM ${TABLE.TB_CUSTOMER_INFO}
             ORDER BY customer_code ASC
         `);
 
-        sheet["K1"] = { t: "s", v: "거래처코드" };
-        sheet["L1"] = { t: "s", v: "거래처명" };
+    sheet["K1"] = { t: "s", v: "거래처코드" };
+    sheet["L1"] = { t: "s", v: "거래처명" };
 
-        customer_rows.forEach((row, index) => {
-            const excel_row = index + 2;
-            sheet[`K${excel_row}`] = {
-                t: "s",
-                v: String(row.customer_code ?? "")
-            };
-            sheet[`L${excel_row}`] = {
-                t: "s",
-                v: String(row.customer_name ?? "")
-            };
-        });
+    customer_rows.forEach((row, index) => {
+      const excel_row = index + 2;
+      sheet[`K${excel_row}`] = {
+        t: "s",
+        v: String(row.customer_code ?? "")
+      };
+      sheet[`L${excel_row}`] = {
+        t: "s",
+        v: String(row.customer_name ?? "")
+      };
+    });
 
-        const range = XLSX.utils.decode_range(sheet["!ref"] || "A1");
-        if (range.e.c < 11) {
-            range.e.c = 11;
-        }
-        if (range.e.r < customer_rows.length + 1) {
-            range.e.r = customer_rows.length + 1;
-        }
-        sheet["!ref"] = XLSX.utils.encode_range(range);
-
-        const buffer = XLSX.write(workbook, {
-            type: "buffer",
-            bookType: "xlsx"
-        });
-
-        res.setHeader(
-            "Content-Disposition",
-            "attachment; filename*=UTF-8''%EC%9D%BC%EB%B0%98%EC%88%98%EC%A3%BC_%EC%97%85%EB%A1%9C%EB%93%9C_%EC%96%91%EC%8B%9D.xlsx"
-        );
-        res.setHeader(
-            "Content-Type",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        );
-
-        return res.send(buffer);
-    } catch (err) {
-        await logError({
-            message: "샘플 엑셀 다운로드 오류: " + (err?.message ?? String(err)),
-            url: req.originalUrl,
-            userName: req.user?.name || req.user?.username || null,
-            ip: req.ip,
-            stack: err.stack,
-        });
-
-        return res
-            .status(500)
-            .send(`<script>alert('샘플 파일 다운로드 중 오류가 발생했습니다.'); history.back();</script>`);
+    const range = XLSX.utils.decode_range(sheet["!ref"] || "A1");
+    if (range.e.c < 11) {
+      range.e.c = 11;
     }
+    if (range.e.r < customer_rows.length + 1) {
+      range.e.r = customer_rows.length + 1;
+    }
+    sheet["!ref"] = XLSX.utils.encode_range(range);
+
+    const buffer = XLSX.write(workbook, {
+      type: "buffer",
+      bookType: "xlsx"
+    });
+
+    res.setHeader(
+      "Content-Disposition",
+      "attachment; filename*=UTF-8''%EC%9D%BC%EB%B0%98%EC%88%98%EC%A3%BC_%EC%97%85%EB%A1%9C%EB%93%9C_%EC%96%91%EC%8B%9D.xlsx"
+    );
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+
+    return res.send(buffer);
+  } catch (err) {
+    await logError({
+      message: "샘플 엑셀 다운로드 오류: " + (err?.message ?? String(err)),
+      url: req.originalUrl,
+      userName: req.user?.name || req.user?.username || null,
+      ip: req.ip,
+      stack: err.stack,
+    });
+
+    return res
+      .status(500)
+      .send(`<script>alert('샘플 파일 다운로드 중 오류가 발생했습니다.'); history.back();</script>`);
+  }
 };
 
 /* ---------------------------------------------------------
@@ -554,8 +554,8 @@ export const uploadOrdersExcel = async (req, res) => {
     const sheet_range = XLSX.utils.decode_range(sheet["!ref"] || "A1:H1");
 
     limited_sheet["!ref"] = XLSX.utils.encode_range({
-        s: { c: 0, r: 0 },
-        e: { c: 7, r: sheet_range.e.r },
+      s: { c: 0, r: 0 },
+      e: { c: 7, r: sheet_range.e.r },
     });
 
     // 시트 데이터를 JSON으로 변환 (header 첫 줄 사용)
@@ -610,8 +610,8 @@ export const uploadOrdersExcel = async (req, res) => {
 
         if (parts.length === 3) {
 
-          let mm = parts[0].padStart(2,"0");
-          let dd = parts[1].padStart(2,"0");
+          let mm = parts[0].padStart(2, "0");
+          let dd = parts[1].padStart(2, "0");
           let yy = parts[2];
 
           if (yy.length === 2) {
@@ -762,15 +762,15 @@ export const uploadOrdersExcel = async (req, res) => {
       const issueDt =
         p.issue_dt instanceof Date
           ? `${p.issue_dt.getFullYear()}-${String(p.issue_dt.getMonth() + 1).padStart(2, "0")}-${String(
-              p.issue_dt.getDate()
-            ).padStart(2, "0")}`
+            p.issue_dt.getDate()
+          ).padStart(2, "0")}`
           : p.issue_dt;
 
       const closingDt =
         p.closing_dt instanceof Date
           ? `${p.closing_dt.getFullYear()}-${String(p.closing_dt.getMonth() + 1).padStart(2, "0")}-${String(
-              p.closing_dt.getDate()
-            ).padStart(2, "0")}`
+            p.closing_dt.getDate()
+          ).padStart(2, "0")}`
           : p.closing_dt;
 
       await conn.query(
@@ -906,8 +906,8 @@ export const viewOrderSheet = async (req, res) => {
           f.location,
           f.manufacturer,
           f.model,
-          (SELECT user_name FROM TB_USER_INFO WHERE user_id = r.app_by_user_id) AS app_by_user_name,
-          (SELECT user_name FROM TB_USER_INFO WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.app_by_user_id) AS app_by_user_name,
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
         FROM ${TABLE.TB_PRODUCT_ROUTING} r
         JOIN ${TABLE.TB_PROCESS} p 
           ON r.process_code = p.process_code
@@ -986,20 +986,20 @@ export const viewOrderSheet = async (req, res) => {
     const process_document_list = [];
     const process_document_key_set = new Set();
 
-    Object.values( processDocumentMap ).flat().forEach( ( doc ) => {
-        const document_key = [
-            String( doc.document_code ?? "" ).trim(),
-            String( doc.document_type ?? "" ).trim(),
-            String( doc.rev ?? "" ).trim()
-        ].join( "|" );
+    Object.values(processDocumentMap).flat().forEach((doc) => {
+      const document_key = [
+        String(doc.document_code ?? "").trim(),
+        String(doc.document_type ?? "").trim(),
+        String(doc.rev ?? "").trim()
+      ].join("|");
 
-        if ( process_document_key_set.has( document_key ) ) {
-            return;
-        }
+      if (process_document_key_set.has(document_key)) {
+        return;
+      }
 
-        process_document_key_set.add( document_key );
-        process_document_list.push( doc );
-    } );
+      process_document_key_set.add(document_key);
+      process_document_list.push(doc);
+    });
 
     // EJS 데이터 준비
     const cur_date = new Date().toISOString().split("T")[0];
