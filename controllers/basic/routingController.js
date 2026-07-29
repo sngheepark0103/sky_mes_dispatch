@@ -412,8 +412,8 @@ export const viewOrderSheetPreview = async (req, res) => {
           f.location,
           f.manufacturer,
           f.model,
-          (SELECT user_name FROM TB_USER_INFO WHERE user_id = r.app_by_user_id) AS app_by_user_name,
-          (SELECT user_name FROM TB_USER_INFO WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.app_by_user_id) AS app_by_user_name,
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
         FROM ${TABLE.TB_PRODUCT_ROUTING} r
         JOIN ${TABLE.TB_PROCESS} p 
           ON r.process_code = p.process_code
