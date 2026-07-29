@@ -428,48 +428,27 @@ export const viewOrderSheetMulti = async (req, res) => {
       =============================== */
       [routings] = await db_query(
         `
-        SELECT *
-        FROM (
-          SELECT 
-            r.*,
-            p.process_name,
-            p.description AS process_description,
-            f.facility_name,
-            f.facility_type,
-            f.location,
-            f.manufacturer,
-            f.model,
-            (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.app_by_user_id) AS app_by_user_name,
-            (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
-          FROM ${TABLE.TB_PRODUCT_ROUTING} r
-          JOIN ${TABLE.TB_PROCESS} p 
-            ON r.process_code = p.process_code
-          LEFT JOIN ${TABLE.TB_FACILITY} f 
-            ON r.facility_code = f.facility_code
-          WHERE r.product_code = ?
-            AND r.rev_used = 1
-
-          UNION ALL
-
-          SELECT
-            r.*,
-            '페이지전환' AS process_name,
-            '-' AS process_description,
-            '-' AS facility_name,
-            '-' AS facility_type,
-            '-' AS location,
-            '-' AS manufacturer,
-            '-' AS model,
-            (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.app_by_user_id) AS app_by_user_name,
-            (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
-          FROM ${TABLE.TB_PRODUCT_ROUTING} r
-          WHERE r.product_code = ?
-            AND r.process_code = '페이지전환'
-            AND r.rev_used = 1
-        ) t
-        ORDER BY routing_seq ASC
+        SELECT 
+          r.*,
+          IF(r.process_code = '페이지전환', '페이지전환', p.process_name) AS process_name,
+          IF(r.process_code = '페이지전환', '-', p.description) AS process_description,
+          IF(r.process_code = '페이지전환', '-', f.facility_name) AS facility_name,
+          IF(r.process_code = '페이지전환', '-', f.facility_type) AS facility_type,
+          IF(r.process_code = '페이지전환', '-', f.location) AS location,
+          IF(r.process_code = '페이지전환', '-', f.manufacturer) AS manufacturer,
+          IF(r.process_code = '페이지전환', '-', f.model) AS model,
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.app_by_user_id) AS app_by_user_name,
+          (SELECT user_name FROM ${TABLE.TB_USER_INFO} WHERE user_id = r.qa_app_by_user_id) AS qa_app_by_user_name
+        FROM ${TABLE.TB_PRODUCT_ROUTING} r
+        LEFT JOIN ${TABLE.TB_PROCESS} p 
+          ON r.process_code = p.process_code
+        LEFT JOIN ${TABLE.TB_FACILITY} f 
+          ON r.facility_code = f.facility_code
+        WHERE r.product_code = ?
+          AND r.rev_used = 1
+        ORDER BY r.routing_seq ASC
         `,
-        [order.product_code, order.product_code]
+        [order.product_code]
       );
 
       /* ===============================
