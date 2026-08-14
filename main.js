@@ -36,10 +36,10 @@ app.use((req, res, next) => {
   res.locals.title = "MES 시스템";
 
   // ✅ 로그인 사용자 (권한 / 사이드바 / 상단바 기준)
-  res.locals.loginUser = req.session.user || null;
+  res.locals.loginUser = { name: "관리자", menu_permissions: "배차정보/배차등록/배차이력관리" };
 
   // (선택) 기존 user 변수 쓰는 페이지가 있다면 유지 가능
-  // res.locals.user = req.session.user || null;
+  res.locals.user = res.locals.loginUser;
 
   res.locals.MENU_GROUPS = MENU_GROUPS;
   next();

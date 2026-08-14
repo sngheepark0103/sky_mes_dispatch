@@ -1,0 +1,102 @@
+<%- include('../../layout/header.ejs') %>
+<%- include('../../layout/sidebar.ejs') %>
+
+<div class="main-content p-4">
+    <!-- 페이지 헤더 -->
+    <div class="page-header d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom border-2 border-primary-subtle">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-clock-history fs-4 text-primary"></i>
+            <h2 class="fw-bold mb-0 text-dark">배차 이력 조회</h2>
+        </div>
+        <small class="text-secondary fw-semibold">배차관리 ＞ 배차이력관리</small>
+    </div>
+
+    <!-- 검색 필터 -->
+    <div class="card p-3 mb-3 shadow-sm border-0 bg-light">
+        <form class="row g-2 align-items-end" method="GET" action="#">
+            <div class="col-md-4">
+                <label class="form-label fw-bold mb-1">기간 조회</label>
+                <div class="input-group input-group-sm">
+                    <input type="date" class="form-control" name="start_date">
+                    <span class="input-group-text bg-white border-0">~</span>
+                    <input type="date" class="form-control" name="end_date">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold mb-1">차량 선택</label>
+                <select class="form-select form-select-sm" name="vehicle">
+                    <option value="">전체</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold mb-1">운전자</label>
+                <input type="text" class="form-control form-control-sm" name="driver_name" placeholder="이름 입력">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold mb-1">배차상태</label>
+                <select class="form-select form-select-sm" name="status">
+                    <option value="">전체</option>
+                    <option value="운행완료">운행완료</option>
+                    <option value="배차취소">배차취소</option>
+                </select>
+            </div>
+            <div class="col-md-2 text-end d-flex gap-1 justify-content-end">
+                <button type="submit" class="btn btn-primary btn-sm px-4 w-100">
+                    <i class="bi bi-search me-1"></i> 검색
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 이력 테이블 -->
+    <div class="card p-3 shadow-sm border-0">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="fw-bold text-primary">검색결과: 0건</span>
+            <button type="button" class="btn btn-outline-success btn-sm px-3 fw-bold">
+                <i class="bi bi-file-earmark-excel me-1"></i> 엑셀 다운로드
+            </button>
+        </div>
+
+        <table class="table table-bordered table-hover align-middle nowrap text-center" style="width:100%;">
+            <thead class="table-light">
+                <tr>
+                    <th>No</th>
+                    <th>배차일자</th>
+                    <th>출발시간</th>
+                    <th>복귀시간</th>
+                    <th>차량</th>
+                    <th>운전자</th>
+                    <th>목적지</th>
+                    <th>사용목적</th>
+                    <th>상태</th>
+                    <th>등록자/일시</th>
+                    <th>처리자/일시</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- 데이터 바인딩 영역 -->
+                <% if (typeof dispatchHistories !== 'undefined' && dispatchHistories.length > 0) { %>
+                    <% dispatchHistories.forEach((h, idx) => { %>
+                        <tr>
+                            <td><%= idx + 1 %></td>
+                            <td><%= h.dispatchDate %></td>
+                            <td><%= h.startTime %></td>
+                            <td><%= h.endTime %></td>
+                            <td>차량 <%= h.vehicleId %></td>
+                            <td><%= h.driver %></td>
+                            <td><%= h.destination %></td>
+                            <td><%= h.purpose %></td>
+                            <td><span class="badge bg-secondary"><%= h.status %></span></td>
+                            <td>관리자 / <%= h.dispatchDate %></td>
+                            <td>-</td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="11" class="text-center py-4 text-muted">조건에 맞는 배차 이력이 없습니다.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>

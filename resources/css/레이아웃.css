@@ -14,8 +14,20 @@
   overflow-y: auto;
   transition: all 0.3s ease;
   z-index: 1000;
-  scrollbar-width: none;
+  scrollbar-width: thin; /* 스크롤바 보이도록 수정 */
   font-size: 13px;
+}
+
+/* 웹킷(크롬/사파리) 사이드바 스크롤바 커스텀 */
+.sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .sidebar.hidden {
