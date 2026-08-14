@@ -33,7 +33,7 @@ app.use(
 
 // EJS에서 session 데이터 접근할 수 있게 locals에 저장
 app.use((req, res, next) => {
-  res.locals.title = "MES 시스템";
+  res.locals.title = "아인스스카이 배차관리메뉴";
 
   // ✅ 로그인 사용자 (권한 / 사이드바 / 상단바 기준)
   res.locals.loginUser = { name: "관리자", menu_permissions: "배차정보/배차등록/배차이력관리" };
